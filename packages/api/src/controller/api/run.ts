@@ -35,6 +35,7 @@ const middlewareScript = async (
     fieldsParams: any,
 ) => {
     const currentScript = await scripts.get(scriptNameCalledParam);
+    const publicationDate = await ctx.publishedDataset.getLastPublicationDate();
     if (!currentScript) {
         ctx.throw(404, `Unknown script '${scriptNameCalledParam}'.ini`);
     }
@@ -68,6 +69,7 @@ const middlewareScript = async (
             connectionStringURI: mongoConnectionString(ctx.tenant),
             host,
             maxTimeMS: config.get('mongo.maxTimeMS'),
+            publicationDate,
         };
         const input = new PassThrough({ objectMode: true });
         const errorHandle = (err: any) => {
