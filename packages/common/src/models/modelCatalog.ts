@@ -52,6 +52,8 @@ export const catalogModelSchema = z
         launchOrder: emptyAsMissing(
             z.array(launchStepSchema).refine(hasUniqueEnrichmentPositions),
         ),
+        /** false: no enrichment nor precomputation is launched automatically */
+        launchEnrichments: z.boolean().optional(),
         /** A "Disabled" tag hides the model from the admin */
         tags: emptyAsMissing(z.array(z.string())),
     })
@@ -64,6 +66,11 @@ export const catalogModelSchema = z
                     ([, value]) => value !== undefined,
                 ),
             ) as typeof model,
+    )
+    // Without automatic launch, the launch order is empty: nothing runs,
+    // whereas a missing launch order runs every enrichment of the archive
+    .transform(({ launchEnrichments, ...model }) =>
+        launchEnrichments === false ? { ...model, launchOrder: [] } : model,
     );
 
 export type ModelLaunchStep = z.infer<typeof launchStepSchema>;

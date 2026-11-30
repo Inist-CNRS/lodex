@@ -149,6 +149,32 @@ describe('getDisplayableModels', () => {
         ).toStrictEqual([valid]);
     });
 
+    it('should empty the launch order of a model without automatic launch', () => {
+        const launchOrder = [{ name: 'a', type: 'enrichment', position: 1 }];
+        expect(
+            getDisplayableModels(
+                [
+                    {
+                        ...valid,
+                        id: 'off',
+                        launchOrder,
+                        launchEnrichments: false,
+                    },
+                    {
+                        ...valid,
+                        id: 'on',
+                        launchOrder,
+                        launchEnrichments: true,
+                    },
+                ],
+                options,
+            ),
+        ).toStrictEqual([
+            { ...valid, id: 'off', launchOrder: [] },
+            { ...valid, id: 'on', launchOrder },
+        ]);
+    });
+
     it('should treat empty doc, demo and theme as missing', () => {
         expect(
             getDisplayableModels(
