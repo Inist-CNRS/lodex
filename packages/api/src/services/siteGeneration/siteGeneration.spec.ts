@@ -1037,6 +1037,27 @@ describe('siteGeneration service', () => {
             },
         );
 
+        // it had stalled once already: Bull failed it when the API restarted
+        it.each(cases)(
+            'tells a %s phase whose job died with the server restart',
+            async (phase) => {
+                await startIn(phase);
+                mockWorkerQueue.getJob.mockResolvedValue({
+                    ...queueJob('failed', finishedAgo(61)),
+                    failedReason: 'job stalled more than allowable limit',
+                });
+
+                await failLostSiteGenerationJob(ctx, now);
+
+                expect(await siteGeneration.findCurrent()).toEqual(
+                    expect.objectContaining({
+                        status: 'error',
+                        message: 'site_generation_job_interrupted',
+                    }),
+                );
+            },
+        );
+
         it.each(cases)(
             'puts in error a %s phase whose job ended long ago',
             async (phase) => {

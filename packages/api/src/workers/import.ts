@@ -114,11 +114,25 @@ const notifyWizard = async (
     }
 };
 
+// Bull gives back a job that stalled. One that stalled while it ran here is
+// never run again (see workers/index); this one stalled because the process
+// that ran it died, and it already wrote part of its rows.
+const wasInterrupted = async (job: any) =>
+    Number(
+        await job.queue.client.hget(job.queue.toKey(job.id), 'stalledCounter'),
+    ) > 0;
+
 const startJobImport = async (job: any) => {
     notifyListeners(`${job.data.tenant}-import`, {
         isImporting: true,
         success: false,
     });
+    // running it again would import everything on top of those rows
+    if (await wasInterrupted(job)) {
+        throw Object.assign(new Error('The import was interrupted'), {
+            code: 'import_error_interrupted',
+        });
+    }
     const ctx = await prepareContext({ job });
     const jobId = String(job.id);
     const fusible = await createFusible();
