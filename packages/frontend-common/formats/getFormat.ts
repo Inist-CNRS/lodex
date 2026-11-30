@@ -26,6 +26,9 @@ export const COMPATIBLE_FORMATS = FORMATS_CATALOG.filter((format) =>
     TABLE_COMPATIBLE_FORMATS.includes(format.componentName),
 );
 
+// The args a format starts with when it is chosen in the dialog: its default
+// args, plus its initialArgs. initialArgs are only written to a newly chosen
+// format; a saved format is displayed with its defaultArgs only.
 // @ts-expect-error TS7006
 export const getFormatInitialArgs = (name) => {
     const format = FORMATS_CATALOG.find((f) => f.componentName === name);
@@ -33,8 +36,19 @@ export const getFormatInitialArgs = (name) => {
         return {};
     }
 
-    return format.component?.defaultArgs || {};
+    // initialArgs is optional on the (untyped) format catalog entries
+    const component = format.component as {
+        defaultArgs?: object;
+        initialArgs?: object;
+    };
+    return merge(component?.defaultArgs || {}, component?.initialArgs);
 };
+
+// False when the format declares the args invalid (the dialog then refuses to save).
+export const getIsValidArgs = (name: string, args: unknown): boolean =>
+    (
+        getComponent(name) as { isValidArgs?: (args: unknown) => boolean }
+    ).isValidArgs?.(args) !== false;
 
 // @ts-expect-error TS7006
 export const getComponent = (field) => {
