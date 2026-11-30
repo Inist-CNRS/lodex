@@ -10,7 +10,7 @@
 Lodex is a tool facilitating the publication of a dataset in various formats, including `csv`, `tsv`, `xml`, `json`, among others.
 The platform also offers features to manipulate the data in a back-office environment.
 
-To see what Lodex can do, please refer to the website at <https://data.istex.fr/> or 
+To see what Lodex can do, please refer to the website at <https://data.istex.fr/> or
 consult the user documentation available at <https://lodex.inist.fr/docs/>.
 
 ![LODEX - couveture](https://github.com/user-attachments/assets/b09fefc0-443e-4e67-9a14-577181b2be9b)
@@ -21,7 +21,6 @@ To use Lodex, you must install Docker and Docker Compose. You can install them b
 [Docker Desktop](https://www.docker.com/products/docker-desktop/) application.
 
 It is possible to run Lodex on modest Linux servers with at least 32 GB RAM and 64 GB hard disk and 4 CPUs corresponding to the 4 underlying middleware (web server, database, processing server, background task server).
-
 
 ```bash
 wget https://raw.githubusercontent.com/Inist-CNRS/lodex/refs/tags/v16.10.4/docker-compose.yml
@@ -49,7 +48,7 @@ docker-compose up
 ## Licence
 
 This software is [CeCILL license](https://github.com/Inist-CNRS/lodex/blob/master/LICENSE).
-You can  use, modify and/ or redistribute the software under the terms of the CeCILL license.
+You can use, modify and/ or redistribute the software under the terms of the CeCILL license.
 
 We also use the following icons :
 
