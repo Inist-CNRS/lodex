@@ -1,4 +1,4 @@
-import { normalize, tokenize, filterOptions } from '../searchUtils';
+import { normalize, tokenize, filterOptions } from './searchUtils';
 
 describe('searchUtils', () => {
     describe('normalize', () => {

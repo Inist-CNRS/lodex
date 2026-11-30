@@ -7,7 +7,7 @@ import {
     MenuItem,
     Chip,
 } from '@mui/material';
-import FieldRepresentation from './FieldRepresentation.tsx';
+import FieldRepresentation from '@lodex/frontend-common/fields/FieldRepresentation';
 import { getFieldForSpecificScope } from '@lodex/common';
 import {
     SortableContext,

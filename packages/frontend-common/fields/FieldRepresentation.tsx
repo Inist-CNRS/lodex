@@ -1,9 +1,9 @@
 import { Box, Checkbox, Tooltip, Typography, useTheme } from '@mui/material';
 
-import { AnnotationDisabledIcon } from '@lodex/frontend-common/components/AnnotationDisabledIcon';
-import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { AnnotationDisabledIcon } from '../components/AnnotationDisabledIcon';
+import { useTranslate } from '../i18n/I18NContext';
 import FieldInternalIcon from './FieldInternalIcon';
-import type { Field } from '@lodex/frontend-common/fields/types';
+import type { Field } from './types';
 
 interface FieldRepresentationProps {
     field?: Field;
