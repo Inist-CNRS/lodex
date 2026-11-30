@@ -22,6 +22,11 @@ import mongoDatabase from './mongoDatabase.js';
  * @export
  * @param {string} path Field path contains URI
  * @param {string} connectionStringURI MongoDB connection string
+ * @param {string} [titleField] field to use as title instead of the search syndication's ('' for none)
+ * @param {string} [summaryField] same for the description
+ * @param {string} [detail1Field] same for the first detail
+ * @param {string} [detail2Field] same for the second detail
+ * @param {string} [subtitleField] same for the subtitle
  * @name LodexInjectSyndicationFrom
  */
 export async function LodexInjectSyndicationFrom(
@@ -50,11 +55,19 @@ export async function LodexInjectSyndicationFrom(
             .find()
             .sort({ position: 1, cover: 1 })
             .toArray();
-        this.titleFieldName = get(find(fields, { overview: 1 }), 'name');
-        this.summaryFieldName = get(find(fields, { overview: 2 }), 'name');
-        this.detail1FieldName = get(find(fields, { overview: 3 }), 'name');
-        this.detail2FieldName = get(find(fields, { overview: 4 }), 'name');
-        this.subtitleFieldName = get(find(fields, { overview: 6 }), 'name');
+        // A given field name (even empty, which displays nothing) replaces
+        // the field of the search syndication.
+        const fieldName = (param: string, overview: number) => {
+            const name = this.getParam(param);
+            return name !== undefined
+                ? name
+                : get(find(fields, { overview }), 'name');
+        };
+        this.titleFieldName = fieldName('titleField', 1);
+        this.summaryFieldName = fieldName('summaryField', 2);
+        this.detail1FieldName = fieldName('detail1Field', 3);
+        this.detail2FieldName = fieldName('detail2Field', 4);
+        this.subtitleFieldName = fieldName('subtitleField', 6);
         this.lru = new QuickLRU({ maxSize: 100 });
     }
     let title;
