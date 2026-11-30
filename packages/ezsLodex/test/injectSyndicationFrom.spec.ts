@@ -33,19 +33,21 @@ describe('injectSyndicationFrom', () => {
             { name: 'sum', overview: 2, position: 2 },
             { name: 'oth', position: 3 },
         ]);
-        await db
-            .collection('publishedDataset')
-            .insertMany([
-                { uri: 'uid:/a', versions: [{ tit: 'T', sum: 'S', oth: 'O' }] },
-            ]);
+        await db.collection('publishedDataset').insertMany([
+            { uri: 'uid:/a', versions: [{ tit: 'T', sum: 'S', oth: 'O' }] },
+            {
+                uri: 'uid:/b',
+                versions: [{ tit: 'old title' }, { tit: 'new title' }],
+            },
+        ]);
     });
 
     afterEach(async () => db.dropDatabase());
 
-    const run = (params: Record<string, unknown> = {}) =>
+    const run = (params: Record<string, unknown> = {}, uri = 'uid:/a') =>
         new Promise<any[]>((resolve, reject) => {
             const res: any[] = [];
-            from([{ value: 'uid:/a' }])
+            from([{ value: uri }])
                 .pipe(
                     ezs('injectSyndicationFrom', {
                         connectionStringURI,
@@ -116,5 +118,16 @@ subtitleField = env('subtitleField')
         });
         expect(result.value_title).toBe('O');
         expect(result.value_summary).toBeUndefined();
+    });
+
+    it('uses the last version of a resource, as the other routines do', async () => {
+        const [result] = await run({}, 'uid:/b');
+        expect(result.value_title).toBe('new title');
+    });
+
+    it('injects nothing for a resource that is not published', async () => {
+        const [result] = await run({}, 'uid:/unknown');
+        expect(result.value).toBe('uid:/unknown');
+        expect(result.value_title).toBeUndefined();
     });
 });

@@ -79,7 +79,9 @@ export async function LodexInjectSyndicationFrom(
         [title, summary, detail1, detail2, subtitle] = this.lru.get(uri);
     } else {
         const docs = await this.collection.find({ uri }).toArray();
-        const doc = get(docs.pop(), 'versions').shift();
+        // the last version, as filterVersions; nothing for an unpublished uri
+        const versions = get(docs.pop(), 'versions', []);
+        const doc = versions[versions.length - 1];
         title = get(doc, this.titleFieldName);
         summary = get(doc, this.summaryFieldName);
         detail1 = get(doc, this.detail1FieldName);
