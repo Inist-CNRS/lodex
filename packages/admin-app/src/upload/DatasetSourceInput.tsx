@@ -149,6 +149,8 @@ const styles = {
         '& .dropzone > :last-child': { mb: 'auto' },
         '& .dropzoneText': { margin: 0 },
         '& .dropzoneIcon': { width: 56, height: 56, color: 'primary.main' },
+        // the chosen file's name, apart from the text above it
+        '& .dropzone .dropzonePreview': { mt: 2 },
     },
     browse: {
         color: 'primary.main',
