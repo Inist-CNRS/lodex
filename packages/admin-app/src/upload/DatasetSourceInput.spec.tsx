@@ -20,7 +20,7 @@ describe('getDatasetSource', () => {
                 ...base,
                 files: [{ file, data: '' }],
             }),
-        ).toEqual({ type: 'file', file });
+        ).toEqual({ type: 'file', files: [file] });
     });
 
     it('should return a url source for http and https urls', () => {

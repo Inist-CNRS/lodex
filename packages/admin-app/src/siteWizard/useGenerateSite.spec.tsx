@@ -20,7 +20,7 @@ const model: CatalogModel = {
 const source = { type: 'url' as const, url: 'https://x' };
 const fileSource = {
     type: 'file' as const,
-    file: new File(['a'], 'a.csv'),
+    files: [new File(['a'], 'a.csv')],
 };
 
 describe('useGenerateSite', () => {

@@ -13,6 +13,7 @@ import { getLoaderForExtension, ProgressStatus } from '@lodex/common';
 import { Readable } from 'stream';
 import config from 'config';
 import getLogger from './logger';
+import { getImportError } from './importError';
 import {
     isUploadCancelled,
     removeUploadChunks,
@@ -82,23 +83,180 @@ export const getStreamFromText = (text: any) => {
     return Readable.from([text]);
 };
 
+// the uploaded files of an import (several for a several files upload, see
+// importFiles) are removed once it ran, or will not run, with its queued
+// marker (only on the last one)
+const removeUploads = async (
+    ctx: any,
+    removeChunks: (upload: { filename: string; totalChunks: number }) => any,
+) => {
+    const { filename, totalChunks, files } = ctx.job?.data || {};
+    if (!filename || !totalChunks) {
+        return;
+    }
+    for (const upload of files ?? [{ filename, totalChunks }]) {
+        await removeChunks(upload);
+    }
+    await removeUploadQueuedMarker(filename);
+};
+
 // What a queued import that does not run leaves: the chunks of its upload,
 // and the progress of the upload
 export const discardQueuedImport = async (ctx: any) => {
-    const { filename, totalChunks } = ctx.job?.data || {};
-    if (filename && totalChunks) {
-        await removeUploadChunks(filename);
-        await removeUploadQueuedMarker(filename);
-    }
+    await removeUploads(ctx, (upload) => removeUploadChunks(upload.filename));
     // the progress still shows the end of the upload
     if (progress.getStatus(ctx.tenant) === ProgressStatus.UPLOADING_DATASET) {
         progress.finish(ctx.tenant);
     }
 };
 
+type ImportFile = {
+    filename: string;
+    totalChunks: number;
+    extension: string;
+    name: string;
+};
+
+// a file of a several files import that was not imported, and why
+export type SkippedFile = {
+    name: string;
+    code: string;
+    detail: string;
+    apiMessage?: string;
+};
+
+// a loader can read data of another format without failing: it then reads
+// no line, and the import must fail
+const noLineError = () =>
+    Object.assign(new Error('The loader read no line'), {
+        code: 'import_error_no_line',
+    });
+
+// The write of a file in its staging collection: the one saveStream will do
+// in the dataset (see saveParsedStream), so that a row the dataset would
+// refuse makes the file fail here. A first import inserts, the next ones
+// upsert by uri.
+const getStagingDataset = (staging: any, upsert: boolean) => ({
+    count: async () => 0,
+    insertBatch: (rows: any[]) =>
+        upsert
+            ? staging.bulkWrite(
+                  rows.map((row) =>
+                      row.uri
+                          ? {
+                                updateOne: {
+                                    filter: { uri: row.uri },
+                                    update: { $set: row },
+                                    upsert: true,
+                                },
+                            }
+                          : { insertOne: { document: row } },
+                  ),
+              )
+            : staging.insertMany(rows),
+});
+
+// The files of a several files upload, each read by the loader into its own
+// staging collection: a file that fails (loader error, no line, a row that
+// cannot be saved) is skipped and never touches the dataset. The staged files
+// are saved in the dataset at the end only, in their order, as successive
+// imports: a cancel before leaves the dataset as it was.
+const importFiles = async (
+    ctx: any,
+    files: ImportFile[],
+    parseSource: (source: string, stream: any) => any,
+    fusible: string,
+): Promise<SkippedFile[]> => {
+    const staged: any[] = [];
+    const skippedFiles: SkippedFile[] = [];
+    const isDatasetEmpty = (await ctx.dataset.count()) === 0;
+    try {
+        for (const [index, file] of files.entries()) {
+            if (!(await checkFusible(fusible))) {
+                break;
+            }
+            const staging = ctx.db.collection(`import_${ctx.job.id}_${index}`);
+            try {
+                // left by a run of this job that stopped (a stalled job runs again)
+                await staging.drop().catch(() => {});
+                const { outputStream, readLines } = parseSource(
+                    file.filename,
+                    ctx.mergeChunks(file.filename, file.totalChunks),
+                );
+                await ctx.saveStream(outputStream, {
+                    tenant: ctx.tenant,
+                    dataset: getStagingDataset(
+                        staging,
+                        !isDatasetEmpty || staged.length > 0,
+                    ),
+                });
+                if (readLines() === 0 && (await checkFusible(fusible))) {
+                    throw noLineError();
+                }
+                staged.push(staging);
+            } catch (error) {
+                await staging.drop().catch(() => {});
+                const { code, detail, apiMessage } = getImportError(
+                    error as Error,
+                );
+                skippedFiles.push({
+                    name: file.name,
+                    code,
+                    detail,
+                    apiMessage,
+                });
+                getLogger(ctx.tenant).warn(`File not imported: ${file.name}`, {
+                    code,
+                    detail,
+                });
+                await ctx.job.log(`[Error] ${file.name}: ${code} ${detail}`);
+            }
+        }
+        // cancelled: nothing is saved, the dataset is as before
+        if (!(await checkFusible(fusible))) {
+            return skippedFiles;
+        }
+        if (staged.length === 0) {
+            throw Object.assign(
+                new Error(
+                    skippedFiles
+                        .map(({ name, detail }) => `${name}: ${detail}`)
+                        .join('\n'),
+                ),
+                { code: 'import_error_no_file' },
+            );
+        }
+        // the rows are counted again while they are saved in the dataset
+        progress.start(ctx.tenant, {
+            status: ProgressStatus.SAVING_DATASET,
+            subLabel: 'imported_lines',
+            type: 'import',
+        });
+        await ctx.saveParsedStream(
+            ctx,
+            // a cancel stops the save, as the breakers of the loader do
+            staged.map((staging) =>
+                staging
+                    .find({}, { projection: { _id: 0 } })
+                    .sort({ _id: 1 })
+                    .stream()
+                    .pipe(ezs('breaker', { fusible })),
+            ),
+        );
+        return skippedFiles;
+    } finally {
+        await Promise.all(
+            staged.map((staging) => staging.drop().catch(() => {})),
+        );
+    }
+};
+
 // givenFusible: the one the worker created and enabled, which a cancel
 // disables (see cancelImportJob): it must not be enabled again
-export const startImport = async (ctx: any, givenFusible?: string) => {
+export const startImport = async (
+    ctx: any,
+    givenFusible?: string,
+): Promise<{ cancelled: boolean; skippedFiles?: SkippedFile[] }> => {
     const {
         loaderName,
         url,
@@ -107,6 +265,7 @@ export const startImport = async (ctx: any, givenFusible?: string) => {
         totalChunks,
         extension,
         customLoader,
+        files,
     } = ctx.job?.data || {};
     // the upload was cancelled after its import was queued: reported as a
     // cancel, without touching the dataset
@@ -124,7 +283,6 @@ export const startImport = async (ctx: any, givenFusible?: string) => {
                 type: 'import',
             });
         }
-        const source = url ? url : filename;
         const parser =
             !loaderName || loaderName === 'automatic'
                 ? getLoaderForExtension(extension)
@@ -137,24 +295,56 @@ export const startImport = async (ctx: any, givenFusible?: string) => {
             ...ctx.job.data,
             fusible,
         });
-        const loaderEnvironment = {
-            source,
-            parser,
-            fusible,
+        // the rows the loader reads from a source, and their count once read
+        const parseSource = (source: string, stream: any) => {
+            const loaderEnvironment = { source, parser, fusible };
+            const parseStream = customLoader
+                ? ctx.getCustomLoader(customLoader, {
+                      ...loaderEnvironment,
+                      parser: parser.concat('/custom'),
+                  })
+                : ctx.getLoader(
+                      parser,
+                      loaderEnvironment,
+                      `'X-Request-ID:${fusible}`,
+                  );
+            const inputStream = stream.pipe(ezs('breaker', { fusible }));
+            let readLines = 0;
+            const outputStream = parseStream(inputStream)
+                .pipe(ezs('assign', { path: '_lodexPublished', value: false }))
+                .pipe(
+                    ezs(function countLine(this: any, data: any, feed: any) {
+                        if (this.isLast()) {
+                            return feed.close();
+                        }
+                        readLines += 1;
+                        return feed.send(data);
+                    }),
+                )
+                .pipe(ezs('breaker', { fusible }));
+            return { outputStream, readLines: () => readLines };
         };
-        let parseStream;
-        if (customLoader) {
-            loaderEnvironment.parser =
-                loaderEnvironment.parser.concat('/custom');
-            parseStream = ctx.getCustomLoader(customLoader, loaderEnvironment);
-        } else {
-            parseStream = ctx.getLoader(
-                parser,
-                loaderEnvironment,
-                `'X-Request-ID:${fusible}`,
+
+        if (files) {
+            const skippedFiles = await importFiles(
+                ctx,
+                files,
+                parseSource,
+                fusible,
             );
+            progress.start(ctx.tenant, {
+                status: ProgressStatus.INDEXATION,
+                type: 'import',
+            });
+            await ctx.dataset.indexColumns();
+            return {
+                cancelled: !(await checkFusible(fusible)),
+                skippedFiles,
+            };
         }
+
         let stream;
+        let source = url ? url : filename;
         if (url) {
             stream = await ctx.getStreamFromUrl(url);
         }
@@ -162,34 +352,16 @@ export const startImport = async (ctx: any, givenFusible?: string) => {
             stream = ctx.mergeChunks(filename, totalChunks);
         }
         if (text) {
-            loaderEnvironment.source = 'text input';
+            source = 'text input';
             stream = ctx.getStreamFromText(text);
         }
-        const inputStream = stream.pipe(ezs('breaker', { fusible }));
-        const parsedStream = parseStream(inputStream);
-        // a loader can read data of another format without failing: it then
-        // reads no line, and the import must fail
-        let readLines = 0;
-        const outputStream = parsedStream
-            .pipe(ezs('assign', { path: '_lodexPublished', value: false }))
-            .pipe(
-                ezs(function countLine(this: any, data: any, feed: any) {
-                    if (this.isLast()) {
-                        return feed.close();
-                    }
-                    readLines += 1;
-                    return feed.send(data);
-                }),
-            )
-            .pipe(ezs('breaker', { fusible }));
+        const { outputStream, readLines } = parseSource(source, stream);
 
         await ctx.saveParsedStream(ctx, outputStream);
         // a cancel (cancelJob, stopJobs) cuts the stream without an error:
         // its import is failed already, not for a lack of lines
-        if (readLines === 0 && (await checkFusible(fusible))) {
-            throw Object.assign(new Error('The loader read no line'), {
-                code: 'import_error_no_line',
-            });
+        if (readLines() === 0 && (await checkFusible(fusible))) {
+            throw noLineError();
         }
         progress.start(ctx.tenant, {
             status: ProgressStatus.INDEXATION,
@@ -208,9 +380,13 @@ export const startImport = async (ctx: any, givenFusible?: string) => {
     } finally {
         await disableFusible(fusible);
         progress.finish(ctx.tenant);
-        if (filename && totalChunks) {
-            await ctx.clearChunks(filename, totalChunks);
-            await removeUploadQueuedMarker(filename);
-        }
+        // the chunks of a skipped file may be missing: it must not fail
+        await removeUploads(ctx, async (upload) => {
+            try {
+                await ctx.clearChunks(upload.filename, upload.totalChunks);
+            } catch {
+                // already gone
+            }
+        });
     }
 };

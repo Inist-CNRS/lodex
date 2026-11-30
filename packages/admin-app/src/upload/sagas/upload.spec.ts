@@ -7,7 +7,7 @@ import {
     LOAD_PARSING_RESULT_ERROR,
     LOAD_PARSING_RESULT_SUCCESS,
 } from '../../parsing';
-import { loadDatasetFile } from '@lodex/frontend-common/utils/loadFile';
+import { loadDatasetFiles } from '@lodex/frontend-common/utils/loadFile';
 import fetch from '@lodex/frontend-common/fetch/fetch';
 import { handleFinishUpload, handleUploadFile } from './uploadFile';
 import { handleUploadUrl } from './uploadUrl';
@@ -59,7 +59,7 @@ describe('upload', () => {
             expect(value).toEqual(select(fromUser.getToken));
         });
 
-        it('should race call(loadDatasetFile) and take(LOCATION_CHANGE)', () => {
+        it('should race call(loadDatasetFiles) and take(LOCATION_CHANGE)', () => {
             // @ts-expect-error TS7005
             saga.next();
             // @ts-expect-error TS7005
@@ -71,7 +71,8 @@ describe('upload', () => {
 
             expect(value).toEqual(
                 call(
-                    loadDatasetFile,
+                    // @ts-expect-error TS2769: the payload is a placeholder
+                    loadDatasetFiles,
                     'payload',
                     'token',
                     'loaderName',
@@ -153,7 +154,7 @@ describe('upload', () => {
             );
         });
 
-        it('should race call(loadDatasetFile) and take(LOCATION_CHANGE)', () => {
+        it('should race call(loadDatasetFiles) and take(LOCATION_CHANGE)', () => {
             // @ts-expect-error TS7005
             saga.next();
             // @ts-expect-error TS7005
@@ -248,7 +249,7 @@ describe('upload', () => {
             );
         });
 
-        it('should race call(loadDatasetFile) and take(LOCATION_CHANGE)', () => {
+        it('should race call(loadDatasetFiles) and take(LOCATION_CHANGE)', () => {
             // @ts-expect-error TS7005
             saga.next();
             // @ts-expect-error TS7005

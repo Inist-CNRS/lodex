@@ -296,7 +296,7 @@ export const getDatasetSource = ({
     switch (tab) {
         case 'file':
             return files.length > 0
-                ? { type: 'file', file: files[0].file }
+                ? { type: 'file', files: files.map(({ file }) => file) }
                 : null;
         case 'url':
             // a selected file takes precedence over the url, as in the upload screen
@@ -344,10 +344,17 @@ export const DatasetSourceInput = ({
         setDropping(false);
         if (!list || list.length === 0) return;
 
-        onFilesChange([...list]);
-        toast(translate('add_file_success', { name: list[0].file.name }), {
-            type: 'success',
-        });
+        // several files are imported together, with the same loader
+        onFilesChange([...files, ...list]);
+        toast(
+            translate(
+                list.length > 1 ? 'add_files_success' : 'add_file_success',
+                {
+                    name: list.map(({ file }) => file.name).join(', '),
+                },
+            ),
+            { type: 'success' },
+        );
     };
 
     return (
@@ -412,7 +419,7 @@ export const DatasetSourceInput = ({
                         ) : (
                             <DropzoneAreaBase
                                 fileObjects={files}
-                                filesLimit={1}
+                                filesLimit={Infinity}
                                 // @ts-expect-error TS2322
                                 maxFileSize={UPLOAD_LIMIT * 1024 * 1024 * 1024}
                                 // @ts-expect-error TS2322 --- mui component type only accept string
@@ -473,7 +480,14 @@ export const DatasetSourceInput = ({
                                 onAdd={(fileObjs) => handleFileAdded(fileObjs)}
                                 onDrop={() => setDropping(true)}
                                 onDropRejected={() => setDropping(false)}
-                                onDelete={() => onFilesChange([])}
+                                onDelete={(deleted) =>
+                                    onFilesChange(
+                                        files.filter(
+                                            (fileObject) =>
+                                                fileObject !== deleted,
+                                        ),
+                                    )
+                                }
                             />
                         )}
                     </>

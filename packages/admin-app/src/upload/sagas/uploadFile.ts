@@ -2,7 +2,7 @@ import { call, put, select, take, takeEvery } from 'redux-saga/effects';
 
 import { fromUser } from '@lodex/frontend-common/sharedSelectors';
 import { fromUpload, fromPublication } from '../../selectors';
-import { loadDatasetFile } from '@lodex/frontend-common/utils/loadFile';
+import { loadDatasetFiles } from '@lodex/frontend-common/utils/loadFile';
 import {
     IMPORT_FINISHED,
     UPLOAD_FILE,
@@ -37,7 +37,7 @@ export function* handleUploadFile(action) {
         const token = yield select(fromUser.getToken);
 
         yield call(
-            loadDatasetFile,
+            loadDatasetFiles,
             action.payload,
             token,
             loaderName,
