@@ -1,8 +1,8 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { logout } from '@lodex/frontend-common/user/reducer';
 import { getStore, Wrapper } from '../test-utils';
-import { SiteReadyAlert } from './SiteReadyAlert';
+import { SiteReadyAlert, useSiteReadyNotice } from './SiteReadyAlert';
 
 const ADMIN = { token: 'token', role: 'admin' };
 const PUBLISHED = {
@@ -23,14 +23,33 @@ describe('SiteReadyAlert', () => {
     // the store keeps the user of the previous test in the local storage
     beforeEach(() => localStorage.clear());
 
-    it('hides once the site is unpublished', () => {
+    it('tells where to find and customise the published site, without shortcuts', async () => {
+        const onClose = jest.fn();
+        renderAlert({ user: ADMIN, publication: PUBLISHED }, onClose);
+        expect(
+            screen.getByText('site_generation_done_hint'),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('link')).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'close' }));
+        expect(onClose).toHaveBeenCalled();
+    });
+
+    it('tells how to publish a site not online', () => {
         renderAlert({
             user: ADMIN,
             publication: { ...PUBLISHED, published: false },
         });
         expect(
-            screen.queryByText('site_generation_online_notice'),
-        ).not.toBeInTheDocument();
+            screen.getByText('site_generation_configured_hint'),
+        ).toBeInTheDocument();
+    });
+
+    it('waits for the publication to load', () => {
+        renderAlert({
+            user: ADMIN,
+            publication: { ...PUBLISHED, initialized: false, published: false },
+        });
+        expect(screen.queryByRole('alert')).toBeNull();
     });
 
     it('hides once the admin is signed out', () => {
@@ -38,9 +57,7 @@ describe('SiteReadyAlert', () => {
             user: { token: null, role: null },
             publication: PUBLISHED,
         });
-        expect(
-            screen.queryByText('site_generation_online_notice'),
-        ).not.toBeInTheDocument();
+        expect(screen.queryByRole('alert')).toBeNull();
     });
 
     it('closes for good when the admin signs out, not to come back at the next sign-in', () => {
@@ -57,33 +74,32 @@ describe('SiteReadyAlert', () => {
         });
         expect(onClose).toHaveBeenCalled();
     });
+});
 
-    it('does not close while the site was never online', () => {
-        const onClose = jest.fn();
-        renderAlert(
-            { user: ADMIN, publication: { ...PUBLISHED, published: false } },
-            onClose,
-        );
-        expect(onClose).not.toHaveBeenCalled();
+describe('useSiteReadyNotice', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        sessionStorage.setItem('lodex-tenant', 'my-tenant');
     });
 
-    it('leads to the published site and to its display, and closes', async () => {
-        sessionStorage.removeItem('lodex-tenant');
-        const onClose = jest.fn();
-        renderAlert({ user: ADMIN, publication: PUBLISHED }, onClose);
+    it('stays shown after a reload until closed, per tenant', () => {
+        const { result } = renderHook(() => useSiteReadyNotice());
+        expect(result.current.isShown).toBe(false);
+        act(() => result.current.show());
+        expect(result.current.isShown).toBe(true);
+        // back from the published site
         expect(
-            screen.getByText('site_generation_online_notice'),
-        ).toBeInTheDocument();
-        const site = screen.getByRole('link', {
-            name: 'site_generation_view_site',
-        });
-        expect(site).toHaveAttribute('href', '/instance/default');
-        expect(site).toHaveAttribute('target', '_blank');
-        expect(screen.getByRole('link', { name: 'display' })).toHaveAttribute(
-            'href',
-            '/display',
-        );
-        await userEvent.click(screen.getByRole('button', { name: 'close' }));
-        expect(onClose).toHaveBeenCalled();
+            renderHook(() => useSiteReadyNotice()).result.current.isShown,
+        ).toBe(true);
+        sessionStorage.setItem('lodex-tenant', 'other-tenant');
+        expect(
+            renderHook(() => useSiteReadyNotice()).result.current.isShown,
+        ).toBe(false);
+        sessionStorage.setItem('lodex-tenant', 'my-tenant');
+        act(() => result.current.close());
+        expect(result.current.isShown).toBe(false);
+        expect(
+            renderHook(() => useSiteReadyNotice()).result.current.isShown,
+        ).toBe(false);
     });
 });
