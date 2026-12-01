@@ -1645,7 +1645,7 @@ Ex : https://api.openalex.org/works?filter=authorships.institutions.id:I12953458
 "import_error_invalid_format"	"The data does not match the format expected by the model."	"Les données ne correspondent pas au format attendu par le modèle."
 "import_error_loader"	"The loader may not suit this data."	"Le loader ne convient peut-être pas à ces données."
 "import_error_no_line"	"No line was imported: the data may not match the loader of the model."	"Aucune ligne n'a été importée : les données ne correspondent peut-être pas au loader du modèle."
-"import_error_interrupted"	"The import was interrupted by a server restart. Try again."	"L'import a été interrompu par un redémarrage du serveur. Réessayez."
+"import_error_interrupted"	"The import was interrupted by a server restart. The rows already imported were kept: check the data before importing again."	"L'import a été interrompu par un redémarrage du serveur. Les lignes déjà importées ont été conservées : vérifiez les données avant de réimporter."
 "import_error_unknown"	"The data import failed."	"L'import des données a échoué."
 "publish_error_no_line"	"The dataset is empty: there is nothing to publish."	"Le jeu de données est vide : il n'y a rien à publier."
 "site_wizard_theme_not_found"	"The theme %{theme} is not available: the current theme is kept."	"Le thème %{theme} n'est pas disponible : le thème actuel est conservé."

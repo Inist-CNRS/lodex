@@ -46,7 +46,7 @@ jest.mock('./index', () => ({
 
 import { cancelImportJob, processImport } from './import';
 import { disableFusible } from '@ezs/core/fusible';
-import { CancelWorkerError } from './index';
+import { CancelWorkerError, cleanWaitingJobsOfType } from './index';
 
 const run = (job: any) =>
     new Promise<any>((resolve) => processImport(job, resolve));
@@ -228,6 +228,8 @@ describe('processImport and the wizard generation', () => {
         const job = makeJob({}, 9, '1');
         const err = await run(job);
         expect(mockStartImport).not.toHaveBeenCalled();
+        // the imports waiting behind it still run
+        expect(cleanWaitingJobsOfType).not.toHaveBeenCalled();
         expect(err).toBeInstanceOf(Error);
         expect(job.queue.client.hget).toHaveBeenCalledWith(
             'bull:lodex_test:9',
@@ -248,6 +250,10 @@ describe('processImport and the wizard generation', () => {
         mockStartImport.mockResolvedValue(IMPORTED);
         const err = await run(makeJob({}, 10, null));
         expect(mockStartImport).toHaveBeenCalledTimes(1);
+        expect(cleanWaitingJobsOfType).toHaveBeenCalledWith(
+            'lodex_test',
+            'import',
+        );
         expect(err).toBeUndefined();
     });
 

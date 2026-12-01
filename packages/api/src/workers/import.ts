@@ -62,7 +62,6 @@ const failedImport = (
 });
 
 export const processImport = (job: any, done: any) => {
-    cleanWaitingJobsOfType(job.data.tenant, IMPORT);
     startJobImport(job)
         .then(async ({ cancelled }) => {
             job.progress(100);
@@ -127,12 +126,16 @@ const startJobImport = async (job: any) => {
         isImporting: true,
         success: false,
     });
-    // running it again would import everything on top of those rows
+    // running it again would import everything on top of those rows. Checked
+    // before the cleanup: Bull pushes it back where the queue (lifo) picks
+    // first, so it would remove the imports waiting behind it, then import
+    // nothing
     if (await wasInterrupted(job)) {
         throw Object.assign(new Error('The import was interrupted'), {
             code: 'import_error_interrupted',
         });
     }
+    cleanWaitingJobsOfType(job.data.tenant, IMPORT);
     const ctx = await prepareContext({ job });
     const jobId = String(job.id);
     const fusible = await createFusible();
