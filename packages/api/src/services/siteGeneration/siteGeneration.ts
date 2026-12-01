@@ -633,6 +633,10 @@ export const settleStoppingSiteGeneration = async (
     await ctx.siteGeneration.transition(generation, { status: 'stopped' });
 };
 
+// Bull fails a job that stalls a second time, as when the API restarts
+// during a job that had already stalled once
+const BULL_STALL_LIMIT_REASON = 'job stalled more than allowable limit';
+
 const isLost = (found: WizardJob | null, now: Date) =>
     !found ||
     (!isAlive(found) &&
@@ -678,7 +682,10 @@ export const failLostSiteGenerationJob = async (
     });
     await ctx.siteGeneration.transition(generation, {
         status: 'error',
-        message: 'site_generation_job_lost',
+        message:
+            found?.job.failedReason === BULL_STALL_LIMIT_REASON
+                ? 'site_generation_job_interrupted'
+                : 'site_generation_job_lost',
     });
 };
 
