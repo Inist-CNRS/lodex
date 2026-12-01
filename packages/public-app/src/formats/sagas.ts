@@ -14,7 +14,6 @@ import {
     loadFormatDataSuccess,
     loadFormatDataError,
 } from './reducer';
-import getQueryString from '@lodex/frontend-common/utils/getQueryString';
 import fetchSaga from '@lodex/frontend-common/fetch/fetchSaga';
 import { fromDataset, fromFormat } from '../selectors';
 import {
@@ -26,7 +25,10 @@ import { APPLY_FILTER, facetActionTypes } from '../dataset';
 import { CONFIGURE_FIELD_SUCCESS } from '@lodex/frontend-common/fields/reducer';
 import { UPDATE_CHARACTERISTICS_SUCCESS } from '@lodex/frontend-common/characteristics/reducer';
 import { ISTEX_API_URL } from '@lodex/frontend-common/formats/api/externals';
-import { isPrecomputed } from '@lodex/frontend-common/formats/checkPredicate';
+import {
+    getFacetedFormatDataUrl,
+    getFormatDataUrl,
+} from '@lodex/frontend-common/formats/formatDataRequest';
 
 // @ts-expect-error TS7006
 const isSparqlQuery = (url) =>
@@ -114,41 +116,6 @@ export function* loadFormatData(name, url, queryString) {
     );
 }
 
-// @ts-expect-error TS7006
-export const splitPrecomputedNameAndRoutine = (value) => {
-    if (!value || typeof value !== 'string') {
-        return {
-            precomputedName: null,
-            routine: null,
-        };
-    }
-
-    let url = null;
-    try {
-        url = new URL(value);
-
-        return {
-            precomputedName: url.searchParams.get('precomputedName'),
-            precomputedValueColumn: url.searchParams.get(
-                'precomputedValueColumn',
-            ),
-            precomputedLabelColumn: url.searchParams.get(
-                'precomputedLabelColumn',
-            ),
-            routine: `${url.protocol}//${url.host}${url.pathname}`,
-        };
-    } catch (_e) {
-        url = new URL(`http://${value}`);
-    }
-
-    return {
-        precomputedName: url.searchParams.get('precomputedName'),
-        precomputedValueColumn: url.searchParams.get('precomputedValueColumn'),
-        precomputedLabelColumn: url.searchParams.get('precomputedLabelColumn'),
-        routine: `/${url.host}${url.pathname}`,
-    };
-};
-
 export function* handleLoadFormatDataRequest({
     payload: {
         // @ts-expect-error TS2525
@@ -170,29 +137,21 @@ export function* handleLoadFormatDataRequest({
         return;
     }
 
-    let value = rawValue;
-    let precomputed = {};
-    if (isPrecomputed(field)) {
-        const precomputedFieldValue = splitPrecomputedNameAndRoutine(rawValue);
-        precomputed = {
-            precomputedName: precomputedFieldValue.precomputedName,
-            ...(precomputedFieldValue.precomputedValueColumn
-                ? {
-                      precomputedValueColumn:
-                          precomputedFieldValue.precomputedValueColumn,
-                  }
-                : {}),
-            ...(precomputedFieldValue.precomputedLabelColumn
-                ? {
-                      precomputedLabelColumn:
-                          precomputedFieldValue.precomputedLabelColumn,
-                  }
-                : {}),
-        };
-        value = precomputedFieldValue.routine;
-    }
+    const withFacetsRequest =
+        [SCOPE_DATASET, SCOPE_GRAPHIC].includes(field.scope) && withFacets;
+    const params: Record<string, unknown> | undefined = withFacetsRequest
+        ? undefined
+        : yield select(fromFields.getGraphFieldParamsByName, name);
+    const request = getFormatDataUrl({
+        field,
+        value: rawValue,
+        params,
+        filter,
+        uri: get(resource, 'uri', undefined),
+        withUri,
+    });
 
-    if (typeof value !== 'string') {
+    if (request === null) {
         yield put(
             loadFormatDataError({
                 name,
@@ -202,26 +161,12 @@ export function* handleLoadFormatDataRequest({
         return;
     }
 
-    if ([SCOPE_DATASET, SCOPE_GRAPHIC].includes(field.scope) && withFacets) {
+    if (withFacetsRequest) {
         yield handleFilterFormatDataRequest({ payload: { filter } });
         return;
     }
 
-    // @ts-expect-error TS7057
-    const params = yield select(fromFields.getGraphFieldParamsByName, name);
-    const uri = get(resource, 'uri', undefined);
-
-    // @ts-expect-error TS7057
-    const queryString = yield call(getQueryString, {
-        params: {
-            ...precomputed,
-            ...params,
-            ...(filter || {}),
-            ...(withUri && { uri }),
-        },
-    });
-
-    yield call(loadFormatData, name, value, queryString);
+    yield call(loadFormatData, name, request.url, request.queryString);
 }
 
 // @ts-expect-error TS7006
@@ -233,37 +178,23 @@ export function* loadFormatDataForName(name, filter) {
     }
     // @ts-expect-error TS7057
     const url = yield select(fromCharacteristic.getCharacteristicByName, name);
-    const { precomputedName, routine } = splitPrecomputedNameAndRoutine(url);
-    const precomputed = isPrecomputed(field) ? { precomputedName } : {};
-
     // @ts-expect-error TS7057
     const params = yield select(fromFields.getGraphFieldParamsByName, name);
-
     // @ts-expect-error TS7057
-    let facets = yield select(fromDataset.getAppliedFacets);
-    facets = Object.keys(facets).reduce((acc, facetName) => {
-        // @ts-expect-error TS7053
-        acc[facetName] = facets[facetName].map(
-            // @ts-expect-error TS7006
-            (facetValue) => facetValue.value,
-        );
-        return acc;
-    }, {});
+    const appliedFacets = yield select(fromDataset.getAppliedFacets);
     // @ts-expect-error TS7057
     const invertedFacets = yield select(fromDataset.getInvertedFacetKeys);
     // @ts-expect-error TS7057
     const match = yield select(fromDataset.getFilter);
 
-    // @ts-expect-error TS7057
-    const queryString = yield call(getQueryString, {
-        facets,
+    const { url: routine, queryString } = getFacetedFormatDataUrl({
+        field,
+        value: url,
+        params,
+        filter,
+        appliedFacets,
         invertedFacets,
         match,
-        params: {
-            ...precomputed,
-            ...params,
-            ...(filter || {}),
-        },
     });
 
     yield call(loadFormatData, name, routine, queryString);
