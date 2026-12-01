@@ -76,7 +76,11 @@ export default async (db: any) => {
     // Aprés publication
     collection.createIndexesAfterInsert = async () => {
         await collection.dropIndex('avoidDuplicates');
-        await collection.createIndex({ removedAt: 1, subresourceId: 1 });
+        await collection.createIndex({
+            removedAt: 1,
+            subresourceId: 1,
+            publicationDate: -1,
+        });
         // default list sort ({ uri, _id }, see findPage): the hashed uri index cannot sort
         await collection.createIndex({ uri: 1, _id: 1 });
     };
@@ -97,6 +101,21 @@ export default async (db: any) => {
                     }),
             ),
         );
+
+    collection.getLastPublicationDate = async () => {
+        const doc = await collection.findOne(
+            {
+                removedAt: null,
+                subresourceId: null,
+                publicationDate: { $exists: true },
+            },
+            {
+                projection: { publicationDate: 1, _id: 0 },
+                sort: { publicationDate: -1 },
+            },
+        );
+        return doc?.publicationDate ?? null;
+    };
 
     collection.getFindCursor = ({ filter, meta, sort }: any) => {
         const cursor = meta
