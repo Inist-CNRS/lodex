@@ -1,9 +1,11 @@
 import {
     formatSimilarity,
+    getResourcesSourceRoutine,
+    isKnownResourcesSource,
     isSimilarResourcesSource,
     parseSimilarityInput,
 } from './similarity';
-import { precomputed } from './testFixtures';
+import { precomputed, routine } from './testFixtures';
 
 describe('isSimilarResourcesSource', () => {
     it('detects a PRECOMPUTED source using the vsimilar-precomputed routine', () => {
@@ -113,4 +115,51 @@ describe('parseSimilarityInput', () => {
             expect(parseSimilarityInput(input)).toBeUndefined();
         },
     );
+});
+
+describe('getResourcesSourceRoutine', () => {
+    it.each([
+        ['/api/run/syndication-from/abc/def', 'syndication-from'],
+        ['/api/run/syndication', 'syndication'],
+        ['/api/run/join-by/abc/', 'join-by'],
+        ['/api/run/filter/abc/def?maxSize=5', 'filter'],
+    ])('names the Lodex routine of %s', (value, name) => {
+        expect(getResourcesSourceRoutine(routine(value))).toBe(name);
+    });
+
+    it.each(['/api/run/syndication-v2', 'https://example.org/run/x'])(
+        'rejects a routine that does not feed the resource formats: %s',
+        (value) => {
+            expect(getResourcesSourceRoutine(routine(value))).toBeUndefined();
+        },
+    );
+
+    it('names the routine of a PRECOMPUTED source', () => {
+        expect(
+            getResourcesSourceRoutine(
+                precomputed('/api/run/vsimilar-precomputed/'),
+            ),
+        ).toBe('vsimilar-precomputed');
+    });
+
+    it('returns undefined without a source', () => {
+        expect(getResourcesSourceRoutine(undefined)).toBeUndefined();
+        expect(getResourcesSourceRoutine([])).toBeUndefined();
+    });
+});
+
+describe('isKnownResourcesSource', () => {
+    it('accepts vsearch-precomputed', () => {
+        expect(
+            isKnownResourcesSource(
+                precomputed('/api/run/vsearch-precomputed/'),
+            ),
+        ).toBe(true);
+    });
+
+    it('rejects a custom routine', () => {
+        expect(isKnownResourcesSource(routine('https://example.org/x'))).toBe(
+            false,
+        );
+    });
 });

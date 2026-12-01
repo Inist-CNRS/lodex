@@ -26,6 +26,7 @@ type ResourcesAccordionAdminProps = {
 
 type ResourcesAccordionAdminContentProps = ResourcesAccordionAdminProps & {
     isSimilar: boolean;
+    isKnownSource: boolean;
 };
 
 const ResourcesAccordionAdminContent = ({

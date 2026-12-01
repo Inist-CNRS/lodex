@@ -66,6 +66,7 @@ type ResourcesGridAdminProps = {
 
 type ResourcesGridAdminContentProps = ResourcesGridAdminProps & {
     isSimilar: boolean;
+    isKnownSource: boolean;
 };
 
 const ResourcesGridAdminContent = ({
