@@ -10,7 +10,7 @@ const transformation = (_, args) => () =>
         if (!valueArg || isUndefinedOrNull(valueArg.value)) {
             return reject(
                 new Error(
-                    'Invalid Argument for VALUE transformation (value is false or null or undefined)',
+                    'Invalid Argument for VALUE transformation (value is null or undefined).',
                 ),
             );
         }
