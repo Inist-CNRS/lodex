@@ -392,11 +392,22 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
     const handleReopenRef = useRef(handleReopen);
     handleReopenRef.current = handleReopen;
     const reopenAction = reopen?.action;
+    const reopenCount = reopen?.count;
+    // after a reload the catalog waits for the loaders: the reopen waits too,
+    // and runs once
+    const hasModels = models.length > 0;
+    const handledReopenCount = useRef<number>();
     useLayoutEffect(() => {
-        if (reopenAction) {
-            handleReopenRef.current(reopenAction);
+        if (
+            !reopenAction ||
+            !hasModels ||
+            handledReopenCount.current === reopenCount
+        ) {
+            return;
         }
-    }, [reopenAction, reopen?.count]);
+        handledReopenCount.current = reopenCount;
+        handleReopenRef.current(reopenAction);
+    }, [reopenAction, reopenCount, hasModels]);
 
     const handleNext = () => {
         if (isLastStep) {

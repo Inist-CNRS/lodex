@@ -74,8 +74,10 @@ const themes = [
     },
 ];
 
+// empty while the loaders load
+let mockModels = models;
 jest.mock('./useDisplayableModels', () => ({
-    useDisplayableModels: () => models,
+    useDisplayableModels: () => mockModels,
 }));
 jest.mock('./useGenerateSite', () => ({ useGenerateSite: jest.fn() }));
 jest.mock('../siteGeneration/useSiteGeneration', () => ({
@@ -1095,6 +1097,31 @@ describe('SiteWizard', () => {
                 ),
             ).toBeInTheDocument();
             expect(generate).not.toHaveBeenCalled();
+        });
+
+        it('are sent again once the models are loaded, only once', async () => {
+            generate.mockResolvedValue(undefined);
+            rememberWizardChoices(remembered);
+            mockModels = [];
+            try {
+                const reopen = { action: 'retryImport' as const, count: 1 };
+                const wizard = (
+                    <SiteWizard open onClose={jest.fn()} reopen={reopen} />
+                );
+                const { rerender } = render(wizard);
+                expect(generate).not.toHaveBeenCalled();
+                mockModels = models;
+                rerender(wizard);
+                await waitFor(() => expect(generate).toHaveBeenCalledTimes(1));
+                // the catalog emptied and back: the same reopen is not sent again
+                mockModels = [];
+                rerender(wizard);
+                mockModels = models;
+                rerender(wizard);
+                expect(generate).toHaveBeenCalledTimes(1);
+            } finally {
+                mockModels = models;
+            }
         });
     });
 });
