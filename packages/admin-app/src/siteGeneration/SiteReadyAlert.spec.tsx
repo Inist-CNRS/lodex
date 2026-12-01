@@ -2,7 +2,11 @@ import { act, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { logout } from '@lodex/frontend-common/user/reducer';
 import { getStore, Wrapper } from '../test-utils';
-import { SiteReadyAlert, useSiteReadyNotice } from './SiteReadyAlert';
+import {
+    forgetSiteReadyNotice,
+    SiteReadyAlert,
+    useSiteReadyNotice,
+} from './SiteReadyAlert';
 
 const ADMIN = { token: 'token', role: 'admin' };
 const PUBLISHED = {
@@ -100,6 +104,15 @@ describe('useSiteReadyNotice', () => {
         sessionStorage.setItem('lodex-tenant', 'my-tenant');
         act(() => result.current.close());
         expect(result.current.isShown).toBe(false);
+        expect(
+            renderHook(() => useSiteReadyNotice()).result.current.isShown,
+        ).toBe(false);
+    });
+
+    it('is gone after the reload that follows a clear of the data', () => {
+        const { result } = renderHook(() => useSiteReadyNotice());
+        act(() => result.current.show());
+        forgetSiteReadyNotice();
         expect(
             renderHook(() => useSiteReadyNotice()).result.current.isShown,
         ).toBe(false);

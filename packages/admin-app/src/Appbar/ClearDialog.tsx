@@ -17,6 +17,7 @@ import {
     clearDataset as clearDatasetAction,
     clearPublished as clearPublishedAction,
 } from '../clear';
+import { forgetSiteReadyNotice } from '../siteGeneration/SiteReadyAlert';
 
 import {
     fromClear,
@@ -94,6 +95,7 @@ export const ClearDialogComponent = (props: ClearDialogComponentProps) => {
 
     useEffect(() => {
         if (succeeded) {
+            forgetSiteReadyNotice();
             if (type === 'dataset') {
                 window.location.replace(
                     window.location.origin + '/admin#/data/existing',

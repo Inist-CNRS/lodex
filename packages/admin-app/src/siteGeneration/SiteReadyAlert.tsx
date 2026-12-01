@@ -32,6 +32,10 @@ const store = (isShown: boolean) => {
     }
 };
 
+// the notice talks about the generated site: once the data or the published
+// site is cleared (the page reloads then), it must not come back
+export const forgetSiteReadyNotice = () => store(false);
+
 // shown from the closing of the popup of a generated site until the admin
 // closes it: kept in the local storage, it is still there when the admin
 // comes back from the published site
