@@ -13,8 +13,8 @@ import {
 import injectData from '../../injectData';
 import stylesToClassname from '../../../utils/stylesToClassName';
 import {
-    LoadMoreButton,
     MinSimilaritySentence,
+    PaginationButtons,
     SimilarityDegree,
 } from '../resources-common/SimilarityParts';
 import {
@@ -47,12 +47,12 @@ interface ResourcesAccordionViewProps {
     field?: ResourcesField;
     resource?: SourceResource;
     data: Resource[];
-    total: number;
+    total?: number;
     pageSize: number;
     openInNewTab: boolean;
     allowToLoadMore: boolean;
     filterFormatData(...args: unknown[]): unknown;
-    params?: { minSimilarity?: number };
+    params?: { minSimilarity?: number; maxResources?: number };
     showMinSimilarity?: boolean;
     useSearchSyndication?: boolean;
 }
@@ -76,14 +76,14 @@ export const ResourcesAccordionView = ({
         () => data.filter((entry): entry is LinkedResource => !!entry.id),
         [data],
     );
-    const { isSimilarityMode, items, showMore, handleMore } =
-        useResourcesPagination({
-            data: resources,
-            total,
-            pageSize,
-            allowToLoadMore,
-            filterFormatData,
-        });
+    const { isSimilarityMode, items, pagination } = useResourcesPagination({
+        data: resources,
+        total,
+        pageSize,
+        allowToLoadMore,
+        maxResources: params?.maxResources,
+        filterFormatData,
+    });
 
     return (
         <div>
@@ -151,15 +151,10 @@ export const ResourcesAccordionView = ({
                     );
                 })}
             </ul>
-            {showMore && (
-                <LoadMoreButton
-                    classPrefix="resources-accordion"
-                    isSimilarityMode={isSimilarityMode}
-                    shown={items.length}
-                    total={resources.length}
-                    onClick={handleMore}
-                />
-            )}
+            <PaginationButtons
+                classPrefix="resources-accordion"
+                {...pagination}
+            />
         </div>
     );
 };
@@ -176,7 +171,7 @@ export const ResourcesAccordionFromFormatData = ({
     <ResourcesAccordionView
         {...props}
         data={formatData?.items ?? []}
-        total={formatData?.items ? formatData.total ?? 0 : 0}
+        total={formatData?.items ? formatData.total : 0}
     />
 );
 

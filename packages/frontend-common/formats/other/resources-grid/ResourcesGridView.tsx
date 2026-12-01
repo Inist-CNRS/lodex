@@ -6,8 +6,8 @@ import LodexResource from '../../utils/components/LodexResource';
 import injectData from '../../injectData';
 import stylesToClassname from '../../../utils/stylesToClassName';
 import {
-    LoadMoreButton,
     MinSimilaritySentence,
+    PaginationButtons,
     SimilarityDegree,
 } from '../resources-common/SimilarityParts';
 import {
@@ -68,7 +68,7 @@ interface ResourcesGridViewProps {
     field?: ResourcesField;
     resource?: SourceResource;
     data: Resource[];
-    total: number;
+    total?: number;
     pageSize: number;
     titleSize: number;
     summarySize: number;
@@ -77,7 +77,7 @@ interface ResourcesGridViewProps {
     spaceWidth?: string;
     filterFormatData(...args: unknown[]): unknown;
     allowToLoadMore: boolean;
-    params?: { minSimilarity?: number };
+    params?: { minSimilarity?: number; maxResources?: number };
     showMinSimilarity?: boolean;
     useSearchSyndication?: boolean;
 }
@@ -100,14 +100,14 @@ export const ResourcesGridView = ({
     useSearchSyndication,
 }: ResourcesGridViewProps) => {
     const isKnownSource = isKnownResourcesSource(field?.transformers);
-    const { isSimilarityMode, items, showMore, handleMore } =
-        useResourcesPagination({
-            data,
-            total,
-            pageSize: pageSizeArg,
-            allowToLoadMore,
-            filterFormatData,
-        });
+    const { isSimilarityMode, items, pagination } = useResourcesPagination({
+        data,
+        total,
+        pageSize: pageSizeArg,
+        allowToLoadMore,
+        maxResources: params?.maxResources,
+        filterFormatData,
+    });
     const perRow = toItemsPerRow({ itemsPerRow, spaceWidth });
     const styles = createStyles(perRow);
 
@@ -163,15 +163,7 @@ export const ResourcesGridView = ({
                     </li>
                 ))}
             </ul>
-            {showMore && (
-                <LoadMoreButton
-                    classPrefix="resources-grid"
-                    isSimilarityMode={isSimilarityMode}
-                    shown={items.length}
-                    total={data.length}
-                    onClick={handleMore}
-                />
-            )}
+            <PaginationButtons classPrefix="resources-grid" {...pagination} />
         </div>
     );
 };

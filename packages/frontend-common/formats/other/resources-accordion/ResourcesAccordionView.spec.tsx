@@ -65,6 +65,48 @@ describe('ResourcesAccordionView', () => {
         expect(screen.getByText('export-menu')).toBeInTheDocument();
     });
 
+    it('removes one page with fewer results', async () => {
+        setup({ data: makeItems(7, true), total: 7 });
+        await userEvent.click(screen.getByText(/see_more_result_count/));
+        await userEvent.click(screen.getByText(/see_more_result_count/));
+        expect(titles()).toHaveLength(7);
+
+        await userEvent.click(screen.getByText('see_less_result'));
+        expect(titles()).toHaveLength(6);
+
+        await userEvent.click(screen.getByText('see_less_result'));
+        expect(titles()).toHaveLength(3);
+        expect(screen.queryByText('see_less_result')).not.toBeInTheDocument();
+    });
+
+    it('passes maxResources to the pagination', () => {
+        setup({
+            data: makeItems(7, true),
+            total: 7,
+            params: { maxResources: 5 },
+        });
+        expect(screen.getByText(/see_more_result_count/).textContent).toContain(
+            '"shown":3,"total":5',
+        );
+    });
+
+    it('shows the first page when the routine sends no total', () => {
+        render(
+            <TestI18N locale="fr">
+                <MemoryRouter>
+                    <ResourcesAccordionFromFormatData
+                        formatData={{ items: makeItems(5, false) }}
+                        pageSize={3}
+                        openInNewTab={false}
+                        allowToLoadMore
+                        filterFormatData={jest.fn()}
+                    />
+                </MemoryRouter>
+            </TestI18N>,
+        );
+        expect(titles()).toHaveLength(3);
+    });
+
     it('paginates locally in similarity mode', async () => {
         const filterFormatData = setup({ data: makeItems(7, true), total: 7 });
         expect(titles()).toHaveLength(3);
@@ -75,7 +117,7 @@ describe('ResourcesAccordionView', () => {
 
     it('reloads with a bigger maxSize otherwise', async () => {
         const filterFormatData = setup({
-            data: makeItems(10, false),
+            data: makeItems(3, false),
             total: 10,
             allowToLoadMore: true,
         });

@@ -16,7 +16,7 @@ type ResourcesExportMenuProps = {
     field?: ResourcesField;
     resource?: SourceResource;
     data: Resource[];
-    total: number;
+    total?: number;
     allowToLoadMore?: boolean;
 };
 
@@ -38,7 +38,8 @@ const ExportMenu = ({
         field,
         resource,
         data,
-        total,
+        // a routine without a total: what was received
+        total: total ?? data.length,
         allowToLoadMore,
     });
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);

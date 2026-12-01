@@ -649,6 +649,7 @@
 "allow_to_load_more"	"Allow to load more resources"	"Autoriser à charger plus de ressources"
 "items_per_page"	"Resource number per page"	"Nombre de ressources par page"
 "see_more_result"	"More results"	"Plus de résultats"
+"see_less_result"	"Fewer results"	"Moins de résultats"
 "no_result"	"No matching resource found"	"Aucune correspondance trouvée"
 "no_result_details"	"Please change your search terms or facets"	"Veuillez changer vos filtres ou termes de recherche"
 "max_char_number_in_labels"	"Maximum character number in labels"	"Nombre max de caractères dans les intitulés"
