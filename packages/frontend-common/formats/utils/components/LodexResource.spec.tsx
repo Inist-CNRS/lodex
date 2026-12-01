@@ -118,4 +118,19 @@ describe('LodexResource', () => {
             container.querySelector('.lodex-resource-subtitle'),
         ).not.toBeInTheDocument();
     });
+
+    it('renders a single link with openInNewTab', () => {
+        renderResource({ openInNewTab: true });
+        const links = screen.getAllByRole('link');
+        expect(links).toHaveLength(1);
+        expect(links[0]).toHaveAttribute('target', '_blank');
+        expect(screen.queryByTitle('new_tab_label')).not.toBeInTheDocument();
+    });
+
+    it('wraps the footer to pin it at the bottom', () => {
+        renderResource({ footer: <span>degree</span> });
+        expect(screen.getByText('degree').parentElement).toHaveAttribute(
+            'data-resource-footer',
+        );
+    });
 });
