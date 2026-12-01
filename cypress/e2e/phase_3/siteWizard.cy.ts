@@ -6,11 +6,11 @@ const wizardTitle = () => cy.contains('Welcome to Lodex', { timeout: 15000 });
 describe('Site wizard', () => {
     before(() => {
         // the other specs mark the wizard as dismissed (see support/index.ts)
-        Cypress.env('SHOW_SITE_WIZARD', true);
+        Cypress.expose('SHOW_SITE_WIZARD', true);
     });
 
     after(() => {
-        Cypress.env('SHOW_SITE_WIZARD', false);
+        Cypress.expose('SHOW_SITE_WIZARD', false);
     });
 
     beforeEach(() => {
