@@ -35,7 +35,6 @@ const middlewareScript = async (
     fieldsParams: any,
 ) => {
     const currentScript = await scripts.get(scriptNameCalledParam);
-    const publicationDate = await ctx.publishedDataset.getLastPublicationDate();
     if (!currentScript) {
         ctx.throw(404, `Unknown script '${scriptNameCalledParam}'.ini`);
     }
@@ -58,6 +57,8 @@ const middlewareScript = async (
             String(ctx.query.sortDir || 'asc').toLowerCase(),
         ].join('/');
 
+        const publicationDate =
+            await ctx.publishedDataset.getLastPublicationDate();
         const field = parseFieldsParams(fieldsParams);
         const environment = {};
         const host = cleanHost(baseURL);

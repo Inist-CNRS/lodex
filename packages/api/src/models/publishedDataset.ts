@@ -104,14 +104,19 @@ export default async (db: any) => {
 
     collection.getLastPublicationDate = async () => {
         const doc = await collection.findOne(
-            { publicationDate: { $exists: true } },
+            {
+                removedAt: null,
+                subresourceId: null,
+                publicationDate: { $exists: true },
+            },
             {
                 projection: { publicationDate: 1, _id: 0 },
                 sort: { publicationDate: -1 },
             },
         );
-        return doc?.publicationDate ?? new Date();
+        return doc?.publicationDate ?? null;
     };
+
     collection.getFindCursor = ({ filter, meta, sort }: any) => {
         const cursor = meta
             ? collection.find(filter, meta)
