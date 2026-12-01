@@ -37,7 +37,7 @@ export const getUploadView = (
     steps: toWaitingLaunchSteps(model.launchOrder ?? []),
     modelId: model.id,
     settings: { siteName: !!siteName, siteDescription: !!siteDescription },
-    launch: model.launchOrder
+    launch: model.launchOrder?.length
         ? {
               enrichment: estimate(model, 'enrichment'),
               precomputed: estimate(model, 'precomputed'),

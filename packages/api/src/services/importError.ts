@@ -10,6 +10,7 @@ export type ImportErrorCode =
     | 'import_error_loader'
     | 'import_error_no_line'
     | 'import_error_no_file'
+    | 'import_error_interrupted'
     | 'import_error_unknown';
 
 export type ImportError = {
@@ -96,9 +97,14 @@ const getFailedExpression = (stack?: string) =>
 const getCode = (error: ErrorLike): ImportErrorCode => {
     const { message, code, stack } = error;
     const status = getStatus(error);
-    // set by startImport when the loader read no line, or no file of a
-    // several files import could be imported
-    if (code === 'import_error_no_line' || code === 'import_error_no_file') {
+    // set by startImport when the loader read no line or no file of a
+    // several files import could be imported, and by the import job when
+    // the process that ran it died
+    if (
+        code === 'import_error_no_line' ||
+        code === 'import_error_no_file' ||
+        code === 'import_error_interrupted'
+    ) {
         return code;
     }
     if (status === 400) {

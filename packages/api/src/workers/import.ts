@@ -62,7 +62,6 @@ const failedImport = (
 });
 
 export const processImport = (job: any, done: any) => {
-    cleanWaitingJobsOfType(job.data.tenant, IMPORT);
     startJobImport(job)
         .then(async ({ cancelled, skippedFiles }) => {
             job.progress(100);
@@ -116,11 +115,29 @@ const notifyWizard = async (
     }
 };
 
+// Bull gives back a job that stalled. One that stalled while it ran here is
+// never run again (see workers/index); this one stalled because the process
+// that ran it died, and it already wrote part of its rows.
+const wasInterrupted = async (job: any) =>
+    Number(
+        await job.queue.client.hget(job.queue.toKey(job.id), 'stalledCounter'),
+    ) > 0;
+
 const startJobImport = async (job: any) => {
     notifyListeners(`${job.data.tenant}-import`, {
         isImporting: true,
         success: false,
     });
+    // running it again would import everything on top of those rows. Checked
+    // before the cleanup: Bull pushes it back where the queue (lifo) picks
+    // first, so it would remove the imports waiting behind it, then import
+    // nothing
+    if (await wasInterrupted(job)) {
+        throw Object.assign(new Error('The import was interrupted'), {
+            code: 'import_error_interrupted',
+        });
+    }
+    cleanWaitingJobsOfType(job.data.tenant, IMPORT);
     const ctx = await prepareContext({ job });
     const jobId = String(job.id);
     const fusible = await createFusible();

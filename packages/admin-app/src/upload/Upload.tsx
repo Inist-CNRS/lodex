@@ -134,6 +134,9 @@ export const UploadComponent = ({
     };
     return (
         <Box sx={styles.container}>
+            {/* the models first: they build the whole site. The title below
+                the "or" introduces the import only */}
+            {onOpenWizard && <OpenWizardCard above onOpen={onOpenWizard} />}
             <Box>
                 <Typography variant="h5" component="h1">
                     {translate('upload_title')}
@@ -142,8 +145,6 @@ export const UploadComponent = ({
                     {translate('upload_subtitle')}
                 </Typography>
             </Box>
-            {/* the models first: they build the whole site */}
-            {onOpenWizard && <OpenWizardCard above onOpen={onOpenWizard} />}
             <DatasetSourceInput
                 narrow
                 hideDescriptions
