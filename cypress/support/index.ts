@@ -1,5 +1,4 @@
 import 'cypress-network-idle';
-import 'cypress-file-upload';
 import './commands';
 
 // The site wizard opens by itself on the empty instance of each test and

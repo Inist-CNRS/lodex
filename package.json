@@ -328,7 +328,6 @@
         "array-series": "0.1.5",
         "babel-jest": "29.7.0",
         "cypress": "15.21.2",
-        "cypress-file-upload": "^5.0.8",
         "cypress-network-idle": "^1.15.0",
         "cypress-real-events": "1.15.0",
         "enzyme": "^3.11.0",
