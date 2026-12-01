@@ -1,10 +1,19 @@
 import { useCallback, type ChangeEvent } from 'react';
-import { MenuItem, Checkbox, TextField, FormControlLabel } from '@mui/material';
+import {
+    Box,
+    MenuItem,
+    Checkbox,
+    TextField,
+    FormControlLabel,
+    Tooltip,
+    Typography,
+} from '@mui/material';
+import HelpIcon from '@mui/icons-material/HelpOutline';
 import { useTranslate } from '../../../i18n/I18NContext';
 
 import { FormatDefaultParamsFieldSet } from '../../utils/components/field-set/FormatFieldSets';
 import FormatGroupedFieldSet from '../../utils/components/field-set/FormatGroupedFieldSet';
-import { DEFAULT_PAGE_SIZE } from '../resources-common/pageSize';
+import { DEFAULT_PAGE_SIZE, toPageSize } from '../resources-common/pageSize';
 import SimilarityFieldSet from '../resources-common/SimilarityFieldSet';
 import type { ResourcesListArgs } from '../resources-common/types';
 import { useResourcesListHandlers } from '../resources-common/useResourcesListHandlers';
@@ -20,7 +29,7 @@ export const defaultArgs = {
     summarySize: 400,
     openInNewTab: false,
     params: {
-        maxSize: 5,
+        maxSize: DEFAULT_PAGE_SIZE,
         orderBy: 'value/asc',
     },
 };
@@ -53,6 +62,24 @@ export const toItemsPerRow = ({
 export const toSpaceWidth = (itemsPerRow: number) =>
     `${Math.floor(10 / itemsPerRow) * 10}%`;
 
+// The admin chooses rows, pageSize stores rows × per row so a page fills its
+// rows: 2 rows of 3 → 6 resources. A field saved before the rows shows the
+// rows its resources take: 6 in rows of 5 → 2 rows.
+export const toRowsPerPage = (args: {
+    pageSize?: unknown;
+    itemsPerRow?: unknown;
+    spaceWidth?: unknown;
+}) => Math.max(1, Math.ceil(toPageSize(args.pageSize) / toItemsPerRow(args)));
+
+const withPageSize = <A extends ResourcesListArgs>(
+    args: A,
+    pageSize: number,
+) => ({
+    ...args,
+    pageSize,
+    params: { ...args.params, maxSize: pageSize },
+});
+
 type ResourcesGridArgs = ResourcesListArgs & {
     itemsPerRow?: number;
     spaceWidth?: string;
@@ -64,6 +91,24 @@ type ResourcesGridAdminProps = {
     args?: ResourcesGridArgs;
     onChange: (args: ResourcesGridArgs) => void;
 };
+
+// A field label with a small help icon, the help shown on hover
+const LabelWithHelp = ({ label, help }: { label: string; help: string }) => (
+    <Box component="span" display="inline-flex" alignItems="center" gap={0.5}>
+        {label}
+        {/* above: below, it would hide the value */}
+        <Tooltip placement="top" title={help}>
+            {/* no tabIndex: MUI copies the label into the hidden outline
+                notch. Not hidden from assistive technologies (MUI hides
+                icons): its aria-label, the help, is read in the field name */}
+            <HelpIcon
+                aria-hidden={false}
+                // the label shrinks to 75%: 1.25rem shows about 15px
+                sx={{ fontSize: '1.25rem', color: 'text.secondary' }}
+            />
+        </Tooltip>
+    </Box>
+);
 
 type ResourcesGridAdminContentProps = ResourcesGridAdminProps & {
     isSimilar: boolean;
@@ -77,19 +122,40 @@ const ResourcesGridAdminContent = ({
     isKnownSource,
 }: ResourcesGridAdminContentProps) => {
     const { translate } = useTranslate();
-    const { toggleAllowToLoadMore, toggleOpenInNewTab, handlePageSize } =
+    const { toggleAllowToLoadMore, toggleOpenInNewTab } =
         useResourcesListHandlers(args, onChange);
+    const itemsPerRow = toItemsPerRow(args);
+    const rowsPerPage = toRowsPerPage(args);
 
+    // the rows per page stay, the page size follows. A field saved before
+    // the rows (not full rows) keeps its page size until its rows are edited:
+    // no resource is dropped
     const handleItemsPerRow = useCallback(
         (event: ChangeEvent<HTMLInputElement>) => {
-            const itemsPerRow = Number(event.target.value);
+            const newItemsPerRow = Number(event.target.value);
+            const pageSize = toPageSize(args.pageSize);
             onChange({
-                ...args,
-                itemsPerRow,
-                spaceWidth: toSpaceWidth(itemsPerRow),
+                ...withPageSize(
+                    args,
+                    pageSize % itemsPerRow === 0
+                        ? rowsPerPage * newItemsPerRow
+                        : pageSize,
+                ),
+                itemsPerRow: newItemsPerRow,
+                spaceWidth: toSpaceWidth(newItemsPerRow),
             });
         },
-        [onChange, args],
+        [onChange, args, itemsPerRow, rowsPerPage],
+    );
+
+    const handleRowsPerPage = useCallback(
+        (event: ChangeEvent<HTMLInputElement>) => {
+            const rows = parseInt(event.target.value, 10);
+            // emptied: the rows of a new field, not 6 rows
+            const newRowsPerPage = rows > 0 ? rows : toRowsPerPage(defaultArgs);
+            onChange(withPageSize(args, newRowsPerPage * itemsPerRow));
+        },
+        [onChange, args, itemsPerRow],
     );
 
     const handleSummarySize = useCallback(
@@ -112,8 +178,10 @@ const ResourcesGridAdminContent = ({
         [onChange, args],
     );
 
-    const { allowToLoadMore, pageSize, titleSize, summarySize, openInNewTab } =
-        args;
+    const { allowToLoadMore, titleSize, summarySize, openInNewTab } = args;
+    // similar resources always paginate, the checkbox is hidden for them
+    const canLoadMore =
+        isSimilar || (allowToLoadMore ?? defaultArgs.allowToLoadMore);
 
     return (
         <FormatGroupedFieldSet>
@@ -127,12 +195,16 @@ const ResourcesGridAdminContent = ({
                 <TextField
                     fullWidth
                     select
-                    label={translate('resources_grid_items_per_row')}
-                    helperText={translate(
-                        'resources_grid_items_per_row_helper',
-                    )}
+                    label={
+                        <LabelWithHelp
+                            label={translate('resources_grid_items_per_row')}
+                            help={translate(
+                                'resources_grid_items_per_row_help',
+                            )}
+                        />
+                    }
                     onChange={handleItemsPerRow}
-                    value={toItemsPerRow(args)}
+                    value={itemsPerRow}
                 >
                     {ITEMS_PER_ROW_CHOICES.map((count) => (
                         <MenuItem key={count} value={count}>
@@ -140,6 +212,34 @@ const ResourcesGridAdminContent = ({
                         </MenuItem>
                     ))}
                 </TextField>
+                <TextField
+                    label={
+                        <LabelWithHelp
+                            label={translate('resources_grid_rows_per_page')}
+                            help={translate(
+                                'resources_grid_rows_per_page_help',
+                            )}
+                        />
+                    }
+                    onChange={handleRowsPerPage}
+                    value={rowsPerPage}
+                    type="number"
+                    inputProps={{ min: 1 }}
+                    fullWidth
+                />
+                {/* the result of the settings above, as the sentence under
+                    the access settings of the configuration page */}
+                <Typography width="100%" fontStyle="italic">
+                    {translate(
+                        // no "More results" button without load more
+                        canLoadMore
+                            ? 'resources_grid_page_summary'
+                            : 'resources_grid_page_summary_no_more',
+                        // the saved page size, as the site shows it: a field
+                        // saved before the rows may not fill its last row
+                        { count: toPageSize(args.pageSize) },
+                    )}
+                </Typography>
                 {!isSimilar && (
                     <FormControlLabel
                         control={
@@ -174,13 +274,6 @@ const ResourcesGridAdminContent = ({
                     label={translate('number_of_char_summary')}
                     onChange={handleSummarySize}
                     value={summarySize || defaultArgs.summarySize}
-                    type="number"
-                    fullWidth
-                />
-                <TextField
-                    label={translate('items_per_page')}
-                    onChange={handlePageSize}
-                    value={pageSize || defaultArgs.pageSize}
                     type="number"
                     fullWidth
                 />
