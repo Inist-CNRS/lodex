@@ -52,12 +52,14 @@ describe('SiteReadyAlert', () => {
         expect(screen.queryByRole('alert')).toBeNull();
     });
 
-    it('hides once the admin is signed out', () => {
-        renderAlert({
-            user: { token: null, role: null },
-            publication: PUBLISHED,
-        });
+    it('closes for good when the page loads signed out', () => {
+        const onClose = jest.fn();
+        renderAlert(
+            { user: { token: null, role: null }, publication: PUBLISHED },
+            onClose,
+        );
         expect(screen.queryByRole('alert')).toBeNull();
+        expect(onClose).toHaveBeenCalled();
     });
 
     it('closes for good when the admin signs out, not to come back at the next sign-in', () => {

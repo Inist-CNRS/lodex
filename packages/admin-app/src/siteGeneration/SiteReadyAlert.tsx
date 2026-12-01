@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Alert } from '@mui/material';
 import CelebrationIcon from '@mui/icons-material/Celebration';
@@ -37,14 +37,14 @@ const store = (isShown: boolean) => {
 // comes back from the published site
 export const useSiteReadyNotice = () => {
     const [isShown, setIsShown] = useState(isStored);
-    const show = () => {
+    const show = useCallback(() => {
         store(true);
         setIsShown(true);
-    };
-    const close = () => {
+    }, []);
+    const close = useCallback(() => {
         store(false);
         setIsShown(false);
-    };
+    }, []);
     return { isShown, show, close };
 };
 
@@ -61,14 +61,13 @@ export const SiteReadyAlert = ({ onClose }: { onClose: () => void }) => {
     const isSiteOnline = useSelector((state: State) =>
         fromPublication.hasPublishedDataset(state),
     );
-    // closed for good when the admin signs out: it must not come back at the
-    // next sign-in
-    const wasAdmin = useRef(isAdmin);
+    // closed for good once signed out, here or before this page loaded (the
+    // user comes from the local storage at once): it must not come back at
+    // the next sign-in
     useEffect(() => {
-        if (wasAdmin.current && !isAdmin) {
+        if (!isAdmin) {
             onClose();
         }
-        wasAdmin.current = isAdmin;
     }, [isAdmin, onClose]);
     if (!isAdmin || !isPublicationLoaded) {
         return null;
