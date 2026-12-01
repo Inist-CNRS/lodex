@@ -37,11 +37,16 @@ const SourceValuePrecomputed = ({
         useState<string | null | undefined>(labelColumn);
     const [selectedPrecomputedValueColumn, setSelectedPrecomputedValueColumn] =
         useState<string | null | undefined>(valueColumn);
-    useEffect(() => {
-        setSelectedPrecomputation(value);
-    }, [value]);
     const [openRoutineCatalog, setOpenRoutineCatalog] = useState(false);
     const [routineValue, setRoutineValue] = useState(initialRoutine || '');
+    // the transformers can change from outside (another source, a reset):
+    // the next edit must not write back stale values
+    useEffect(() => {
+        setSelectedPrecomputation(value);
+        setRoutineValue(initialRoutine || '');
+        setSelectedPrecomputedLabelColumn(labelColumn);
+        setSelectedPrecomputedValueColumn(valueColumn);
+    }, [value, initialRoutine, labelColumn, valueColumn]);
 
     const precomputedId = useMemo(() => {
         const precomputed = precomputedData.find((pc) => pc.name === value);
@@ -193,7 +198,7 @@ const SourceValuePrecomputed = ({
                 disabled={!selectedPrecomputation}
                 loading={isLoadingPrecomputedColumns}
                 options={precomputedFieldNames}
-                value={selectedPrecomputedLabelColumn}
+                value={selectedPrecomputedLabelColumn ?? null}
                 renderInput={(params) => (
                     <TextField
                         {...params}
@@ -211,7 +216,7 @@ const SourceValuePrecomputed = ({
                 disabled={!selectedPrecomputation}
                 loading={isLoadingPrecomputedColumns}
                 options={precomputedFieldNames}
-                value={selectedPrecomputedValueColumn}
+                value={selectedPrecomputedValueColumn ?? null}
                 renderInput={(params) => (
                     <TextField
                         {...params}
