@@ -92,6 +92,23 @@ describe('startWizardGeneration', () => {
         });
     });
 
+    it('has no estimate nor planned step with an empty launchOrder (no automatic launch)', async () => {
+        await startWizardGeneration(
+            {
+                ...ctx,
+                catalogModels: [
+                    { ...catalogModels[0], id: 'off', launchOrder: [] },
+                ],
+            },
+            { modelId: 'off' },
+            'job-1',
+        );
+        expect(startWizard.mock.calls[0][0]).toMatchObject({
+            estimate: undefined,
+            plannedSteps: [],
+        });
+    });
+
     it('has no estimate without launchOrder', async () => {
         await startWizardGeneration(ctx, { modelId: 'plain' }, 'job-1');
         expect(startWizard.mock.calls[0][0].estimate).toBeUndefined();
@@ -575,6 +592,16 @@ describe('importWizardModel', () => {
     });
 
     // the launch phase then ends it, or publishes the site first
+    it('launches nothing, not every enrichment, with an empty launchOrder (no automatic launch)', async () => {
+        const { ctx, state } = make(inModelPhase({ modelId: 'off' }));
+        ctx.catalogModels = [
+            { ...catalogModels[0], id: 'off', launchOrder: [] },
+        ];
+        await importWizardModel(ctx, 'run-1');
+
+        expect(state.current).toMatchObject({ phase: 'launch', steps: [] });
+    });
+
     it('hands a model without step to launch over to the launch phase', async () => {
         const { ctx, state } = make(inModelPhase());
         ctx.enrichment.findAll.mockResolvedValue([]);

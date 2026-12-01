@@ -24,17 +24,18 @@ The archive is only reachable once it is merged on `marmelab`.
 
 Each model is a JSON object in the `models-catalog.json` array.
 
-| Field         | Required | Description                                                                                                                                                                               |
-| ------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`          | yes      | Unique identifier, in kebab-case (e.g. `hal2lodex`). Used to build the translation keys.                                                                                                  |
-| `url`         | yes      | Link to the model archive (`.zip` or `.tar`), starting with `http://` or `https://`.                                                                                                      |
-| `loader`      | yes      | Name of the loader used to import the dataset, **without** `.ini` (e.g. `csv-hal2lodex`). It must be one of the loaders enabled on the instance (`scripts.loaders` in the configuration). |
-| `doc`         | no       | Link to the model documentation, starting with `http://` or `https://`. Missing or `""`: no link.                                                                                         |
-| `demo`        | no       | Link to the demonstration instance, starting with `http://` or `https://`. Missing or `""`: no link.                                                                                      |
-| `theme`       | no       | Recommended theme: one theme folder name from `src/app/custom/themes/` (e.g. `"hal-cnrs"`). Missing or `""`: no recommended theme.                                                        |
-| `importTypes` | yes      | Ways to import the dataset offered in the wizard, among `"file"`, `"url"` and `"text"` (free input), at least one. The first one is opened by default.                                    |
-| `launchOrder` | no       | Order in which enrichments and precomputations are launched once the model is applied. See [Launch order](#launch-order).                                                                 |
-| `tags`        | no       | List of tags. `"Disabled"` hides the model from the admin without removing it from the file (e.g. `"tags": ["Disabled"]`). Missing or `[]`: the model is shown.                           |
+| Field               | Required | Description                                                                                                                                                                               |
+| ------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                | yes      | Unique identifier, in kebab-case (e.g. `hal2lodex`). Used to build the translation keys.                                                                                                  |
+| `url`               | yes      | Link to the model archive (`.zip` or `.tar`), starting with `http://` or `https://`.                                                                                                      |
+| `loader`            | yes      | Name of the loader used to import the dataset, **without** `.ini` (e.g. `csv-hal2lodex`). It must be one of the loaders enabled on the instance (`scripts.loaders` in the configuration). |
+| `doc`               | no       | Link to the model documentation, starting with `http://` or `https://`. Missing or `""`: no link.                                                                                         |
+| `demo`              | no       | Link to the demonstration instance, starting with `http://` or `https://`. Missing or `""`: no link.                                                                                      |
+| `theme`             | no       | Recommended theme: one theme folder name from `src/app/custom/themes/` (e.g. `"hal-cnrs"`). Missing or `""`: no recommended theme.                                                        |
+| `importTypes`       | yes      | Ways to import the dataset offered in the wizard, among `"file"`, `"url"` and `"text"` (free input), at least one. The first one is opened by default.                                    |
+| `launchOrder`       | no       | Order in which enrichments and precomputations are launched once the model is applied. See [Launch order](#launch-order).                                                                 |
+| `launchEnrichments` | no       | `false`: no enrichment nor precomputation is launched once the model is applied, nor relaunched when data is added; `launchOrder` is then ignored. Missing or `true`: they are launched.  |
+| `tags`              | no       | List of tags. `"Disabled"` hides the model from the admin without removing it from the file (e.g. `"tags": ["Disabled"]`). Missing or `[]`: the model is shown.                           |
 
 ## Name and description
 

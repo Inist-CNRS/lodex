@@ -58,7 +58,8 @@ export const startWizardGeneration = async (
     const generation = await ctx.siteGeneration.startWizard({
         choice,
         importJobId,
-        estimate: model.launchOrder
+        // without step to launch, there is no launch step to show
+        estimate: model.launchOrder?.length
             ? {
                   enrichment: countLaunchSteps(model, 'enrichment'),
                   precomputed: countLaunchSteps(model, 'precomputed'),
