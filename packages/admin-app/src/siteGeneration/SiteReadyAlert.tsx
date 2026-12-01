@@ -12,19 +12,37 @@ import { fromPublication } from '../selectors';
 const getStorageKey = () =>
     `lodex-site-ready-notice-${sessionStorage.getItem('lodex-tenant') || DEFAULT_TENANT}`;
 
+const isStored = () => {
+    try {
+        return localStorage.getItem(getStorageKey()) !== null;
+    } catch {
+        return false;
+    }
+};
+
+const store = (isShown: boolean) => {
+    try {
+        if (isShown) {
+            localStorage.setItem(getStorageKey(), 'true');
+        } else {
+            localStorage.removeItem(getStorageKey());
+        }
+    } catch {
+        // without storage, the notice is gone after a reload
+    }
+};
+
 // shown from the closing of the popup of a generated site until the admin
 // closes it: kept in the local storage, it is still there when the admin
 // comes back from the published site
 export const useSiteReadyNotice = () => {
-    const [isShown, setIsShown] = useState(
-        () => localStorage.getItem(getStorageKey()) !== null,
-    );
+    const [isShown, setIsShown] = useState(isStored);
     const show = () => {
-        localStorage.setItem(getStorageKey(), 'true');
+        store(true);
         setIsShown(true);
     };
     const close = () => {
-        localStorage.removeItem(getStorageKey());
+        store(false);
         setIsShown(false);
     };
     return { isShown, show, close };

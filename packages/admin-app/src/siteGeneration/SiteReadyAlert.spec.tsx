@@ -102,4 +102,25 @@ describe('useSiteReadyNotice', () => {
             renderHook(() => useSiteReadyNotice()).result.current.isShown,
         ).toBe(false);
     });
+
+    it('still shows when the storage is denied or full', () => {
+        const fail = () => {
+            throw new Error('denied');
+        };
+        const getItem = jest
+            .spyOn(Storage.prototype, 'getItem')
+            .mockImplementation(fail);
+        const setItem = jest
+            .spyOn(Storage.prototype, 'setItem')
+            .mockImplementation(fail);
+        try {
+            const { result } = renderHook(() => useSiteReadyNotice());
+            expect(result.current.isShown).toBe(false);
+            act(() => result.current.show());
+            expect(result.current.isShown).toBe(true);
+        } finally {
+            getItem.mockRestore();
+            setItem.mockRestore();
+        }
+    });
 });
