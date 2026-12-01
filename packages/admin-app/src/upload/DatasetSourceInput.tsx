@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { DropzoneAreaBase, type FileObject } from 'mui-file-dropzone';
+import type { DropEvent } from 'react-dropzone';
+// the reader of the dropped files of the dropzone (a react-dropzone default)
+import { fromEvent } from 'file-selector';
 import {
     alpha,
     Box,
@@ -357,6 +360,30 @@ export const DatasetSourceInput = ({
         );
     };
 
+    // the dropzone reads every added file in memory (FileObject.data): the
+    // files of an upload are limited to UPLOAD_LIMIT in total, refused before
+    // they are read
+    const getFilesFromEvent = async (event: DropEvent) => {
+        // files once dropped, DataTransferItem while dragged
+        const added = (await fromEvent(event as Event)) as File[];
+        if (event.type !== 'drop' && event.type !== 'change') {
+            return added;
+        }
+        const size = [...files.map(({ file }) => file), ...added].reduce(
+            (total, file) => total + file.size,
+            0,
+        );
+        // @ts-expect-error TS2304
+        if (size <= UPLOAD_LIMIT * 1024 * 1024 * 1024) {
+            return added;
+        }
+        // @ts-expect-error TS2304
+        toast(translate('upload_max_size', { limit: UPLOAD_LIMIT }), {
+            type: 'error',
+        });
+        return [];
+    };
+
     return (
         <>
             {/* Tabs selector use to select the import type, useless for a single one */}
@@ -455,6 +482,7 @@ export const DatasetSourceInput = ({
                                 }
                                 dropzoneProps={{
                                     disabled: !!url,
+                                    getFilesFromEvent,
                                 }}
                                 dropzoneClass={`dropzone ${
                                     !!url && 'disabledDropzone'
