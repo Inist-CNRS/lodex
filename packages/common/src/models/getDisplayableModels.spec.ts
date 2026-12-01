@@ -175,6 +175,27 @@ describe('getDisplayableModels', () => {
         ]);
     });
 
+    it('should ignore an invalid launch order without automatic launch', () => {
+        expect(
+            getDisplayableModels(
+                [{ ...valid, launchOrder: 'a:1', launchEnrichments: false }],
+                options,
+            ),
+        ).toStrictEqual([{ ...valid, launchOrder: [] }]);
+    });
+
+    it.each([null, ''])(
+        'should treat launchEnrichments %p as missing',
+        (launchEnrichments) => {
+            expect(
+                getDisplayableModels(
+                    [{ ...valid, launchEnrichments }],
+                    options,
+                ),
+            ).toStrictEqual([valid]);
+        },
+    );
+
     it('should treat empty doc, demo and theme as missing', () => {
         expect(
             getDisplayableModels(

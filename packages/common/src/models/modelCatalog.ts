@@ -35,7 +35,7 @@ const hasUniqueEnrichmentPositions = (
 // Name and description (both required) are NOT stored here: they live in
 // translations.tsv under mc_<id>_title / mc_<id>_description, like precomputers.
 // Their presence (FR + EN) is enforced by getDisplayableModels via hasTranslation.
-export const catalogModelSchema = z
+const modelSchema = z
     .object({
         id: z.string().min(1),
         url: httpLinkSchema,
@@ -53,7 +53,7 @@ export const catalogModelSchema = z
             z.array(launchStepSchema).refine(hasUniqueEnrichmentPositions),
         ),
         /** false: no enrichment nor precomputation is launched automatically */
-        launchEnrichments: z.boolean().optional(),
+        launchEnrichments: emptyAsMissing(z.boolean()),
         /** A "Disabled" tag hides the model from the admin */
         tags: emptyAsMissing(z.array(z.string())),
     })
@@ -72,6 +72,18 @@ export const catalogModelSchema = z
     .transform(({ launchEnrichments, ...model }) =>
         launchEnrichments === false ? { ...model, launchOrder: [] } : model,
     );
+
+// Without automatic launch, the launch order is ignored, so not validated: a
+// leftover invalid one must not reject the model
+export const catalogModelSchema = z.preprocess(
+    (value) =>
+        value &&
+        typeof value === 'object' &&
+        (value as { launchEnrichments?: unknown }).launchEnrichments === false
+            ? { ...value, launchOrder: undefined }
+            : value,
+    modelSchema,
+);
 
 export type ModelLaunchStep = z.infer<typeof launchStepSchema>;
 
