@@ -238,6 +238,14 @@ describe('ResourcesGridAdmin', () => {
         },
     );
 
+    it('tells the saved page size of a field saved before the rows', () => {
+        // 6 resources in rows of 5: the site shows 6, not 1 row of 5
+        setup(other, { ...defaultArgs, itemsPerRow: 5, pageSize: 6 });
+        expect(
+            screen.getByText('resources_grid_page_summary+{"count":6}'),
+        ).toBeInTheDocument();
+    });
+
     it('reads the helps in the field names', () => {
         setup(other);
         expect(
@@ -260,9 +268,10 @@ describe('ResourcesGridAdmin', () => {
                 target: { value: '' },
             },
         );
+        // the 2 rows of a new field, not 6 rows
         expect(onChange.mock.lastCall[0]).toMatchObject({
-            pageSize: 12,
-            params: { maxSize: 12 },
+            pageSize: 4,
+            params: { maxSize: 4 },
         });
     });
 

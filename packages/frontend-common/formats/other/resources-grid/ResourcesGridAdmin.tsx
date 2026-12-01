@@ -138,8 +138,10 @@ const ResourcesGridAdminContent = ({
 
     const handleRowsPerPage = useCallback(
         (event: ChangeEvent<HTMLInputElement>) => {
-            const rows = toPageSize(parseInt(event.target.value, 10));
-            onChange(withPageSize(args, rows * itemsPerRow));
+            const rows = parseInt(event.target.value, 10);
+            // emptied: the rows of a new field, not 6 rows
+            const newRowsPerPage = rows > 0 ? rows : toRowsPerPage(defaultArgs);
+            onChange(withPageSize(args, newRowsPerPage * itemsPerRow));
         },
         [onChange, args, itemsPerRow],
     );
@@ -215,7 +217,9 @@ const ResourcesGridAdminContent = ({
                         canLoadMore
                             ? 'resources_grid_page_summary'
                             : 'resources_grid_page_summary_no_more',
-                        { count: rowsPerPage * itemsPerRow },
+                        // the saved page size, as the site shows it: a field
+                        // saved before the rows may not fill its last row
+                        { count: toPageSize(args.pageSize) },
                     )}
                 </Typography>
                 {!isSimilar && (
