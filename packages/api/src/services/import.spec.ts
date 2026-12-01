@@ -119,6 +119,190 @@ describe('startImport of a loader', () => {
     });
 });
 
+describe('startImport of several files', () => {
+    // each file gives its rows, or an error that fails the save of its rows
+    const makeCtx = (
+        files: Record<string, object[] | Error>,
+        datasetCount = 0,
+    ) => {
+        const names = Object.keys(files);
+        const collections: Record<string, any> = {};
+        // the rows a staging collection gives back
+        const cursors: Record<string, () => Readable> = {};
+        const ctx: any = {
+            tenant: 'lodex',
+            job: {
+                id: 'job',
+                data: {
+                    filename: `upload/lodex_${names.length - 1}`,
+                    totalChunks: 1,
+                    files: names.map((name, index) => ({
+                        filename: `upload/lodex_${index}`,
+                        totalChunks: 1,
+                        extension: 'csv',
+                        name,
+                    })),
+                },
+                update: jest.fn(),
+                log: jest.fn(),
+            },
+            mergeChunks: () => Readable.from(['data']),
+            getLoader:
+                (_parser: string, { source }: { source: string }) =>
+                () => {
+                    const rows = files[names[Number(source.slice(-1))]];
+                    return Readable.from(
+                        rows instanceof Error ? [{ error: rows }] : rows,
+                    );
+                },
+            saveStream: (stream: any, { dataset }: any) =>
+                new Promise((resolve, reject) => {
+                    const rows: any[] = [];
+                    stream
+                        .on('data', (row: any) => rows.push(row))
+                        .on('end', () => {
+                            const failure = rows.find(({ error }) => error);
+                            if (failure) {
+                                reject(failure.error);
+                                return;
+                            }
+                            resolve(rows.length && dataset.insertBatch(rows));
+                        });
+                }),
+            db: {
+                collection: (name: string) => {
+                    collections[name] = {
+                        insertMany: jest.fn(),
+                        bulkWrite: jest.fn(),
+                        drop: jest.fn(async () => {}),
+                        find: jest.fn(() => ({
+                            sort: () => ({ stream: () => cursors[name]() }),
+                        })),
+                    };
+                    return collections[name];
+                },
+            },
+            saveParsedStream: jest.fn(),
+            clearChunks: jest.fn(),
+            dataset: {
+                count: jest.fn(async () => datasetCount),
+                indexColumns: jest.fn(),
+            },
+        };
+        return { ctx, collections, cursors };
+    };
+
+    it('saves the files that were read, and reports the others', async () => {
+        const { ctx, collections } = makeCtx({
+            'a.csv': [{ uri: '1' }],
+            'b.csv': new Error('Bad CSV'),
+            'c.csv': [],
+            'd.csv': [{ uri: '2' }],
+        });
+        const result = await startImport(ctx, 'fusible');
+        expect(result?.skippedFiles).toEqual([
+            expect.objectContaining({ name: 'b.csv', detail: 'Bad CSV' }),
+            expect.objectContaining({
+                name: 'c.csv',
+                code: 'import_error_no_line',
+            }),
+        ]);
+        // the staged files only, in their order
+        expect(ctx.saveParsedStream).toHaveBeenCalledWith(ctx, [
+            expect.any(Function),
+            expect.any(Function),
+        ]);
+        // each staging is emptied first (a stalled job runs again), and
+        // dropped once the file failed or was saved
+        expect(collections.import_job_1.drop).toHaveBeenCalledTimes(2);
+        expect(collections.import_job_0.drop).toHaveBeenCalledTimes(2);
+        // the first file of an empty dataset is inserted, the next upserted
+        expect(collections.import_job_0.insertMany).toHaveBeenCalledWith([
+            { uri: '1', _lodexPublished: false },
+        ]);
+        expect(collections.import_job_3.bulkWrite).toHaveBeenCalledWith([
+            {
+                updateOne: {
+                    filter: { uri: '2' },
+                    update: { $set: { uri: '2', _lodexPublished: false } },
+                    upsert: true,
+                },
+            },
+        ]);
+        expect(ctx.job.log).toHaveBeenCalledTimes(2);
+        // the chunks of every file are removed
+        expect(ctx.clearChunks).toHaveBeenCalledTimes(4);
+    });
+
+    it('opens the cursor of a staged file only when it is saved, and passes on its error', async () => {
+        const { ctx, collections, cursors } = makeCtx({
+            'a.csv': [{ uri: '1' }],
+        });
+        let error: any;
+        cursors.import_job_0 = () =>
+            new Readable({
+                objectMode: true,
+                read() {
+                    this.destroy(new Error('CursorNotFound'));
+                },
+            });
+        ctx.saveParsedStream = jest.fn(async (_ctx, [factory]) => {
+            expect(collections.import_job_0.find).not.toHaveBeenCalled();
+            error = await new Promise((resolve) =>
+                factory().on('error', resolve),
+            );
+        });
+        await startImport(ctx, 'fusible');
+        expect(collections.import_job_0.find).toHaveBeenCalledTimes(1);
+        expect(error).toMatchObject({ message: 'CursorNotFound' });
+    });
+
+    it('upserts every file in a dataset that has rows, as the save will', async () => {
+        const { ctx, collections } = makeCtx(
+            { 'a.csv': [{ uri: '1' }, { title: 'no uri' }] },
+            5,
+        );
+        await startImport(ctx, 'fusible');
+        expect(collections.import_job_0.insertMany).not.toHaveBeenCalled();
+        expect(collections.import_job_0.bulkWrite).toHaveBeenCalledWith([
+            {
+                updateOne: {
+                    filter: { uri: '1' },
+                    update: { $set: { uri: '1', _lodexPublished: false } },
+                    upsert: true,
+                },
+            },
+            {
+                insertOne: {
+                    document: { title: 'no uri', _lodexPublished: false },
+                },
+            },
+        ]);
+    });
+
+    it('fails when no file could be imported', async () => {
+        const { ctx } = makeCtx({
+            'a.csv': new Error('Bad CSV'),
+            'b.csv': [],
+        });
+        await expect(startImport(ctx, 'fusible')).rejects.toMatchObject({
+            cause: { code: 'import_error_no_file' },
+        });
+        expect(ctx.saveParsedStream).not.toHaveBeenCalled();
+    });
+
+    it('saves nothing when cancelled', async () => {
+        const { ctx } = makeCtx({ 'a.csv': [{ uri: '1' }] });
+        (checkFusible as jest.Mock).mockResolvedValue(false);
+        try {
+            await startImport(ctx, 'fusible');
+        } finally {
+            (checkFusible as jest.Mock).mockResolvedValue(true);
+        }
+        expect(ctx.saveParsedStream).not.toHaveBeenCalled();
+    });
+});
+
 describe('getStreamFromUrl', () => {
     // a node-fetch answer of a failed url
     const failWith = (body: NodeJS.ReadableStream) =>

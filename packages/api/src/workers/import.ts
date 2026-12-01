@@ -63,11 +63,13 @@ const failedImport = (
 
 export const processImport = (job: any, done: any) => {
     startJobImport(job)
-        .then(async ({ cancelled }) => {
+        .then(async ({ cancelled, skippedFiles }) => {
             job.progress(100);
             notifyListeners(`${job.data.tenant}-import`, {
                 isImporting: false,
                 success: !cancelled,
+                // the files of a several files import that were not imported
+                ...(skippedFiles?.length && { skippedFiles }),
             });
             await notifyWizard(
                 job,

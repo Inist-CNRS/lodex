@@ -220,6 +220,10 @@ export const parseRequest = async (ctx: any, loaderName: any, next: any) => {
         autoPublish,
         dataAdd,
         relaunch,
+        deferImport,
+        previousUploads,
+        previousSize,
+        allFilesSize,
     } = fields;
 
     const extension = getExtension(resumableFilename);
@@ -243,8 +247,60 @@ export const parseRequest = async (ctx: any, loaderName: any, next: any) => {
             : undefined,
         // the data add choice, only used by the last chunk
         dataAdd: isTrue(dataAdd) ? { relaunch, autoPublish } : undefined,
+        // a file of a several files upload, but the last: its import waits
+        // for the last file, which carries the list of the others
+        deferImport: isTrue(deferImport),
+        name: resumableFilename,
+        previousUploads,
+        // the size of the files sent before this one, and of all of them:
+        // the progress covers the whole upload
+        previousSize: parseInt(previousSize, 10) || 0,
+        allFilesSize: parseInt(allFilesSize, 10) || 0,
     };
     await next();
+};
+
+type UploadedFile = {
+    filename: string;
+    totalChunks: number;
+    extension: string;
+    name: string;
+};
+
+// The files uploaded before the last one of a several files upload, as the
+// client lists them (JSON): null when the list is invalid. The identifier
+// becomes a path: no slash nor dot (see generateUploadIdentifier in loadFile)
+export const parsePreviousUploads = (
+    raw: unknown,
+    uploadDir: string,
+    tenant: string,
+): UploadedFile[] | null => {
+    if (raw === undefined || raw === null || raw === '') {
+        return [];
+    }
+    try {
+        const uploads = JSON.parse(String(raw));
+        if (!Array.isArray(uploads)) {
+            return null;
+        }
+        const files = uploads.map(({ identifier, totalChunks, name }: any) =>
+            typeof identifier === 'string' &&
+            /^[0-9a-zA-Z-]+$/.test(identifier) &&
+            Number.isInteger(totalChunks) &&
+            totalChunks > 0 &&
+            typeof name === 'string'
+                ? {
+                      filename: `${uploadDir}/${tenant}_${identifier}`,
+                      totalChunks,
+                      extension: getExtension(name),
+                      name,
+                  }
+                : null,
+        );
+        return files.includes(null) ? null : (files as UploadedFile[]);
+    } catch {
+        return null;
+    }
 };
 
 export async function uploadChunkMiddleware(ctx: any, loaderName: any) {
@@ -259,6 +315,11 @@ export async function uploadChunkMiddleware(ctx: any, loaderName: any) {
         customLoader,
         choice,
         dataAdd,
+        deferImport,
+        name,
+        previousUploads,
+        previousSize = 0,
+        allFilesSize = 0,
     } = ctx.resumable;
     if (await ctx.isUploadCancelled(filename)) {
         ctx.status = 409;
@@ -295,7 +356,12 @@ export async function uploadChunkMiddleware(ctx: any, loaderName: any) {
         totalChunks,
     );
 
-    const progression = Math.round((uploadedFileSize * 100) / totalSize);
+    const progression =
+        allFilesSize > 0
+            ? Math.round(
+                  ((previousSize + uploadedFileSize) * 100) / allFilesSize,
+              )
+            : Math.round((uploadedFileSize * 100) / totalSize);
     if (
         progress.getProgress(ctx.tenant).status ===
         ProgressStatus.UPLOADING_DATASET
@@ -306,13 +372,41 @@ export async function uploadChunkMiddleware(ctx: any, loaderName: any) {
         );
     }
 
+    if (uploadedFileSize >= totalSize && deferImport) {
+        // its chunks wait for the import queued by the last file
+        ctx.status = 200;
+        ctx.body = { status: 'uploaded' };
+        return;
+    }
+
     if (uploadedFileSize >= totalSize) {
+        const previousFiles = parsePreviousUploads(
+            previousUploads,
+            path.dirname(filename),
+            ctx.tenant,
+        );
+        if (!previousFiles) {
+            // the upload is dropped: the earlier files, unknown, wait for
+            // the stale upload files cleanup
+            await ctx.removeUploadChunks(filename);
+            finishUploadProgress(ctx.tenant);
+            ctx.status = 400;
+            ctx.body = { error: 'invalid_previous_uploads' };
+            return;
+        }
         // another request completing this upload already queues its import
         if (!(await ctx.claimUploadImport(filename))) {
             ctx.status = 200;
             ctx.body = { status: 'pending' };
             return;
         }
+        // the files of the upload, dropped when its import is not queued
+        const removeUploadedFiles = () =>
+            Promise.all(
+                [...previousFiles.map((file) => file.filename), filename].map(
+                    (uploaded) => ctx.removeUploadChunks(uploaded),
+                ),
+            );
         let isQueueing = false;
         let refusal: ImportRefusal | undefined;
         try {
@@ -325,7 +419,19 @@ export async function uploadChunkMiddleware(ctx: any, loaderName: any) {
                     importType: 'file',
                     customLoader,
                 },
-                { filename, totalChunks, extension, customLoader },
+                {
+                    filename,
+                    totalChunks,
+                    extension,
+                    customLoader,
+                    // the import reads each file in turn (see startImport)
+                    ...(previousFiles.length > 0 && {
+                        files: [
+                            ...previousFiles,
+                            { filename, totalChunks, extension, name },
+                        ],
+                    }),
+                },
                 async () => {
                     // a cancel coming from now on is too late: the import runs
                     isQueueing = true;
@@ -333,7 +439,7 @@ export async function uploadChunkMiddleware(ctx: any, loaderName: any) {
                 },
             );
         } catch (error) {
-            await ctx.removeUploadChunks(filename);
+            await removeUploadedFiles();
             finishUploadProgress(ctx.tenant);
             if (isQueueing) {
                 throw error;
@@ -346,7 +452,7 @@ export async function uploadChunkMiddleware(ctx: any, loaderName: any) {
         if (refusal) {
             // refused choice: the upload is dropped
             answerRefusal(ctx, refusal);
-            await ctx.removeUploadChunks(filename);
+            await removeUploadedFiles();
             finishUploadProgress(ctx.tenant);
             return;
         }

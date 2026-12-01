@@ -173,6 +173,31 @@ const JobProgressComponent = (props: JobProgressComponentProps) => {
                     { type: 'error' },
                 );
             }
+            // a several files import: the files that were not imported, why on demand
+            if (data.success && data.skippedFiles?.length) {
+                toast(
+                    <ErrorWithDetail
+                        message={translate('import_files_skipped', {
+                            names: data.skippedFiles
+                                .map(({ name }: { name: string }) => name)
+                                .join(', '),
+                        })}
+                        detail={data.skippedFiles
+                            .map(({ name, code, apiMessage, detail }: any) =>
+                                [
+                                    `${name} : ${translate(code)}`,
+                                    apiMessage,
+                                    detail,
+                                ]
+                                    .filter(Boolean)
+                                    .join('\n'),
+                            )
+                            .join('\n\n')}
+                        toggle="link"
+                    />,
+                    { type: 'warning' },
+                );
+            }
             if (data.message === 'cancelled_import') {
                 loadParsingResult();
                 setHasLoadedParsingResult(false);

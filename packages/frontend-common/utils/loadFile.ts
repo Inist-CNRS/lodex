@@ -11,6 +11,8 @@ export type LoadFileOptions = {
     cancelUrl?: string;
     // sent with every chunk, along with the custom loader
     query?: Record<string, string>;
+    // told the identifier and the chunk count of the file once uploaded
+    onUploaded?: (upload: { identifier: string; totalChunks: number }) => void;
 };
 
 // how long a cancel waits for the server to tell whether it was in time
@@ -45,6 +47,36 @@ const getRefusalMessage = (message: unknown): string => {
     return message;
 };
 
+// @ts-expect-error TS7006
+const getUploadHeaders = (token) => ({
+    Authorization: `Bearer ${token}`,
+    'X-Lodex-Tenant': sessionStorage.getItem('lodex-tenant') || DEFAULT_TENANT,
+});
+
+// tells the server to drop an upload: its status, null when it did not answer
+const requestUploadCancel = async (
+    cancelUrl: string,
+    headers: Record<string, string>,
+    identifier: string,
+): Promise<string | null> => {
+    const timeout = new AbortController();
+    const timer = setTimeout(() => timeout.abort(), CANCEL_REQUEST_TIMEOUT_MS);
+    try {
+        const response = await fetch(cancelUrl, {
+            method: 'POST',
+            headers: { ...headers, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier }),
+            signal: timeout.signal,
+        });
+        const { status } = await response.json();
+        return status;
+    } catch {
+        return null;
+    } finally {
+        clearTimeout(timer);
+    }
+};
+
 export const loadFile = (
     // @ts-expect-error TS7006
     url,
@@ -53,7 +85,7 @@ export const loadFile = (
     // @ts-expect-error TS7006
     token,
     customLoader: string | null = null,
-    { onProgress, signal, cancelUrl, query }: LoadFileOptions = {},
+    { onProgress, signal, cancelUrl, query, onUploaded }: LoadFileOptions = {},
 ) =>
     new Promise((resolve, reject) => {
         if (signal?.aborted) {
@@ -61,11 +93,7 @@ export const loadFile = (
             return;
         }
 
-        const headers = {
-            Authorization: `Bearer ${token}`,
-            'X-Lodex-Tenant':
-                sessionStorage.getItem('lodex-tenant') || DEFAULT_TENANT,
-        };
+        const headers = getUploadHeaders(token);
         const options = {
             target: url,
             headers,
@@ -95,42 +123,29 @@ export const loadFile = (
         const onAbort = async () => {
             isAborted = true;
             resumable.cancel();
-            let outcome = 'upload_cancelled';
-            if (cancelUrl && identifier) {
-                const timeout = new AbortController();
-                const timer = setTimeout(
-                    () => timeout.abort(),
-                    CANCEL_REQUEST_TIMEOUT_MS,
-                );
-                try {
-                    const response = await fetch(cancelUrl, {
-                        method: 'POST',
-                        headers: {
-                            ...headers,
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({ identifier }),
-                        signal: timeout.signal,
-                    });
-                    const { status } = await response.json();
-                    // the last chunk had already queued the import
-                    if (status === 'import_started') {
-                        outcome = 'upload_import_started';
-                    }
-                } catch {
-                    // the upload is stopped on this side anyway
-                } finally {
-                    clearTimeout(timer);
-                }
-            }
-            reject(new Error(outcome));
+            // the last chunk had already queued the import
+            const status =
+                cancelUrl && identifier
+                    ? await requestUploadCancel(cancelUrl, headers, identifier)
+                    : null;
+            reject(
+                new Error(
+                    status === 'import_started'
+                        ? 'upload_import_started'
+                        : 'upload_cancelled',
+                ),
+            );
         };
         const stopListening = () =>
             signal?.removeEventListener('abort', onAbort);
 
         // @ts-expect-error TS7006
-        resumable.on('fileSuccess', (_, message) => {
+        resumable.on('fileSuccess', (uploadedFile, message) => {
             stopListening();
+            onUploaded?.({
+                identifier: uploadedFile.uniqueIdentifier,
+                totalChunks: uploadedFile.chunks.length,
+            });
             resolve(message);
         });
         // resumable gives the text of the refusal, then the file
@@ -174,6 +189,74 @@ export const loadDatasetFile = (
         ...options,
         cancelUrl: '/api/upload/cancel',
     });
+};
+
+// Several files, uploaded one after the other: the server queues one import
+// for them all, once the last one is uploaded, with the list of the others
+export const loadDatasetFiles = async (
+    files: File[],
+    token: string,
+    loaderName: string,
+    customLoader: string | null,
+    { onProgress, query, ...options }: LoadFileOptions = {},
+) => {
+    const previousUploads: {
+        identifier: string;
+        totalChunks: number;
+        name: string;
+    }[] = [];
+    // the progress covers all the files, by their size
+    const allFilesSize = files.reduce((size, file) => size + file.size, 0);
+    let previousSize = 0;
+    try {
+        for (const [index, file] of files.entries()) {
+            const isLast = index === files.length - 1;
+            const sizeBefore = previousSize;
+            await loadDatasetFile(file, token, loaderName, customLoader, {
+                ...options,
+                onProgress:
+                    onProgress &&
+                    ((progress) =>
+                        onProgress(
+                            allFilesSize > 0
+                                ? (sizeBefore + progress * file.size) /
+                                      allFilesSize
+                                : (index + progress) / files.length,
+                        )),
+                query: {
+                    ...query,
+                    ...(files.length > 1 && {
+                        previousSize: String(sizeBefore),
+                        allFilesSize: String(allFilesSize),
+                    }),
+                    ...(isLast
+                        ? previousUploads.length > 0 && {
+                              previousUploads: JSON.stringify(previousUploads),
+                          }
+                        : { deferImport: 'true' }),
+                },
+                onUploaded: (upload) =>
+                    previousUploads.push({ ...upload, name: file.name }),
+            });
+            previousSize += file.size;
+        }
+    } catch (error) {
+        // the import of the last file needs the files sent before: they
+        // are dropped only when it was not queued
+        if ((error as Error).message !== 'upload_import_started') {
+            const headers = getUploadHeaders(token);
+            await Promise.all(
+                previousUploads.map(({ identifier }) =>
+                    requestUploadCancel(
+                        '/api/upload/cancel',
+                        headers,
+                        identifier,
+                    ),
+                ),
+            );
+        }
+        throw error;
+    }
 };
 
 // @ts-expect-error TS7006

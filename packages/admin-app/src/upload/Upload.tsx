@@ -42,7 +42,7 @@ export type UploadComponentProps = {
     onChangeUrl: React.ChangeEventHandler<HTMLInputElement>;
     onChangeTextContent: (e: string) => void;
     onChangeLoaderName: (val: string) => void;
-    onFileLoad: (file: File) => void;
+    onFileLoad: (files: File[]) => void;
     onUrlUpload: (...params: unknown[]) => void;
     onTextUpload: (...params: unknown[]) => void;
     loaders: Loader[];
@@ -80,10 +80,15 @@ export const UploadComponent = ({
             (loader) =>
                 loader.name === getLoaderForExtension(getExtension(source)),
         );
+    // several files are read by the same loader: the automatic one only
+    // suits files of one format
+    const hasMixedFormats =
+        new Set(files.map(({ file }) => getExtension(file.name))).size > 1;
     const allowAutomatic =
         (tab === 'file' &&
             (files.length === 0 ||
-                hasLoaderForExtension(files[0].file.name))) ||
+                (!hasMixedFormats &&
+                    hasLoaderForExtension(files[0].file.name)))) ||
         (tab === 'url' && hasLoaderForExtension(url));
     const loader =
         loaderName === 'automatic' && !allowAutomatic ? null : loaderName;
@@ -100,7 +105,7 @@ export const UploadComponent = ({
         switch (tab) {
             case 'file': {
                 if (files.length === 0) return;
-                onFileLoad(files[0].file);
+                onFileLoad(files.map(({ file }) => file));
                 break;
             }
             case 'url': {
@@ -179,7 +184,11 @@ export const UploadComponent = ({
                         hasSource &&
                         loaderName === 'automatic' &&
                         !loader
-                            ? translate('loader_unknown_format')
+                            ? translate(
+                                  tab === 'file' && hasMixedFormats
+                                      ? 'loader_mixed_formats'
+                                      : 'loader_unknown_format',
+                              )
                             : undefined
                     }
                 />

@@ -78,6 +78,11 @@ describe('upload', () => {
                 currentChunkSize: 5,
                 extension: 'csv',
                 customLoader: null,
+                deferImport: false,
+                name: 'data.csv',
+                previousUploads: undefined,
+                previousSize: 0,
+                allFilesSize: 0,
             });
         });
     });
@@ -410,6 +415,125 @@ describe('upload', () => {
             expect(ctx.markUploadQueued).not.toHaveBeenCalled();
             expect(ctx.removeUploadChunks).not.toHaveBeenCalled();
             expect(getOrCreateWorkerQueue).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('uploadChunkMiddleware of a several files upload', () => {
+        const makeCtx = (resumable: object): any => ({
+            tenant: 'lodex_test',
+            isUploadCancelled: jest.fn(async () => false),
+            claimUploadImport: jest.fn(async () => true),
+            markUploadQueued: jest.fn(),
+            removeUploadChunks: jest.fn(),
+            getUploadedFileSize: jest.fn(() => 10),
+            checkFileExists: jest.fn(() => true),
+            saveStreamInFile: jest.fn(),
+            resumable: {
+                extension: 'csv',
+                chunkname: 'upload/lodex_test_2-b.1',
+                filename: 'upload/lodex_test_2-b',
+                totalChunks: 1,
+                totalSize: 10,
+                currentChunkSize: 10,
+                stream: 'stream',
+                name: 'b.csv',
+                ...resumable,
+            },
+        });
+
+        it('keeps a file but the last one without queueing its import', async () => {
+            const ctx = makeCtx({ deferImport: true });
+            await uploadChunkMiddleware(ctx, 'csv');
+            expect(ctx.body).toEqual({ status: 'uploaded' });
+            expect(ctx.claimUploadImport).not.toHaveBeenCalled();
+            expect(getOrCreateWorkerQueue).not.toHaveBeenCalled();
+        });
+
+        it('queues one import of every file with the last one', async () => {
+            const ctx = makeCtx({
+                previousUploads: JSON.stringify([
+                    { identifier: '1-a', totalChunks: 3, name: 'a.csv' },
+                ]),
+            });
+            await uploadChunkMiddleware(ctx, 'csv');
+            expect(ctx.body).toEqual({ status: 'pending' });
+            expect(workerQueue?.add).toHaveBeenCalledWith(
+                IMPORT,
+                expect.objectContaining({
+                    filename: 'upload/lodex_test_2-b',
+                    files: [
+                        {
+                            filename: 'upload/lodex_test_1-a',
+                            totalChunks: 3,
+                            extension: 'csv',
+                            name: 'a.csv',
+                        },
+                        {
+                            filename: 'upload/lodex_test_2-b',
+                            totalChunks: 1,
+                            extension: 'csv',
+                            name: 'b.csv',
+                        },
+                    ],
+                }),
+                { jobId: 'uuid' },
+            );
+        });
+
+        it('drops every file of a refused upload', async () => {
+            jest.mocked(startDataAddGeneration).mockResolvedValueOnce({
+                status: 409,
+                error: 'site_generation_running',
+            } as any);
+            const ctx = makeCtx({
+                dataAdd: { relaunch: false, autoPublish: false },
+                previousUploads: JSON.stringify([
+                    { identifier: '1-a', totalChunks: 3, name: 'a.csv' },
+                ]),
+            });
+            await uploadChunkMiddleware(ctx, 'csv');
+            expect(ctx.status).toBe(409);
+            expect(ctx.removeUploadChunks).toHaveBeenCalledWith(
+                'upload/lodex_test_1-a',
+            );
+            expect(ctx.removeUploadChunks).toHaveBeenCalledWith(
+                'upload/lodex_test_2-b',
+            );
+        });
+
+        it('shows the progress of the whole upload', async () => {
+            progress.finish('lodex_test');
+            const ctx = makeCtx({
+                deferImport: true,
+                totalSize: 20,
+                previousSize: 40,
+                allFilesSize: 100,
+            });
+            await uploadChunkMiddleware(ctx, 'csv');
+            // 40 bytes sent before, and 10 of this file
+            expect(progress.getProgress('lodex_test').progress).toBe(50);
+        });
+
+        it.each([
+            [
+                'a path as identifier',
+                [{ identifier: '../x', totalChunks: 1, name: 'x' }],
+            ],
+            ['no chunk count', [{ identifier: '1-a', name: 'a.csv' }]],
+            ['not a list', { identifier: '1-a' }],
+        ])('refuses %s in the previous files', async (_name, uploads) => {
+            const ctx = makeCtx({ previousUploads: JSON.stringify(uploads) });
+            await uploadChunkMiddleware(ctx, 'csv');
+            expect(ctx.status).toBe(400);
+            expect(ctx.body).toEqual({ error: 'invalid_previous_uploads' });
+            expect(getOrCreateWorkerQueue).not.toHaveBeenCalled();
+            // the upload is dropped, its progress too
+            expect(ctx.removeUploadChunks).toHaveBeenCalledWith(
+                'upload/lodex_test_2-b',
+            );
+            expect(progress.getProgress('lodex_test').status).toBe(
+                ProgressStatus.PENDING,
+            );
         });
     });
 

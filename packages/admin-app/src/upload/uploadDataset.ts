@@ -1,7 +1,7 @@
 import fetch from '@lodex/frontend-common/fetch/fetch';
 import { getUserSessionStorageInfo } from '@lodex/frontend-common/getUserSessionStorageInfo';
 import {
-    loadDatasetFile,
+    loadDatasetFiles,
     type LoadFileOptions,
 } from '@lodex/frontend-common/utils/loadFile';
 import type { SiteDataAddChoice, SiteWizardChoice } from '@lodex/common';
@@ -28,7 +28,7 @@ const getDataAddQuery = (
 });
 
 export type DatasetSource =
-    | { type: 'file'; file: File }
+    | { type: 'file'; files: File[] }
     | { type: 'url'; url: string }
     | { type: 'text'; text: string };
 
@@ -72,7 +72,7 @@ export const uploadDataset = async (
     const { token } = getUserSessionStorageInfo();
 
     if (source.type === 'file') {
-        await loadDatasetFile(source.file, token, loaderName, null, {
+        await loadDatasetFiles(source.files, token, loaderName, null, {
             ...fileOptions,
             // read by the server on the last chunk
             ...(choice ? { query: getChoiceQuery(choice) } : {}),

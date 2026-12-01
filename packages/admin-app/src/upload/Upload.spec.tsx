@@ -178,6 +178,31 @@ describe('<Upload />', () => {
             );
         });
 
+        it('should refuse the automatic loader for files of different formats', () => {
+            const onFileLoad = jest.fn();
+            const wrapper = shallow(
+                <Upload
+                    {...baseProps}
+                    loaders={[{ name: 'csv' }, { name: 'json' }]}
+                    loaderName="automatic"
+                    onFileLoad={onFileLoad}
+                />,
+            );
+            const a = new File(['a'], 'a.csv');
+            const b = new File(['b'], 'b.json');
+            wrapper.find(DatasetSourceInput).prop('onFilesChange')([
+                { file: a, data: '' },
+                { file: b, data: '' },
+            ]);
+            expect(wrapper.find(LoaderSelect).prop('value')).toBeNull();
+            expect(wrapper.find(LoaderSelect).prop('helperText')).toBe(
+                'translated:loader_mixed_formats',
+            );
+            expect(wrapper.find('.btn-upload-dataset').prop('disabled')).toBe(
+                true,
+            );
+        });
+
         it('should only consider the source of the current tab', () => {
             const wrapper = shallow(
                 <Upload

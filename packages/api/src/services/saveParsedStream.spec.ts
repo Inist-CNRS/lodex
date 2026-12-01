@@ -1,6 +1,41 @@
 import { saveParsedStream } from './saveParsedStream';
 
 describe('saveParsedStream', () => {
+    it('saves the rows of several files one after the other', async () => {
+        const ctx = {
+            dataset: { count: jest.fn() },
+            publishedDataset: { count: jest.fn(() => 0) },
+            field: { initializeModel: jest.fn() },
+            saveStream: jest.fn(),
+        };
+        await saveParsedStream(ctx, ['a', 'b']);
+        expect(ctx.saveStream.mock.calls).toEqual([
+            ['a', ctx],
+            ['b', ctx],
+        ]);
+    });
+
+    it('reads the rows of a file only when its turn comes', async () => {
+        const ctx = {
+            dataset: { count: jest.fn() },
+            publishedDataset: { count: jest.fn(() => 0) },
+            field: { initializeModel: jest.fn() },
+            saveStream: jest.fn(),
+        };
+        const second = jest.fn(() => 'b');
+        await saveParsedStream(ctx, [
+            () => {
+                expect(second).not.toHaveBeenCalled();
+                return 'a';
+            },
+            second,
+        ]);
+        expect(ctx.saveStream.mock.calls).toEqual([
+            ['a', ctx],
+            ['b', ctx],
+        ]);
+    });
+
     describe('no publication', () => {
         const parsedStream = 'parsedStream';
         const ctx = {
