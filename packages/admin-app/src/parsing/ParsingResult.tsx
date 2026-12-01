@@ -48,7 +48,9 @@ const styles = {
         position: 'relative',
         flex: '1 1 auto',
         display: 'flex',
-        height: 'calc(100vh - 170px)',
+        // the height left by the data page, whatever is above it (tabs, the
+        // site ready alert): the footer stays at the bottom of the window
+        minHeight: '300px',
     },
     enrichedColumn: {
         backgroundColor: 'primary.light',

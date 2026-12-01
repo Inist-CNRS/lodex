@@ -19,7 +19,10 @@ const styles = {
         height: '100%',
     },
     contentLayout: { display: 'flex', flex: 1, flexDirection: 'row' },
+    // a column: a page can fill the height left below the site ready alert
     body: {
+        display: 'flex',
+        flexDirection: 'column',
         padding: '75px 20px 0px 20px',
         flex: 1,
         overflowX: 'hidden',
