@@ -161,6 +161,14 @@ describe('getImportError', () => {
     });
 
     it.each([
+        // a query that is not a url (Thèses.fr)
+        [
+            'import_error_invalid_query',
+            {
+                message:
+                    'Failed to parse URL from toto?nombre=1&debut=0 : Invalid URL ERR_INVALID_URL',
+            },
+        ],
         [
             'import_error_source_timeout',
             { message: 'The operation was aborted due to timeout' },
