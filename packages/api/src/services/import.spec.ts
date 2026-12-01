@@ -127,6 +127,8 @@ describe('startImport of several files', () => {
     ) => {
         const names = Object.keys(files);
         const collections: Record<string, any> = {};
+        // the rows a staging collection gives back
+        const cursors: Record<string, () => Readable> = {};
         const ctx: any = {
             tenant: 'lodex',
             job: {
@@ -173,14 +175,9 @@ describe('startImport of several files', () => {
                         insertMany: jest.fn(),
                         bulkWrite: jest.fn(),
                         drop: jest.fn(async () => {}),
-                        // the rows go through the breaker of the import
-                        find: () => ({
-                            sort: () => ({
-                                stream: () => ({
-                                    pipe: () => collections[name],
-                                }),
-                            }),
-                        }),
+                        find: jest.fn(() => ({
+                            sort: () => ({ stream: () => cursors[name]() }),
+                        })),
                     };
                     return collections[name];
                 },
@@ -192,7 +189,7 @@ describe('startImport of several files', () => {
                 indexColumns: jest.fn(),
             },
         };
-        return { ctx, collections };
+        return { ctx, collections, cursors };
     };
 
     it('saves the files that were read, and reports the others', async () => {
@@ -212,8 +209,8 @@ describe('startImport of several files', () => {
         ]);
         // the staged files only, in their order
         expect(ctx.saveParsedStream).toHaveBeenCalledWith(ctx, [
-            collections.import_job_0,
-            collections.import_job_3,
+            expect.any(Function),
+            expect.any(Function),
         ]);
         // each staging is emptied first (a stalled job runs again), and
         // dropped once the file failed or was saved
@@ -235,6 +232,29 @@ describe('startImport of several files', () => {
         expect(ctx.job.log).toHaveBeenCalledTimes(2);
         // the chunks of every file are removed
         expect(ctx.clearChunks).toHaveBeenCalledTimes(4);
+    });
+
+    it('opens the cursor of a staged file only when it is saved, and passes on its error', async () => {
+        const { ctx, collections, cursors } = makeCtx({
+            'a.csv': [{ uri: '1' }],
+        });
+        let error: any;
+        cursors.import_job_0 = () =>
+            new Readable({
+                objectMode: true,
+                read() {
+                    this.destroy(new Error('CursorNotFound'));
+                },
+            });
+        ctx.saveParsedStream = jest.fn(async (_ctx, [factory]) => {
+            expect(collections.import_job_0.find).not.toHaveBeenCalled();
+            error = await new Promise((resolve) =>
+                factory().on('error', resolve),
+            );
+        });
+        await startImport(ctx, 'fusible');
+        expect(collections.import_job_0.find).toHaveBeenCalledTimes(1);
+        expect(error).toMatchObject({ message: 'CursorNotFound' });
     });
 
     it('upserts every file in a dataset that has rows, as the save will', async () => {

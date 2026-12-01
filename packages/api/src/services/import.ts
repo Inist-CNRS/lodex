@@ -10,7 +10,7 @@ import {
 import fetch from 'fetch-with-proxy';
 import progress from './progress';
 import { getLoaderForExtension, ProgressStatus } from '@lodex/common';
-import { Readable } from 'stream';
+import { pipeline, Readable } from 'stream';
 import config from 'config';
 import getLogger from './logger';
 import { getImportError } from './importError';
@@ -234,13 +234,19 @@ const importFiles = async (
         });
         await ctx.saveParsedStream(
             ctx,
-            // a cancel stops the save, as the breakers of the loader do
-            staged.map((staging) =>
-                staging
-                    .find({}, { projection: { _id: 0 } })
-                    .sort({ _id: 1 })
-                    .stream()
-                    .pipe(ezs('breaker', { fusible })),
+            // each cursor is opened when its file is saved: MongoDB kills an
+            // idle one after 10 minutes. pipeline passes its error on to the
+            // save, and a cancel stops the save, as the breakers of the loader do
+            staged.map(
+                (staging) => () =>
+                    pipeline(
+                        staging
+                            .find({}, { projection: { _id: 0 } })
+                            .sort({ _id: 1 })
+                            .stream(),
+                        ezs('breaker', { fusible }),
+                        () => {},
+                    ),
             ),
         );
         return skippedFiles;

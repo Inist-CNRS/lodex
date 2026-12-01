@@ -1,12 +1,16 @@
 import { SCOPE_COLLECTION, SCOPE_DOCUMENT } from '@lodex/common';
 
-// parsedStream: the rows, or the rows of each file of a several files import,
-// saved one after the other as successive imports (see importFiles)
+// parsedStream: the rows, or a function giving the rows of each file of a
+// several files import, saved one after the other as successive imports (see
+// importFiles): the rows of a file are only read when its turn comes
 export const saveParsedStream = async (ctx: any, parsedStream: any) => {
     const publishedCount = await ctx.publishedDataset.count();
     const save = async () => {
         for (const stream of [parsedStream].flat()) {
-            await ctx.saveStream(stream, ctx);
+            await ctx.saveStream(
+                typeof stream === 'function' ? stream() : stream,
+                ctx,
+            );
         }
     };
 
