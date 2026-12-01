@@ -4,7 +4,7 @@ import { useTranslate } from '../../../i18n/I18NContext';
 
 import { FormatDefaultParamsFieldSet } from '../../utils/components/field-set/FormatFieldSets';
 import FormatGroupedFieldSet from '../../utils/components/field-set/FormatGroupedFieldSet';
-import { DEFAULT_PAGE_SIZE } from '../resources-common/pageSize';
+import { DEFAULT_PAGE_SIZE, toPageSize } from '../resources-common/pageSize';
 import SimilarityFieldSet from '../resources-common/SimilarityFieldSet';
 import type { ResourcesListArgs } from '../resources-common/types';
 import { useResourcesListHandlers } from '../resources-common/useResourcesListHandlers';
@@ -19,7 +19,7 @@ export const defaultArgs = {
     summarySize: 400,
     openInNewTab: false,
     params: {
-        maxSize: 5,
+        maxSize: DEFAULT_PAGE_SIZE,
         orderBy: 'value/asc',
     },
 };
@@ -52,6 +52,23 @@ export const toItemsPerRow = ({
 export const toSpaceWidth = (itemsPerRow: number) =>
     `${Math.floor(10 / itemsPerRow) * 10}%`;
 
+// The admin chooses rows, pageSize stores rows × per row so a page fills its
+// rows: 2 rows of 3 → 6 resources.
+export const toRowsPerPage = (args: {
+    pageSize?: unknown;
+    itemsPerRow?: unknown;
+    spaceWidth?: unknown;
+}) => Math.max(1, Math.round(toPageSize(args.pageSize) / toItemsPerRow(args)));
+
+const withPageSize = <A extends ResourcesListArgs>(
+    args: A,
+    pageSize: number,
+) => ({
+    ...args,
+    pageSize,
+    params: { ...args.params, maxSize: pageSize },
+});
+
 type ResourcesGridArgs = ResourcesListArgs & {
     itemsPerRow?: number;
     spaceWidth?: string;
@@ -74,19 +91,30 @@ const ResourcesGridAdminContent = ({
     isSimilar,
 }: ResourcesGridAdminContentProps) => {
     const { translate } = useTranslate();
-    const { toggleAllowToLoadMore, toggleOpenInNewTab, handlePageSize } =
+    const { toggleAllowToLoadMore, toggleOpenInNewTab } =
         useResourcesListHandlers(args, onChange);
+    const itemsPerRow = toItemsPerRow(args);
+    const rowsPerPage = toRowsPerPage(args);
 
+    // the rows per page stay, the page size follows
     const handleItemsPerRow = useCallback(
         (event: ChangeEvent<HTMLInputElement>) => {
-            const itemsPerRow = Number(event.target.value);
+            const newItemsPerRow = Number(event.target.value);
             onChange({
-                ...args,
-                itemsPerRow,
-                spaceWidth: toSpaceWidth(itemsPerRow),
+                ...withPageSize(args, rowsPerPage * newItemsPerRow),
+                itemsPerRow: newItemsPerRow,
+                spaceWidth: toSpaceWidth(newItemsPerRow),
             });
         },
-        [onChange, args],
+        [onChange, args, rowsPerPage],
+    );
+
+    const handleRowsPerPage = useCallback(
+        (event: ChangeEvent<HTMLInputElement>) => {
+            const rows = toPageSize(parseInt(event.target.value, 10));
+            onChange(withPageSize(args, rows * itemsPerRow));
+        },
+        [onChange, args, itemsPerRow],
     );
 
     const handleSummarySize = useCallback(
@@ -109,8 +137,10 @@ const ResourcesGridAdminContent = ({
         [onChange, args],
     );
 
-    const { allowToLoadMore, pageSize, titleSize, summarySize, openInNewTab } =
-        args;
+    const { allowToLoadMore, titleSize, summarySize, openInNewTab } = args;
+    // similar resources always paginate, the checkbox is hidden for them
+    const canLoadMore =
+        isSimilar || (allowToLoadMore ?? defaultArgs.allowToLoadMore);
 
     return (
         <FormatGroupedFieldSet>
@@ -123,7 +153,7 @@ const ResourcesGridAdminContent = ({
                         'resources_grid_items_per_row_helper',
                     )}
                     onChange={handleItemsPerRow}
-                    value={toItemsPerRow(args)}
+                    value={itemsPerRow}
                 >
                     {ITEMS_PER_ROW_CHOICES.map((count) => (
                         <MenuItem key={count} value={count}>
@@ -131,6 +161,21 @@ const ResourcesGridAdminContent = ({
                         </MenuItem>
                     ))}
                 </TextField>
+                <TextField
+                    label={translate('resources_grid_rows_per_page')}
+                    helperText={translate(
+                        // no "More results" button without load more
+                        canLoadMore
+                            ? 'resources_grid_rows_per_page_helper'
+                            : 'resources_grid_rows_per_page_helper_no_more',
+                        { count: rowsPerPage * itemsPerRow },
+                    )}
+                    onChange={handleRowsPerPage}
+                    value={rowsPerPage}
+                    type="number"
+                    inputProps={{ min: 1 }}
+                    fullWidth
+                />
                 {!isSimilar && (
                     <FormControlLabel
                         control={
@@ -165,13 +210,6 @@ const ResourcesGridAdminContent = ({
                     label={translate('number_of_char_summary')}
                     onChange={handleSummarySize}
                     value={summarySize || defaultArgs.summarySize}
-                    type="number"
-                    fullWidth
-                />
-                <TextField
-                    label={translate('items_per_page')}
-                    onChange={handlePageSize}
-                    value={pageSize || defaultArgs.pageSize}
                     type="number"
                     fullWidth
                 />

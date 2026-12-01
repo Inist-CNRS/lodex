@@ -5,6 +5,7 @@ import { TestI18N } from '../../../i18n/I18NContext';
 import ResourcesGridAdmin, {
     defaultArgs,
     toItemsPerRow,
+    toRowsPerPage,
     toSpaceWidth,
 } from './ResourcesGridAdmin';
 import { precomputed } from '../resources-common/testFixtures';
@@ -149,7 +150,10 @@ describe('ResourcesGridAdmin', () => {
 
             const { params } = onChange.mock.calls.at(-1)[0];
             expect(params).not.toHaveProperty('minSimilarity');
-            expect(params).toHaveProperty('maxSize', 5);
+            expect(params).toHaveProperty(
+                'maxSize',
+                defaultArgs.params.maxSize,
+            );
         },
     );
 
@@ -201,32 +205,73 @@ describe('ResourcesGridAdmin', () => {
         expect(last.params).not.toHaveProperty('maxResources');
     });
 
-    it('stores the default page size when the input is emptied', () => {
+    it('loads a full first page by default', () => {
+        expect(defaultArgs.params.maxSize).toBe(defaultArgs.pageSize);
+    });
+
+    it('stores the rows per page as a page size, copied into maxSize', () => {
         const onChange = setup(other);
-        fireEvent.change(screen.getByLabelText('items_per_page'), {
-            target: { value: '' },
-        });
+        fireEvent.change(
+            screen.getByLabelText('resources_grid_rows_per_page'),
+            {
+                target: { value: '4' },
+            },
+        );
         expect(onChange).toHaveBeenLastCalledWith(
             expect.objectContaining({
-                pageSize: defaultArgs.pageSize,
-                params: expect.objectContaining({
-                    maxSize: defaultArgs.pageSize,
-                }),
+                pageSize: 12,
+                params: expect.objectContaining({ maxSize: 12 }),
             }),
         );
     });
 
-    it('keeps pageSize copied into maxSize', () => {
-        const onChange = setup(other);
-        fireEvent.change(screen.getByLabelText('items_per_page'), {
-            target: { value: '9' },
-        });
-        expect(onChange).toHaveBeenLastCalledWith(
-            expect.objectContaining({
-                pageSize: 9,
-                params: expect.objectContaining({ maxSize: 9 }),
-            }),
+    it.each([
+        [other, true, 'resources_grid_rows_per_page_helper+{"count":6}'],
+        [
+            other,
+            false,
+            'resources_grid_rows_per_page_helper_no_more+{"count":6}',
+        ],
+        // similar resources always paginate, whatever the hidden checkbox
+        [similar, false, 'resources_grid_rows_per_page_helper+{"count":6}'],
+    ])(
+        'tells how many resources a page shows (load more: %#)',
+        (transformers, allowToLoadMore, helper) => {
+            setup(transformers, { ...defaultArgs, allowToLoadMore });
+            expect(screen.getByText(helper)).toBeInTheDocument();
+        },
+    );
+
+    it('stores the default rows when the input is emptied', () => {
+        const onChange = setup(other, { ...defaultArgs, itemsPerRow: 2 });
+        fireEvent.change(
+            screen.getByLabelText('resources_grid_rows_per_page'),
+            {
+                target: { value: '' },
+            },
         );
+        expect(onChange.mock.lastCall[0]).toMatchObject({
+            pageSize: 12,
+            params: { maxSize: 12 },
+        });
+    });
+
+    it('keeps the rows per page when the resources per row change', async () => {
+        const user = userEvent.setup();
+        const onChange = setup(undefined, {
+            ...defaultArgs,
+            itemsPerRow: 3,
+            pageSize: 6,
+        });
+
+        await user.click(screen.getByLabelText('resources_grid_items_per_row'));
+        await user.click(screen.getByRole('option', { name: '5' }));
+
+        expect(onChange.mock.lastCall[0]).toMatchObject({
+            itemsPerRow: 5,
+            pageSize: 10,
+            params: { maxSize: 10 },
+        });
     });
 
     it('stores the resources per row with the matching old spaceWidth', async () => {
@@ -283,6 +328,18 @@ describe('toItemsPerRow', () => {
         expect(toItemsPerRow({ itemsPerRow: 0, spaceWidth: 'abc' })).toBe(
             defaultArgs.itemsPerRow,
         );
+    });
+});
+
+describe('toRowsPerPage', () => {
+    it.each([
+        [{ pageSize: 6, itemsPerRow: 3 }, 2],
+        [{ pageSize: 6, itemsPerRow: 5 }, 1],
+        [{ pageSize: 9, itemsPerRow: 2 }, 5],
+        [{ pageSize: 2, itemsPerRow: 10 }, 1],
+        [{ itemsPerRow: 3 }, 2],
+    ])('reads %j as %i rows', (args, rows) => {
+        expect(toRowsPerPage(args)).toBe(rows);
     });
 });
 
