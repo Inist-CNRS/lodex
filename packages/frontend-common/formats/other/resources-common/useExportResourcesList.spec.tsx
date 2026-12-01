@@ -160,6 +160,81 @@ describe('useExportResourcesList', () => {
         expect(toast).not.toHaveBeenCalled();
     });
 
+    it('refetches up to maxResources', async () => {
+        mockFetch.mockResolvedValueOnce({
+            response: { items: items(20), total: 240 },
+        });
+        const { result } = setup({
+            total: 240,
+            allowToLoadMore: true,
+            maxResources: 20,
+        });
+        await exportCsv(result);
+
+        expect(mockFetch.mock.calls[0][0].url).toContain('maxSize=20');
+        expect(lastPost().body.uris).toHaveLength(20);
+        expect(toast).not.toHaveBeenCalled();
+    });
+
+    it('exports only maxResources of the loaded items', async () => {
+        const { result } = setup({
+            data: items(6),
+            total: 6,
+            allowToLoadMore: true,
+            maxResources: 4,
+        });
+        await exportCsv(result);
+
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+        expect(lastPost().body.uris).toEqual([
+            'uid:/0',
+            'uid:/1',
+            'uid:/2',
+            'uid:/3',
+        ]);
+    });
+
+    it.each([undefined, NaN])(
+        'posts the loaded items when the routine sends a %p total',
+        async (total) => {
+            const { result } = setup({
+                data: items(6),
+                total,
+                allowToLoadMore: true,
+                maxResources: 20,
+            });
+            await exportCsv(result);
+
+            expect(mockFetch).toHaveBeenCalledTimes(1);
+            expect(lastPost().body.uris).toHaveLength(6);
+        },
+    );
+
+    it('exports every loaded item when the total is smaller', async () => {
+        const { result } = setup({
+            data: items(6),
+            total: 2,
+            allowToLoadMore: true,
+        });
+        await exportCsv(result);
+
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+        expect(lastPost().body.uris).toHaveLength(6);
+    });
+
+    it('does not toast the cap when the maximum cut the list', async () => {
+        const { result } = setup({
+            data: items(1200),
+            total: 1200,
+            allowToLoadMore: true,
+            maxResources: 500,
+        });
+        await exportCsv(result);
+
+        expect(lastPost().body.uris).toHaveLength(500);
+        expect(toast).not.toHaveBeenCalled();
+    });
+
     it('caps at 1000 and toasts resources_export_truncated', async () => {
         mockFetch.mockResolvedValueOnce({
             response: { items: items(1000), total: 2500 },

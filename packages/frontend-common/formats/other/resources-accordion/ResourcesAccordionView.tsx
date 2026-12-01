@@ -93,6 +93,7 @@ export const ResourcesAccordionView = ({
                 data={data}
                 total={total}
                 allowToLoadMore={allowToLoadMore}
+                maxResources={params?.maxResources}
             />
             <MinSimilaritySentence
                 classPrefix="resources-accordion"

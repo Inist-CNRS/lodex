@@ -21,6 +21,7 @@ import {
     getFormatDataUrl,
 } from '../../formatDataRequest';
 import { isHomePage } from '../../injectData';
+import { getResourcesLimit } from './resourcesLimit';
 import { hasSimilarity } from './useResourcesPagination';
 import type { Resource, ResourcesField, SourceResource } from './types';
 
@@ -34,8 +35,9 @@ type UseExportResourcesListArgs = {
     field: ExportedField;
     resource?: SourceResource;
     data: Resource[];
-    total: number;
+    total?: number;
     allowToLoadMore?: boolean;
+    maxResources?: unknown;
 };
 
 const LABEL_KEYS = {
@@ -156,6 +158,7 @@ export const useExportResourcesList = ({
     data,
     total,
     allowToLoadMore,
+    maxResources,
 }: UseExportResourcesListArgs) => {
     const { translate } = useTranslate();
     const store = useStore<State>();
@@ -167,25 +170,35 @@ export const useExportResourcesList = ({
         mutationFn: async (exportID: string) => {
             const { token } = getUserSessionStorageInfo();
 
+            const isSimilarityMode = data.some(hasSimilarity);
+            // what "More results" can reach: the maximum number of resources
+            // applies to the export too
+            const limit = getResourcesLimit({
+                total,
+                received: data.length,
+                maxResources,
+                isSimilarityMode,
+                allowToLoadMore: !!allowToLoadMore,
+            });
             const needsFetch =
-                !data.some(hasSimilarity) &&
-                !!allowToLoadMore &&
-                data.length < total;
+                !isSimilarityMode && !!allowToLoadMore && data.length < limit;
             const items = needsFetch
                 ? await fetchWholeList({
                       state: store.getState(),
                       field,
                       resource,
-                      total,
+                      total: limit,
                       withFacets: isDatasetField && !isHomePage(location),
                       token,
                   })
                 : data;
 
+            // the first page may hold more than the maximum
+            const listed = items.slice(0, limit);
             const truncated =
-                items.length > MAX_EXPORTED_RESOURCES ||
-                (needsFetch && total > MAX_EXPORTED_RESOURCES);
-            const exported = items
+                listed.length > MAX_EXPORTED_RESOURCES ||
+                (needsFetch && limit > MAX_EXPORTED_RESOURCES);
+            const exported = listed
                 .filter((item) => item.id)
                 .slice(0, MAX_EXPORTED_RESOURCES);
             if (exported.length === 0) {
