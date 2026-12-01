@@ -293,6 +293,25 @@ describe('ResourcesGridAdmin', () => {
         });
     });
 
+    it('keeps the page size of a field saved before the rows when the resources per row change', async () => {
+        const user = userEvent.setup();
+        // 6 resources in rows of 5: not full rows
+        const onChange = setup(undefined, {
+            ...defaultArgs,
+            itemsPerRow: 5,
+            pageSize: 6,
+        });
+
+        await user.click(screen.getByLabelText('resources_grid_items_per_row'));
+        await user.click(screen.getByRole('option', { name: '3' }));
+
+        expect(onChange.mock.lastCall[0]).toMatchObject({
+            itemsPerRow: 3,
+            pageSize: 6,
+            params: { maxSize: 6 },
+        });
+    });
+
     it('stores the resources per row with the matching old spaceWidth', async () => {
         const user = userEvent.setup();
         const onChange = setup(undefined, {
@@ -353,7 +372,7 @@ describe('toItemsPerRow', () => {
 describe('toRowsPerPage', () => {
     it.each([
         [{ pageSize: 6, itemsPerRow: 3 }, 2],
-        [{ pageSize: 6, itemsPerRow: 5 }, 1],
+        [{ pageSize: 6, itemsPerRow: 5 }, 2],
         [{ pageSize: 9, itemsPerRow: 2 }, 5],
         [{ pageSize: 2, itemsPerRow: 10 }, 1],
         [{ itemsPerRow: 3 }, 2],

@@ -59,7 +59,9 @@ ul.resources-grid-list {
     margin-bottom: 3rem !important;
 }
 /* no column gap: the grid spaces its cards with margins sized from "Resources per row",
-   a gap would push the last card of a row to the next */
+   a gap would push the last card of a row to the next. The ListePave selector
+   beats the gap of the ListePave list above */
+div[class*='ListePave'] ul.resources-grid-list,
 ul.resources-grid-list {
     column-gap: 0;
 }
@@ -86,6 +88,13 @@ div[class*='ListePave'] li:not(.resources-grid-item) {
 div[class*='ListePave'] li,
 li.resources-grid-item {
     border-radius: 4px;
+}
+/* between 40em and 60em the grid puts 2 cards per row without margins: keep
+   their texts apart, as the gap did */
+@media all and (min-width: 40em) and (max-width: 60em) {
+    li.resources-grid-item {
+        padding: 0 10px;
+    }
 }
 div[class*='ListePave'] li a,
 li.resources-grid-item a {

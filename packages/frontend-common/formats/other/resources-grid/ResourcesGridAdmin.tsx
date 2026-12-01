@@ -62,12 +62,13 @@ export const toSpaceWidth = (itemsPerRow: number) =>
     `${Math.floor(10 / itemsPerRow) * 10}%`;
 
 // The admin chooses rows, pageSize stores rows × per row so a page fills its
-// rows: 2 rows of 3 → 6 resources.
+// rows: 2 rows of 3 → 6 resources. A field saved before the rows shows the
+// rows its resources take: 6 in rows of 5 → 2 rows.
 export const toRowsPerPage = (args: {
     pageSize?: unknown;
     itemsPerRow?: unknown;
     spaceWidth?: unknown;
-}) => Math.max(1, Math.round(toPageSize(args.pageSize) / toItemsPerRow(args)));
+}) => Math.max(1, Math.ceil(toPageSize(args.pageSize) / toItemsPerRow(args)));
 
 const withPageSize = <A extends ResourcesListArgs>(
     args: A,
@@ -123,17 +124,25 @@ const ResourcesGridAdminContent = ({
     const itemsPerRow = toItemsPerRow(args);
     const rowsPerPage = toRowsPerPage(args);
 
-    // the rows per page stay, the page size follows
+    // the rows per page stay, the page size follows. A field saved before
+    // the rows (not full rows) keeps its page size until its rows are edited:
+    // no resource is dropped
     const handleItemsPerRow = useCallback(
         (event: ChangeEvent<HTMLInputElement>) => {
             const newItemsPerRow = Number(event.target.value);
+            const pageSize = toPageSize(args.pageSize);
             onChange({
-                ...withPageSize(args, rowsPerPage * newItemsPerRow),
+                ...withPageSize(
+                    args,
+                    pageSize % itemsPerRow === 0
+                        ? rowsPerPage * newItemsPerRow
+                        : pageSize,
+                ),
                 itemsPerRow: newItemsPerRow,
                 spaceWidth: toSpaceWidth(newItemsPerRow),
             });
         },
-        [onChange, args, rowsPerPage],
+        [onChange, args, itemsPerRow, rowsPerPage],
     );
 
     const handleRowsPerPage = useCallback(
