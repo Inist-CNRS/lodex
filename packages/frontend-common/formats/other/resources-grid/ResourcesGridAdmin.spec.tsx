@@ -54,9 +54,7 @@ const similarAdmin = (args: Args) => (
 describe('ResourcesGridAdmin', () => {
     it('shows the similarity section for vsimilar-precomputed', () => {
         setup(similar);
-        expect(
-            screen.getByLabelText('similar_max_resources'),
-        ).toBeInTheDocument();
+        expect(screen.getByLabelText('max_resources')).toBeInTheDocument();
         expect(
             screen.getByLabelText('similar_min_similarity'),
         ).toBeInTheDocument();
@@ -71,9 +69,6 @@ describe('ResourcesGridAdmin', () => {
     it('hides the similarity section for another routine', () => {
         setup(other);
         expect(
-            screen.queryByLabelText('similar_max_resources'),
-        ).not.toBeInTheDocument();
-        expect(
             screen.queryByLabelText('similar_min_similarity'),
         ).not.toBeInTheDocument();
         expect(
@@ -84,9 +79,6 @@ describe('ResourcesGridAdmin', () => {
 
     it('renders without form context', () => {
         setup();
-        expect(
-            screen.queryByLabelText('similar_max_resources'),
-        ).not.toBeInTheDocument();
         expect(screen.getByLabelText('allow_to_load_more')).toBeInTheDocument();
     });
 
@@ -94,7 +86,7 @@ describe('ResourcesGridAdmin', () => {
         const user = userEvent.setup();
         const onChange = setup(similar);
 
-        await user.type(screen.getByLabelText('similar_max_resources'), '7');
+        await user.type(screen.getByLabelText('max_resources'), '7');
         expect(onChange).toHaveBeenLastCalledWith(
             expect.objectContaining({
                 params: expect.objectContaining({
@@ -135,7 +127,7 @@ describe('ResourcesGridAdmin', () => {
 
     it('caps maxResources at 100', () => {
         const onChange = setup(similar);
-        fireEvent.change(screen.getByLabelText('similar_max_resources'), {
+        fireEvent.change(screen.getByLabelText('max_resources'), {
             target: { value: '500' },
         });
         expect(onChange.mock.calls.at(-1)[0].params.maxResources).toBe(100);
@@ -202,7 +194,7 @@ describe('ResourcesGridAdmin', () => {
             ...defaultArgs,
             params: { ...defaultArgs.params, maxResources: 5 },
         });
-        const input = screen.getByLabelText('similar_max_resources');
+        const input = screen.getByLabelText('max_resources');
 
         fireEvent.change(input, { target: { value: '0' } });
         const last = onChange.mock.calls.at(-1)[0];
@@ -329,6 +321,48 @@ describe('ResourcesGridAdmin', () => {
         expect(onChange.mock.lastCall[0]).toMatchObject({
             itemsPerRow: 2,
             spaceWidth: '50%',
+        });
+    });
+
+    describe('maximum number of resources', () => {
+        const region = (id: string) =>
+            document.querySelector(`[aria-labelledby="${id}"]`);
+
+        it('shows the max resources in the display section', () => {
+            setup(similar);
+            const input = screen.getByLabelText('max_resources');
+            expect(
+                region('format-field-set-default-param')?.contains(input),
+            ).toBe(true);
+            expect(region('format-field-set-similarity')?.contains(input)).toBe(
+                false,
+            );
+            expect(
+                screen.getByText('max_resources_similar_helper'),
+            ).toBeInTheDocument();
+        });
+
+        it('shows the max resources for another routine with load more', () => {
+            setup(other, { ...defaultArgs, allowToLoadMore: true });
+            expect(screen.getByLabelText('max_resources')).toBeInTheDocument();
+            expect(
+                screen.getByText('max_resources_helper'),
+            ).toBeInTheDocument();
+        });
+
+        it('hides the max resources for another routine without load more', () => {
+            setup(other, { ...defaultArgs, allowToLoadMore: false });
+            expect(
+                screen.queryByLabelText('max_resources'),
+            ).not.toBeInTheDocument();
+        });
+
+        it('does not cap maxResources for another routine', () => {
+            const onChange = setup(other);
+            fireEvent.change(screen.getByLabelText('max_resources'), {
+                target: { value: '500' },
+            });
+            expect(onChange.mock.calls.at(-1)[0].params.maxResources).toBe(500);
         });
     });
 });

@@ -14,6 +14,8 @@ import { useTranslate } from '../../../i18n/I18NContext';
 import { FormatDefaultParamsFieldSet } from '../../utils/components/field-set/FormatFieldSets';
 import FormatGroupedFieldSet from '../../utils/components/field-set/FormatGroupedFieldSet';
 import { DEFAULT_PAGE_SIZE, toPageSize } from '../resources-common/pageSize';
+import MaxResourcesField from '../resources-common/MaxResourcesField';
+import { appliesMaxResources } from '../resources-common/resourcesLimit';
 import SimilarityFieldSet from '../resources-common/SimilarityFieldSet';
 import type { ResourcesListArgs } from '../resources-common/types';
 import { useResourcesListHandlers } from '../resources-common/useResourcesListHandlers';
@@ -180,8 +182,10 @@ const ResourcesGridAdminContent = ({
 
     const { allowToLoadMore, titleSize, summarySize, openInNewTab } = args;
     // similar resources always paginate, the checkbox is hidden for them
-    const canLoadMore =
-        isSimilar || (allowToLoadMore ?? defaultArgs.allowToLoadMore);
+    const canLoadMore = appliesMaxResources(
+        isSimilar,
+        allowToLoadMore ?? defaultArgs.allowToLoadMore,
+    );
 
     return (
         <FormatGroupedFieldSet>
@@ -252,6 +256,13 @@ const ResourcesGridAdminContent = ({
                             />
                         }
                         label={translate('allow_to_load_more')}
+                    />
+                )}
+                {canLoadMore && (
+                    <MaxResourcesField
+                        args={args}
+                        onChange={onChange}
+                        isSimilar={isSimilar}
                     />
                 )}
                 <FormControlLabel
