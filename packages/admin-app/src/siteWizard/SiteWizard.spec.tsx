@@ -5,6 +5,11 @@ import { useGenerateSite } from './useGenerateSite';
 import { useSiteGeneration } from '../siteGeneration/useSiteGeneration';
 import { SiteWizard } from './SiteWizard';
 import { useGetAvailableThemes } from '../configTenant/useGetAvailableThemes';
+import {
+    recallWizardChoices,
+    rememberWizardChoices,
+    type RememberedWizardChoices,
+} from './wizardMemory';
 
 // injected by vite at build time
 // @ts-expect-error TS7017
@@ -129,6 +134,7 @@ describe('SiteWizard', () => {
     let clearError: jest.Mock;
 
     beforeEach(() => {
+        sessionStorage.clear();
         generate = jest.fn(() => new Promise(() => {}));
         cancelImport = jest.fn();
         clearError = jest.fn();
@@ -978,5 +984,117 @@ describe('SiteWizard', () => {
         expect(screen.getByText('2/5')).toBeInTheDocument();
         expect(screen.getByLabelText('use_url')).toHaveValue('https://x');
         expect(generate).toHaveBeenCalledTimes(1);
+    });
+
+    describe('after a reload, the choices of the failed generation', () => {
+        const remembered: RememberedWizardChoices = {
+            modelId: 'a',
+            tab: 'text',
+            url: '',
+            text: 'type:article',
+            fileNames: [],
+            siteName: 'My site',
+            siteDescription: 'About it',
+            theme: 'nougat',
+            autoPublish: true,
+        };
+
+        it('are remembered once handed over, without the files', async () => {
+            generate.mockResolvedValue(undefined);
+            const onClose = jest.fn();
+            render(<SiteWizard open onClose={onClose} />);
+            await goToThemeStep();
+            await generateSite();
+            await waitFor(() =>
+                expect(onClose).toHaveBeenCalledWith('handedOver'),
+            );
+            expect(recallWizardChoices()).toEqual({
+                modelId: 'a',
+                tab: 'url',
+                url: 'https://x',
+                text: '',
+                fileNames: [],
+                siteName: '',
+                siteDescription: '',
+                theme: 'default',
+                autoPublish: false,
+            });
+        });
+
+        it('are forgotten once the wizard is cancelled', async () => {
+            rememberWizardChoices(remembered);
+            render(<SiteWizard open onClose={jest.fn()} />);
+            await goToDataStep();
+            await userEvent.click(button('site_wizard_cancel'));
+            await userEvent.click(button('confirm'));
+            expect(recallWizardChoices()).toBeNull();
+        });
+
+        it('fill the data step when reopened to change the data', async () => {
+            rememberWizardChoices({
+                ...remembered,
+                tab: 'url',
+                url: 'https://x',
+                text: '',
+            });
+            render(
+                <SiteWizard
+                    open
+                    onClose={jest.fn()}
+                    reopen={{ action: 'changeData', count: 1 }}
+                />,
+            );
+            expect(screen.getByText('2/5')).toBeInTheDocument();
+            expect(screen.getByLabelText('use_url')).toHaveValue('https://x');
+            await userEvent.click(button('site_wizard_next'));
+            expect(screen.getByLabelText('site_wizard_site_title')).toHaveValue(
+                'My site',
+            );
+        });
+
+        it('are sent again when reopened for a retry of the import', async () => {
+            rememberWizardChoices(remembered);
+            render(
+                <SiteWizard
+                    open
+                    onClose={jest.fn()}
+                    reopen={{ action: 'retryImport', count: 1 }}
+                />,
+            );
+            await waitFor(() => expect(generate).toHaveBeenCalledTimes(1));
+            expect(generate).toHaveBeenCalledWith(
+                models[0],
+                { type: 'text', text: 'type:article' },
+                {
+                    siteName: 'My site',
+                    siteDescription: 'About it',
+                    theme: 'nougat',
+                    autoPublish: true,
+                },
+            );
+        });
+
+        it('ask to select the files again when reopened for a retry of a file import', async () => {
+            rememberWizardChoices({
+                ...remembered,
+                tab: 'file',
+                text: '',
+                fileNames: ['a.csv', 'b.csv'],
+            });
+            render(
+                <SiteWizard
+                    open
+                    onClose={jest.fn()}
+                    reopen={{ action: 'retryImport', count: 1 }}
+                />,
+            );
+            expect(screen.getByText('2/5')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    'site_wizard_select_files_again+{"files":"a.csv, b.csv"}',
+                ),
+            ).toBeInTheDocument();
+            expect(generate).not.toHaveBeenCalled();
+        });
     });
 });

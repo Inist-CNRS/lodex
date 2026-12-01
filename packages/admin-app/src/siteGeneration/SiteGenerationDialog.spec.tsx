@@ -26,6 +26,10 @@ import { LOAD_PUBLICATION } from '../publication';
 import { LOAD_SUBRESOURCES } from '../subresource';
 import { SITE_MODEL_QUERY_KEY } from '../upload/useSiteModel';
 import { hasTranslation } from '../siteWizard/hasTranslation';
+import {
+    recallWizardChoices,
+    rememberWizardChoices,
+} from '../siteWizard/wizardMemory';
 import { SiteGenerationDialog } from './SiteGenerationDialog';
 import { SiteGenerationSteps } from './SiteGenerationSteps';
 import {
@@ -230,6 +234,7 @@ describe('SiteGenerationDialog', () => {
         (hasTranslation as jest.Mock).mockReturnValue(false);
         // the store persists the logged-in user in the local storage
         window.localStorage.clear();
+        window.sessionStorage.clear();
         dispatched = [];
         client = new QueryClient({
             // the hook sets its own retry: retry at once in tests
@@ -1354,6 +1359,60 @@ describe('SiteGenerationDialog', () => {
         expect(dispatched).toEqual(expect.arrayContaining(RELOADS));
         // a model imported before the stop is kept
         expect(client.getQueryData(['get-config-tenant'])).toBeUndefined();
+    });
+
+    describe('the choices of the wizard, kept for a failed data import', () => {
+        const choices = {
+            modelId: 'a',
+            tab: 'text' as const,
+            url: '',
+            text: 'type:article',
+            fileNames: [],
+            siteName: '',
+            siteDescription: '',
+            theme: 'default',
+            autoPublish: false,
+        };
+
+        beforeEach(() => {
+            rememberWizardChoices(choices);
+        });
+
+        it('are forgotten once the generation is done', async () => {
+            renderDialog(buildGeneration());
+            await screen.findByText('site_generation_title');
+            await changeGeneration(
+                buildGeneration({ status: 'done', phase: 'launch' }),
+            );
+            await waitFor(() => expect(recallWizardChoices()).toBeNull());
+        });
+
+        it('are forgotten once the user stops the generation', async () => {
+            renderDialog(buildGeneration());
+            await userEvent.click(
+                await screen.findByText('site_generation_stop'),
+            );
+            await userEvent.click(screen.getByText('confirm'));
+            await waitFor(() => expect(recallWizardChoices()).toBeNull());
+        });
+
+        it('are kept when the data import is relaunched, which stops the generation', async () => {
+            renderDialog(
+                buildGeneration({
+                    status: 'error',
+                    phase: 'data',
+                    message: 'import_error_no_line',
+                }),
+            );
+            await userEvent.click(
+                await screen.findByText('site_generation_change_data'),
+            );
+            await waitFor(() =>
+                expect(relaunchSiteGeneration).toHaveBeenCalled(),
+            );
+            await changeGeneration(buildGeneration({ status: 'stopped' }));
+            expect(recallWizardChoices()).toEqual(choices);
+        });
     });
 
     it('does not close with Escape', async () => {

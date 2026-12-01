@@ -1,4 +1,4 @@
-import { alpha, Box, Typography } from '@mui/material';
+import { Alert, alpha, Box, Typography } from '@mui/material';
 import type { FileObject } from 'mui-file-dropzone';
 import {
     getModelImportHelpKey,
@@ -56,16 +56,31 @@ type DataStepProps = {
     text: string;
     onTextChange: (text: string) => void;
     tabs?: DatasetSourceTab[];
+    // the files of a failed generation, lost with a reload
+    lostFileNames?: string[];
 };
 
 // The wizard has little height (13" screens): the input fills what the
 // intro leaves, and the step scrolls only below its minimum height
-export const DataStep = ({ model, ...inputProps }: DataStepProps) => {
+export const DataStep = ({
+    model,
+    lostFileNames = [],
+    ...inputProps
+}: DataStepProps) => {
     const { translate } = useTranslate();
     const textPlaceholderKey = model && getModelTextPlaceholderKey(model.id);
     return (
         <Box display="flex" flexDirection="column" height="100%">
             {model && <DataStepIntro model={model} />}
+            {inputProps.tab === 'file' &&
+                inputProps.files.length === 0 &&
+                lostFileNames.length > 0 && (
+                    <Alert severity="info" sx={{ mb: 1.5 }}>
+                        {translate('site_wizard_select_files_again', {
+                            files: lostFileNames.join(', '),
+                        })}
+                    </Alert>
+                )}
             {/* The loader comes from the model: hide the "choose the loader"
                 descriptions, and the formats list from the dropzone */}
             <DatasetSourceInput
