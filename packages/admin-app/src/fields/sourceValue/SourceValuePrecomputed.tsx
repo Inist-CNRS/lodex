@@ -53,42 +53,48 @@ const SourceValuePrecomputed = ({
             precomputedId,
         });
 
-    useEffect(() => {
-        const transformers = [
+    // Written from the handlers, not from an effect: an effect would also
+    // fire when the parent recreates updateDefaultValueTransformers, and
+    // put PRECOMPUTED back right after the user picked another source.
+    const updateTransformers = ({
+        precomputed = selectedPrecomputation,
+        routine = routineValue,
+        labelColumn = selectedPrecomputedLabelColumn,
+        valueColumn = selectedPrecomputedValueColumn,
+    }: {
+        precomputed?: string | null;
+        routine?: string;
+        labelColumn?: string | null;
+        valueColumn?: string | null;
+    }) => {
+        updateDefaultValueTransformers([
             {
                 operation: 'PRECOMPUTED',
                 args: [
                     {
                         name: 'precomputed',
                         type: 'string',
-                        value: selectedPrecomputation,
+                        value: precomputed,
                     },
                     {
                         name: 'routine',
                         type: 'string',
-                        value: routineValue,
+                        value: routine,
                     },
                     {
                         name: 'precomputedLabelColumn',
                         type: 'string',
-                        value: selectedPrecomputedLabelColumn,
+                        value: labelColumn,
                     },
                     {
                         name: 'precomputedValueColumn',
                         type: 'string',
-                        value: selectedPrecomputedValueColumn,
+                        value: valueColumn,
                     },
                 ],
             },
-        ] as TransformerDraft[];
-        updateDefaultValueTransformers(transformers);
-    }, [
-        selectedPrecomputation,
-        selectedPrecomputedLabelColumn,
-        selectedPrecomputedValueColumn,
-        updateDefaultValueTransformers,
-        routineValue,
-    ]);
+        ] as TransformerDraft[]);
+    };
 
     // @ts-expect-error TS7006
     const handleChangePrecomputed = (event, value) => {
@@ -106,11 +112,17 @@ const SourceValuePrecomputed = ({
         setSelectedPrecomputation(value);
         setSelectedPrecomputedValueColumn(null);
         setSelectedPrecomputedLabelColumn(null);
+        updateTransformers({
+            precomputed: value,
+            labelColumn: null,
+            valueColumn: null,
+        });
     };
 
     // @ts-expect-error TS7006
     const handleChangeRoutine = (event) => {
         setRoutineValue(event.target.value);
+        updateTransformers({ routine: event.target.value });
     };
 
     const handleChangePrecomputedValueColumn = (
@@ -118,6 +130,7 @@ const SourceValuePrecomputed = ({
         column: string | null,
     ) => {
         setSelectedPrecomputedValueColumn(column);
+        updateTransformers({ valueColumn: column });
     };
 
     const handleChangePrecomputedLabelColumn = (
@@ -125,6 +138,7 @@ const SourceValuePrecomputed = ({
         column: string | null,
     ) => {
         setSelectedPrecomputedLabelColumn(column);
+        updateTransformers({ labelColumn: column });
     };
 
     return (
