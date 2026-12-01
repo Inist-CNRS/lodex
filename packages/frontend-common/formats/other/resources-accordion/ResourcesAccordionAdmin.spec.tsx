@@ -78,6 +78,22 @@ describe('ResourcesAccordionAdmin', () => {
         );
     });
 
+    it('stores how the next resources show', async () => {
+        const onChange = setup(other);
+        await userEvent.click(screen.getByLabelText('load_more_mode'));
+        await userEvent.click(
+            screen.getByRole('option', { name: 'load_more_mode_sidePanel' }),
+        );
+        expect(onChange).toHaveBeenLastCalledWith(
+            expect.objectContaining({ loadMoreMode: 'sidePanel' }),
+        );
+    });
+
+    it('offers the display of the next resources in similarity mode too', () => {
+        setup(similar);
+        expect(screen.getByLabelText('load_more_mode')).toBeInTheDocument();
+    });
+
     it('stores open in new tab', async () => {
         const onChange = setup(other);
         await userEvent.click(screen.getByLabelText('open_in_new_tab'));

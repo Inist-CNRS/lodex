@@ -21,6 +21,7 @@ import type { ResourcesListArgs } from '../resources-common/types';
 import { useResourcesListHandlers } from '../resources-common/useResourcesListHandlers';
 import withSimilarSource from '../resources-common/withSimilarSource';
 import { DisplayedInfoSettingsFromStore } from '../resources-common/DisplayedInfoSettings';
+import { LoadMoreModeSelect } from '../resources-common/LoadMoreModeSelect';
 
 export const defaultArgs = {
     allowToLoadMore: true,
@@ -124,7 +125,7 @@ const ResourcesGridAdminContent = ({
     isKnownSource,
 }: ResourcesGridAdminContentProps) => {
     const { translate } = useTranslate();
-    const { toggleAllowToLoadMore, toggleOpenInNewTab } =
+    const { toggleAllowToLoadMore, toggleOpenInNewTab, handleLoadMoreMode } =
         useResourcesListHandlers(args, onChange);
     const itemsPerRow = toItemsPerRow(args);
     const rowsPerPage = toRowsPerPage(args);
@@ -263,6 +264,12 @@ const ResourcesGridAdminContent = ({
                         args={args}
                         onChange={onChange}
                         isSimilar={isSimilar}
+                    />
+                )}
+                {canLoadMore && (
+                    <LoadMoreModeSelect
+                        value={args.loadMoreMode}
+                        onChange={handleLoadMoreMode}
                     />
                 )}
                 <FormControlLabel

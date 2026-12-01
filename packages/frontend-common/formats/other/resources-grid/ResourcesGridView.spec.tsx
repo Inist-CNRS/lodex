@@ -1,7 +1,7 @@
 import { MemoryRouter } from 'react-router';
 // @ts-expect-error TS7016
 import { StyleSheetTestUtils } from 'aphrodite';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TestI18N } from '../../../i18n/I18NContext';
 import { ResourcesGridView } from './ResourcesGridView';
@@ -338,5 +338,183 @@ describe('ResourcesGridView displayed information', () => {
             useSearchSyndication: true,
         });
         expect(screen.queryByText('the subtitle')).not.toBeInTheDocument();
+    });
+});
+
+describe('ResourcesGridView load more modes', () => {
+    beforeEach(() => StyleSheetTestUtils.suppressStyleInjection());
+
+    const renderGrid = (
+        props: Partial<Parameters<typeof ResourcesGridView>[0]>,
+    ) => {
+        const filterFormatData = jest.fn();
+        const view = (
+            more: Partial<Parameters<typeof ResourcesGridView>[0]> = {},
+        ) => (
+            <TestI18N locale="fr">
+                <MemoryRouter>
+                    <ResourcesGridView
+                        field={{ label: 'Linked publications' }}
+                        data={[]}
+                        total={0}
+                        pageSize={3}
+                        titleSize={-1}
+                        summarySize={-1}
+                        openInNewTab={false}
+                        allowToLoadMore
+                        filterFormatData={filterFormatData}
+                        {...props}
+                        {...more}
+                    />
+                </MemoryRouter>
+            </TestI18N>
+        );
+        const { rerender } = render(view());
+        return {
+            filterFormatData,
+            rerender: (
+                more: Partial<Parameters<typeof ResourcesGridView>[0]>,
+            ) => rerender(view(more)),
+        };
+    };
+
+    describe('pagination', () => {
+        it('loads up to the chosen page and shows only that page', async () => {
+            const { filterFormatData, rerender } = renderGrid({
+                loadMoreMode: 'pagination',
+                data: makeItems(3, false),
+                total: 10,
+            });
+            expect(cards()).toHaveLength(3);
+
+            await userEvent.click(
+                screen.getByRole('button', { name: /page 3/ }),
+            );
+            expect(filterFormatData).toHaveBeenCalledWith({ maxSize: 9 });
+
+            // while the routine reloads, the previous page stays on screen
+            rerender({ data: [], total: 0, isLoading: true });
+            expect(cards().map((card) => card.textContent)).toEqual([
+                'title 0',
+                'title 1',
+                'title 2',
+            ]);
+            // and so does the pagination
+            expect(
+                screen.getByRole('button', { name: /page 4/ }),
+            ).toBeInTheDocument();
+
+            rerender({ data: makeItems(9, false), total: 10 });
+            expect(cards().map((card) => card.textContent)).toEqual([
+                'title 6',
+                'title 7',
+                'title 8',
+            ]);
+            expect(screen.getByText(/resources_range/).textContent).toContain(
+                '"from":7,"to":9,"total":10',
+            );
+        });
+
+        it('paginates locally in similarity mode', async () => {
+            const { filterFormatData } = renderGrid({
+                loadMoreMode: 'pagination',
+                data: makeItems(7, true),
+                total: 7,
+            });
+
+            await userEvent.click(
+                screen.getByRole('button', { name: /page 3/ }),
+            );
+            expect(cards().map((card) => card.textContent)).toEqual([
+                'title 6',
+            ]);
+            expect(filterFormatData).not.toHaveBeenCalled();
+        });
+
+        it('shows no pagination when everything fits in one page', () => {
+            renderGrid({
+                loadMoreMode: 'pagination',
+                data: makeItems(3, false),
+                total: 3,
+            });
+            expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+        });
+    });
+
+    describe('side panel', () => {
+        it('keeps one page in the grid and lists the others in a panel', async () => {
+            const { filterFormatData } = renderGrid({
+                loadMoreMode: 'sidePanel',
+                data: makeItems(7, true),
+                total: 7,
+            });
+            expect(cards()).toHaveLength(3);
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+            await userEvent.click(
+                screen.getByRole('button', { name: /see_all_results/ }),
+            );
+            const panel = screen.getByRole('dialog');
+            expect(panel).toHaveTextContent('Linked publications');
+            await userEvent.click(
+                screen.getByRole('button', { name: /see_more_result/ }),
+            );
+            // 3 in the grid behind the panel, 6 in the panel
+            expect(cards()).toHaveLength(9);
+            expect(filterFormatData).not.toHaveBeenCalled();
+        });
+
+        it('shows no panel button when everything fits in one page', () => {
+            renderGrid({
+                loadMoreMode: 'sidePanel',
+                data: makeItems(3, false),
+                total: 3,
+            });
+            expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        });
+    });
+
+    describe('infinite scroll', () => {
+        let reportIntersection: (isIntersecting: boolean) => void;
+
+        beforeEach(() => {
+            window.IntersectionObserver = jest.fn((callback) => {
+                reportIntersection = (isIntersecting) =>
+                    callback([{ isIntersecting }]);
+                return { observe: jest.fn(), disconnect: jest.fn() };
+            }) as unknown as typeof IntersectionObserver;
+        });
+
+        afterEach(() => {
+            // @ts-expect-error jsdom has no IntersectionObserver
+            delete window.IntersectionObserver;
+        });
+
+        it('loads the next page when the end of the zone shows', () => {
+            const { filterFormatData, rerender } = renderGrid({
+                loadMoreMode: 'infiniteScroll',
+                data: makeItems(3, false),
+                total: 10,
+            });
+            expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+            act(() => reportIntersection(true));
+            expect(filterFormatData).toHaveBeenCalledWith({ maxSize: 6 });
+
+            // the loaded cards stay while the next ones load
+            rerender({ data: [], total: 0, isLoading: true });
+            expect(cards()).toHaveLength(3);
+            expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        });
+
+        it('loads nothing more once everything is shown', () => {
+            const { filterFormatData } = renderGrid({
+                loadMoreMode: 'infiniteScroll',
+                data: makeItems(3, false),
+                total: 3,
+            });
+            expect(window.IntersectionObserver).not.toHaveBeenCalled();
+            expect(filterFormatData).not.toHaveBeenCalled();
+        });
     });
 });

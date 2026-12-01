@@ -14,9 +14,9 @@ import injectData from '../../injectData';
 import stylesToClassname from '../../../utils/stylesToClassName';
 import {
     MinSimilaritySentence,
-    PaginationButtons,
     SimilarityDegree,
 } from '../resources-common/SimilarityParts';
+import { ResourcesLoadMore } from '../resources-common/ResourcesLoadMore';
 import {
     hasSimilarity,
     useResourcesPagination,
@@ -25,6 +25,7 @@ import { getDisplayedInfo } from '../resources-common/displayedInfo';
 import { isKnownResourcesSource } from '../resources-common/similarity';
 import { ResourcesExportMenu } from '../resources-common/ResourcesExportMenu';
 import type {
+    LoadMoreMode,
     Resource,
     ResourcesField,
     SourceResource,
@@ -48,6 +49,8 @@ interface ResourcesAccordionViewProps {
     resource?: SourceResource;
     data: Resource[];
     total?: number;
+    isLoading?: boolean;
+    loadMoreMode?: LoadMoreMode;
     pageSize: number;
     openInNewTab: boolean;
     allowToLoadMore: boolean;
@@ -62,6 +65,8 @@ export const ResourcesAccordionView = ({
     resource,
     data,
     total,
+    isLoading,
+    loadMoreMode,
     pageSize,
     openInNewTab,
     allowToLoadMore,
@@ -76,85 +81,92 @@ export const ResourcesAccordionView = ({
         () => data.filter((entry): entry is LinkedResource => !!entry.id),
         [data],
     );
-    const { isSimilarityMode, items, pagination } = useResourcesPagination({
+    const list = useResourcesPagination({
         data: resources,
         total,
         pageSize,
         allowToLoadMore,
         maxResources: params?.maxResources,
         filterFormatData,
+        isLoading,
     });
+
+    const renderList = (items: LinkedResource[], inPanel: boolean) => (
+        // @ts-expect-error TS2322
+        <ul className={styles.list}>
+            {items.map((entry, index) => {
+                const { id, url } = entry;
+                const { title, summary, subtitle, detail1, detail2 } =
+                    getDisplayedInfo(entry, {
+                        useSearchSyndication,
+                        isKnownSource,
+                    });
+                return (
+                    // the id keeps a card's unfolded state with its resource;
+                    // the index keeps keys unique if a routine repeats an id
+                    <li key={`${id}-${index}`}>
+                        <ExpandableResourceCard
+                            // the side panel repeats the first cards of the page
+                            domId={inPanel ? `side-panel-${id}` : id}
+                            title={title || 'n/a'}
+                            description={summary}
+                            {...(isLocalURL(id)
+                                ? { to: getResourceUri({ uri: id }) }
+                                : { href: url })}
+                            target={openInNewTab ? '_blank' : undefined}
+                            beforeDescription={
+                                <ResourceSubtitle
+                                    classPrefix="resources-accordion"
+                                    subtitle={subtitle}
+                                />
+                            }
+                            afterDescription={(expanded) => (
+                                <>
+                                    <ResourceDetails
+                                        classPrefix="resources-accordion"
+                                        detail1={detail1}
+                                        detail2={detail2}
+                                        detailSx={
+                                            expanded ? expandedSx : ellipsis
+                                        }
+                                    />
+                                    {hasSimilarity(entry) && (
+                                        <SimilarityDegree
+                                            classPrefix="resources-accordion"
+                                            similarity={entry.similarity}
+                                        />
+                                    )}
+                                </>
+                            )}
+                        />
+                    </li>
+                );
+            })}
+        </ul>
+    );
 
     return (
         <div>
             <ResourcesExportMenu
                 field={field}
                 resource={resource}
-                data={resources}
-                total={total}
+                data={list.data}
+                total={list.total}
                 allowToLoadMore={allowToLoadMore}
                 maxResources={params?.maxResources}
             />
             <MinSimilaritySentence
                 classPrefix="resources-accordion"
-                isSimilarityMode={isSimilarityMode}
+                isSimilarityMode={list.isSimilarityMode}
                 show={showMinSimilarity}
                 minSimilarity={params?.minSimilarity}
             />
-            {/*
-            // @ts-expect-error TS2322 */}
-            <ul className={styles.list}>
-                {items.map((entry, index) => {
-                    const { id, url } = entry;
-                    const { title, summary, subtitle, detail1, detail2 } =
-                        getDisplayedInfo(entry, {
-                            useSearchSyndication,
-                            isKnownSource,
-                        });
-                    return (
-                        // the id keeps a card's unfolded state with its resource;
-                        // the index keeps keys unique if a routine repeats an id
-                        <li key={`${id}-${index}`}>
-                            <ExpandableResourceCard
-                                domId={id}
-                                title={title || 'n/a'}
-                                description={summary}
-                                {...(isLocalURL(id)
-                                    ? { to: getResourceUri({ uri: id }) }
-                                    : { href: url })}
-                                target={openInNewTab ? '_blank' : undefined}
-                                beforeDescription={
-                                    <ResourceSubtitle
-                                        classPrefix="resources-accordion"
-                                        subtitle={subtitle}
-                                    />
-                                }
-                                afterDescription={(expanded) => (
-                                    <>
-                                        <ResourceDetails
-                                            classPrefix="resources-accordion"
-                                            detail1={detail1}
-                                            detail2={detail2}
-                                            detailSx={
-                                                expanded ? expandedSx : ellipsis
-                                            }
-                                        />
-                                        {hasSimilarity(entry) && (
-                                            <SimilarityDegree
-                                                classPrefix="resources-accordion"
-                                                similarity={entry.similarity}
-                                            />
-                                        )}
-                                    </>
-                                )}
-                            />
-                        </li>
-                    );
-                })}
-            </ul>
-            <PaginationButtons
+            <ResourcesLoadMore
+                mode={loadMoreMode}
+                list={list}
                 classPrefix="resources-accordion"
-                {...pagination}
+                title={field?.label}
+                renderList={renderList}
             />
         </div>
     );
@@ -172,6 +184,8 @@ export const ResourcesAccordionFromFormatData = ({
     <ResourcesAccordionView
         {...props}
         data={formatData?.items ?? []}
+        // no formatData: the routine is (re)loading
+        isLoading={!formatData}
         total={formatData?.items ? formatData.total : 0}
     />
 );

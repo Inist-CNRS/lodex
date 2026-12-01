@@ -16,11 +16,21 @@ export type Resource = Partial<Record<DisplayedFieldKey, string>> & {
 // for a dataset or graphic field).
 export type ResourcesField = {
     name?: string;
+    label?: string;
     scope?: string;
     transformers?: { operation: string }[];
     [key: string]: unknown;
 };
 export type SourceResource = { uri?: string; [key: string]: unknown } | null;
+
+export const LOAD_MORE_MODES = [
+    'button',
+    'infiniteScroll',
+    'pagination',
+    'sidePanel',
+] as const;
+
+export type LoadMoreMode = (typeof LOAD_MORE_MODES)[number];
 
 export type ResourcesListArgs = {
     params?: {
@@ -40,6 +50,8 @@ export type ResourcesListArgs = {
     };
     showMinSimilarity?: boolean;
     allowToLoadMore?: boolean;
+    // How the next resources show. Absent: 'button' (format saved before this setting).
+    loadMoreMode?: LoadMoreMode;
     pageSize?: number;
     openInNewTab?: boolean;
     // Absent: format saved before this setting (title and description only).

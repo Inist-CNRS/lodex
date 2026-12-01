@@ -1,7 +1,7 @@
 import { useCallback, type ChangeEvent } from 'react';
 
 import { toPageSize } from './pageSize';
-import type { ResourcesListArgs } from './types';
+import type { LoadMoreMode, ResourcesListArgs } from './types';
 
 export const useResourcesListHandlers = <A extends ResourcesListArgs>(
     args: A,
@@ -42,5 +42,20 @@ export const useResourcesListHandlers = <A extends ResourcesListArgs>(
         [args, onChange],
     );
 
-    return { toggleAllowToLoadMore, toggleOpenInNewTab, handlePageSize };
+    const handleLoadMoreMode = useCallback(
+        (event: ChangeEvent<HTMLInputElement>) => {
+            onChange({
+                ...args,
+                loadMoreMode: event.target.value as LoadMoreMode,
+            });
+        },
+        [onChange, args],
+    );
+
+    return {
+        toggleAllowToLoadMore,
+        toggleOpenInNewTab,
+        handlePageSize,
+        handleLoadMoreMode,
+    };
 };
