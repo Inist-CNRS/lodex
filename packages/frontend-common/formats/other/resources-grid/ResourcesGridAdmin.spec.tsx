@@ -226,14 +226,10 @@ describe('ResourcesGridAdmin', () => {
     });
 
     it.each([
-        [other, true, 'resources_grid_rows_per_page_helper+{"count":6}'],
-        [
-            other,
-            false,
-            'resources_grid_rows_per_page_helper_no_more+{"count":6}',
-        ],
+        [other, true, 'resources_grid_page_summary+{"count":6}'],
+        [other, false, 'resources_grid_page_summary_no_more+{"count":6}'],
         // similar resources always paginate, whatever the hidden checkbox
-        [similar, false, 'resources_grid_rows_per_page_helper+{"count":6}'],
+        [similar, false, 'resources_grid_page_summary+{"count":6}'],
     ])(
         'tells how many resources a page shows (load more: %#)',
         (transformers, allowToLoadMore, helper) => {
@@ -241,6 +237,20 @@ describe('ResourcesGridAdmin', () => {
             expect(screen.getByText(helper)).toBeInTheDocument();
         },
     );
+
+    it('reads the helps in the field names', () => {
+        setup(other);
+        expect(
+            screen.getByRole('combobox', {
+                name: /resources_grid_items_per_row_help/,
+            }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('spinbutton', {
+                name: /resources_grid_rows_per_page_help/,
+            }),
+        ).toBeInTheDocument();
+    });
 
     it('stores the default rows when the input is emptied', () => {
         const onChange = setup(other, { ...defaultArgs, itemsPerRow: 2 });

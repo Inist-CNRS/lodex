@@ -1,5 +1,14 @@
 import { useCallback, type ChangeEvent } from 'react';
-import { MenuItem, Checkbox, TextField, FormControlLabel } from '@mui/material';
+import {
+    Box,
+    MenuItem,
+    Checkbox,
+    TextField,
+    FormControlLabel,
+    Tooltip,
+    Typography,
+} from '@mui/material';
+import HelpIcon from '@mui/icons-material/HelpOutline';
 import { useTranslate } from '../../../i18n/I18NContext';
 
 import { FormatDefaultParamsFieldSet } from '../../utils/components/field-set/FormatFieldSets';
@@ -81,6 +90,24 @@ type ResourcesGridAdminProps = {
     onChange: (args: ResourcesGridArgs) => void;
 };
 
+// A field label with a small help icon, the help shown on hover
+const LabelWithHelp = ({ label, help }: { label: string; help: string }) => (
+    <Box component="span" display="inline-flex" alignItems="center" gap={0.5}>
+        {label}
+        {/* above: below, it would hide the value */}
+        <Tooltip placement="top" title={help}>
+            {/* no tabIndex: MUI copies the label into the hidden outline
+                notch. Not hidden from assistive technologies (MUI hides
+                icons): its aria-label, the help, is read in the field name */}
+            <HelpIcon
+                aria-hidden={false}
+                // the label shrinks to 75%: 1.25rem shows about 15px
+                sx={{ fontSize: '1.25rem', color: 'text.secondary' }}
+            />
+        </Tooltip>
+    </Box>
+);
+
 type ResourcesGridAdminContentProps = ResourcesGridAdminProps & {
     isSimilar: boolean;
 };
@@ -148,10 +175,14 @@ const ResourcesGridAdminContent = ({
                 <TextField
                     fullWidth
                     select
-                    label={translate('resources_grid_items_per_row')}
-                    helperText={translate(
-                        'resources_grid_items_per_row_helper',
-                    )}
+                    label={
+                        <LabelWithHelp
+                            label={translate('resources_grid_items_per_row')}
+                            help={translate(
+                                'resources_grid_items_per_row_help',
+                            )}
+                        />
+                    }
                     onChange={handleItemsPerRow}
                     value={itemsPerRow}
                 >
@@ -162,20 +193,31 @@ const ResourcesGridAdminContent = ({
                     ))}
                 </TextField>
                 <TextField
-                    label={translate('resources_grid_rows_per_page')}
-                    helperText={translate(
-                        // no "More results" button without load more
-                        canLoadMore
-                            ? 'resources_grid_rows_per_page_helper'
-                            : 'resources_grid_rows_per_page_helper_no_more',
-                        { count: rowsPerPage * itemsPerRow },
-                    )}
+                    label={
+                        <LabelWithHelp
+                            label={translate('resources_grid_rows_per_page')}
+                            help={translate(
+                                'resources_grid_rows_per_page_help',
+                            )}
+                        />
+                    }
                     onChange={handleRowsPerPage}
                     value={rowsPerPage}
                     type="number"
                     inputProps={{ min: 1 }}
                     fullWidth
                 />
+                {/* the result of the settings above, as the sentence under
+                    the access settings of the configuration page */}
+                <Typography width="100%" fontStyle="italic">
+                    {translate(
+                        // no "More results" button without load more
+                        canLoadMore
+                            ? 'resources_grid_page_summary'
+                            : 'resources_grid_page_summary_no_more',
+                        { count: rowsPerPage * itemsPerRow },
+                    )}
+                </Typography>
                 {!isSimilar && (
                     <FormControlLabel
                         control={
