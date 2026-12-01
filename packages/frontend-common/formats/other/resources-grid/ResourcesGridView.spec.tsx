@@ -202,3 +202,72 @@ describe('ResourcesGridView', () => {
         });
     });
 });
+
+describe('ResourcesGridView displayed information', () => {
+    beforeEach(() => StyleSheetTestUtils.suppressStyleInjection());
+
+    const syndication = {
+        transformers: [
+            {
+                operation: 'ROUTINE',
+                args: [{ name: 'value', value: '/api/run/syndication' }],
+            },
+        ],
+    };
+    const custom = {
+        transformers: [
+            {
+                operation: 'ROUTINE',
+                args: [{ name: 'value', value: 'https://example.org/x' }],
+            },
+        ],
+    };
+    const entry = {
+        id: 'uid:/0',
+        url: 'http://localhost/uid:/0',
+        title: 'the title',
+        summary: 'the summary',
+        subtitle: 'the subtitle',
+        detail1: 'the detail 1',
+        detail2: 'the detail 2',
+    };
+
+    it('shows title and description only for a format saved before the setting', () => {
+        setup({ field: syndication, data: [entry], total: 1 });
+        expect(screen.getByText('the summary')).toBeInTheDocument();
+        expect(screen.queryByText('the subtitle')).not.toBeInTheDocument();
+        expect(screen.queryByText('the detail 1')).not.toBeInTheDocument();
+    });
+
+    it('shows the subtitle and the details with the setting on', () => {
+        setup({
+            field: syndication,
+            data: [entry],
+            total: 1,
+            useSearchSyndication: true,
+        });
+        expect(screen.getByText('the subtitle')).toBeInTheDocument();
+        expect(screen.getByText('the detail 1')).toBeInTheDocument();
+        expect(screen.getByText('the detail 2')).toBeInTheDocument();
+    });
+
+    it('shows n/a when no title is chosen', () => {
+        setup({
+            field: syndication,
+            data: [{ ...entry, title: '' }],
+            total: 1,
+            useSearchSyndication: false,
+        });
+        expect(screen.getByText('n/a')).toBeInTheDocument();
+    });
+
+    it('shows title and description only for a custom routine', () => {
+        setup({
+            field: custom,
+            data: [entry],
+            total: 1,
+            useSearchSyndication: true,
+        });
+        expect(screen.queryByText('the subtitle')).not.toBeInTheDocument();
+    });
+});

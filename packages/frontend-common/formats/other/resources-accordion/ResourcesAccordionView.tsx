@@ -2,7 +2,14 @@ import { useMemo } from 'react';
 import compose from 'recompose/compose';
 import { isLocalURL, getResourceUri } from '@lodex/common';
 
-import ExpandableResourceCard from '../../utils/components/ExpandableResourceCard';
+import ExpandableResourceCard, {
+    ellipsis,
+    expandedSx,
+} from '../../utils/components/ExpandableResourceCard';
+import {
+    ResourceDetails,
+    ResourceSubtitle,
+} from '../../utils/components/ResourceDetails';
 import injectData from '../../injectData';
 import stylesToClassname from '../../../utils/stylesToClassName';
 import {
@@ -14,6 +21,9 @@ import {
     hasSimilarity,
     useResourcesPagination,
 } from '../resources-common/useResourcesPagination';
+import { getDisplayedInfo } from '../resources-common/displayedInfo';
+import { isKnownResourcesSource } from '../resources-common/similarity';
+import type { Resource } from '../resources-common/types';
 
 const styles = stylesToClassname(
     {
@@ -26,17 +36,10 @@ const styles = stylesToClassname(
     'resources-accordion',
 );
 
-type Resource = {
-    id?: string;
-    url?: string;
-    title?: string;
-    summary?: string;
-    similarity?: number;
-};
-
 type LinkedResource = Resource & { id: string };
 
 interface ResourcesAccordionViewProps {
+    field?: { transformers?: { operation: string }[] };
     data: Resource[];
     total: number;
     pageSize: number;
@@ -45,9 +48,11 @@ interface ResourcesAccordionViewProps {
     filterFormatData(...args: unknown[]): unknown;
     params?: { minSimilarity?: number };
     showMinSimilarity?: boolean;
+    useSearchSyndication?: boolean;
 }
 
 export const ResourcesAccordionView = ({
+    field,
     data,
     total,
     pageSize,
@@ -56,7 +61,9 @@ export const ResourcesAccordionView = ({
     filterFormatData,
     params,
     showMinSimilarity,
+    useSearchSyndication,
 }: ResourcesAccordionViewProps) => {
+    const isKnownSource = isKnownResourcesSource(field?.transformers);
     // A resource without id has no card: leave it out of the counts too.
     const resources = useMemo(
         () => data.filter((entry): entry is LinkedResource => !!entry.id),
@@ -83,7 +90,12 @@ export const ResourcesAccordionView = ({
             // @ts-expect-error TS2322 */}
             <ul className={styles.list}>
                 {items.map((entry, index) => {
-                    const { id, url, title, summary } = entry;
+                    const { id, url } = entry;
+                    const { title, summary, subtitle, detail1, detail2 } =
+                        getDisplayedInfo(entry, {
+                            useSearchSyndication,
+                            isKnownSource,
+                        });
                     return (
                         // the id keeps a card's unfolded state with its resource;
                         // the index keeps keys unique if a routine repeats an id
@@ -96,14 +108,30 @@ export const ResourcesAccordionView = ({
                                     ? { to: getResourceUri({ uri: id }) }
                                     : { href: url })}
                                 target={openInNewTab ? '_blank' : undefined}
-                                afterDescription={() =>
-                                    hasSimilarity(entry) ? (
-                                        <SimilarityDegree
-                                            classPrefix="resources-accordion"
-                                            similarity={entry.similarity}
-                                        />
-                                    ) : null
+                                beforeDescription={
+                                    <ResourceSubtitle
+                                        classPrefix="resources-accordion"
+                                        subtitle={subtitle}
+                                    />
                                 }
+                                afterDescription={(expanded) => (
+                                    <>
+                                        <ResourceDetails
+                                            classPrefix="resources-accordion"
+                                            detail1={detail1}
+                                            detail2={detail2}
+                                            detailSx={
+                                                expanded ? expandedSx : ellipsis
+                                            }
+                                        />
+                                        {hasSimilarity(entry) && (
+                                            <SimilarityDegree
+                                                classPrefix="resources-accordion"
+                                                similarity={entry.similarity}
+                                            />
+                                        )}
+                                    </>
+                                )}
                             />
                         </li>
                     );
