@@ -101,17 +101,18 @@ const INITIAL_STATE: WizardState = {
     lostFileNames: [],
 };
 
-const toRemembered = ({
-    files,
-    lostFileNames: _,
-    ...choices
-}: WizardState): RememberedWizardChoices => ({
+const toRemembered = (
+    { files, lostFileNames: _, ...choices }: WizardState,
+    runId?: string,
+): RememberedWizardChoices => ({
     ...choices,
     fileNames: files.map(({ file }) => file.name),
+    runId,
 });
 
 const fromRemembered = ({
     fileNames,
+    runId: _runId,
     ...choices
 }: RememberedWizardChoices): WizardState => ({
     ...INITIAL_STATE,
@@ -351,13 +352,13 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
         // again over this one
         setIsStopConfirmOpen(false);
         try {
-            await generate(fromModel, source, {
+            const runId = await generate(fromModel, source, {
                 siteName: fromState.siteName,
                 siteDescription: fromState.siteDescription,
                 theme: fromState.theme,
                 autoPublish: fromState.autoPublish,
             });
-            rememberWizardChoices(toRemembered(fromState));
+            rememberWizardChoices(toRemembered(fromState, runId));
             close('handedOver');
         } catch {
             // the error is displayed from useGenerateSite
@@ -368,23 +369,28 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
 
     const handleReopen = (action: SiteWizardReopen) => {
         // a reload (or a page outside the data screens) emptied the wizard:
-        // the choices of the failed generation come back from the tab
-        const recalled = userState.modelId ? null : recallWizardChoices();
+        // the choices come back from the tab, only those of the generation
+        // that failed (one stopped elsewhere leaves its choices behind)
+        const remembered = userState.modelId ? null : recallWizardChoices();
+        const recalled =
+            remembered?.runId && remembered.runId === generation?.runId
+                ? remembered
+                : null;
         const fromState = recalled ? fromRemembered(recalled) : state;
-        if (recalled) {
-            setState(fromState);
-        }
         // nothing to send again nor change (a model gone from the catalog):
-        // the wizard starts over
+        // the wizard starts over, without the choices of that model
         if (!models.some(({ id }) => id === fromState.modelId)) {
             return;
         }
+        if (recalled) {
+            setState(fromState);
+        }
+        // also under a retry: a failed one shows its error and the data there
+        setIndex(STEPS.indexOf(dataStep));
         // the files are lost with the reload: they must be selected again
         if (action === 'retryImport' && getDatasetSource(fromState)) {
             handleGenerate(fromState);
-            return;
         }
-        setIndex(STEPS.indexOf(dataStep));
     };
 
     // before the paint: a retry shows the upload at once, where the progress

@@ -51,6 +51,9 @@ export type SiteGenerationStepView = {
 };
 
 export type SiteGenerationView = {
+    // one per generation: the document of the tenant is reused by the next.
+    // Absent from the views of an upload, built before the server has one
+    runId?: string;
     // absent means 'wizard'
     kind?: SiteGenerationKind;
     status: SiteGenerationStatus;

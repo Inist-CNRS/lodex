@@ -2,8 +2,10 @@ import type { DatasetSourceTab } from '../upload/DatasetSourceInput';
 import { getTenantKey } from './wizardDismissal';
 
 // the choices of the wizard, but the files: a browser cannot select a
-// file again by itself, the user does it from their names
+// file again by itself, the user does it from their names. runId: the
+// generation they started, the only one they are recalled for
 export type RememberedWizardChoices = {
+    runId?: string;
     modelId: string;
     tab: DatasetSourceTab;
     url: string;

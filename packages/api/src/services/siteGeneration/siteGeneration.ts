@@ -897,6 +897,7 @@ export const getSiteGenerationView = async (
     // a wizard has its model in its choice, a data add on its own
     const modelId = generation.modelId ?? choice?.modelId;
     return {
+        runId: generation.runId,
         kind: generation.kind,
         status: generation.status,
         phase: generation.phase,

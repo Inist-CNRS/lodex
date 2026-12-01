@@ -989,7 +989,14 @@ describe('SiteWizard', () => {
     });
 
     describe('after a reload, the choices of the failed generation', () => {
+        beforeEach(() => {
+            (useSiteGeneration as jest.Mock).mockReturnValue({
+                generation: { status: 'error', runId: 'run-1' },
+            });
+        });
+
         const remembered: RememberedWizardChoices = {
+            runId: 'run-1',
             modelId: 'a',
             tab: 'text',
             url: '',
@@ -1002,7 +1009,7 @@ describe('SiteWizard', () => {
         };
 
         it('are remembered once handed over, without the files', async () => {
-            generate.mockResolvedValue(undefined);
+            generate.mockResolvedValue('run-1');
             const onClose = jest.fn();
             render(<SiteWizard open onClose={onClose} />);
             await goToThemeStep();
@@ -1011,6 +1018,7 @@ describe('SiteWizard', () => {
                 expect(onClose).toHaveBeenCalledWith('handedOver'),
             );
             expect(recallWizardChoices()).toEqual({
+                runId: 'run-1',
                 modelId: 'a',
                 tab: 'url',
                 url: 'https://x',
@@ -1076,6 +1084,26 @@ describe('SiteWizard', () => {
             );
         });
 
+        it('stay on the data step when their retry fails', async () => {
+            generate.mockRejectedValue(new Error('refused'));
+            rememberWizardChoices({
+                ...remembered,
+                tab: 'url',
+                url: 'https://x',
+                text: '',
+            });
+            render(
+                <SiteWizard
+                    open
+                    onClose={jest.fn()}
+                    reopen={{ action: 'retryImport', count: 1 }}
+                />,
+            );
+            await waitFor(() => expect(generate).toHaveBeenCalledTimes(1));
+            expect(screen.getByText('2/5')).toBeInTheDocument();
+            expect(screen.getByLabelText('use_url')).toHaveValue('https://x');
+        });
+
         it('ask to select the files again when reopened for a retry of a file import', async () => {
             rememberWizardChoices({
                 ...remembered,
@@ -1097,6 +1125,34 @@ describe('SiteWizard', () => {
                 ),
             ).toBeInTheDocument();
             expect(generate).not.toHaveBeenCalled();
+        });
+
+        it('are not sent again for another generation', async () => {
+            // left by a generation stopped from another tab
+            rememberWizardChoices({ ...remembered, runId: 'run-0' });
+            render(
+                <SiteWizard
+                    open
+                    onClose={jest.fn()}
+                    reopen={{ action: 'retryImport', count: 1 }}
+                />,
+            );
+            expect(screen.getByText('1/5')).toBeInTheDocument();
+            expect(generate).not.toHaveBeenCalled();
+        });
+
+        it('are not restored once their model left the catalog', async () => {
+            rememberWizardChoices({ ...remembered, modelId: 'gone' });
+            render(
+                <SiteWizard
+                    open
+                    onClose={jest.fn()}
+                    reopen={{ action: 'changeData', count: 1 }}
+                />,
+            );
+            expect(screen.getByText('1/5')).toBeInTheDocument();
+            // no model selected: the wizard cannot go on without one
+            expect(button('site_wizard_next')).toBeDisabled();
         });
 
         it('are sent again once the models are loaded, only once', async () => {

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
     type CatalogModel,
     type SiteDataAddChoice,
+    type SiteGenerationView,
     type SiteInfo,
 } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
@@ -120,6 +121,11 @@ export const useGenerateSite = () => {
                 await queryClient.invalidateQueries({
                     queryKey: SITE_GENERATION_QUERY_KEY,
                 });
+                // the run started, to tell its choices from those of another
+                // (the key of an admin, see useSiteGeneration)
+                return queryClient.getQueryData<{
+                    generation: SiteGenerationView | null;
+                }>([...SITE_GENERATION_QUERY_KEY, true])?.generation?.runId;
             } catch (e) {
                 // a cancel asked by the user is not a failure
                 if (isMountedRef.current && !isCancellingRef.current) {
