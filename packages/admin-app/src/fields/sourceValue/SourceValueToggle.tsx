@@ -255,9 +255,7 @@ export const SourceValueToggle = ({
         setValue(currentValue);
         setLabelColumn(currentLabelColumn);
         setValueColumn(currentValueColumn);
-        if (currentRoutine) {
-            setRoutine(currentRoutine);
-        }
+        setRoutine(currentRoutine);
     }, [currentTransformers, selectedSubresourceUri]);
 
     const updateDefaultValueTransformers = React.useCallback(
