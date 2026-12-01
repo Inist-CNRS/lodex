@@ -15,6 +15,9 @@ import {
     useResourcesPagination,
 } from '../resources-common/useResourcesPagination';
 import { toItemsPerRow } from './ResourcesGridAdmin';
+import { getDisplayedInfo } from '../resources-common/displayedInfo';
+import { isKnownResourcesSource } from '../resources-common/similarity';
+import type { Resource } from '../resources-common/types';
 
 const createStyles = memoize((itemsPerRow: number) =>
     stylesToClassname(
@@ -57,8 +60,8 @@ const createStyles = memoize((itemsPerRow: number) =>
 );
 
 interface ResourcesGridViewProps {
-    field: unknown;
-    data: object[];
+    field?: { transformers?: { operation: string }[] };
+    data: Resource[];
     total: number;
     pageSize: number;
     titleSize: number;
@@ -70,10 +73,11 @@ interface ResourcesGridViewProps {
     allowToLoadMore: boolean;
     params?: { minSimilarity?: number };
     showMinSimilarity?: boolean;
+    useSearchSyndication?: boolean;
 }
 
 export const ResourcesGridView = ({
-    field: _field,
+    field,
     data,
     total,
     pageSize: pageSizeArg,
@@ -86,7 +90,9 @@ export const ResourcesGridView = ({
     allowToLoadMore,
     params,
     showMinSimilarity,
+    useSearchSyndication,
 }: ResourcesGridViewProps) => {
+    const isKnownSource = isKnownResourcesSource(field?.transformers);
     const { isSimilarityMode, items, showMore, handleMore } =
         useResourcesPagination({
             data,
@@ -121,7 +127,12 @@ export const ResourcesGridView = ({
                         // @ts-expect-error TS2322 */}
                         <div className={styles.content}>
                             <LodexResource
-                                {...entry}
+                                id={entry.id}
+                                url={entry.url}
+                                {...getDisplayedInfo(entry, {
+                                    useSearchSyndication,
+                                    isKnownSource,
+                                })}
                                 titleSize={titleSize}
                                 summarySize={summarySize}
                                 openInNewTab={openInNewTab}

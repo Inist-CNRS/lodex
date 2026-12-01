@@ -5,7 +5,7 @@ import type { Field } from '../types';
 import { FieldSelector, getFieldSelectorOptions } from './FieldSelector';
 
 jest.mock('../api/useListField');
-jest.mock('../../../admin-app/src/fields/FieldRepresentation', () => ({
+jest.mock('../FieldRepresentation', () => ({
     __esModule: true,
     default: ({ field }: { field: Field }) => (
         <div data-testid="field-representation">{field.label}</div>

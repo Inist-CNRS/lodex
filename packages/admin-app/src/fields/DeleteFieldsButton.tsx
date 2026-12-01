@@ -14,7 +14,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { connect } from 'react-redux';
 import compose from 'recompose/compose';
 import { removeFieldList } from '@lodex/frontend-common/fields/reducer';
-import FieldRepresentation from './FieldRepresentation';
+import FieldRepresentation from '@lodex/frontend-common/fields/FieldRepresentation';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import type { Field } from '@lodex/frontend-common/fields/types';

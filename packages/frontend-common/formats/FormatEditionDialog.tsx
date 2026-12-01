@@ -14,7 +14,11 @@ import CancelButton from '../components/CancelButton';
 import { useTranslate } from '../i18n/I18NContext';
 import merge from '../utils/merge';
 import SelectFormat from './SelectFormat';
-import { getAdminComponent, getFormatInitialArgs } from './getFormat';
+import {
+    getAdminComponent,
+    getFormatInitialArgs,
+    getIsValidArgs,
+} from './getFormat';
 
 const FormatEditionDialog = ({
     isOpen,
@@ -108,6 +112,7 @@ const FormatEditionDialog = ({
                     color="primary"
                     variant="contained"
                     onClick={handleSave}
+                    disabled={!getIsValidArgs(name, args)}
                 >
                     {translate('confirm')}
                 </Button>

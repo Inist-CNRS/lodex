@@ -1,6 +1,6 @@
 import { ListItem } from '@mui/material';
 import { useCallback, useMemo, type HTMLAttributes } from 'react';
-import FieldRepresentation from '../../../admin-app/src/fields/FieldRepresentation';
+import FieldRepresentation from '../FieldRepresentation';
 import { AutoComplete } from '../../form-fields/AutoCompleteField';
 import { useTranslate } from '../../i18n/I18NContext';
 import { useListField } from '../api/useListField';

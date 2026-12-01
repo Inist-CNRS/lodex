@@ -7,7 +7,11 @@ import ResourcesGridAdmin, {
     toItemsPerRow,
     toSpaceWidth,
 } from './ResourcesGridAdmin';
-import { precomputed } from '../resources-common/testFixtures';
+import { precomputed, routine } from '../resources-common/testFixtures';
+
+jest.mock('../resources-common/useCollectionFields', () => ({
+    useCollectionFields: () => [{ _id: '1', name: 'aaaa', label: 'Field A' }],
+}));
 
 const similar = precomputed('/api/run/vsimilar-precomputed/');
 const other = precomputed('/api/run/vsearch-precomputed/');
@@ -300,4 +304,30 @@ describe('toSpaceWidth', () => {
             expect(toItemsPerRow({ spaceWidth: width })).toBe(count);
         },
     );
+});
+
+describe('ResourcesGridAdmin displayed information', () => {
+    const syndication = routine('/api/run/syndication');
+    const custom = routine('https://example.org/x');
+
+    it('shows the toggle for a Lodex routine', () => {
+        setup(syndication);
+        expect(
+            screen.getByLabelText('use_search_syndication_info'),
+        ).toBeInTheDocument();
+    });
+
+    it('hides the toggle for a custom routine', () => {
+        setup(custom);
+        expect(
+            screen.queryByLabelText('use_search_syndication_info'),
+        ).not.toBeInTheDocument();
+    });
+
+    it('checks the toggle for a format saved before the setting', () => {
+        setup(syndication);
+        expect(
+            screen.getByLabelText('use_search_syndication_info'),
+        ).toBeChecked();
+    });
 });
