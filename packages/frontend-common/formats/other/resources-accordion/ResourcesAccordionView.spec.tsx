@@ -44,10 +44,26 @@ const setup = (props: Partial<Props>) => {
     return Object.assign(filterFormatData, { rerender });
 };
 
+jest.mock('../resources-common/ResourcesExportMenu', () => ({
+    // like the real menu, hidden without a field name
+    ResourcesExportMenu: ({ field }: { field?: { name?: string } }) =>
+        field?.name ? <button>export-menu</button> : null,
+}));
+
 const titles = () => screen.queryAllByText(/^title \d+$/);
 
 describe('ResourcesAccordionView', () => {
     beforeEach(() => StyleSheetTestUtils.suppressStyleInjection());
+
+    it('renders the export menu', () => {
+        setup({
+            field: { name: 'similar' },
+            data: makeItems(2, false),
+            total: 2,
+        });
+
+        expect(screen.getByText('export-menu')).toBeInTheDocument();
+    });
 
     it('paginates locally in similarity mode', async () => {
         const filterFormatData = setup({ data: makeItems(7, true), total: 7 });

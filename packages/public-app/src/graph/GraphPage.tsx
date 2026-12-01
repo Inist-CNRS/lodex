@@ -1,11 +1,13 @@
+import { useEffect } from 'react';
 import { Helmet } from 'react-helmet';
-import { connect } from 'react-redux';
+import { connect, useDispatch } from 'react-redux';
 import compose from 'recompose/compose';
 
 import { SearchPaneContextProvider } from '@lodex/frontend-common/search/SearchPaneContext';
 import getTitle from '@lodex/frontend-common/utils/getTitle';
 import { Stack } from '@mui/material';
 import { SearchResultPane } from '../search/SearchResultPane';
+import { preLoadExporters } from '../export';
 import Graph from './Graph';
 
 type GraphPageProps = {
@@ -13,18 +15,25 @@ type GraphPageProps = {
     tenant?: string | undefined;
 };
 
-const GraphPage = ({ name, tenant }: GraphPageProps) => (
-    <>
-        <Helmet>
-            <title>{getTitle(tenant, 'Resources')}</title>
-        </Helmet>
-        <SearchPaneContextProvider resultsPane={<SearchResultPane />}>
-            <Stack direction="row" sx={{ width: '100%' }}>
-                <Graph className="graph-page" name={name} />
-            </Stack>
-        </SearchPaneContextProvider>
-    </>
-);
+const GraphPage = ({ name, tenant }: GraphPageProps) => {
+    const dispatch = useDispatch();
+    useEffect(() => {
+        dispatch(preLoadExporters());
+    }, [dispatch]);
+
+    return (
+        <>
+            <Helmet>
+                <title>{getTitle(tenant, 'Resources')}</title>
+            </Helmet>
+            <SearchPaneContextProvider resultsPane={<SearchResultPane />}>
+                <Stack direction="row" sx={{ width: '100%' }}>
+                    <Graph className="graph-page" name={name} />
+                </Stack>
+            </SearchPaneContextProvider>
+        </>
+    );
+};
 
 const mapStateToProps = (
     _: unknown,

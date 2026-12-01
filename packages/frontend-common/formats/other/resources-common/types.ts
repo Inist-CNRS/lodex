@@ -12,6 +12,16 @@ export type Resource = Partial<Record<DisplayedFieldKey, string>> & {
     similarity?: number;
 };
 
+// The field of a resources format and the resource it is displayed on (none
+// for a dataset or graphic field).
+export type ResourcesField = {
+    name?: string;
+    scope?: string;
+    transformers?: { operation: string }[];
+    [key: string]: unknown;
+};
+export type SourceResource = { uri?: string; [key: string]: unknown } | null;
+
 export type ResourcesListArgs = {
     params?: {
         maxSize?: number;

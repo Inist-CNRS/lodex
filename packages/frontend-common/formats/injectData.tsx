@@ -80,7 +80,7 @@ const getCreateUrl = (url) => {
 };
 
 // @ts-expect-error TS7006
-const isHomePage = (location) => get(location, 'pathname', '') === '/';
+export const isHomePage = (location) => get(location, 'pathname', '') === '/';
 
 interface GraphItemProps {
     field: Field;
