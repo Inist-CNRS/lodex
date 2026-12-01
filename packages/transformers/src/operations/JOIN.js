@@ -1,4 +1,5 @@
 import { rawTransformerWithArg } from './transformer.js';
+import documentationByOperation from './documentationByOperation.js';
 
 export const join = (value, separator) =>
     Array.isArray(value) ? value.join(separator) : value;
