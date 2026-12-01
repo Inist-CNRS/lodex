@@ -9,6 +9,7 @@ import SimilarityFieldSet from '../resources-common/SimilarityFieldSet';
 import type { ResourcesListArgs } from '../resources-common/types';
 import { useResourcesListHandlers } from '../resources-common/useResourcesListHandlers';
 import withSimilarSource from '../resources-common/withSimilarSource';
+import { DisplayedInfoSettingsFromStore } from '../resources-common/DisplayedInfoSettings';
 
 export const defaultArgs = {
     allowToLoadMore: true,
@@ -73,6 +74,7 @@ const ResourcesGridAdminContent = ({
     args = defaultArgs,
     onChange,
     isSimilar,
+    isKnownSource,
 }: ResourcesGridAdminContentProps) => {
     const { translate } = useTranslate();
     const { toggleAllowToLoadMore, toggleOpenInNewTab, handlePageSize } =
@@ -116,6 +118,12 @@ const ResourcesGridAdminContent = ({
     return (
         <FormatGroupedFieldSet>
             <FormatDefaultParamsFieldSet defaultExpanded>
+                {isKnownSource && (
+                    <DisplayedInfoSettingsFromStore
+                        args={args}
+                        onChange={onChange}
+                    />
+                )}
                 <TextField
                     fullWidth
                     select

@@ -49,7 +49,7 @@ const renderCheckboxItem = (props, option, selected) => {
 
 interface SearchAutocompleteProps {
     translation: string;
-    value?: unknown[] | object;
+    value?: unknown[] | object | null;
     fields: object[];
     onChange(...args: unknown[]): unknown;
     multiple?: boolean;
