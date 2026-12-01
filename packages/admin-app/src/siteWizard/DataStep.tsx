@@ -1,4 +1,11 @@
-import { alpha, Box, Typography } from '@mui/material';
+import {
+    alpha,
+    Box,
+    Typography,
+    type SxProps,
+    type Theme,
+    type TypographyProps,
+} from '@mui/material';
 import type { FileObject } from 'mui-file-dropzone';
 import { getModelImportHelpKey, type CatalogModel } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
@@ -10,17 +17,31 @@ import { hasTranslation } from './hasTranslation';
 import { ModelLinks } from './ModelLinks';
 import { StepTitle } from './StepTitle';
 
-// A long help (a query example) stops at 5 lines and "…"; hovering it, or
-// focusing it (keyboard, tap), shows it all
-export const clampedImportHelpSx = {
-    display: '-webkit-box',
-    WebkitBoxOrient: 'vertical',
-    WebkitLineClamp: 5,
-    overflow: 'hidden',
-    whiteSpace: 'pre-line',
-    overflowWrap: 'anywhere',
-    '&:hover, &:focus': { WebkitLineClamp: 'unset' },
-} as const;
+// A long help (a query example) stops at 5 lines and "…"; clicking it, or
+// focusing it with the keyboard, shows it all until it loses the focus. Not on
+// hover: the input below would jump under the pointer. The frame (padding,
+// border) goes on frameSx, around the clamped text: a padding on the clamped
+// text would show the top of the 6th line.
+export const ImportHelp = ({
+    frameSx,
+    ...props
+}: TypographyProps & { frameSx?: SxProps<Theme> }) => (
+    <Box sx={frameSx}>
+        <Typography
+            {...props}
+            tabIndex={0}
+            sx={{
+                display: '-webkit-box',
+                WebkitBoxOrient: 'vertical',
+                WebkitLineClamp: 5,
+                overflow: 'hidden',
+                whiteSpace: 'pre-line',
+                overflowWrap: 'anywhere',
+                '&:focus': { WebkitLineClamp: 'unset' },
+            }}
+        />
+    </Box>
+);
 
 // the step title, the model links, then how to import the model's data,
 // framed to stand apart from the input it explains
@@ -32,11 +53,9 @@ const DataStepIntro = ({ model }: { model: CatalogModel }) => {
             <StepTitle>{translate('site_wizard_data_title')}</StepTitle>
             <ModelLinks model={model} />
             {hasTranslation(importHelpKey) && (
-                <Typography
+                <ImportHelp
                     fontSize={14}
-                    tabIndex={0}
-                    sx={{
-                        ...clampedImportHelpSx,
+                    frameSx={{
                         mt: 1.5,
                         px: 1.5,
                         py: 1.25,
@@ -47,7 +66,7 @@ const DataStepIntro = ({ model }: { model: CatalogModel }) => {
                     }}
                 >
                     {translate(importHelpKey)}
-                </Typography>
+                </ImportHelp>
             )}
         </Box>
     );
