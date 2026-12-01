@@ -6,7 +6,7 @@ import './commands';
 // (see packages/admin-app/src/siteWizard/wizardDismissal.ts), unless a spec
 // tests the wizard itself.
 Cypress.on('window:before:load', (win) => {
-    if (!Cypress.env('SHOW_SITE_WIZARD')) {
+    if (!Cypress.expose('SHOW_SITE_WIZARD')) {
         win.localStorage.setItem('lodex-site-wizard-dismissed-default', 'true');
     }
 });
