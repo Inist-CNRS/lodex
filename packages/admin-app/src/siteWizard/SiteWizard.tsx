@@ -42,6 +42,12 @@ import { getDisplayedSteps } from '../siteGeneration/displayedSteps';
 import { SiteGenerationHeader } from '../siteGeneration/SiteGenerationHeader';
 import { SiteGenerationSteps } from '../siteGeneration/SiteGenerationSteps';
 import { useSiteGeneration } from '../siteGeneration/useSiteGeneration';
+import {
+    forgetWizardChoices,
+    recallWizardChoices,
+    rememberWizardChoices,
+    type RememberedWizardChoices,
+} from './wizardMemory';
 
 type WizardState = {
     modelId: string;
@@ -54,6 +60,8 @@ type WizardState = {
     // the theme picked by the user, empty until then
     theme: string;
     autoPublish: boolean;
+    // the files of a generation that failed before a reload: to select again
+    lostFileNames: string[];
 };
 
 type StepProps = {
@@ -90,7 +98,27 @@ const INITIAL_STATE: WizardState = {
     siteDescription: '',
     theme: '',
     autoPublish: false,
+    lostFileNames: [],
 };
+
+const toRemembered = (
+    { files, lostFileNames: _, ...choices }: WizardState,
+    runId?: string,
+): RememberedWizardChoices => ({
+    ...choices,
+    fileNames: files.map(({ file }) => file.name),
+    runId,
+});
+
+const fromRemembered = ({
+    fileNames,
+    runId: _runId,
+    ...choices
+}: RememberedWizardChoices): WizardState => ({
+    ...INITIAL_STATE,
+    ...choices,
+    lostFileNames: fileNames,
+});
 
 const ModelStepContent = ({ state, onChange, models }: StepProps) => (
     <ModelStep
@@ -111,6 +139,7 @@ const ModelStepContent = ({ state, onChange, models }: StepProps) => (
                           // the inputs of the previous model may not be
                           // offered anymore
                           files: INITIAL_STATE.files,
+                          lostFileNames: INITIAL_STATE.lostFileNames,
                           url: INITIAL_STATE.url,
                           text: INITIAL_STATE.text,
                           // forgets the theme picked for the previous model
@@ -133,7 +162,8 @@ const DataStepContent = ({ state, onChange, model }: StepProps) => (
         tab={state.tab}
         onTabChange={(tab) => onChange({ tab })}
         files={state.files}
-        onFilesChange={(files) => onChange({ files })}
+        onFilesChange={(files) => onChange({ files, lostFileNames: [] })}
+        lostFileNames={state.lostFileNames}
         url={state.url}
         onUrlChange={(url) => onChange({ url })}
         text={state.text}
@@ -301,6 +331,7 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
         if (reason !== 'handedOver') {
             setIndex(0);
             setState(INITIAL_STATE);
+            forgetWizardChoices();
         }
         setIsCancelConfirmOpen(false);
         setIsHandedOver(reason === 'handedOver');
@@ -309,9 +340,11 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
         onClose(reason);
     };
 
-    const handleGenerate = async () => {
-        const source = getDatasetSource(state);
-        if (isSubmittingRef.current || !model || !source) {
+    // from the given state: a reopen restores it in the same render
+    const handleGenerate = async (fromState = state) => {
+        const fromModel = models.find(({ id }) => id === fromState.modelId);
+        const source = getDatasetSource(fromState);
+        if (isSubmittingRef.current || !fromModel || !source) {
             return;
         }
         isSubmittingRef.current = true;
@@ -319,12 +352,13 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
         // again over this one
         setIsStopConfirmOpen(false);
         try {
-            await generate(model, source, {
-                siteName: state.siteName,
-                siteDescription: state.siteDescription,
-                theme: state.theme,
-                autoPublish: state.autoPublish,
+            const runId = await generate(fromModel, source, {
+                siteName: fromState.siteName,
+                siteDescription: fromState.siteDescription,
+                theme: fromState.theme,
+                autoPublish: fromState.autoPublish,
             });
+            rememberWizardChoices(toRemembered(fromState, runId));
             close('handedOver');
         } catch {
             // the error is displayed from useGenerateSite
@@ -333,18 +367,53 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
         }
     };
 
+    const handleReopen = (action: SiteWizardReopen) => {
+        // a reload (or a page outside the data screens) emptied the wizard:
+        // the choices come back from the tab, only those of the generation
+        // that failed (one stopped elsewhere leaves its choices behind)
+        const remembered = userState.modelId ? null : recallWizardChoices();
+        const recalled =
+            remembered?.runId && remembered.runId === generation?.runId
+                ? remembered
+                : null;
+        const fromState = recalled ? fromRemembered(recalled) : state;
+        // nothing to send again nor change (a model gone from the catalog):
+        // the wizard starts over, without the choices of that model
+        if (!models.some(({ id }) => id === fromState.modelId)) {
+            return;
+        }
+        if (recalled) {
+            setState(fromState);
+        }
+        // also under a retry: a failed one shows its error and the data there
+        setIndex(STEPS.indexOf(dataStep));
+        // the files are lost with the reload: they must be selected again
+        if (action === 'retryImport' && getDatasetSource(fromState)) {
+            handleGenerate(fromState);
+        }
+    };
+
     // before the paint: a retry shows the upload at once, where the progress
     // dialog was, and not the last step
-    const handleGenerateRef = useRef(handleGenerate);
-    handleGenerateRef.current = handleGenerate;
+    const handleReopenRef = useRef(handleReopen);
+    handleReopenRef.current = handleReopen;
+    const reopenAction = reopen?.action;
+    const reopenCount = reopen?.count;
+    // after a reload the catalog waits for the loaders: the reopen waits too,
+    // and runs once
+    const hasModels = models.length > 0;
+    const handledReopenCount = useRef<number>();
     useLayoutEffect(() => {
-        if (reopen?.action === 'retryImport') {
-            handleGenerateRef.current();
+        if (
+            !reopenAction ||
+            !hasModels ||
+            handledReopenCount.current === reopenCount
+        ) {
+            return;
         }
-        if (reopen?.action === 'changeData') {
-            setIndex(STEPS.indexOf(dataStep));
-        }
-    }, [reopen?.action, reopen?.count]);
+        handledReopenCount.current = reopenCount;
+        handleReopenRef.current(reopenAction);
+    }, [reopenAction, reopenCount, hasModels]);
 
     const handleNext = () => {
         if (isLastStep) {

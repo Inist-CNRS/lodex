@@ -1398,6 +1398,7 @@ describe('siteGeneration service', () => {
             });
 
             expect(await getSiteGenerationView(ctx)).toEqual({
+                runId: expect.any(String),
                 kind: 'wizard',
                 status: 'error',
                 phase: 'launch',
@@ -1573,6 +1574,7 @@ describe('siteGeneration service', () => {
             });
 
             expect(await getSiteGenerationView(ctx)).toEqual({
+                runId: expect.any(String),
                 kind: 'wizard',
                 status: 'running',
                 phase: 'model',

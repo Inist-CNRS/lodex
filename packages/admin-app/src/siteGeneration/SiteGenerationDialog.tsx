@@ -31,6 +31,7 @@ import { useSiteGeneration, useSiteGenerationPush } from './useSiteGeneration';
 import { SITE_MODEL_QUERY_KEY } from '../upload/useSiteModel';
 import { GENERATION_DIALOG_PAPER_PROPS } from '../siteWizard/wizardDialogPaper';
 import type { SiteWizardLocationState } from '../siteWizard/SiteWizardHost';
+import { forgetWizardChoices } from '../siteWizard/wizardMemory';
 
 const SUPPORT_EMAIL = 'support-lodex@listes.istex.fr';
 
@@ -110,6 +111,11 @@ export const SiteGenerationDialog = ({
         queryClient.resetQueries({ queryKey: ['get-config-tenant'] });
         // the wizard writes the memory of the site model
         queryClient.resetQueries({ queryKey: SITE_MODEL_QUERY_KEY });
+        // the data were imported: nothing to send again. A stopped one keeps
+        // them: a relaunched data import stops it, the wizard takes over.
+        if (status === 'done') {
+            forgetWizardChoices();
+        }
         if (status === 'done' && generation?.themeNotFound) {
             toast(
                 translate('site_wizard_theme_not_found', {
@@ -186,7 +192,9 @@ export const SiteGenerationDialog = ({
     };
 
     const handleStop = async () => {
-        await run(stop);
+        if (await run(stop)) {
+            forgetWizardChoices();
+        }
         setIsStopConfirmOpen(false);
     };
 

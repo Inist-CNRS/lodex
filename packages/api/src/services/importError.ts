@@ -119,6 +119,10 @@ const getCode = (error: ErrorLike): ImportErrorCode => {
     // the first line of the stack names the error (SyntaxError); the rest is
     // frames, where a timer reads like a timeout
     const text = `${message} ${code ?? ''} ${stack?.split('\n')[0] ?? ''}`;
+    // fetch was given something else than a url: the query is to fix
+    if (/ERR_INVALID_URL/.test(text)) {
+        return 'import_error_invalid_query';
+    }
     if (/timeout|ETIMEDOUT/i.test(text)) {
         return 'import_error_source_timeout';
     }

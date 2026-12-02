@@ -4,10 +4,11 @@ import { DEFAULT_TENANT } from '@lodex/common';
 // manual import screen
 export const SITE_WIZARD_DISMISSED_KEY = 'lodex-site-wizard-dismissed';
 
-const getKey = () =>
-    `${SITE_WIZARD_DISMISSED_KEY}-${
-        sessionStorage.getItem('lodex-tenant') || DEFAULT_TENANT
-    }`;
+// a key per instance
+export const getTenantKey = (prefix: string) =>
+    `${prefix}-${sessionStorage.getItem('lodex-tenant') || DEFAULT_TENANT}`;
+
+const getKey = () => getTenantKey(SITE_WIZARD_DISMISSED_KEY);
 
 // what dismissed the wizard: the user, or a manual import, which a failure
 // takes back (the instance stays empty)

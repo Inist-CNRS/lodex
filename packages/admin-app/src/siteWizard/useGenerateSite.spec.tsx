@@ -125,6 +125,20 @@ describe('useGenerateSite', () => {
         expect(result.current.isGenerating).toBe(false);
     });
 
+    it('tells the run of the generation it started', async () => {
+        jest.mocked(client.invalidateQueries).mockImplementation(async () => {
+            client.setQueryData([...SITE_GENERATION_QUERY_KEY, true], {
+                generation: { status: 'running', runId: 'run-1' },
+            });
+        });
+        const { result } = renderGenerateSite();
+        let runId: string | undefined;
+        await act(async () => {
+            runId = await result.current.generate(model, source);
+        });
+        expect(runId).toBe('run-1');
+    });
+
     it('does not invalidate the site generation when the upload fails', async () => {
         (uploadDataset as jest.Mock).mockRejectedValue(new Error('x'));
         const { result } = renderGenerateSite();
@@ -187,7 +201,7 @@ describe('useGenerateSite', () => {
             () => new Promise<void>((resolve) => (finishUpload = resolve)),
         );
         const { result } = renderGenerateSite();
-        let promise: Promise<void> = Promise.resolve();
+        let promise: Promise<unknown> = Promise.resolve();
         await act(async () => {
             promise = result.current.generate(model, fileSource);
         });
@@ -205,7 +219,7 @@ describe('useGenerateSite', () => {
             () => new Promise<void>((resolve) => (finishUpload = resolve)),
         );
         const { result } = renderGenerateSite();
-        let promise: Promise<void> = Promise.resolve();
+        let promise: Promise<unknown> = Promise.resolve();
         await act(async () => {
             promise = result.current.generate(model, source);
         });
@@ -230,7 +244,7 @@ describe('useGenerateSite', () => {
                 },
             );
             const { result } = renderGenerateSite();
-            let promise: Promise<void> = Promise.resolve();
+            let promise: Promise<unknown> = Promise.resolve();
             await act(async () => {
                 promise = result.current.generate(model, fileSource);
             });
@@ -259,7 +273,7 @@ describe('useGenerateSite', () => {
                 },
             );
             const { result } = renderGenerateSite();
-            let promise: Promise<void> = Promise.resolve();
+            let promise: Promise<unknown> = Promise.resolve();
             await act(async () => {
                 promise = result.current
                     .generate(model, fileSource)
@@ -296,7 +310,7 @@ describe('useGenerateSite', () => {
             result: ReturnType<typeof renderGenerateSite>['result'],
         ) => {
             let outcome: 'handedOver' | 'cancelled' | undefined;
-            let promise: Promise<void> = Promise.resolve();
+            let promise: Promise<unknown> = Promise.resolve();
             await act(async () => {
                 promise = result.current.generate(model, fileSource).then(
                     () => {

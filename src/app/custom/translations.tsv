@@ -1619,6 +1619,7 @@ Ex : https://api.openalex.org/works?filter=authorships.institutions.id:I12953458
 "site_wizard_model_links_demo"	"the demo site"	"au site de démonstration"
 "site_wizard_and"	"and"	"et"
 "site_wizard_data_title"	"Dataset import"	"Import du jeu de données"
+"site_wizard_select_files_again"	"Select your file(s) again: %{files}"	"Sélectionnez à nouveau votre ou vos fichiers : %{files}"
 "site_wizard_next"	"Next"	"Suivant"
 "site_wizard_previous"	"Previous"	"Précédent"
 "site_wizard_cancel"	"Cancel"	"Annuler"
