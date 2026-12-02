@@ -467,6 +467,9 @@ const dropFailedImport = async (
     ctx: SiteGenerationContext,
     generation: SiteGeneration,
 ) => {
+    // a generation put in error while its import still runs or waits (seen
+    // lost from another instance of the site) would see it go on writing
+    await stopDataImport(ctx, generation);
     if (generation.kind === 'addData') {
         return;
     }

@@ -834,6 +834,31 @@ describe('siteGeneration service', () => {
             );
         });
 
+        it('cancels the import of a data phase in error that still runs here', async () => {
+            // put in error while its import still ran (an older instance of
+            // the site did not find it in its own Redis)
+            await startIn('data', { status: 'error', message: 'lost' });
+            mockWorkerQueue.getJob.mockResolvedValue(queueJob('failed'));
+            mockIsJobRunning.mockImplementation((id) => id === 'import-job');
+
+            expect(await stopSiteGeneration(ctx)).toBe(true);
+
+            expect(mockCancelImportJob).toHaveBeenCalledWith('import-job');
+            expect((await siteGeneration.findCurrent())?.status).toBe(
+                'stopped',
+            );
+        });
+
+        it('removes the waiting import of a data phase in error', async () => {
+            await startIn('data', { status: 'error', message: 'lost' });
+            const job = queueJob('waiting');
+            mockWorkerQueue.getJob.mockResolvedValue(job);
+
+            expect(await stopSiteGeneration(ctx)).toBe(true);
+
+            expect(job.remove).toHaveBeenCalled();
+        });
+
         it('lets the cancelled import of a running data phase empty the dataset', async () => {
             await startIn('data');
             mockWorkerQueue.getJob.mockResolvedValue(queueJob('active'));
@@ -1189,6 +1214,29 @@ describe('siteGeneration service', () => {
             expect((await siteGeneration.findCurrent())?.status).toBe(
                 'stopped',
             );
+        });
+
+        it('cancels the import of a data phase in error that still runs here', async () => {
+            await startIn('data', { status: 'error', message: 'lost' });
+            mockWorkerQueue.getJob.mockResolvedValue(queueJob('failed'));
+            mockIsJobRunning.mockImplementation((id) => id === 'import-job');
+
+            expect(await relaunchSiteGeneration(ctx)).toBe(true);
+
+            expect(mockCancelImportJob).toHaveBeenCalledWith('import-job');
+            expect((await siteGeneration.findCurrent())?.status).toBe(
+                'stopped',
+            );
+        });
+
+        it('removes the waiting import of a data phase in error', async () => {
+            await startIn('data', { status: 'error', message: 'lost' });
+            const job = queueJob('waiting');
+            mockWorkerQueue.getJob.mockResolvedValue(job);
+
+            expect(await relaunchSiteGeneration(ctx)).toBe(true);
+
+            expect(job.remove).toHaveBeenCalled();
         });
 
         it('stops a data add in error in its data phase and keeps the dataset', async () => {
