@@ -31,11 +31,7 @@ import { getDisplayedSteps } from './displayedSteps';
 import { Fireworks } from './Fireworks';
 import { SiteGenerationHeader } from './SiteGenerationHeader';
 import { SiteGenerationSteps } from './SiteGenerationSteps';
-import {
-    SITE_GENERATION_QUERY_KEY,
-    useSiteGeneration,
-    useSiteGenerationPush,
-} from './useSiteGeneration';
+import { useSiteGeneration, useSiteGenerationPush } from './useSiteGeneration';
 import { SITE_MODEL_QUERY_KEY } from '../upload/useSiteModel';
 import { GENERATION_DIALOG_PAPER_PROPS } from '../siteWizard/wizardDialogPaper';
 import { getSiteWizardReopenSearch } from '../siteWizard/SiteWizardHost';
@@ -200,15 +196,9 @@ export const SiteGenerationDialog = ({
             setRetriedGeneration(generation);
         }
         const isRelaunched = await run(relaunch);
-        // a relaunch can fail once the generation is stopped (the failed
-        // import not removed): the wizard still takes over, from the
-        // generation refetched once the relaunch settled
-        const latest = queryClient.getQueryData<{
-            generation: SiteGenerationView | null;
-        }>([...SITE_GENERATION_QUERY_KEY, true])?.generation;
-        const isStopped =
-            latest?.status === 'stopped' && latest.runId === generation.runId;
-        if (isDataRetry && (isRelaunched || isStopped)) {
+        // a failed relaunch may leave rows of the failed import: no wizard
+        // import on top of them
+        if (isRelaunched && isDataRetry) {
             history.push(retryTarget);
         }
         // in the same render as the wizard that takes over

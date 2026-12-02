@@ -867,7 +867,7 @@ describe('SiteGenerationDialog', () => {
         );
     });
 
-    it('lets the wizard take over when the relaunch fails once the generation is stopped', async () => {
+    it('does not reopen the wizard on a failed relaunch, even once stopped: the failed import may have left rows', async () => {
         (relaunchSiteGeneration as jest.Mock).mockImplementation(async () => {
             (getSiteGeneration as jest.Mock).mockResolvedValue({
                 generation: buildGeneration({
@@ -889,33 +889,9 @@ describe('SiteGenerationDialog', () => {
         await userEvent.click(
             await screen.findByText('site_generation_change_data'),
         );
-        await waitFor(() =>
-            expect(screen.getByTestId('location')).toHaveAttribute(
-                'data-search',
-                '?reopenSiteWizard=changeData',
-            ),
-        );
-    });
-
-    it('stays on a failed relaunch that left the generation in error', async () => {
-        (relaunchSiteGeneration as jest.Mock).mockRejectedValue(
-            new Error('refused'),
-        );
-        renderDialog(
-            buildGeneration({
-                runId: 'run-1',
-                status: 'error',
-                phase: 'data',
-                message: 'import_error_no_line',
-            }),
-        );
-        await userEvent.click(
-            await screen.findByText('site_generation_change_data'),
-        );
         await waitFor(() => expect(toast).toHaveBeenCalled());
-        expect(
-            screen.getByText('site_generation_change_data'),
-        ).toBeInTheDocument();
+        // let the query tell its new data
+        await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
         expect(screen.getByTestId('location')).toHaveAttribute(
             'data-search',
             '',
