@@ -415,6 +415,32 @@ describe('ResourcesGridView load more modes', () => {
             );
         });
 
+        it('starts over on the first page when a facet reloads the list', async () => {
+            const { rerender } = renderGrid({
+                loadMoreMode: 'pagination',
+                data: makeItems(3, false),
+                total: 10,
+            });
+            await userEvent.click(
+                screen.getByRole('button', { name: /page 3/ }),
+            );
+            rerender({ data: [], total: 0, isLoading: true });
+            rerender({ data: makeItems(9, false), total: 10 });
+            expect(cards()).toHaveLength(3);
+
+            // a facet reloads the first page, with fewer results
+            rerender({ data: [], total: 0, isLoading: true });
+            rerender({ data: makeItems(3, false), total: 5 });
+            expect(cards().map((card) => card.textContent)).toEqual([
+                'title 0',
+                'title 1',
+                'title 2',
+            ]);
+            expect(screen.getByText(/resources_range/).textContent).toContain(
+                '"from":1,"to":3,"total":5',
+            );
+        });
+
         it('paginates locally in similarity mode', async () => {
             const { filterFormatData } = renderGrid({
                 loadMoreMode: 'pagination',
@@ -462,6 +488,17 @@ describe('ResourcesGridView load more modes', () => {
             // 3 in the grid behind the panel, 6 in the panel
             expect(cards()).toHaveLength(9);
             expect(filterFormatData).not.toHaveBeenCalled();
+        });
+
+        it('shows no panel button when loading more is not allowed', () => {
+            renderGrid({
+                loadMoreMode: 'sidePanel',
+                allowToLoadMore: false,
+                data: makeItems(3, false),
+                total: 10,
+            });
+            expect(cards()).toHaveLength(3);
+            expect(screen.queryByRole('button')).not.toBeInTheDocument();
         });
 
         it('shows no panel button when everything fits in one page', () => {

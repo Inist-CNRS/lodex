@@ -174,11 +174,14 @@ const SidePanel = <T,>({
 };
 
 export const ResourcesLoadMore = <T,>({
-    mode = 'button',
+    mode: savedMode = 'button',
     ...props
 }: ResourcesLoadMoreProps<T>) => {
     const { list, classPrefix, renderList } = props;
     const { translate } = useTranslate();
+    // "Allow to load more" unticked after a mode was chosen: nothing more
+    // to load, so no pagination nor side panel promising the other results
+    const mode = list.isPaginated ? savedMode : 'button';
 
     switch (mode) {
         case 'infiniteScroll':

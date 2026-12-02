@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { toPageSize } from './pageSize';
 import { getResourcesLimit } from './resourcesLimit';
@@ -56,11 +56,28 @@ export const useResourcesPagination = <T>({
         allowToLoadMore,
     });
 
+    // Data this hook did not ask for (a facet reloads the first page, another
+    // resource has other similar ones) starts the list over: the page and the
+    // loaded count would point past the new data.
+    const requested = useRef(false);
+    useEffect(() => {
+        if (isLoading) {
+            return;
+        }
+        if (requested.current) {
+            requested.current = false;
+            return;
+        }
+        setMore(pageSize);
+        setPage(0);
+    }, [receivedData, isLoading]); // eslint-disable-line react-hooks/exhaustive-deps
+
     const loadUpTo = (count: number) => {
         setMore(count);
         const maxSize = Math.min(count, listed);
         // after "Fewer", the next pages are already loaded
         if (!isSimilarityMode && maxSize > data.length) {
+            requested.current = true;
             filterFormatData({ maxSize });
         }
     };
@@ -107,6 +124,7 @@ export const useResourcesPagination = <T>({
         data,
         total,
         isSimilarityMode,
+        isPaginated,
         items,
         isLoading,
         pageSize,
