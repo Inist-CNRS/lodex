@@ -17,7 +17,12 @@ import {
 import { toItemsPerRow } from './ResourcesGridAdmin';
 import { getDisplayedInfo } from '../resources-common/displayedInfo';
 import { isKnownResourcesSource } from '../resources-common/similarity';
-import type { Resource } from '../resources-common/types';
+import { ResourcesExportMenu } from '../resources-common/ResourcesExportMenu';
+import type {
+    Resource,
+    ResourcesField,
+    SourceResource,
+} from '../resources-common/types';
 
 const createStyles = memoize((itemsPerRow: number) =>
     stylesToClassname(
@@ -60,7 +65,8 @@ const createStyles = memoize((itemsPerRow: number) =>
 );
 
 interface ResourcesGridViewProps {
-    field?: { transformers?: { operation: string }[] };
+    field?: ResourcesField;
+    resource?: SourceResource;
     data: Resource[];
     total: number;
     pageSize: number;
@@ -78,6 +84,7 @@ interface ResourcesGridViewProps {
 
 export const ResourcesGridView = ({
     field,
+    resource,
     data,
     total,
     pageSize: pageSizeArg,
@@ -106,6 +113,13 @@ export const ResourcesGridView = ({
 
     return (
         <div>
+            <ResourcesExportMenu
+                field={field}
+                resource={resource}
+                data={data}
+                total={total}
+                allowToLoadMore={allowToLoadMore}
+            />
             <MinSimilaritySentence
                 classPrefix="resources-grid"
                 isSimilarityMode={isSimilarityMode}

@@ -39,10 +39,26 @@ const setup = (props: Partial<Parameters<typeof ResourcesGridView>[0]>) => {
     return filterFormatData;
 };
 
+jest.mock('../resources-common/ResourcesExportMenu', () => ({
+    // like the real menu, hidden without a field name
+    ResourcesExportMenu: ({ field }: { field?: { name?: string } }) =>
+        field?.name ? <button>export-menu</button> : null,
+}));
+
 const cards = () => screen.queryAllByText(/^title \d+$/);
 
 describe('ResourcesGridView', () => {
     beforeEach(() => StyleSheetTestUtils.suppressStyleInjection());
+
+    it('renders the export menu', () => {
+        setup({
+            field: { name: 'similar' },
+            data: makeItems(2, false),
+            total: 2,
+        });
+
+        expect(screen.getByText('export-menu')).toBeInTheDocument();
+    });
 
     describe('similarity mode', () => {
         it('paginates locally and never calls filterFormatData', async () => {

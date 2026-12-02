@@ -17,26 +17,11 @@ import {
     toApiErrors,
 } from '@lodex/common';
 import { createDiacriticSafeContainRegex } from '../../services/createDiacriticSafeContainRegex';
+import { getResourceTitle } from '../../services/resourceTitle';
 import getLogger from '../../services/logger';
 import { getAnnotationNotificationMail } from '../../services/mail/getAnnotationNotificationMail';
 import { sendMail } from '../../services/mail/mailer';
 import { verifyReCaptchaToken } from './recaptcha';
-
-function getResourceTitle(
-    resource: any,
-    titleField: any,
-    subResourceTitleFields: any,
-) {
-    const lastVersion = resource.versions[resource.versions.length - 1];
-    const currentResourceTitleField = resource.subresourceId
-        ? subResourceTitleFields.find(
-              ({ subresourceId }: any) =>
-                  subresourceId === resource.subresourceId,
-          )
-        : titleField;
-
-    return lastVersion[currentResourceTitleField?.name];
-}
 
 async function bindResourceAndFieldToAnnotation(ctx: any, annotation: any) {
     const [titleField, subResourceTitleFields] = await Promise.all([

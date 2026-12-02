@@ -23,7 +23,12 @@ import {
 } from '../resources-common/useResourcesPagination';
 import { getDisplayedInfo } from '../resources-common/displayedInfo';
 import { isKnownResourcesSource } from '../resources-common/similarity';
-import type { Resource } from '../resources-common/types';
+import { ResourcesExportMenu } from '../resources-common/ResourcesExportMenu';
+import type {
+    Resource,
+    ResourcesField,
+    SourceResource,
+} from '../resources-common/types';
 
 const styles = stylesToClassname(
     {
@@ -39,7 +44,8 @@ const styles = stylesToClassname(
 type LinkedResource = Resource & { id: string };
 
 interface ResourcesAccordionViewProps {
-    field?: { transformers?: { operation: string }[] };
+    field?: ResourcesField;
+    resource?: SourceResource;
     data: Resource[];
     total: number;
     pageSize: number;
@@ -53,6 +59,7 @@ interface ResourcesAccordionViewProps {
 
 export const ResourcesAccordionView = ({
     field,
+    resource,
     data,
     total,
     pageSize,
@@ -80,6 +87,13 @@ export const ResourcesAccordionView = ({
 
     return (
         <div>
+            <ResourcesExportMenu
+                field={field}
+                resource={resource}
+                data={data}
+                total={total}
+                allowToLoadMore={allowToLoadMore}
+            />
             <MinSimilaritySentence
                 classPrefix="resources-accordion"
                 isSimilarityMode={isSimilarityMode}

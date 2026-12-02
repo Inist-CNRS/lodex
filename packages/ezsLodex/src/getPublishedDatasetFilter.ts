@@ -105,6 +105,7 @@ export const addKeyToFilters = (key: any, value: any) => (filters: any) => {
 
 const getPublishedDatasetFilter = ({
     uri,
+    uris,
     match,
     matchableFields,
     searchableFieldNames,
@@ -118,7 +119,7 @@ const getPublishedDatasetFilter = ({
         : addMatchToFilters;
 
     return compose(
-        addKeyToFilters('uri', uri),
+        addKeyToFilters('uri', uris ? { $in: uris } : uri),
         addFieldsToFilters(matchableFields),
         addSearchFilters(match, searchableFieldNames),
         addFacetToFilters(facets, facetFieldNames, invertedFacets),

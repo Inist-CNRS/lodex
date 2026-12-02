@@ -1,4 +1,5 @@
 import Koa from 'koa';
+import koaBodyParser from 'koa-bodyparser';
 import route from 'koa-route';
 // @ts-expect-error TS(2792): Cannot find module '@ezs/core'. Did you mean to se... Remove this comment to see the full error message
 import ezs from '@ezs/core';
@@ -10,6 +11,7 @@ import {
 } from '../../services/dataVersion';
 
 import Script from '../../services/script';
+import { buildResourcesExport, exportResourcesSchema } from './exportResources';
 import { cleanHost } from '@lodex/common';
 import { mongoConnectionString } from '../../services/mongoClient';
 import { ObjectId } from 'mongodb';
@@ -22,6 +24,7 @@ import {
 const baseURL: string = config.has('baseURL')
     ? config.get('baseURL')
     : `http://localhost:${config.get('port')}`;
+const host = cleanHost(baseURL);
 const exportersScripts = new Script('exporters');
 const formatExportersScripts = new Script('formatExporters');
 
@@ -46,12 +49,88 @@ const parseFieldsParams = (fieldsParams: any) =>
         ? fieldsParams.split('/').filter((x: any) => x)
         : '';
 
+const streamExporter = (
+    ctx: any,
+    exporterName: string,
+    query: any,
+    metaData: any,
+    isFormatExporters = false,
+) => {
+    const workersUrlPrefix = `${config.get('ezs.url')}/${isFormatExporters ? 'formatExporters' : 'exporters'}`;
+    ctx.type = metaData.mimeType;
+    ctx.status = 200;
+    if (metaData.fileName) {
+        const attachmentOpts = {
+            fallback: false,
+            type: metaData.type === 'file' ? 'attachment' : 'inline',
+        };
+        ctx.attachment(metaData.fileName, attachmentOpts);
+    }
+
+    const environment = {
+        timeout: config.get('timeout'),
+    };
+    const logger = getLogger(ctx.tenant);
+
+    const input = new PassThrough({ objectMode: true });
+    const errorHandle = (err: any) => {
+        ctx.status = 503;
+        doNotKeep(ctx);
+        ctx.body.destroy();
+        closeIfHeadersSent(ctx);
+        input.destroy();
+        logger.error('Error with ', ctx.path, ' and', ctx.query, err);
+    };
+    // called only when the routine sent no data at all
+    const emptyHandle = () => {
+        ctx.status = 204;
+        doNotKeep(ctx);
+        // ctx.body.write('{"total":0}');  JSON is not the only export format
+        logger.error('Empty response with ', ctx.path, ' and', ctx.query);
+    };
+    const workers_url = `${workersUrlPrefix}/${exporterName}`;
+    logger.debug(`Connecting to ${workers_url} with ${JSON.stringify(query)}`);
+    const script = `
+    [use]
+    plugin = basics
+
+    ; decode dat from the parent process
+    [unpack]
+
+    ; connect to the ezs server
+    [URLConnect]
+    url = ${workers_url}
+    timeout = ${config.get('workersStreamTimeout')}
+    streaming = ${config.get('streaming')},
+    json = false
+    encoder = pack
+
+    `;
+    ctx.body = input
+        .pipe(ezs('pack')) // encode to transfert to the thread
+        .pipe(
+            ezs(
+                config.get('ezs.mainStatement.export'),
+                {
+                    script,
+                    encoder: 'transit',
+                    decoder: 'transit',
+                },
+                environment,
+            ),
+        )
+        .pipe(ezs.catch())
+        .on('error', errorHandle)
+        .pipe(withEmptyFallback(emptyHandle))
+        .pipe(ezs.toBuffer());
+    input.write(query);
+    input.end();
+};
+
 const middlewareScript = (isFormatExporters = false) => {
     const scripts = isFormatExporters
         ? formatExportersScripts
         : exportersScripts;
-
-    const workersUrlPrefix = `${config.get('ezs.url')}/${isFormatExporters ? 'formatExporters' : 'exporters'}`;
 
     return async (ctx: any, scriptNameCalledParam: any, fieldsParams: any) => {
         const currentScript = await scripts.get(scriptNameCalledParam);
@@ -68,29 +147,13 @@ const middlewareScript = (isFormatExporters = false) => {
             invertedFacets,
             ...facetsWithValueIds
         } = ctx.query;
-        ctx.type = metaData.mimeType;
-        ctx.status = 200;
-        if (metaData.fileName) {
-            const attachmentOpts = {
-                fallback: false,
-                type: metaData.type === 'file' ? 'attachment' : 'inline',
-            };
-            ctx.attachment(metaData.fileName, attachmentOpts);
-        }
         // Legacy
         const orderBy = [
             sortBy || '_id',
             String(sortDir || 'asc').toLowerCase(),
         ].join('/');
 
-        const environment = {
-            timeout: config.get('timeout'),
-        };
-        const host = cleanHost(baseURL);
-
         const facets = {};
-        const logger = getLogger(ctx.tenant);
-
         for (const [facetName, facetValueIds = []] of Object.entries(
             facetsWithValueIds,
         )) {
@@ -119,62 +182,35 @@ const middlewareScript = (isFormatExporters = false) => {
             uri,
         };
 
-        const input = new PassThrough({ objectMode: true });
-        const errorHandle = (err: any) => {
-            ctx.status = 503;
-            doNotKeep(ctx);
-            ctx.body.destroy();
-            closeIfHeadersSent(ctx);
-            input.destroy();
-            logger.error('Error with ', ctx.path, ' and', ctx.query, err);
-        };
-        // called only when the routine sent no data at all
-        const emptyHandle = () => {
-            ctx.status = 204;
-            doNotKeep(ctx);
-            // ctx.body.write('{"total":0}');  JSON is not the only export format
-            logger.error('Empty response with ', ctx.path, ' and', ctx.query);
-        };
-        const workers_url = `${workersUrlPrefix}/${exporterName}`;
-        logger.debug(
-            `Connecting to ${workers_url} with ${JSON.stringify(query)}`,
-        );
-        const script = `
-        [use]
-        plugin = basics
-
-        ; decode dat from the parent process
-        [unpack]
-
-        ; connect to the ezs server
-        [URLConnect]
-        url = ${workers_url}
-        timeout = ${config.get('workersStreamTimeout')}
-        streaming = ${config.get('streaming')},
-        json = false
-        encoder = pack
-
-        `;
-        ctx.body = input
-            .pipe(ezs('pack')) // encode to transfert to the thread
-            .pipe(
-                ezs(
-                    config.get('ezs.mainStatement.export'),
-                    {
-                        script,
-                        encoder: 'transit',
-                        decoder: 'transit',
-                    },
-                    environment,
-                ),
-            )
-            .pipe(ezs.catch())
-            .on('error', errorHandle)
-            .pipe(withEmptyFallback(emptyHandle))
-            .pipe(ezs.toBuffer());
-        input.write(query);
-        input.end();
+        streamExporter(ctx, exporterName, query, metaData, isFormatExporters);
     };
+};
+
+const parseBody = koaBodyParser({
+    jsonLimit: '500kb',
+    enableTypes: ['json'],
+    onerror: () => {},
+});
+
+export const exportResources = async (ctx: any, exporterNameCalled: string) => {
+    await parseBody(ctx, async () => {});
+    const parsed = exportResourcesSchema.safeParse(ctx.request.body);
+    if (!parsed.success) {
+        return ctx.throw(400, parsed.error.message);
+    }
+    const currentScript = await exportersScripts.get(exporterNameCalled);
+    if (!currentScript) {
+        ctx.throw(404, `Unknown script '${exporterNameCalled}'.ini`);
+    }
+    const [, metaData, exporterName] = currentScript;
+    const resourcesExport = await buildResourcesExport(ctx, parsed.data, host);
+    const query = {
+        orderBy: '_id/asc',
+        connectionStringURI: mongoConnectionString(ctx.tenant),
+        host,
+        resourcesExport,
+    };
+    streamExporter(ctx, exporterName, query, metaData);
 };
 
 export async function getScripts(ctx: any) {
@@ -190,6 +226,7 @@ app.use(async (ctx: any, next: any) => {
 });
 
 app.use(route.get('/', getScripts));
+app.use(route.post('/resources/:exporter', exportResources));
 app.use(route.get('/format/:scriptNameCalled', middlewareScript(true)));
 app.use(route.get('/format/:scriptNameCalled/(.*)', middlewareScript(true)));
 app.use(route.get('/:scriptNameCalled', middlewareScript()));

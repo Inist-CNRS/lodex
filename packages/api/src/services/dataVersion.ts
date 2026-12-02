@@ -36,8 +36,10 @@ export const revalidateUntilDataChanges = async (ctx: Context, next: Next) => {
     return next();
 };
 
-// POSTs that only read: a page or a search of the resources, a preview
-const READ_ONLY_POST = /^\/publishedDataset(\/search)?\/?$|\/preview\/?$/;
+// POSTs that only read: a page or a search of the resources, a preview, an
+// export of a list of resources
+const READ_ONLY_POST =
+    /^\/publishedDataset(\/search)?\/?$|\/preview\/?$|^\/export\/resources\//;
 
 // After a successful write of an admin, the browsers ask for the routines
 // again. Visitors only read what the routines return (their annotations and
