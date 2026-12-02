@@ -1027,10 +1027,11 @@ describe('SiteGenerationDialog', () => {
         expect(screen.queryByText('site_generation_done_hint')).toBeNull();
         // every step stays on screen, done
         expect(screen.getAllByLabelText('done')).toHaveLength(4);
-        // nothing left to stop, and no site to see before its publication
+        // nothing left to stop, and no site to see before its publication,
+        // but a celebration all the same
         expect(screen.queryByText('site_generation_stop')).toBeNull();
         expect(screen.queryByText('site_generation_view_site')).toBeNull();
-        expect(screen.queryByTestId('fireworks')).toBeNull();
+        expect(screen.getByTestId('fireworks')).toBeInTheDocument();
         expect(dispatched).toEqual(expect.arrayContaining(RELOADS));
         expect(client.getQueryData(['get-config-tenant'])).toBeUndefined();
         expect(client.getQueryData(SITE_MODEL_QUERY_KEY)).toBeUndefined();
@@ -1048,7 +1049,7 @@ describe('SiteGenerationDialog', () => {
         );
         await userEvent.click(await screen.findByText('close'));
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-        expect(onSuccessClose).toHaveBeenCalledWith(false);
+        expect(onSuccessClose).toHaveBeenCalled();
     });
 
     it('closes at once when a data add is done', async () => {
@@ -1331,7 +1332,7 @@ describe('SiteGenerationDialog', () => {
             await waitFor(() =>
                 expect(screen.queryByRole('dialog')).toBeNull(),
             );
-            expect(onSuccessClose).toHaveBeenCalledWith(true);
+            expect(onSuccessClose).toHaveBeenCalled();
         });
 
         it('tells the popup closed on a site to see, when it leaves for the site', async () => {
@@ -1344,7 +1345,7 @@ describe('SiteGenerationDialog', () => {
             await waitFor(() =>
                 expect(screen.queryByRole('dialog')).toBeNull(),
             );
-            expect(onSuccessClose).toHaveBeenCalledWith(true);
+            expect(onSuccessClose).toHaveBeenCalled();
         });
     });
 

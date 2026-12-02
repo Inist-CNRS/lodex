@@ -247,3 +247,80 @@ describe('ResourcesAccordionView', () => {
         ).not.toBeNull();
     });
 });
+
+describe('ResourcesAccordionView displayed information', () => {
+    beforeEach(() => StyleSheetTestUtils.suppressStyleInjection());
+
+    const routine = (value: string) => ({
+        transformers: [
+            { operation: 'ROUTINE', args: [{ name: 'value', value }] },
+        ],
+    });
+    const entry = {
+        id: 'uid:/0',
+        url: 'http://localhost/uid:/0',
+        title: 'the title',
+        summary: 'the summary',
+        subtitle: 'the subtitle',
+        detail1: 'the detail 1',
+        detail2: 'the detail 2',
+    };
+
+    it('shows title and description only for a format saved before the setting', () => {
+        setup({
+            field: routine('/api/run/syndication'),
+            data: [entry],
+            total: 1,
+        });
+        expect(screen.getByText('the summary')).toBeInTheDocument();
+        expect(screen.queryByText('the subtitle')).not.toBeInTheDocument();
+        expect(screen.queryByText('the detail 1')).not.toBeInTheDocument();
+    });
+
+    it('shows the subtitle and the details with the setting on', () => {
+        setup({
+            field: routine('/api/run/syndication'),
+            data: [entry],
+            total: 1,
+            useSearchSyndication: true,
+        });
+        expect(screen.getByText('the subtitle')).toBeInTheDocument();
+        expect(screen.getByText('the detail 1')).toBeInTheDocument();
+        expect(screen.getByText('the detail 2')).toBeInTheDocument();
+    });
+
+    it('shows n/a when no title is chosen', () => {
+        setup({
+            field: routine('/api/run/syndication'),
+            data: [{ ...entry, title: '' }],
+            total: 1,
+            useSearchSyndication: false,
+        });
+        expect(screen.getByText('n/a')).toBeInTheDocument();
+    });
+
+    it('shows title and description only for a custom routine', () => {
+        setup({
+            field: routine('https://example.org/x'),
+            data: [entry],
+            total: 1,
+            useSearchSyndication: true,
+        });
+        expect(screen.queryByText('the subtitle')).not.toBeInTheDocument();
+    });
+
+    it('shows the similarity degree after the details', () => {
+        setup({
+            field: routine('/api/run/vsimilar-precomputed/'),
+            data: [{ ...entry, similarity: 0.8 }],
+            total: 1,
+            useSearchSyndication: true,
+        });
+        const detail = screen.getByText('the detail 1');
+        const degree = screen.getByText(/similarity_degree/);
+        expect(
+            detail.compareDocumentPosition(degree) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+});

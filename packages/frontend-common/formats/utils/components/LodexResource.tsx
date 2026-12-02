@@ -6,6 +6,7 @@ import { truncateByWords } from '../../stringUtils';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faExternalLinkAlt } from '@fortawesome/free-solid-svg-icons';
 import { useTranslate } from '../../../i18n/I18NContext';
+import { ResourceDetails, ResourceSubtitle } from './ResourceDetails';
 
 const styles = stylesToClassname(
     {
@@ -51,24 +52,31 @@ interface LodexResourceProps {
     titleSize?: number;
     summary?: string;
     summarySize?: number;
+    subtitle?: string;
+    detail1?: string;
+    detail2?: string;
     openInNewTab?: boolean;
     footer?: ReactNode;
 }
 
 // see https://jsonfeed.org/version/1#items
 const LodexResource = ({
-    title: titleProps = 'n/a',
+    title: titleProps,
     id,
     url,
     openInNewTab = false,
     summary: summaryProps = '',
     titleSize = -1,
     summarySize = -1,
+    subtitle,
+    detail1,
+    detail2,
     footer,
 }: LodexResourceProps) => {
     const { translate } = useTranslate();
     const summary = truncateByWords(summaryProps, summarySize);
-    const title = truncateByWords(titleProps, titleSize);
+    // an empty title falls back to n/a too, so the card stays clickable
+    const title = truncateByWords(titleProps || 'n/a', titleSize);
 
     if (!id) {
         return null;
@@ -79,9 +87,18 @@ const LodexResource = ({
             {/*
              // @ts-expect-error TS2339 */}
             <div className={styles.contentTitle}>{title}</div>
+            <ResourceSubtitle
+                classPrefix="lodex-resource"
+                subtitle={subtitle}
+            />
             {/*
              // @ts-expect-error TS2339 */}
             <div className={styles.contentParagraph}>{summary}</div>
+            <ResourceDetails
+                classPrefix="lodex-resource"
+                detail1={detail1}
+                detail2={detail2}
+            />
             {footer}
             {/*
              // @ts-expect-error TS2339 */}

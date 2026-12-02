@@ -2,7 +2,7 @@ import { Box, MenuItem, Typography } from '@mui/material';
 import { getFieldToCaptionForSpecificScope } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import getFieldClassName from '@lodex/frontend-common/utils/getFieldClassName.ts';
-import FieldRepresentation from './FieldRepresentation.tsx';
+import FieldRepresentation from '@lodex/frontend-common/fields/FieldRepresentation';
 import type { Field } from '@lodex/frontend-common/fields/types.ts';
 import { TextField } from '@lodex/frontend-common/form-fields/TextField.tsx';
 

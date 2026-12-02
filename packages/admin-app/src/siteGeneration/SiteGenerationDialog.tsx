@@ -59,7 +59,7 @@ const WithEmailLink = ({ text }: { text: string }) => {
 
 type SiteGenerationDialogProps = {
     // the popup of a generated site is closed, on a published site or not
-    onSuccessClose?: (isPublished: boolean) => void;
+    onSuccessClose?: () => void;
 };
 
 export const SiteGenerationDialog = ({
@@ -188,7 +188,7 @@ export const SiteGenerationDialog = ({
     const isPublished = generation.publication?.state === 'done';
     const handleSuccessClose = () => {
         setWasSeenRunning(false);
-        onSuccessClose?.(isPublished);
+        onSuccessClose?.();
     };
 
     const handleStop = async () => {
@@ -302,7 +302,7 @@ export const SiteGenerationDialog = ({
                     </Button>
                 )}
             </DialogActions>
-            {isSuccess && isPublished && <Fireworks />}
+            {isSuccess && <Fireworks />}
             <ConfirmPopup
                 isOpen={isStopConfirmOpen}
                 title={translate('site_generation_stop_title')}

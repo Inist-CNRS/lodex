@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import fieldApi from '../api/field';
-import SearchAutocomplete from './SearchAutocomplete';
+import SearchAutocomplete from '@lodex/frontend-common/fields/SearchAutocomplete';
 
 import {
     Checkbox,
@@ -22,7 +22,7 @@ import { loadField } from '@lodex/frontend-common/fields/reducer';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 
 import { Overview, getFieldForSpecificScope, toast } from '@lodex/common';
-import FieldRepresentation from '../fields/FieldRepresentation';
+import FieldRepresentation from '@lodex/frontend-common/fields/FieldRepresentation';
 import withInitialData from '../withInitialData';
 import { usePatchFieldOverview } from './usePatchFieldOverview';
 import { usePatchSortField } from './usePatchSortField';

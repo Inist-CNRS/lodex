@@ -57,6 +57,8 @@ const middlewareScript = async (
             String(ctx.query.sortDir || 'asc').toLowerCase(),
         ].join('/');
 
+        const publicationDate =
+            await ctx.publishedDataset.getLastPublicationDate();
         const field = parseFieldsParams(fieldsParams);
         const environment = {};
         const host = cleanHost(baseURL);
@@ -68,6 +70,7 @@ const middlewareScript = async (
             connectionStringURI: mongoConnectionString(ctx.tenant),
             host,
             maxTimeMS: config.get('mongo.maxTimeMS'),
+            publicationDate,
         };
         const input = new PassThrough({ objectMode: true });
         const errorHandle = (err: any) => {

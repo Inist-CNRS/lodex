@@ -13,7 +13,7 @@ jest.mock('../api/field', () => ({
 }));
 
 // eslint-disable-next-line react/display-name
-jest.mock('../fields/FieldRepresentation', () => () => (
+jest.mock('@lodex/frontend-common/fields/FieldRepresentation', () => () => (
     <div>FieldRepresentation</div>
 ));
 

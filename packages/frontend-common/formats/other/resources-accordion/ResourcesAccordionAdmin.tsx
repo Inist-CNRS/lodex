@@ -8,6 +8,7 @@ import SimilarityFieldSet from '../resources-common/SimilarityFieldSet';
 import type { ResourcesListArgs } from '../resources-common/types';
 import { useResourcesListHandlers } from '../resources-common/useResourcesListHandlers';
 import withSimilarSource from '../resources-common/withSimilarSource';
+import { DisplayedInfoSettingsFromStore } from '../resources-common/DisplayedInfoSettings';
 
 export const defaultArgs = {
     allowToLoadMore: true,
@@ -26,12 +27,14 @@ type ResourcesAccordionAdminProps = {
 
 type ResourcesAccordionAdminContentProps = ResourcesAccordionAdminProps & {
     isSimilar: boolean;
+    isKnownSource: boolean;
 };
 
 const ResourcesAccordionAdminContent = ({
     args = defaultArgs,
     onChange,
     isSimilar,
+    isKnownSource,
 }: ResourcesAccordionAdminContentProps) => {
     const { translate } = useTranslate();
     const { toggleAllowToLoadMore, toggleOpenInNewTab, handlePageSize } =
@@ -42,6 +45,12 @@ const ResourcesAccordionAdminContent = ({
     return (
         <FormatGroupedFieldSet>
             <FormatDefaultParamsFieldSet defaultExpanded>
+                {isKnownSource && (
+                    <DisplayedInfoSettingsFromStore
+                        args={args}
+                        onChange={onChange}
+                    />
+                )}
                 {!isSimilar && (
                     <FormControlLabel
                         control={

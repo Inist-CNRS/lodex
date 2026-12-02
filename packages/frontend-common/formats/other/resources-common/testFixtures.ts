@@ -7,3 +7,7 @@ export const precomputed = (routine: string) => [
         ],
     },
 ];
+
+export const routine = (value: string) => [
+    { operation: 'ROUTINE', args: [{ name: 'value', value }] },
+];

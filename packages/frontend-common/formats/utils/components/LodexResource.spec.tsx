@@ -74,4 +74,48 @@ describe('LodexResource', () => {
         );
         expect(screen.getByText('the footer')).toBeInTheDocument();
     });
+    const renderResource = (props: object) =>
+        render(
+            <TestI18N locale="fr">
+                <MemoryRouter>
+                    <LodexResource
+                        id="uid:/id"
+                        url="http://localhost:3000/uid:/id"
+                        title="title"
+                        summary="summary"
+                        {...props}
+                    />
+                </MemoryRouter>
+            </TestI18N>,
+        );
+
+    it('renders the subtitle and the details', () => {
+        const { container } = renderResource({
+            subtitle: 'the subtitle',
+            detail1: 'the detail 1',
+            detail2: 'the detail 2',
+        });
+        expect(screen.getByText('the subtitle')).toHaveClass(
+            'lodex-resource-subtitle',
+        );
+        expect(screen.getByText('the detail 1')).toHaveClass(
+            'lodex-resource-detail1',
+        );
+        expect(screen.getByText('the detail 2')).toHaveClass(
+            'lodex-resource-detail2',
+        );
+        expect(
+            container.querySelector('.lodex-resource-details'),
+        ).toBeInTheDocument();
+    });
+
+    it('renders no details block without details', () => {
+        const { container } = renderResource({});
+        expect(
+            container.querySelector('.lodex-resource-details'),
+        ).not.toBeInTheDocument();
+        expect(
+            container.querySelector('.lodex-resource-subtitle'),
+        ).not.toBeInTheDocument();
+    });
 });

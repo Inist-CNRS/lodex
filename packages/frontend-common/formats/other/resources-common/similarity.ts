@@ -1,4 +1,15 @@
-const SIMILAR_RESOURCES_ROUTINE = 'vsimilar-precomputed';
+export const SIMILAR_RESOURCES_ROUTINE = 'vsimilar-precomputed';
+
+// The Lodex routines that return resources for the grid and the accordion,
+// and accept the fields to display (titleField…).
+const RESOURCE_ROUTINES = [
+    'syndication',
+    'syndication-from',
+    'join-by',
+    'filter',
+    'vsearch-precomputed',
+    SIMILAR_RESOURCES_ROUTINE,
+] as const;
 
 type Transformer = {
     operation: string;
@@ -9,31 +20,38 @@ const getArgValue = (transformer: Transformer, name: string): unknown =>
     transformer.args?.find((arg) => arg.name === name)?.value;
 
 // Matches the exact routine name: not a longer name such as vsimilar-precomputed-v2.
-const SIMILAR_ROUTINE_PATTERN = new RegExp(
-    `/api/run/${SIMILAR_RESOURCES_ROUTINE}(?:[/?#]|$)`,
+const ROUTINE_PATTERN = new RegExp(
+    `/api/run/(${RESOURCE_ROUTINES.join('|')})(?:[/?#]|$)`,
 );
 
-const isSimilarRoutine = (value: unknown): boolean =>
-    typeof value === 'string' && SIMILAR_ROUTINE_PATTERN.test(value);
+const getSourceUrl = (transformers?: Transformer[]): unknown => {
+    const first = transformers?.[0];
+    if (first?.operation === 'PRECOMPUTED') {
+        return getArgValue(first, 'routine');
+    }
+    if (first?.operation === 'ROUTINE') {
+        return getArgValue(first, 'value');
+    }
+    return undefined;
+};
+
+// The name of the Lodex resource routine the field's source calls, if any.
+export const getResourcesSourceRoutine = (
+    transformers?: Transformer[],
+): string | undefined => {
+    const url = getSourceUrl(transformers);
+    return typeof url === 'string'
+        ? url.match(ROUTINE_PATTERN)?.[1]
+        : undefined;
+};
+
+export const isKnownResourcesSource = (transformers?: Transformer[]): boolean =>
+    getResourcesSourceRoutine(transformers) !== undefined;
 
 export const isSimilarResourcesSource = (
     transformers?: Transformer[],
-): boolean => {
-    const first = transformers?.[0];
-    if (!first) {
-        return false;
-    }
-
-    if (first.operation === 'PRECOMPUTED') {
-        return isSimilarRoutine(getArgValue(first, 'routine'));
-    }
-
-    if (first.operation === 'ROUTINE') {
-        return isSimilarRoutine(getArgValue(first, 'value'));
-    }
-
-    return false;
-};
+): boolean =>
+    getResourcesSourceRoutine(transformers) === SIMILAR_RESOURCES_ROUTINE;
 
 const formatters = new Map<string, Intl.NumberFormat>();
 

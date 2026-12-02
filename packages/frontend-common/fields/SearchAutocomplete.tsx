@@ -8,7 +8,7 @@ import {
     TextField,
 } from '@mui/material';
 
-import FieldRepresentation from '../fields/FieldRepresentation';
+import FieldRepresentation from './FieldRepresentation';
 import { filterOptions } from './searchUtils';
 
 const icon = <CheckBoxOutlineBlankIcon fontSize="small" />;
@@ -49,7 +49,7 @@ const renderCheckboxItem = (props, option, selected) => {
 
 interface SearchAutocompleteProps {
     translation: string;
-    value?: unknown[] | object;
+    value?: unknown[] | object | null;
     fields: object[];
     onChange(...args: unknown[]): unknown;
     multiple?: boolean;

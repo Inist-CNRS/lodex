@@ -1,10 +1,14 @@
-import { Alert, alpha, Box, Typography } from '@mui/material';
-import type { FileObject } from 'mui-file-dropzone';
 import {
-    getModelImportHelpKey,
-    getModelTextPlaceholderKey,
-    type CatalogModel,
-} from '@lodex/common';
+    Alert,
+    alpha,
+    Box,
+    Typography,
+    type SxProps,
+    type Theme,
+    type TypographyProps,
+} from '@mui/material';
+import type { FileObject } from 'mui-file-dropzone';
+import { getModelImportHelpKey, type CatalogModel } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import {
     DatasetSourceInput,
@@ -13,6 +17,32 @@ import {
 import { hasTranslation } from './hasTranslation';
 import { ModelLinks } from './ModelLinks';
 import { StepTitle } from './StepTitle';
+
+// A long help (a query example) stops at 5 lines and "…"; clicking it, or
+// focusing it with the keyboard, shows it all until it loses the focus. Not on
+// hover: the input below would jump under the pointer. The frame (padding,
+// border) goes on frameSx, around the clamped text: a padding on the clamped
+// text would show the top of the 6th line.
+export const ImportHelp = ({
+    frameSx,
+    ...props
+}: TypographyProps & { frameSx?: SxProps<Theme> }) => (
+    <Box sx={frameSx}>
+        <Typography
+            {...props}
+            tabIndex={0}
+            sx={{
+                display: '-webkit-box',
+                WebkitBoxOrient: 'vertical',
+                WebkitLineClamp: 5,
+                overflow: 'hidden',
+                whiteSpace: 'pre-line',
+                overflowWrap: 'anywhere',
+                '&:focus': { WebkitLineClamp: 'unset' },
+            }}
+        />
+    </Box>
+);
 
 // the step title, the model links, then how to import the model's data,
 // framed to stand apart from the input it explains
@@ -24,14 +54,12 @@ const DataStepIntro = ({ model }: { model: CatalogModel }) => {
             <StepTitle>{translate('site_wizard_data_title')}</StepTitle>
             <ModelLinks model={model} />
             {hasTranslation(importHelpKey) && (
-                <Typography
+                <ImportHelp
                     fontSize={14}
-                    sx={{
+                    frameSx={{
                         mt: 1.5,
                         px: 1.5,
                         py: 1.25,
-                        whiteSpace: 'pre-line',
-                        overflowWrap: 'anywhere',
                         borderLeft: 3,
                         borderColor: 'primary.main',
                         bgcolor: (theme) =>
@@ -39,7 +67,7 @@ const DataStepIntro = ({ model }: { model: CatalogModel }) => {
                     }}
                 >
                     {translate(importHelpKey)}
-                </Typography>
+                </ImportHelp>
             )}
         </Box>
     );
@@ -68,7 +96,6 @@ export const DataStep = ({
     ...inputProps
 }: DataStepProps) => {
     const { translate } = useTranslate();
-    const textPlaceholderKey = model && getModelTextPlaceholderKey(model.id);
     return (
         <Box display="flex" flexDirection="column" height="100%">
             {model && <DataStepIntro model={model} />}
@@ -85,11 +112,6 @@ export const DataStep = ({
                 descriptions, and the formats list from the dropzone */}
             <DatasetSourceInput
                 {...inputProps}
-                textPlaceholder={
-                    textPlaceholderKey && hasTranslation(textPlaceholderKey)
-                        ? translate(textPlaceholderKey)
-                        : undefined
-                }
                 hideDescriptions
                 compact
                 fileHintKey="upload_max_size"

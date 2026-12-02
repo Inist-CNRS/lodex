@@ -6,7 +6,6 @@ import PublishIcon from '@mui/icons-material/Publish';
 import type { FileObject } from 'mui-file-dropzone';
 import {
     getModelImportHelpKey,
-    getModelTextPlaceholderKey,
     getModelNameKey,
     type CatalogModel,
 } from '@lodex/common';
@@ -14,6 +13,7 @@ import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { fromPublication } from '../selectors';
 import { UploadProgressDialog } from '../siteGeneration/UploadProgressDialog';
 import { GenerationError } from '../siteWizard/GenerationError';
+import { ImportHelp } from '../siteWizard/DataStep';
 import { hasTranslation } from '../siteWizard/hasTranslation';
 import { getDataAddUploadView } from '../siteWizard/uploadSteps';
 import { useGenerateSite } from '../siteWizard/useGenerateSite';
@@ -88,7 +88,6 @@ export const SimplifiedUpload = ({
     const choice = { relaunch: canRelaunch && relaunch, autoPublish };
     const uploadView = getDataAddUploadView(launch, choice);
     const importHelpKey = getModelImportHelpKey(model.id);
-    const textPlaceholderKey = getModelTextPlaceholderKey(model.id);
 
     const handleConfirm = async () => {
         setIsConfirmOpen(false);
@@ -137,12 +136,9 @@ export const SimplifiedUpload = ({
                     )}
                 </Typography>
                 {hasTranslation(importHelpKey) && (
-                    <Typography
-                        color="text.secondary"
-                        sx={{ mt: 1, whiteSpace: 'pre-line' }}
-                    >
+                    <ImportHelp color="text.secondary" frameSx={{ mt: 1 }}>
                         {translate(importHelpKey)}
-                    </Typography>
+                    </ImportHelp>
                 )}
             </Box>
             <DatasetSourceInput
@@ -159,11 +155,6 @@ export const SimplifiedUpload = ({
                 onUrlChange={setUrl}
                 text={text}
                 onTextChange={setText}
-                textPlaceholder={
-                    hasTranslation(textPlaceholderKey)
-                        ? translate(textPlaceholderKey)
-                        : undefined
-                }
                 tabs={model.importTypes}
                 // the model sets the loader: its formats are not the list
                 fileHintKey="upload_max_size"
