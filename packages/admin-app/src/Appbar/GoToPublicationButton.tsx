@@ -6,15 +6,16 @@ import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 export const getPublishedSiteUrl = () =>
     `/instance/${sessionStorage.getItem('lodex-tenant') || DEFAULT_TENANT}`;
 
-// the eye stands out in a ringed disc, from which a halo spreads. Without
-// motion, the disc stays.
+// the eye stands out in a ringed disc, from which a halo spreads a few
+// times. Without motion, the disc stays.
 const HIGHLIGHT_SX = {
+    padding: '4px',
     backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    outline: '2px solid currentColor',
-    animation: 'lodex-published-halo 1.6s ease-out infinite',
+    outline: '1px solid currentColor',
+    animation: 'lodex-published-halo 2s ease-out 3',
     '@keyframes lodex-published-halo': {
-        from: { boxShadow: '0 0 0 0 rgba(255, 255, 255, 0.8)' },
-        to: { boxShadow: '0 0 0 16px rgba(255, 255, 255, 0)' },
+        from: { boxShadow: '0 0 0 0 rgba(255, 255, 255, 0.6)' },
+        to: { boxShadow: '0 0 0 8px rgba(255, 255, 255, 0)' },
     },
     '@media (prefers-reduced-motion: reduce)': {
         animation: 'none',
