@@ -1,6 +1,7 @@
 import { MongoClient } from 'mongodb';
 import createSiteGenerationModel, {
     heartbeatSiteGeneration,
+    SITE_GENERATION_HEARTBEAT_LEAD,
     SITE_GENERATION_OWNER,
     type SiteGenerationCollection,
     type SiteGenerationStep,
@@ -63,14 +64,38 @@ describe('siteGeneration model', () => {
 
         it('refreshes the active generation this instance owns, nothing else', async () => {
             const started = await siteGeneration.startWizard({});
-            await siteGeneration.updateOne({}, { $set: { ownerSeenAt: seen } });
+            await siteGeneration.updateOne(
+                {},
+                { $set: { ownerSeenAt: seen, updatedAt: seen } },
+            );
             await heartbeatSiteGeneration(connection.db());
             const current = await siteGeneration.findCurrent();
             expect(current?.ownerSeenAt!.getTime()).toBeGreaterThan(
                 seen.getTime(),
             );
             expect(current?.version).toBe(started.version);
-            expect(current?.updatedAt).toEqual(started.updatedAt);
+            expect(current?.movedAt).toEqual(started.movedAt);
+        });
+
+        it('sets updatedAt ahead so that an older instance sees the generation as just moved, even after a freeze', async () => {
+            await siteGeneration.startWizard({});
+            await siteGeneration.updateOne({}, { $set: { updatedAt: seen } });
+            const before = Date.now();
+            await heartbeatSiteGeneration(connection.db());
+            expect(
+                (await siteGeneration.findCurrent())?.updatedAt.getTime(),
+            ).toBeGreaterThanOrEqual(before + SITE_GENERATION_HEARTBEAT_LEAD);
+        });
+
+        it('keeps when a generation stored before movedAt last moved', async () => {
+            await siteGeneration.startWizard({});
+            await siteGeneration.updateOne(
+                {},
+                { $set: { updatedAt: seen }, $unset: { movedAt: '' } },
+            );
+            await heartbeatSiteGeneration(connection.db());
+            await heartbeatSiteGeneration(connection.db());
+            expect((await siteGeneration.findCurrent())?.movedAt).toEqual(seen);
         });
 
         it.each([
