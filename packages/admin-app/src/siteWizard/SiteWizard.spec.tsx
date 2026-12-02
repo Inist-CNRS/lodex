@@ -604,9 +604,7 @@ describe('SiteWizard', () => {
                 autoPublish: false,
             },
         );
-        await userEvent.click(button('site_wizard_generate'), {
-            pointerEventsCheck: 0,
-        });
+        await userEvent.click(button('site_wizard_generate'));
         expect(generate).toHaveBeenCalledTimes(1);
     });
 
