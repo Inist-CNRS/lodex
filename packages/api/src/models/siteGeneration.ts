@@ -1,13 +1,34 @@
-import type {
-    ModelLaunchStep,
-    ModelLaunchStepType,
-    SiteGenerationKind,
-    SiteGenerationPhase,
-    SiteGenerationStatus,
-    SiteWizardChoice,
+import {
+    ACTIVE_SITE_GENERATION_STATUSES,
+    type ModelLaunchStep,
+    type ModelLaunchStepType,
+    type SiteGenerationKind,
+    type SiteGenerationPhase,
+    type SiteGenerationStatus,
+    type SiteWizardChoice,
 } from '@lodex/common';
+import { hostname } from 'node:os';
 import { ObjectId, type Collection, type Db } from 'mongodb';
 import { getCreatedCollection } from './utils';
+
+// The instances of a site (one per version on ezmaster) share its database,
+// not their Redis: only the instance whose queue holds the jobs of a
+// generation can tell whether they still run. The one that last wrote the
+// generation owns it (a restart keeps the name), until it goes silent (see
+// claimSiteGeneration).
+export const SITE_GENERATION_OWNER =
+    process.env.EZMASTER_TECHNICAL_NAME || hostname();
+
+// The owner shows its active generation still runs: a plain write, no version
+// or updatedAt change, no push to the browsers
+export const heartbeatSiteGeneration = (db: Db) =>
+    db.collection<SiteGeneration>('siteGeneration').updateOne(
+        {
+            owner: SITE_GENERATION_OWNER,
+            status: { $in: [...ACTIVE_SITE_GENERATION_STATUSES] },
+        },
+        { $set: { ownerSeenAt: new Date() } },
+    );
 
 export type SiteGenerationStep = {
     name: string;
@@ -52,6 +73,10 @@ export type SiteGeneration = {
     publishJobId?: string;
     // why that publication failed
     publishError?: string;
+    // SITE_GENERATION_OWNER of the instance that last wrote it, and when it
+    // last showed it still runs: neither moves updatedAt
+    owner?: string;
+    ownerSeenAt?: Date;
     version: number;
     createdAt: Date;
     updatedAt: Date;
@@ -60,7 +85,13 @@ export type SiteGeneration = {
 export type SiteGenerationUpdate = Partial<
     Omit<
         SiteGeneration,
-        '_id' | 'runId' | 'version' | 'createdAt' | 'updatedAt'
+        | '_id'
+        | 'runId'
+        | 'version'
+        | 'createdAt'
+        | 'updatedAt'
+        | 'owner'
+        | 'ownerSeenAt'
     >
 >;
 
@@ -84,6 +115,9 @@ export type SiteGenerationCollection = Collection<SiteGeneration> & {
         update: SiteGenerationUpdate,
         options?: { unset?: (keyof SiteGenerationUpdate)[] },
     ) => Promise<SiteGeneration | null>;
+    // a user action (« Réessayer », « Arrêter ») moves the generation to the
+    // instance it was taken on, whoever owned it
+    takeOver: () => Promise<void>;
     // called after every write of the generation (see pushSiteGeneration)
     onChange?: () => void;
 };
@@ -111,11 +145,21 @@ export default async (db: Db): Promise<SiteGenerationCollection> => {
 
     // A single atomic operation: the existing document keeps its _id
     // (an _id cannot be replaced), a missing one is created.
-    const replaceCurrent = async (generation: Omit<SiteGeneration, '_id'>) => {
-        const stored = await collection.findOneAndReplace({}, generation, {
-            upsert: true,
-            returnDocument: 'after',
-        });
+    const replaceCurrent = async (
+        generation: Omit<SiteGeneration, '_id' | 'owner' | 'ownerSeenAt'>,
+    ) => {
+        const stored = await collection.findOneAndReplace(
+            {},
+            {
+                ...generation,
+                owner: SITE_GENERATION_OWNER,
+                ownerSeenAt: new Date(),
+            },
+            {
+                upsert: true,
+                returnDocument: 'after',
+            },
+        );
         repository.onChange?.();
         return stored as SiteGeneration;
     };
@@ -171,7 +215,18 @@ export default async (db: Db): Promise<SiteGenerationCollection> => {
         });
     };
 
-    // `unset` removes fields (an undefined value would be stored as null)
+    repository.takeOver = async () => {
+        await collection.updateOne(
+            { owner: { $ne: SITE_GENERATION_OWNER } },
+            {
+                $set: { owner: SITE_GENERATION_OWNER, ownerSeenAt: new Date() },
+            },
+        );
+    };
+
+    // `unset` removes fields (an undefined value would be stored as null).
+    // Refused once another instance owns the generation: the late write of an
+    // instance that lost it must not take it back.
     repository.transition = async (current, update, { unset = [] } = {}) => {
         const updated = withDefaults(
             await collection.findOneAndUpdate(
@@ -179,9 +234,18 @@ export default async (db: Db): Promise<SiteGenerationCollection> => {
                     _id: current._id,
                     runId: current.runId,
                     version: current.version,
+                    $or: [
+                        { owner: SITE_GENERATION_OWNER },
+                        { owner: { $exists: false } },
+                    ],
                 },
                 {
-                    $set: { ...update, updatedAt: new Date() },
+                    $set: {
+                        ...update,
+                        owner: SITE_GENERATION_OWNER,
+                        ownerSeenAt: new Date(),
+                        updatedAt: new Date(),
+                    },
                     $inc: { version: 1 },
                     ...(unset.length && {
                         $unset: Object.fromEntries(

@@ -1,9 +1,15 @@
 import config from 'config';
-import { isSweepingProcess, sweepTenants } from './sweep';
+import type { Db } from 'mongodb';
+import { heartbeatTenants, isSweepingProcess, sweepTenants } from './sweep';
+import { heartbeatSiteGeneration } from '../../models/siteGeneration';
 import { PRECOMPUTED_NO_RESPONSE } from '../../models/precomputed';
 import { ProgressStatus } from '@lodex/common';
 import progress from '../progress';
 import { notifyListeners } from '../precomputed/precomputed';
+
+jest.mock('../../models/siteGeneration', () => ({
+    heartbeatSiteGeneration: jest.fn(),
+}));
 
 jest.mock('../precomputed/precomputed', () => ({
     notifyListeners: jest.fn(),
@@ -12,11 +18,13 @@ jest.mock('../precomputed/precomputed', () => ({
 jest.mock('./siteGeneration', () => ({
     advanceSiteGeneration: jest.fn(),
     failLostSiteGenerationJob: jest.fn(),
+    claimSiteGeneration: jest.fn(),
     settleStoppingSiteGeneration: jest.fn(),
 }));
 import {
     advanceSiteGeneration,
     failLostSiteGenerationJob,
+    claimSiteGeneration,
     settleStoppingSiteGeneration,
 } from './siteGeneration';
 
@@ -29,6 +37,23 @@ describe('sweepTenants', () => {
         (advanceSiteGeneration as jest.Mock).mockReset();
         (settleStoppingSiteGeneration as jest.Mock).mockReset();
         (failLostSiteGenerationJob as jest.Mock).mockReset();
+        (claimSiteGeneration as jest.Mock).mockResolvedValue(true);
+    });
+
+    it('leaves alone the generation of another instance of the site', async () => {
+        (claimSiteGeneration as jest.Mock).mockResolvedValue(false);
+        const expire = jest.fn(async () => 0);
+        await sweepTenants(
+            ['a'],
+            now,
+            (tenant) =>
+                ({ tenant, precomputed: { expireUnanswered: expire } }) as any,
+        );
+        expect(expire).toHaveBeenCalled();
+        expect((claimSiteGeneration as jest.Mock).mock.calls[0][1]).toBe(now);
+        expect(advanceSiteGeneration).not.toHaveBeenCalled();
+        expect(settleStoppingSiteGeneration).not.toHaveBeenCalled();
+        expect(failLostSiteGenerationJob).not.toHaveBeenCalled();
     });
 
     it('fails a generation whose job is lost, per tenant', async () => {
@@ -173,6 +198,21 @@ describe('sweepTenants', () => {
         expect(
             (advanceSiteGeneration as jest.Mock).mock.calls[1][0].tenant,
         ).toBe('b');
+    });
+});
+
+describe('heartbeatTenants', () => {
+    it('keeps the heartbeat of the other tenants when one fails', async () => {
+        (heartbeatSiteGeneration as jest.Mock).mockReset();
+        await heartbeatTenants(['a', 'b'], async (tenant) => {
+            if (tenant === 'a') throw new Error('boom');
+            return { tenant } as unknown as Db;
+        });
+        expect(
+            (heartbeatSiteGeneration as jest.Mock).mock.calls.map(
+                ([db]) => db.tenant,
+            ),
+        ).toEqual(['b']);
     });
 });
 

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import config from 'config';
 
 import {
     isSiteGenerationActive as isActiveStatus,
@@ -7,10 +8,11 @@ import {
     type SiteGenerationCounter,
     type SiteGenerationView,
 } from '@lodex/common';
-import type {
-    SiteGeneration,
-    SiteGenerationCollection,
-    SiteGenerationStep,
+import {
+    SITE_GENERATION_OWNER,
+    type SiteGeneration,
+    type SiteGenerationCollection,
+    type SiteGenerationStep,
 } from '../../models/siteGeneration';
 import { getOrCreateWorkerQueue, isJobRunning } from '../../workers';
 import { cancelImportJob } from '../../workers/import';
@@ -51,6 +53,50 @@ export type SiteGenerationContext = LaunchContext & {
     siteGeneration: SiteGenerationCollection;
     // dropped when « Réessayer » ends a generation failed in its data phase
     dataset: LaunchContext['dataset'] & { drop(): Promise<unknown> };
+};
+
+// The owner of an active generation shows it still runs on each tick of the
+// sweep timer (see heartbeatSiteGeneration): past a few missed ticks, another
+// instance of the site takes the generation over
+export const SITE_GENERATION_OWNER_TIMEOUT =
+    4 * config.get<number>('siteGenerationSweepInterval');
+
+// Another instance of the site (sharing its database) would look for the jobs
+// of this generation in its own Redis and find them lost: only its owner moves
+// it on, unless that owner went silent (stopped after an upgrade). Taking it
+// over is a plain write, lost to another instance that claimed it first.
+export const claimSiteGeneration = async (
+    ctx: { tenant: string; siteGeneration: SiteGenerationCollection },
+    now: Date,
+): Promise<boolean> => {
+    const generation = await ctx.siteGeneration.findCurrent();
+    if (!generation || !isActiveStatus(generation.status)) {
+        return true;
+    }
+    const { owner, ownerSeenAt } = generation;
+    if (owner === SITE_GENERATION_OWNER) {
+        return true;
+    }
+    if (
+        owner &&
+        ownerSeenAt &&
+        now.getTime() - ownerSeenAt.getTime() < SITE_GENERATION_OWNER_TIMEOUT
+    ) {
+        return false;
+    }
+    // a generation stored before owners has neither field
+    const { matchedCount } = await ctx.siteGeneration.updateOne(
+        {
+            _id: generation._id,
+            owner: owner ?? { $exists: false },
+            ownerSeenAt: ownerSeenAt ?? { $exists: false },
+        },
+        { $set: { owner: SITE_GENERATION_OWNER, ownerSeenAt: new Date() } },
+    );
+    if (matchedCount && owner) {
+        getLogger(ctx.tenant).warn(`Site generation taken over from ${owner}`);
+    }
+    return matchedCount === 1;
 };
 
 // The publisher job is gone (Bull keeps the last finished jobs only, a
@@ -473,6 +519,8 @@ export const relaunchSiteGeneration = async (
     if (!generation || generation.status !== 'error') {
         return false;
     }
+    // relaunched here: its jobs are queued here
+    await ctx.siteGeneration.takeOver();
     // every step was done: only the publication failed
     if (generation.publishJobId) {
         return startPublication(ctx, generation);
@@ -719,6 +767,11 @@ const transitionToStopped = async (
 export const stopSiteGeneration = async (
     ctx: SiteGenerationContext,
 ): Promise<boolean> => {
+    const current = await ctx.siteGeneration.findCurrent();
+    if (current && STOPPABLE_STATUSES.includes(current.status)) {
+        // stopped from here, whatever instance ran it
+        await ctx.siteGeneration.takeOver();
+    }
     const transitioned = await transitionToStopped(ctx);
     if (!transitioned) {
         return false;

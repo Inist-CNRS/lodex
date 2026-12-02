@@ -2,6 +2,7 @@ import { TaskStatus } from '@lodex/common';
 import omit from 'lodash/omit';
 import { MongoClient } from 'mongodb';
 import createSiteGenerationModel, {
+    SITE_GENERATION_OWNER,
     type SiteGenerationCollection,
     type SiteGenerationStep,
 } from '../../models/siteGeneration';
@@ -21,7 +22,9 @@ import { invalidateRepositories } from '../repositoryMiddleware';
 import {
     advanceSiteGeneration,
     failLostSiteGenerationJob,
+    claimSiteGeneration,
     getSiteGenerationView,
+    SITE_GENERATION_OWNER_TIMEOUT,
     PUBLICATION_LOST,
     refusedDuringSiteGeneration,
     relaunchSiteGeneration,
@@ -1967,6 +1970,92 @@ describe('siteGeneration service', () => {
             expect(
                 (await getSiteGenerationView(ctx))?.publication,
             ).toBeUndefined();
+        });
+    });
+
+    describe('claimSiteGeneration', () => {
+        const now = new Date();
+        const ago = (ms: number) => new Date(now.getTime() - ms);
+        const setOwner = (owner: string | null, ownerSeenAt?: Date) =>
+            siteGeneration.updateOne(
+                {},
+                owner
+                    ? { $set: { owner, ownerSeenAt } }
+                    : { $unset: { owner: '', ownerSeenAt: '' } },
+            );
+
+        it('drives its own generation, whatever its last heartbeat', async () => {
+            await siteGeneration.startWizard({});
+            const seen = ago(SITE_GENERATION_OWNER_TIMEOUT + 1);
+            await setOwner(SITE_GENERATION_OWNER, seen);
+            expect(await claimSiteGeneration(ctx, now)).toBe(true);
+            expect((await siteGeneration.findCurrent())?.ownerSeenAt).toEqual(
+                seen,
+            );
+        });
+
+        it('leaves alone the generation of another instance still running', async () => {
+            await siteGeneration.startWizard({});
+            await setOwner('other', ago(SITE_GENERATION_OWNER_TIMEOUT - 1));
+            expect(await claimSiteGeneration(ctx, now)).toBe(false);
+            expect((await siteGeneration.findCurrent())?.owner).toBe('other');
+        });
+
+        it('takes over the generation of an instance gone silent', async () => {
+            const started = await siteGeneration.startWizard({});
+            await setOwner('other', ago(SITE_GENERATION_OWNER_TIMEOUT + 1));
+            expect(await claimSiteGeneration(ctx, now)).toBe(true);
+            const current = await siteGeneration.findCurrent();
+            expect(current?.owner).toBe(SITE_GENERATION_OWNER);
+            expect(current?.ownerSeenAt!.getTime()).toBeGreaterThanOrEqual(
+                now.getTime(),
+            );
+            // not a transition: nothing moves for the browsers
+            expect(current?.version).toBe(started.version);
+            expect(current?.updatedAt).toEqual(started.updatedAt);
+        });
+
+        it('loses a takeover to an instance that wrote the generation meanwhile', async () => {
+            await siteGeneration.startWizard({});
+            await setOwner('other', ago(SITE_GENERATION_OWNER_TIMEOUT + 1));
+            const stale = await siteGeneration.findCurrent();
+            // the owner shows it still runs between the read and the claim
+            await setOwner('other', now);
+            jest.spyOn(siteGeneration, 'findCurrent').mockResolvedValueOnce(
+                stale,
+            );
+            expect(await claimSiteGeneration(ctx, now)).toBe(false);
+            expect((await siteGeneration.findCurrent())?.owner).toBe('other');
+        });
+
+        it('takes a generation written before owners were stored', async () => {
+            await siteGeneration.startWizard({});
+            await setOwner(null);
+            expect(await claimSiteGeneration(ctx, now)).toBe(true);
+            expect((await siteGeneration.findCurrent())?.owner).toBe(
+                SITE_GENERATION_OWNER,
+            );
+        });
+
+        it('does not write an ended generation', async () => {
+            const started = await siteGeneration.startWizard({});
+            const done = await siteGeneration.transition(started, {
+                status: 'done',
+            });
+            await setOwner('other', now);
+            expect(await claimSiteGeneration(ctx, now)).toBe(true);
+            expect((await siteGeneration.findCurrent())?.owner).toBe('other');
+            expect(done).not.toBeNull();
+        });
+
+        it('is taken back by « Arrêter » on this instance', async () => {
+            await siteGeneration.startWizard({});
+            await setOwner('other', now);
+            expect(await stopSiteGeneration(ctx)).toBe(true);
+            expect(await siteGeneration.findCurrent()).toMatchObject({
+                status: 'stopped',
+                owner: SITE_GENERATION_OWNER,
+            });
         });
     });
 });
