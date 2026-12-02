@@ -7,9 +7,9 @@ import injectData from '../../injectData';
 import stylesToClassname from '../../../utils/stylesToClassName';
 import {
     MinSimilaritySentence,
-    PaginationButtons,
     SimilarityDegree,
 } from '../resources-common/SimilarityParts';
+import { ResourcesLoadMore } from '../resources-common/ResourcesLoadMore';
 import {
     hasSimilarity,
     useResourcesPagination,
@@ -19,6 +19,7 @@ import { getDisplayedInfo } from '../resources-common/displayedInfo';
 import { isKnownResourcesSource } from '../resources-common/similarity';
 import { ResourcesExportMenu } from '../resources-common/ResourcesExportMenu';
 import type {
+    LoadMoreMode,
     Resource,
     ResourcesField,
     SourceResource,
@@ -69,6 +70,8 @@ interface ResourcesGridViewProps {
     resource?: SourceResource;
     data: Resource[];
     total?: number;
+    isLoading?: boolean;
+    loadMoreMode?: LoadMoreMode;
     pageSize: number;
     titleSize: number;
     summarySize: number;
@@ -87,6 +90,8 @@ export const ResourcesGridView = ({
     resource,
     data,
     total,
+    isLoading,
+    loadMoreMode,
     pageSize: pageSizeArg,
     titleSize,
     summarySize,
@@ -100,35 +105,23 @@ export const ResourcesGridView = ({
     useSearchSyndication,
 }: ResourcesGridViewProps) => {
     const isKnownSource = isKnownResourcesSource(field?.transformers);
-    const { isSimilarityMode, items, pagination } = useResourcesPagination({
+    const list = useResourcesPagination({
         data,
         total,
         pageSize: pageSizeArg,
         allowToLoadMore,
         maxResources: params?.maxResources,
         filterFormatData,
+        isLoading,
     });
-    const perRow = toItemsPerRow({ itemsPerRow, spaceWidth });
-    const styles = createStyles(perRow);
+    const gridPerRow = toItemsPerRow({ itemsPerRow, spaceWidth });
 
-    return (
-        <div>
-            <ResourcesExportMenu
-                field={field}
-                resource={resource}
-                data={data}
-                total={total}
-                allowToLoadMore={allowToLoadMore}
-                maxResources={params?.maxResources}
-            />
-            <MinSimilaritySentence
-                classPrefix="resources-grid"
-                isSimilarityMode={isSimilarityMode}
-                show={showMinSimilarity}
-                minSimilarity={params?.minSimilarity}
-            />
-            {/*
-            // @ts-expect-error TS2322 */}
+    const renderList = (items: Resource[], inPanel: boolean) => {
+        // the side panel is narrow: one card per row
+        const perRow = inPanel ? 1 : gridPerRow;
+        const styles = createStyles(perRow);
+        return (
+            // @ts-expect-error TS2322
             <ul className={styles.list}>
                 {items.map((entry, index) => (
                     <li
@@ -164,7 +157,32 @@ export const ResourcesGridView = ({
                     </li>
                 ))}
             </ul>
-            <PaginationButtons classPrefix="resources-grid" {...pagination} />
+        );
+    };
+
+    return (
+        <div>
+            <ResourcesExportMenu
+                field={field}
+                resource={resource}
+                data={list.data}
+                total={list.total}
+                allowToLoadMore={allowToLoadMore}
+                maxResources={params?.maxResources}
+            />
+            <MinSimilaritySentence
+                classPrefix="resources-grid"
+                isSimilarityMode={list.isSimilarityMode}
+                show={showMinSimilarity}
+                minSimilarity={params?.minSimilarity}
+            />
+            <ResourcesLoadMore
+                mode={loadMoreMode}
+                list={list}
+                classPrefix="resources-grid"
+                title={field?.label}
+                renderList={renderList}
+            />
         </div>
     );
 };
@@ -175,6 +193,8 @@ const mapStateToProps = (_, { formatData }) => {
         return {
             data: [],
             total: 0,
+            // no formatData: the routine is (re)loading
+            isLoading: !formatData,
         };
     }
 

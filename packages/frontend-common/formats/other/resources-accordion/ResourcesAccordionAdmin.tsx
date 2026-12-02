@@ -11,6 +11,7 @@ import type { ResourcesListArgs } from '../resources-common/types';
 import { useResourcesListHandlers } from '../resources-common/useResourcesListHandlers';
 import withSimilarSource from '../resources-common/withSimilarSource';
 import { DisplayedInfoSettingsFromStore } from '../resources-common/DisplayedInfoSettings';
+import { LoadMoreModeSelect } from '../resources-common/LoadMoreModeSelect';
 
 export const defaultArgs = {
     allowToLoadMore: true,
@@ -39,8 +40,12 @@ const ResourcesAccordionAdminContent = ({
     isKnownSource,
 }: ResourcesAccordionAdminContentProps) => {
     const { translate } = useTranslate();
-    const { toggleAllowToLoadMore, toggleOpenInNewTab, handlePageSize } =
-        useResourcesListHandlers(args, onChange);
+    const {
+        toggleAllowToLoadMore,
+        toggleOpenInNewTab,
+        handlePageSize,
+        handleLoadMoreMode,
+    } = useResourcesListHandlers(args, onChange);
 
     const { allowToLoadMore, pageSize, openInNewTab } = args;
 
@@ -65,6 +70,13 @@ const ResourcesAccordionAdminContent = ({
                             />
                         }
                         label={translate('allow_to_load_more')}
+                    />
+                )}
+                {(isSimilar ||
+                    (allowToLoadMore ?? defaultArgs.allowToLoadMore)) && (
+                    <LoadMoreModeSelect
+                        value={args.loadMoreMode}
+                        onChange={handleLoadMoreMode}
                     />
                 )}
                 <FormControlLabel
