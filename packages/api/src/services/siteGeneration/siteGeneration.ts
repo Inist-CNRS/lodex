@@ -462,15 +462,26 @@ export const advanceSiteGeneration = async (
 
 // What a failed import may have left in the dataset (a plain failure does not
 // empty it, unlike a cancellation). A data add keeps the dataset it was adding
-// to: only the wizard drops.
+// to: only the wizard drops. Dropped once `failed` is `stopped` (no other stop
+// or relaunch drops at the same time). A failed drop leaves rows that a new
+// import would mix with: the generation goes back to its error, for the
+// admin to stop or relaunch it again, and the error goes on.
 const dropFailedImport = async (
     ctx: SiteGenerationContext,
-    generation: SiteGeneration,
+    failed: SiteGeneration,
+    stopped: SiteGeneration,
 ) => {
-    if (generation.kind === 'addData') {
+    if (failed.kind === 'addData') {
         return;
     }
-    await ctx.dataset.drop();
+    try {
+        await ctx.dataset.drop();
+    } catch (e) {
+        await ctx.siteGeneration.transition(stopped, {
+            status: failed.status,
+        });
+        throw e;
+    }
     invalidateRepositories(ctx.tenant);
 };
 
@@ -486,7 +497,7 @@ const relaunchDataPhase = async (
     if (!stopped) {
         return false;
     }
-    await dropFailedImport(ctx, generation);
+    await dropFailedImport(ctx, generation, stopped);
     return true;
 };
 
@@ -783,7 +794,7 @@ export const stopSiteGeneration = async (
         // unless the import keeps it (a data add: its job carries
         // keepDatasetOnCancel).
         if (previous.status === 'error') {
-            await dropFailedImport(ctx, previous);
+            await dropFailedImport(ctx, previous, stopped);
             return true;
         }
         await stopDataImport(ctx, stopped);
