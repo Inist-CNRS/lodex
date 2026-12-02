@@ -125,19 +125,27 @@ export const SiteWizardHost = ({ active, children }: SiteWizardHostProps) => {
     // wizard reopens as it was left (same key), and sends them again or shows
     // its data step. Set while rendering: the wizard opens in the render
     // where the progress dialog leaves, without showing the page between.
-    const [handledLocation, setHandledLocation] = useState<typeof location>();
-    if (reopenRequest && handledLocation !== location) {
-        setHandledLocation(location);
+    // Once per request: a redirect that keeps the query (to the dataset tab)
+    // before its removal is the same request. A location without it ends it.
+    const hasReopenParam = new URLSearchParams(location.search).has(
+        REOPEN_PARAM,
+    );
+    const [isReopenHandled, setIsReopenHandled] = useState(false);
+    if (!hasReopenParam && isReopenHandled) {
+        setIsReopenHandled(false);
+    }
+    if (reopenRequest && !isReopenHandled) {
+        setIsReopenHandled(true);
         setReopen((current) => ({
             action: reopenRequest,
             count: (current?.count ?? 0) + 1,
         }));
         setRequest('open');
     }
-    // The request is then removed from the history entry, so that a reload
-    // or a back does not reopen the wizard.
+    // The request (or an invalid one) is then removed from the history
+    // entry, so that a reload or a back does not reopen the wizard.
     useEffect(() => {
-        if (!reopenRequest) {
+        if (!hasReopenParam) {
             return;
         }
         const params = new URLSearchParams(location.search);
@@ -148,7 +156,7 @@ export const SiteWizardHost = ({ active, children }: SiteWizardHostProps) => {
             search: search ? `?${search}` : '',
             hash: location.hash,
         });
-    }, [reopenRequest, location, history]);
+    }, [hasReopenParam, location, history]);
     const handleClose = (reason: SiteWizardCloseReason) => {
         if (reason === 'dismissed') {
             rememberSiteWizardDismissed();

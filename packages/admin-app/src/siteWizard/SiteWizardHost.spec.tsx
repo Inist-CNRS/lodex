@@ -378,6 +378,12 @@ describe('SiteWizardHost', () => {
         expect(hashHistory.location.search).toBe('');
     });
 
+    it('removes an invalid request without opening the wizard', () => {
+        renderHost(true, withModel, '?reopenSiteWizard=unknown&tab=x');
+        expect(wizard()).toHaveAttribute('data-open', 'false');
+        expect(history.location.search).toBe('?tab=x');
+    });
+
     it('restarts empty on a classic open after a hand over', async () => {
         renderHost();
         await userEvent.click(screen.getByText('handed over'));
