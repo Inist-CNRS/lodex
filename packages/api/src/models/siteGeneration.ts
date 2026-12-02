@@ -19,19 +19,28 @@ import { getCreatedCollection } from './utils';
 export const SITE_GENERATION_OWNER =
     process.env.EZMASTER_TECHNICAL_NAME || hostname();
 
+// How far ahead the heartbeat sets updatedAt: the freeze of this process (long
+// parsing, GC) that an older instance still sits out
+export const SITE_GENERATION_HEARTBEAT_LEAD = 5 * 60_000;
+
 // The owner shows its active generation still runs: a plain write, no version
-// or movedAt change, no push to the browsers. It also keeps updatedAt fresh:
-// an instance older than the owners (16.23 and before) leaves alone a
-// generation updated less than a minute ago, instead of finding its jobs lost
-// in its own Redis.
+// or movedAt change, no push to the browsers. It also sets updatedAt ahead: an
+// instance older than the owners (16.23 and before) leaves alone a generation
+// updated less than a minute ago, instead of finding its jobs lost in its own
+// Redis. Once the owner stops, it acts again past the lead.
 export const heartbeatSiteGeneration = (db: Db) => {
-    const now = new Date();
+    const now = Date.now();
     return db.collection<SiteGeneration>('siteGeneration').updateOne(
         {
             owner: SITE_GENERATION_OWNER,
             status: { $in: [...ACTIVE_SITE_GENERATION_STATUSES] },
         },
-        { $set: { ownerSeenAt: now, updatedAt: now } },
+        {
+            $set: {
+                ownerSeenAt: new Date(now),
+                updatedAt: new Date(now + SITE_GENERATION_HEARTBEAT_LEAD),
+            },
+        },
     );
 };
 

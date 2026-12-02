@@ -1,6 +1,7 @@
 import { MongoClient } from 'mongodb';
 import createSiteGenerationModel, {
     heartbeatSiteGeneration,
+    SITE_GENERATION_HEARTBEAT_LEAD,
     SITE_GENERATION_OWNER,
     type SiteGenerationCollection,
     type SiteGenerationStep,
@@ -76,13 +77,14 @@ describe('siteGeneration model', () => {
             expect(current?.movedAt).toEqual(started.movedAt);
         });
 
-        it('keeps updatedAt fresh so that an older instance sees the generation as just moved', async () => {
+        it('sets updatedAt ahead so that an older instance sees the generation as just moved, even after a freeze', async () => {
             await siteGeneration.startWizard({});
             await siteGeneration.updateOne({}, { $set: { updatedAt: seen } });
+            const before = Date.now();
             await heartbeatSiteGeneration(connection.db());
             expect(
                 (await siteGeneration.findCurrent())?.updatedAt.getTime(),
-            ).toBeGreaterThan(seen.getTime());
+            ).toBeGreaterThanOrEqual(before + SITE_GENERATION_HEARTBEAT_LEAD);
         });
 
         it.each([
