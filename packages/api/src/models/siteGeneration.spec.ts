@@ -30,6 +30,34 @@ describe('siteGeneration model', () => {
         await siteGeneration.deleteMany({});
     });
 
+    describe('owner', () => {
+        it('refuses the write of an instance that lost the generation', async () => {
+            const started = await siteGeneration.startWizard({});
+            await siteGeneration.updateOne({}, { $set: { owner: 'other' } });
+            expect(
+                await siteGeneration.transition(started, { status: 'error' }),
+            ).toBeNull();
+            expect((await siteGeneration.findCurrent())?.owner).toBe('other');
+        });
+
+        it('lets this instance write once it took the generation over', async () => {
+            const started = await siteGeneration.startWizard({});
+            await siteGeneration.updateOne({}, { $set: { owner: 'other' } });
+            await siteGeneration.takeOver();
+            expect(
+                await siteGeneration.transition(started, { status: 'error' }),
+            ).toMatchObject({ status: 'error', owner: SITE_GENERATION_OWNER });
+        });
+
+        it('writes a generation stored before owners', async () => {
+            const started = await siteGeneration.startWizard({});
+            await siteGeneration.updateOne({}, { $unset: { owner: '' } });
+            expect(
+                await siteGeneration.transition(started, { status: 'error' }),
+            ).toMatchObject({ owner: SITE_GENERATION_OWNER });
+        });
+    });
+
     describe('heartbeatSiteGeneration', () => {
         const seen = new Date('2026-01-01T00:00:00Z');
 

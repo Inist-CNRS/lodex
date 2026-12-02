@@ -519,6 +519,8 @@ export const relaunchSiteGeneration = async (
     if (!generation || generation.status !== 'error') {
         return false;
     }
+    // relaunched here: its jobs are queued here
+    await ctx.siteGeneration.takeOver();
     // every step was done: only the publication failed
     if (generation.publishJobId) {
         return startPublication(ctx, generation);
@@ -765,6 +767,11 @@ const transitionToStopped = async (
 export const stopSiteGeneration = async (
     ctx: SiteGenerationContext,
 ): Promise<boolean> => {
+    const current = await ctx.siteGeneration.findCurrent();
+    if (current && STOPPABLE_STATUSES.includes(current.status)) {
+        // stopped from here, whatever instance ran it
+        await ctx.siteGeneration.takeOver();
+    }
     const transitioned = await transitionToStopped(ctx);
     if (!transitioned) {
         return false;

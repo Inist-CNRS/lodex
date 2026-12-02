@@ -1,9 +1,15 @@
 import config from 'config';
-import { isSweepingProcess, sweepTenants } from './sweep';
+import type { Db } from 'mongodb';
+import { heartbeatTenants, isSweepingProcess, sweepTenants } from './sweep';
+import { heartbeatSiteGeneration } from '../../models/siteGeneration';
 import { PRECOMPUTED_NO_RESPONSE } from '../../models/precomputed';
 import { ProgressStatus } from '@lodex/common';
 import progress from '../progress';
 import { notifyListeners } from '../precomputed/precomputed';
+
+jest.mock('../../models/siteGeneration', () => ({
+    heartbeatSiteGeneration: jest.fn(),
+}));
 
 jest.mock('../precomputed/precomputed', () => ({
     notifyListeners: jest.fn(),
@@ -192,6 +198,21 @@ describe('sweepTenants', () => {
         expect(
             (advanceSiteGeneration as jest.Mock).mock.calls[1][0].tenant,
         ).toBe('b');
+    });
+});
+
+describe('heartbeatTenants', () => {
+    it('keeps the heartbeat of the other tenants when one fails', async () => {
+        (heartbeatSiteGeneration as jest.Mock).mockReset();
+        await heartbeatTenants(['a', 'b'], async (tenant) => {
+            if (tenant === 'a') throw new Error('boom');
+            return { tenant } as unknown as Db;
+        });
+        expect(
+            (heartbeatSiteGeneration as jest.Mock).mock.calls.map(
+                ([db]) => db.tenant,
+            ),
+        ).toEqual(['b']);
     });
 });
 

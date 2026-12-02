@@ -2048,14 +2048,14 @@ describe('siteGeneration service', () => {
             expect(done).not.toBeNull();
         });
 
-        it('is taken back by a write of this instance (« Arrêter »)', async () => {
+        it('is taken back by « Arrêter » on this instance', async () => {
             await siteGeneration.startWizard({});
             await setOwner('other', now);
-            const current = await siteGeneration.findCurrent();
-            await siteGeneration.transition(current!, { status: 'stopped' });
-            expect((await siteGeneration.findCurrent())?.owner).toBe(
-                SITE_GENERATION_OWNER,
-            );
+            expect(await stopSiteGeneration(ctx)).toBe(true);
+            expect(await siteGeneration.findCurrent()).toMatchObject({
+                status: 'stopped',
+                owner: SITE_GENERATION_OWNER,
+            });
         });
     });
 });

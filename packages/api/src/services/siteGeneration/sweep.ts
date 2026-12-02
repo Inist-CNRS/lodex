@@ -1,4 +1,5 @@
 import config from 'config';
+import type { Db } from 'mongodb';
 import { ProgressStatus, TaskStatus } from '@lodex/common';
 
 import repositoryMiddleware, {
@@ -41,6 +42,24 @@ const releasePrecomputing = async (ctx: any) => {
         isPrecomputing: stillRunning,
         success: false,
     });
+};
+
+// One tenant failing must not leave the others without heartbeat: another
+// instance of the site would take their generations over
+export const heartbeatTenants = async (
+    tenants: string[],
+    connect: (tenantName: string) => Promise<Db> = mongoClient,
+): Promise<void> => {
+    for (const tenantName of tenants) {
+        try {
+            await heartbeatSiteGeneration(await connect(tenantName));
+        } catch (error) {
+            getLogger(tenantName).error(
+                `Site generation heartbeat failed for tenant ${tenantName}`,
+                error,
+            );
+        }
+    }
 };
 
 export const sweepTenants = async (
@@ -106,9 +125,9 @@ export const startSiteGenerationSweep = (): (() => void) => {
             const adminDb = await mongoClient('admin');
             const tenantCollection = await getTenantCollection(adminDb);
             const tenants = await tenantCollection.findAll();
-            for (const { name } of tenants) {
-                await heartbeatSiteGeneration(await mongoClient(name));
-            }
+            await heartbeatTenants(
+                tenants.map(({ name }: { name: string }) => name),
+            );
         } catch (error) {
             getLogger().error('Site generation heartbeat failed', error);
         }

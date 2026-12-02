@@ -115,6 +115,9 @@ export type SiteGenerationCollection = Collection<SiteGeneration> & {
         update: SiteGenerationUpdate,
         options?: { unset?: (keyof SiteGenerationUpdate)[] },
     ) => Promise<SiteGeneration | null>;
+    // a user action (« Réessayer », « Arrêter ») moves the generation to the
+    // instance it was taken on, whoever owned it
+    takeOver: () => Promise<void>;
     // called after every write of the generation (see pushSiteGeneration)
     onChange?: () => void;
 };
@@ -212,7 +215,18 @@ export default async (db: Db): Promise<SiteGenerationCollection> => {
         });
     };
 
-    // `unset` removes fields (an undefined value would be stored as null)
+    repository.takeOver = async () => {
+        await collection.updateOne(
+            { owner: { $ne: SITE_GENERATION_OWNER } },
+            {
+                $set: { owner: SITE_GENERATION_OWNER, ownerSeenAt: new Date() },
+            },
+        );
+    };
+
+    // `unset` removes fields (an undefined value would be stored as null).
+    // Refused once another instance owns the generation: the late write of an
+    // instance that lost it must not take it back.
     repository.transition = async (current, update, { unset = [] } = {}) => {
         const updated = withDefaults(
             await collection.findOneAndUpdate(
@@ -220,6 +234,10 @@ export default async (db: Db): Promise<SiteGenerationCollection> => {
                     _id: current._id,
                     runId: current.runId,
                     version: current.version,
+                    $or: [
+                        { owner: SITE_GENERATION_OWNER },
+                        { owner: { $exists: false } },
+                    ],
                 },
                 {
                     $set: {
