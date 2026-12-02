@@ -834,6 +834,28 @@ describe('siteGeneration service', () => {
             );
         });
 
+        it('keeps a data phase in error when its dataset cannot be emptied, to stop it again', async () => {
+            await startIn('data', { status: 'error', message: 'bad file' });
+            mockWorkerQueue.getJob.mockResolvedValue(queueJob('failed'));
+            jest.mocked(ctx.dataset.drop).mockRejectedValueOnce(
+                new Error('drop failed'),
+            );
+
+            await expect(stopSiteGeneration(ctx)).rejects.toThrow(
+                'drop failed',
+            );
+            expect(invalidateRepositories).not.toHaveBeenCalled();
+            const failed = await siteGeneration.findCurrent();
+            expect(failed?.status).toBe('error');
+            expect(failed?.message).toBe('bad file');
+
+            expect(await stopSiteGeneration(ctx)).toBe(true);
+            expect(ctx.dataset.drop).toHaveBeenCalledTimes(2);
+            expect((await siteGeneration.findCurrent())?.status).toBe(
+                'stopped',
+            );
+        });
+
         it('lets the cancelled import of a running data phase empty the dataset', async () => {
             await startIn('data');
             mockWorkerQueue.getJob.mockResolvedValue(queueJob('active'));
@@ -1186,6 +1208,28 @@ describe('siteGeneration service', () => {
             expect(ctx.dataset.drop).toHaveBeenCalled();
             expect(invalidateRepositories).toHaveBeenCalledWith('lodex_test');
             expect(mockWorkerQueue.add).not.toHaveBeenCalled();
+            expect((await siteGeneration.findCurrent())?.status).toBe(
+                'stopped',
+            );
+        });
+
+        it('keeps a data phase in error when its dataset cannot be emptied, to relaunch it again', async () => {
+            await startIn('data', { status: 'error', message: 'bad file' });
+            mockWorkerQueue.getJob.mockResolvedValue(queueJob('failed'));
+            jest.mocked(ctx.dataset.drop).mockRejectedValueOnce(
+                new Error('drop failed'),
+            );
+
+            await expect(relaunchSiteGeneration(ctx)).rejects.toThrow(
+                'drop failed',
+            );
+            expect(invalidateRepositories).not.toHaveBeenCalled();
+            const failed = await siteGeneration.findCurrent();
+            expect(failed?.status).toBe('error');
+            expect(failed?.message).toBe('bad file');
+
+            expect(await relaunchSiteGeneration(ctx)).toBe(true);
+            expect(ctx.dataset.drop).toHaveBeenCalledTimes(2);
             expect((await siteGeneration.findCurrent())?.status).toBe(
                 'stopped',
             );
