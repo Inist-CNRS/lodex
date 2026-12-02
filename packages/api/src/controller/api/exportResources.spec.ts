@@ -21,6 +21,7 @@ const makeCtx = (overrides: any = {}) => ({
         ),
         findResourceTitle: jest.fn(async () => ({ name: 'title' })),
         findSubResourceTitles: jest.fn(async () => []),
+        findAll: jest.fn(async () => [{ name: 'title', label: 'Title' }]),
     },
     publishedCharacteristic: {
         findLastVersion: jest.fn(async () => ({ dsTitle: 'My site' })),
@@ -96,6 +97,40 @@ describe('buildResourcesExport', () => {
         expect(result.columns[1].value).toBe(
             'https://fallback.lodex.fr/instance/demo',
         );
+    });
+
+    it('falls back to the host when the Origin header is "null"', async () => {
+        const result = await buildResourcesExport(
+            makeCtx({ request: { header: { origin: 'null' } } }),
+            { uris: ['uid:/a'], labels },
+            host,
+            now,
+        );
+        expect(result.columns[1].value).toBe(
+            'https://fallback.lodex.fr/instance/demo',
+        );
+    });
+
+    it('renames a column that has the label of a field', async () => {
+        const ctx = makeCtx();
+        ctx.field.findAll = jest.fn(async () => [
+            { name: 'abcd', label: 'Instance' },
+            { name: 'efgh', label: 'Similarity' },
+        ]);
+        const result = await buildResourcesExport(
+            ctx,
+            { uris: ['uid:/a'], similarities: { 'uid:/a': 0.8 }, labels },
+            host,
+            now,
+        );
+        expect(result.columns.map(({ label }) => label)).toEqual([
+            'Instance (export)',
+            'Instance link',
+            'Source resource',
+            'Source resource link',
+            'Export date',
+        ]);
+        expect(result.similarity?.label).toBe('Similarity (export)');
     });
 
     it('links a uid: resource with its encoded id', async () => {

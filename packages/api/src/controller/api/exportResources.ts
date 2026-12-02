@@ -40,18 +40,30 @@ export const buildResourcesExport = async (
         titleField,
         subResourceTitleFields,
         resource,
+        fields,
     ] = await Promise.all([
         ctx.field.findOne({ overview: Overview.DATASET_TITLE }),
         ctx.publishedCharacteristic.findLastVersion(),
         resourceUri ? ctx.field.findResourceTitle() : null,
         resourceUri ? ctx.field.findSubResourceTitles() : [],
         resourceUri ? ctx.publishedDataset.findByUri(resourceUri) : null,
+        ctx.field.findAll(),
     ]);
     const instanceName =
         (datasetTitleField?.name &&
             publishedCharacteristic?.[datasetTitleField.name]) ||
         ctx.tenant;
-    const origin = ctx.request.header?.origin || host;
+    // a browser in a privacy context sends the Origin "null"
+    const headerOrigin = ctx.request.header?.origin;
+    const origin =
+        headerOrigin && headerOrigin !== 'null' ? headerOrigin : host;
+    // the exporters rename the fields to their labels: a column of the export
+    // with the label of a field would overwrite that field
+    const fieldLabels = new Set(
+        fields.map(({ label }: { label: string }) => label),
+    );
+    const toColumnLabel = (label: string) =>
+        fieldLabels.has(label) ? `${label} (export)` : label;
     const instanceLink = `${origin}/instance/${ctx.tenant}`;
 
     const resourceTitle = resource
@@ -64,19 +76,25 @@ export const buildResourcesExport = async (
     return {
         uris,
         columns: [
-            { label: labels.instance, value: String(instanceName) },
-            { label: labels.instanceLink, value: instanceLink },
             {
-                label: labels.resource,
+                label: toColumnLabel(labels.instance),
+                value: String(instanceName),
+            },
+            { label: toColumnLabel(labels.instanceLink), value: instanceLink },
+            {
+                label: toColumnLabel(labels.resource),
                 value: resourceTitle == null ? '' : String(resourceTitle),
             },
-            { label: labels.resourceLink, value: resourceLink },
-            { label: labels.exportDate, value: now.toISOString() },
+            { label: toColumnLabel(labels.resourceLink), value: resourceLink },
+            {
+                label: toColumnLabel(labels.exportDate),
+                value: now.toISOString(),
+            },
         ],
         ...(similarities
             ? {
                   similarity: {
-                      label: labels.similarity,
+                      label: toColumnLabel(labels.similarity),
                       values: similarities,
                   },
               }
