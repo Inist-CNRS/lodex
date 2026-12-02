@@ -16,8 +16,9 @@ type ResourcesExportMenuProps = {
     field?: ResourcesField;
     resource?: SourceResource;
     data: Resource[];
-    total: number;
+    total?: number;
     allowToLoadMore?: boolean;
+    maxResources?: unknown;
 };
 
 type ExportMenuProps = Omit<ResourcesExportMenuProps, 'field'> & {
@@ -31,6 +32,7 @@ const ExportMenu = ({
     data,
     total,
     allowToLoadMore,
+    maxResources,
     exporters,
 }: ExportMenuProps) => {
     const { translate } = useTranslate();
@@ -40,6 +42,7 @@ const ExportMenu = ({
         data,
         total,
         allowToLoadMore,
+        maxResources,
     });
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
 

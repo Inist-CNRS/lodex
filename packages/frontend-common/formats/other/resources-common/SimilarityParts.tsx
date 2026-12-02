@@ -24,6 +24,7 @@ const createStyles = memoize((classPrefix: string) =>
             button: {
                 display: 'flex',
                 justifyContent: 'center',
+                gap: '1em',
                 marginTop: '1em',
             },
         },
@@ -79,31 +80,47 @@ export const SimilarityDegree = ({
     );
 };
 
-interface LoadMoreButtonProps {
+interface PaginationButtonsProps {
     classPrefix: string;
     isSimilarityMode: boolean;
     shown: number;
     total: number;
-    onClick(): void;
+    showMore: boolean;
+    showLess: boolean;
+    onMore(): void;
+    onLess(): void;
 }
 
-export const LoadMoreButton = ({
+export const PaginationButtons = ({
     classPrefix,
     isSimilarityMode,
     shown,
     total,
-    onClick,
-}: LoadMoreButtonProps) => {
+    showMore,
+    showLess,
+    onMore,
+    onLess,
+}: PaginationButtonsProps) => {
     const { translate } = useTranslate();
+    if (!showMore && !showLess) {
+        return null;
+    }
     const styles = createStyles(classPrefix);
     return (
         // @ts-expect-error TS2322
         <div className={styles.button}>
-            <Button variant="contained" onClick={onClick} startIcon={null}>
-                {isSimilarityMode
-                    ? translate('see_more_result_count', { shown, total })
-                    : translate('see_more_result')}
-            </Button>
+            {showLess && (
+                <Button variant="outlined" onClick={onLess} startIcon={null}>
+                    {translate('see_less_result')}
+                </Button>
+            )}
+            {showMore && (
+                <Button variant="contained" onClick={onMore} startIcon={null}>
+                    {isSimilarityMode
+                        ? translate('see_more_result_count', { shown, total })
+                        : translate('see_more_result')}
+                </Button>
+            )}
         </div>
     );
 };

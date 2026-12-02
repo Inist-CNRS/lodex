@@ -4,6 +4,8 @@ import { useTranslate } from '../../../i18n/I18NContext';
 import { FormatDefaultParamsFieldSet } from '../../utils/components/field-set/FormatFieldSets';
 import FormatGroupedFieldSet from '../../utils/components/field-set/FormatGroupedFieldSet';
 import { DEFAULT_PAGE_SIZE } from '../resources-common/pageSize';
+import MaxResourcesField from '../resources-common/MaxResourcesField';
+import { appliesMaxResources } from '../resources-common/resourcesLimit';
 import SimilarityFieldSet from '../resources-common/SimilarityFieldSet';
 import type { ResourcesListArgs } from '../resources-common/types';
 import { useResourcesListHandlers } from '../resources-common/useResourcesListHandlers';
@@ -81,6 +83,16 @@ const ResourcesAccordionAdminContent = ({
                     type="number"
                     fullWidth
                 />
+                {appliesMaxResources(
+                    isSimilar,
+                    allowToLoadMore ?? defaultArgs.allowToLoadMore,
+                ) && (
+                    <MaxResourcesField
+                        args={args}
+                        onChange={onChange}
+                        isSimilar={isSimilar}
+                    />
+                )}
             </FormatDefaultParamsFieldSet>
             {isSimilar && (
                 <SimilarityFieldSet args={args} onChange={onChange} />

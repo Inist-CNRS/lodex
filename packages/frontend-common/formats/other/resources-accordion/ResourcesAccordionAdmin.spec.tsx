@@ -25,11 +25,13 @@ const Wrapper = ({
     return <FormProvider {...methods}>{children}</FormProvider>;
 };
 
-const setup = (transformers?: unknown) => {
+type Args = Parameters<typeof ResourcesAccordionAdmin>[0]['args'];
+
+const setup = (transformers?: unknown, args: Args = defaultArgs) => {
     const onChange = jest.fn();
     const ui = (
         <TestI18N>
-            <ResourcesAccordionAdmin args={defaultArgs} onChange={onChange} />
+            <ResourcesAccordionAdmin args={args} onChange={onChange} />
         </TestI18N>
     );
     render(
@@ -41,9 +43,7 @@ const setup = (transformers?: unknown) => {
 describe('ResourcesAccordionAdmin', () => {
     it('shows the similarity section and hides load more for vsimilar-precomputed', () => {
         setup(similar);
-        expect(
-            screen.getByLabelText('similar_max_resources'),
-        ).toBeInTheDocument();
+        expect(screen.getByLabelText('max_resources')).toBeInTheDocument();
         expect(
             screen.queryByLabelText('allow_to_load_more'),
         ).not.toBeInTheDocument();
@@ -52,9 +52,6 @@ describe('ResourcesAccordionAdmin', () => {
     it('shows load more and no similarity section for another routine', () => {
         setup(other);
         expect(screen.getByLabelText('allow_to_load_more')).toBeInTheDocument();
-        expect(
-            screen.queryByLabelText('similar_max_resources'),
-        ).not.toBeInTheDocument();
     });
 
     it('has no width, title size or summary size settings', () => {
@@ -87,6 +84,48 @@ describe('ResourcesAccordionAdmin', () => {
         expect(onChange).toHaveBeenLastCalledWith(
             expect.objectContaining({ openInNewTab: true }),
         );
+    });
+
+    describe('maximum number of resources', () => {
+        const region = (id: string) =>
+            document.querySelector(`[aria-labelledby="${id}"]`);
+
+        it('shows the max resources in the display section', () => {
+            setup(similar);
+            const input = screen.getByLabelText('max_resources');
+            expect(
+                region('format-field-set-default-param')?.contains(input),
+            ).toBe(true);
+            expect(region('format-field-set-similarity')?.contains(input)).toBe(
+                false,
+            );
+            expect(
+                screen.getByText('max_resources_similar_helper'),
+            ).toBeInTheDocument();
+        });
+
+        it('shows the max resources for another routine with load more', () => {
+            setup(other, { ...defaultArgs, allowToLoadMore: true });
+            expect(screen.getByLabelText('max_resources')).toBeInTheDocument();
+            expect(
+                screen.getByText('max_resources_helper'),
+            ).toBeInTheDocument();
+        });
+
+        it('hides the max resources for another routine without load more', () => {
+            setup(other, { ...defaultArgs, allowToLoadMore: false });
+            expect(
+                screen.queryByLabelText('max_resources'),
+            ).not.toBeInTheDocument();
+        });
+
+        it('does not cap maxResources for another routine', () => {
+            const onChange = setup(other);
+            fireEvent.change(screen.getByLabelText('max_resources'), {
+                target: { value: '500' },
+            });
+            expect(onChange.mock.calls.at(-1)[0].params.maxResources).toBe(500);
+        });
     });
 });
 

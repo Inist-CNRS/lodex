@@ -3,9 +3,9 @@ import { Checkbox, FormControlLabel, TextField } from '@mui/material';
 
 import { useTranslate } from '../../../i18n/I18NContext';
 import { FormatFieldSet } from '../../utils/components/field-set/FormatFieldSets';
-import { MAX_SIMILAR_RESOURCES } from './pageSize';
 import { parseSimilarityInput } from './similarity';
 import type { ResourcesListArgs } from './types';
+import { withParam } from './withParam';
 
 const SimilarityFieldSet = <A extends ResourcesListArgs>({
     args,
@@ -30,30 +30,9 @@ const SimilarityFieldSet = <A extends ResourcesListArgs>({
         );
     }, [storedMinSimilarity]);
 
-    // Sets a numeric key of args.params, or removes it when value is undefined.
-    const setParam = useCallback(
-        (key: 'maxResources' | 'minSimilarity', value?: number) => {
-            const { [key]: _removed, ...params } = args.params ?? {};
-            onChange({
-                ...args,
-                params:
-                    value === undefined ? params : { ...params, [key]: value },
-            });
-        },
+    const setMinSimilarity = useCallback(
+        (value?: number) => onChange(withParam(args, 'minSimilarity', value)),
         [onChange, args],
-    );
-
-    const handleMaxResources = useCallback(
-        (event: ChangeEvent<HTMLInputElement>) => {
-            const maxResources = parseInt(event.target.value, 10);
-            setParam(
-                'maxResources',
-                Number.isNaN(maxResources) || maxResources < 1
-                    ? undefined
-                    : Math.min(maxResources, MAX_SIMILAR_RESOURCES),
-            );
-        },
-        [setParam],
     );
 
     // The text is kept locally so intermediate input such as "0," can be
@@ -63,9 +42,9 @@ const SimilarityFieldSet = <A extends ResourcesListArgs>({
         (event: ChangeEvent<HTMLInputElement>) => {
             const text = event.target.value;
             setMinSimilarityText(text);
-            setParam('minSimilarity', parseSimilarityInput(text));
+            setMinSimilarity(parseSimilarityInput(text));
         },
-        [setParam],
+        [setMinSimilarity],
     );
 
     const toggleShowMinSimilarity = useCallback(
@@ -81,14 +60,6 @@ const SimilarityFieldSet = <A extends ResourcesListArgs>({
             id="format-field-set-similarity"
             defaultExpanded
         >
-            <TextField
-                label={translate('similar_max_resources')}
-                onChange={handleMaxResources}
-                value={args.params?.maxResources ?? ''}
-                type="number"
-                inputProps={{ min: 1, max: MAX_SIMILAR_RESOURCES }}
-                fullWidth
-            />
             <TextField
                 label={translate('similar_min_similarity')}
                 onChange={handleMinSimilarity}

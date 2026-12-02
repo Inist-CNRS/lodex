@@ -73,15 +73,22 @@ describe('ResourcesGridView', () => {
                     .textContent,
             ).toContain('"shown":3,"total":7');
 
-            await userEvent.click(screen.getByRole('button'));
-            expect(cards()).toHaveLength(6);
-            expect(screen.getByRole('button').textContent).toContain(
-                '"shown":6,"total":7',
+            await userEvent.click(
+                screen.getByRole('button', { name: /see_more_result/ }),
             );
+            expect(cards()).toHaveLength(6);
+            expect(
+                screen.getByRole('button', { name: /see_more_result/ })
+                    .textContent,
+            ).toContain('"shown":6,"total":7');
 
-            await userEvent.click(screen.getByRole('button'));
+            await userEvent.click(
+                screen.getByRole('button', { name: /see_more_result/ }),
+            );
             expect(cards()).toHaveLength(7);
-            expect(screen.queryByRole('button')).not.toBeInTheDocument();
+            expect(
+                screen.queryByRole('button', { name: /see_more_result/ }),
+            ).not.toBeInTheDocument();
             expect(filterFormatData).not.toHaveBeenCalled();
         });
 
@@ -89,12 +96,17 @@ describe('ResourcesGridView', () => {
             setup({ data: makeItems(4, true), total: 10 });
 
             expect(cards()).toHaveLength(3);
-            expect(screen.getByRole('button').textContent).toContain(
-                '"shown":3,"total":4',
+            expect(
+                screen.getByRole('button', { name: /see_more_result/ })
+                    .textContent,
+            ).toContain('"shown":3,"total":4');
+            await userEvent.click(
+                screen.getByRole('button', { name: /see_more_result/ }),
             );
-            await userEvent.click(screen.getByRole('button'));
             expect(cards()).toHaveLength(4);
-            expect(screen.queryByRole('button')).not.toBeInTheDocument();
+            expect(
+                screen.queryByRole('button', { name: /see_more_result/ }),
+            ).not.toBeInTheDocument();
         });
 
         it.each([
@@ -161,6 +173,42 @@ describe('ResourcesGridView', () => {
         expect(document.querySelector('.resources-grid-button')).not.toBeNull();
     });
 
+    describe('fewer results', () => {
+        it('removes one page with fewer results', async () => {
+            setup({ data: makeItems(7, true), total: 7 });
+            const more = () =>
+                screen.getByRole('button', { name: /see_more_result/ });
+            await userEvent.click(more());
+            await userEvent.click(more());
+            expect(cards()).toHaveLength(7);
+
+            await userEvent.click(
+                screen.getByRole('button', { name: 'see_less_result' }),
+            );
+            expect(cards()).toHaveLength(6);
+
+            await userEvent.click(
+                screen.getByRole('button', { name: 'see_less_result' }),
+            );
+            expect(cards()).toHaveLength(3);
+            expect(
+                screen.queryByRole('button', { name: 'see_less_result' }),
+            ).not.toBeInTheDocument();
+        });
+
+        it('passes maxResources to the pagination', () => {
+            setup({
+                data: makeItems(7, true),
+                total: 7,
+                params: { maxResources: 5 },
+            });
+            expect(
+                screen.getByRole('button', { name: /see_more_result/ })
+                    .textContent,
+            ).toContain('"shown":3,"total":5');
+        });
+    });
+
     describe('classic mode', () => {
         it('shows no similarity degree', () => {
             setup({ data: makeItems(2, false), total: 2 });
@@ -171,25 +219,30 @@ describe('ResourcesGridView', () => {
 
         it('loads the default page size when pageSize is invalid', async () => {
             const filterFormatData = setup({
-                data: makeItems(10, false),
+                data: makeItems(6, false),
                 total: 10,
                 allowToLoadMore: true,
                 pageSize: null as unknown as number,
             });
             expect(cards()).toHaveLength(6);
 
-            await userEvent.click(screen.getByRole('button'));
-            expect(filterFormatData).toHaveBeenCalledWith({ maxSize: 12 });
+            await userEvent.click(
+                screen.getByRole('button', { name: /see_more_result/ }),
+            );
+            // never past the total
+            expect(filterFormatData).toHaveBeenCalledWith({ maxSize: 10 });
         });
 
         it('keeps the current load more behaviour', async () => {
             const filterFormatData = setup({
-                data: makeItems(10, false),
+                data: makeItems(3, false),
                 total: 10,
                 allowToLoadMore: true,
             });
             expect(cards()).toHaveLength(3);
-            const button = screen.getByRole('button');
+            const button = screen.getByRole('button', {
+                name: /see_more_result/,
+            });
             expect(button.textContent).toBe('see_more_result');
 
             await userEvent.click(button);
