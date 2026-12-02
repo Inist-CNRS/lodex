@@ -20,15 +20,25 @@ export const SITE_GENERATION_OWNER =
     process.env.EZMASTER_TECHNICAL_NAME || hostname();
 
 // The owner shows its active generation still runs: a plain write, no version
-// or updatedAt change, no push to the browsers
-export const heartbeatSiteGeneration = (db: Db) =>
-    db.collection<SiteGeneration>('siteGeneration').updateOne(
+// or movedAt change, no push to the browsers. It also keeps updatedAt fresh:
+// an instance older than the owners (16.23 and before) leaves alone a
+// generation updated less than a minute ago, instead of finding its jobs lost
+// in its own Redis.
+export const heartbeatSiteGeneration = (db: Db) => {
+    const now = new Date();
+    return db.collection<SiteGeneration>('siteGeneration').updateOne(
         {
             owner: SITE_GENERATION_OWNER,
             status: { $in: [...ACTIVE_SITE_GENERATION_STATUSES] },
         },
-        { $set: { ownerSeenAt: new Date() } },
+        { $set: { ownerSeenAt: now, updatedAt: now } },
     );
+};
+
+// When the generation last moved (started or transitioned): updatedAt also
+// moves on each heartbeat. A generation stored before movedAt has updatedAt.
+export const lastMovedAt = (generation: SiteGeneration) =>
+    generation.movedAt ?? generation.updatedAt;
 
 export type SiteGenerationStep = {
     name: string;
@@ -79,6 +89,8 @@ export type SiteGeneration = {
     ownerSeenAt?: Date;
     version: number;
     createdAt: Date;
+    // see lastMovedAt
+    movedAt?: Date;
     updatedAt: Date;
 };
 
@@ -89,6 +101,7 @@ export type SiteGenerationUpdate = Partial<
         | 'runId'
         | 'version'
         | 'createdAt'
+        | 'movedAt'
         | 'updatedAt'
         | 'owner'
         | 'ownerSeenAt'
@@ -177,6 +190,7 @@ export default async (db: Db): Promise<SiteGenerationCollection> => {
             status: 'running',
             version: 0,
             createdAt: now,
+            movedAt: now,
             updatedAt: now,
             phase: 'data',
             position: 0,
@@ -203,6 +217,7 @@ export default async (db: Db): Promise<SiteGenerationCollection> => {
             status: 'running',
             version: 0,
             createdAt: now,
+            movedAt: now,
             updatedAt: now,
             phase: 'data',
             position: 0,
@@ -228,6 +243,7 @@ export default async (db: Db): Promise<SiteGenerationCollection> => {
     // Refused once another instance owns the generation: the late write of an
     // instance that lost it must not take it back.
     repository.transition = async (current, update, { unset = [] } = {}) => {
+        const now = new Date();
         const updated = withDefaults(
             await collection.findOneAndUpdate(
                 {
@@ -243,8 +259,9 @@ export default async (db: Db): Promise<SiteGenerationCollection> => {
                     $set: {
                         ...update,
                         owner: SITE_GENERATION_OWNER,
-                        ownerSeenAt: new Date(),
-                        updatedAt: new Date(),
+                        ownerSeenAt: now,
+                        movedAt: now,
+                        updatedAt: now,
                     },
                     $inc: { version: 1 },
                     ...(unset.length && {

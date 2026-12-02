@@ -1030,6 +1030,17 @@ describe('siteGeneration service', () => {
             expect(await siteGeneration.findCurrent()).toEqual(generation);
         });
 
+        it('measures the grace period from the last move, not from the heartbeat', async () => {
+            const generation = await startIn('data');
+            const later = new Date(generation.updatedAt.getTime() + 2 * 60_000);
+            // the heartbeat keeps updatedAt fresh for older instances
+            await siteGeneration.updateOne({}, { $set: { updatedAt: later } });
+
+            await failLostSiteGenerationJob(ctx, later);
+
+            expect((await siteGeneration.findCurrent())?.status).toBe('error');
+        });
+
         it('puts in error a generation updated long ago whose job is missing', async () => {
             const generation = await startIn('data');
 

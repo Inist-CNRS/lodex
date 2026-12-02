@@ -10,6 +10,7 @@ import {
 } from '@lodex/common';
 import {
     SITE_GENERATION_OWNER,
+    lastMovedAt,
     type SiteGeneration,
     type SiteGenerationCollection,
     type SiteGenerationStep,
@@ -46,7 +47,7 @@ export const SITE_GENERATION_JOB_GRACE_PERIOD = 60_000;
 
 // just moved on: the job of its new state may not be queued yet
 const isInGracePeriod = (generation: SiteGeneration, now: Date) =>
-    now.getTime() - generation.updatedAt.getTime() <
+    now.getTime() - lastMovedAt(generation).getTime() <
     SITE_GENERATION_JOB_GRACE_PERIOD;
 
 export type SiteGenerationContext = LaunchContext & {
@@ -322,7 +323,10 @@ const advancePublication = async (
     // launched by hand meanwhile): the site is published all the same
     const job =
         (await getJobState(ctx.tenant, generation.publishJobId!)) ??
-        (await getPublisherJobStateSince(ctx.tenant, generation.updatedAt)) ??
+        (await getPublisherJobStateSince(
+            ctx.tenant,
+            lastMovedAt(generation),
+        )) ??
         null;
     if (job?.state === 'completed') {
         await ctx.siteGeneration.transition(generation, { status: 'done' });
