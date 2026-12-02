@@ -788,11 +788,22 @@ describe('SiteWizard', () => {
         expect(
             screen.queryByRole('button', { name: 'site_wizard_cancel' }),
         ).not.toBeInTheDocument();
+        await selectModel('mc_a_title');
         await userEvent.click(button('site_wizard_manual'));
         expect(
             screen.getByText('site_wizard_cancel_title'),
         ).toBeInTheDocument();
         await userEvent.click(button('confirm'));
+        expect(onClose).toHaveBeenCalledWith('dismissed');
+    });
+
+    it('leaves without confirmation when nothing is chosen yet', async () => {
+        const onClose = jest.fn();
+        render(<SiteWizard open onClose={onClose} />);
+        await userEvent.click(button('site_wizard_manual'));
+        expect(
+            screen.queryByText('site_wizard_cancel_title'),
+        ).not.toBeInTheDocument();
         expect(onClose).toHaveBeenCalledWith('dismissed');
     });
 
