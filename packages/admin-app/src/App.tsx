@@ -88,13 +88,15 @@ export const AppComponent = ({ children, tenant }: AppComponentProps) => {
                         draggable
                         pauseOnHover
                         theme="colored"
-                        // as wide as its message, up to 420px for long errors
+                        // as wide as its message, up to 420px for long errors.
+                        // The cap is on the container: the error toasts of
+                        // `@lodex/common` replace `toastStyle` with their own
                         style={
                             {
                                 '--toastify-toast-width': 'fit-content',
+                                maxWidth: 420,
                             } as React.CSSProperties
                         }
-                        toastStyle={{ maxWidth: 420 }}
                     />
                 </div>
             </div>
