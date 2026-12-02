@@ -12,7 +12,11 @@ import {
     DialogContent,
 } from '@mui/material';
 import VisibilityIcon from '@mui/icons-material/Visibility';
-import { isSiteGenerationActive, toast } from '@lodex/common';
+import {
+    isSiteGenerationActive,
+    toast,
+    type SiteGenerationView,
+} from '@lodex/common';
 import { ConfirmPopup } from '@lodex/frontend-common/components/ConfirmPopup';
 import { loadField } from '@lodex/frontend-common/fields/reducer';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
@@ -30,7 +34,7 @@ import { SiteGenerationSteps } from './SiteGenerationSteps';
 import { useSiteGeneration, useSiteGenerationPush } from './useSiteGeneration';
 import { SITE_MODEL_QUERY_KEY } from '../upload/useSiteModel';
 import { GENERATION_DIALOG_PAPER_PROPS } from '../siteWizard/wizardDialogPaper';
-import type { SiteWizardLocationState } from '../siteWizard/SiteWizardHost';
+import { getSiteWizardReopenSearch } from '../siteWizard/SiteWizardHost';
 import { forgetWizardChoices } from '../siteWizard/wizardMemory';
 
 const SUPPORT_EMAIL = 'support-lodex@listes.istex.fr';
@@ -69,8 +73,19 @@ export const SiteGenerationDialog = ({
     const dispatch = useDispatch();
     const history = useHistory();
     const queryClient = useQueryClient();
-    const { generation, relaunch, stop, isActing, isStopping } =
-        useSiteGeneration();
+    const {
+        generation: liveGeneration,
+        relaunch,
+        stop,
+        isActing,
+        isStopping,
+    } = useSiteGeneration();
+    // a retried data import is stopped (pushed at once) long before the
+    // relaunch answers: the dialog stays as it was until the wizard takes
+    // over, instead of showing the page for a while
+    const [retriedGeneration, setRetriedGeneration] =
+        useState<SiteGenerationView>();
+    const generation = retriedGeneration ?? liveGeneration;
     const importProgress = useSiteGenerationPush();
     const [isStopConfirmOpen, setIsStopConfirmOpen] = useState(false);
     const previousStatus = useRef(generation?.status);
@@ -173,16 +188,21 @@ export const SiteGenerationDialog = ({
                 ? { pathname: '/data/add' }
                 : {
                       pathname: '/data/existing',
-                      state: {
-                          reopenSiteWizard: isDataError
-                              ? 'changeData'
-                              : 'retryImport',
-                      } satisfies SiteWizardLocationState,
+                      search: getSiteWizardReopenSearch(
+                          isDataError ? 'changeData' : 'retryImport',
+                      ),
                   };
-        const isRelaunched = await run(relaunch);
-        if (isRelaunched && isDataRetry) {
-            history.push(retryTarget.pathname, retryTarget.state);
+        if (isDataRetry) {
+            setRetriedGeneration(generation);
         }
+        const isRelaunched = await run(relaunch);
+        // a failed relaunch may leave rows of the failed import: no wizard
+        // import on top of them
+        if (isRelaunched && isDataRetry) {
+            history.push(retryTarget);
+        }
+        // in the same render as the wizard that takes over
+        setRetriedGeneration(undefined);
     };
 
     const isPublished = generation.publication?.state === 'done';
