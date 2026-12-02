@@ -79,11 +79,12 @@ export const DataRouteComponent = ({
             : null;
     const selectedPrecomputation =
         chosenPrecomputation ?? implicitPrecomputation;
+    // only a finished precomputation has results to show: without one, the
+    // tab invites a click that leads nowhere
     const hasNoPrecomputation =
         isPrecomputationsLoading ||
         !!precomputationsError ||
-        !precomputations ||
-        precomputations.length === 0;
+        !precomputations?.some(({ status }) => status === TaskStatus.FINISHED);
 
     const precomputationLocation = (precomputationId: string) => {
         const params = new URLSearchParams(search);

@@ -137,6 +137,27 @@ describe('DataRouteComponent', () => {
         expect(screen.getByTestId('parsing-result')).toHaveTextContent('pc1');
     });
 
+    it('should disable the precomputed tab until a precomputation is finished', () => {
+        mockPrecomputations = [
+            { id: 'pc1', name: 'Not run', status: '' },
+            { id: 'pc2', name: 'Running', status: TaskStatus.IN_PROGRESS },
+        ];
+        const { rerender } = renderPrecomputationTab();
+
+        expect(
+            screen.getByRole('tab', { name: /precomputed_data/ }),
+        ).toBeDisabled();
+
+        mockPrecomputations = [
+            { id: 'pc1', name: 'Not run', status: '' },
+            { id: 'pc2', name: 'Done', status: TaskStatus.FINISHED },
+        ];
+        rerender(precomputationTab);
+        expect(
+            screen.getByRole('tab', { name: /precomputed_data/ }),
+        ).toBeEnabled();
+    });
+
     it('should not tell there is no precomputation while the list loads', () => {
         mockIsLoading = true;
         renderPrecomputationTab();
