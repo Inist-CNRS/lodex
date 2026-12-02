@@ -90,7 +90,7 @@ export const ResourcesAccordionView = ({
             <ResourcesExportMenu
                 field={field}
                 resource={resource}
-                data={data}
+                data={resources}
                 total={total}
                 allowToLoadMore={allowToLoadMore}
                 maxResources={params?.maxResources}

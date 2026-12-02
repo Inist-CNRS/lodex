@@ -46,8 +46,18 @@ const setup = (props: Partial<Props>) => {
 
 jest.mock('../resources-common/ResourcesExportMenu', () => ({
     // like the real menu, hidden without a field name
-    ResourcesExportMenu: ({ field }: { field?: { name?: string } }) =>
-        field?.name ? <button>export-menu</button> : null,
+    ResourcesExportMenu: ({
+        field,
+        data,
+    }: {
+        field?: { name?: string };
+        data: { id?: string }[];
+    }) =>
+        field?.name ? (
+            <button title={data.map(({ id }) => id).join(',')}>
+                export-menu
+            </button>
+        ) : null,
 }));
 
 const titles = () => screen.queryAllByText(/^title \d+$/);
@@ -63,6 +73,19 @@ describe('ResourcesAccordionView', () => {
         });
 
         expect(screen.getByText('export-menu')).toBeInTheDocument();
+    });
+
+    it('exports the resources it shows, not those without id', () => {
+        setup({
+            field: { name: 'similar' },
+            data: [{ title: 'no id' } as Item, ...makeItems(2, false)],
+            total: 3,
+        });
+
+        expect(screen.getByText('export-menu')).toHaveAttribute(
+            'title',
+            'uid:/0,uid:/1',
+        );
     });
 
     it('removes one page with fewer results', async () => {
