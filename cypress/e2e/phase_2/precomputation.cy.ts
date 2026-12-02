@@ -33,19 +33,10 @@ describe('Precomputation', () => {
         });
         adminNavigation.goToData();
         cy.waitForNetworkIdle(500);
-        // not cy.contains: it would click the middle of the whole tab button,
-        // where the selector starts, and open the selector instead
-        cy.findByText('Precomputed data').click();
-        cy.waitForNetworkIdle(500);
-        // nothing is selected, and a precomputation not run yet cannot be
-        cy.contains('Select precomputed data').should('be.visible');
-        cy.findByLabelText('Select precomputed data').click();
-        cy.findByRole('option', { name: 'Statistics (Not started)' }).should(
-            'have.attr',
-            'aria-disabled',
-            'true',
+        // a precomputation not run yet has no result: its tab is disabled
+        cy.findByRole('tab', { name: /Precomputed data/ }).should(
+            'be.disabled',
         );
-        cy.get('body').type('{esc}');
         adminNavigation.goToPreComputation();
         cy.waitForNetworkIdle(500);
         cy.contains('1–1 of 1').should('be.visible');
