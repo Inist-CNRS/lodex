@@ -2,8 +2,8 @@ import { transformer } from './transformer.js';
 import md5 from 'md5';
 import documentationByOperation from './documentationByOperation.js';
 
-export const MD5 = () => (value) =>
-    Array.isArray(value) ? value.map(md5) : md5(value);
+export const MD5 = (value) =>
+    value === null || value === undefined ? value : md5(value);
 
 const transformation = () => (value) => transformer(MD5, value);
 
