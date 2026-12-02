@@ -37,6 +37,8 @@ export const ClearPublishedButtonComponent = ({
                     color: 'primary.main',
                     padding: '0 20px',
                     height: 40,
+                    // away from the eye, like the other publication buttons
+                    mx: 1.5,
                 }}
                 onClick={handleShow}
                 icon={<ClearAllIcon />}

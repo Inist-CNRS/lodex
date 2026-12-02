@@ -310,15 +310,15 @@ export const SiteGenerationDialog = ({
                     <>
                         {translate(stopDescription)}
                         {hasStepError && (
-                            <>
-                                {' '}
+                            // on its own line: one line was too wide
+                            <Box sx={{ mt: 1 }}>
                                 <WithEmailLink
                                     text={translate(
                                         'site_generation_stop_support',
                                         { email: SUPPORT_EMAIL },
                                     )}
                                 />
-                            </>
+                            </Box>
                         )}
                         {isStopping && (
                             <Box
