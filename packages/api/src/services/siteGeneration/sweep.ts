@@ -5,6 +5,7 @@ import repositoryMiddleware, {
     getTenantCollection,
 } from '../repositoryMiddleware';
 import mongoClient from '../mongoClient';
+import { heartbeatSiteGeneration } from '../../models/siteGeneration';
 import { PRECOMPUTED_NO_RESPONSE } from '../../models/precomputed';
 import getLogger from '../logger';
 import progress from '../progress';
@@ -12,6 +13,7 @@ import { notifyListeners } from '../precomputed/precomputed';
 import {
     advanceSiteGeneration,
     failLostSiteGenerationJob,
+    claimSiteGeneration,
     settleStoppingSiteGeneration,
 } from './siteGeneration';
 
@@ -57,6 +59,9 @@ export const sweepTenants = async (
             if (expired > 0) {
                 await releasePrecomputing(ctx);
             }
+            if (!(await claimSiteGeneration(ctx, now))) {
+                continue;
+            }
             await advanceSiteGeneration(ctx, now);
             await settleStoppingSiteGeneration(ctx);
             await failLostSiteGenerationJob(ctx, now);
@@ -93,9 +98,22 @@ export const startSiteGenerationSweep = (): (() => void) => {
             running = false;
         }
     };
-    const timer = setInterval(
-        run,
-        config.get<number>('siteGenerationSweepInterval'),
-    );
-    return () => clearInterval(timer);
+    // On a timer of its own: a long sweep pass (the next ones skipped
+    // meanwhile) must not make this instance look gone to another instance of
+    // the site, which would take its generations over
+    const beat = async () => {
+        try {
+            const adminDb = await mongoClient('admin');
+            const tenantCollection = await getTenantCollection(adminDb);
+            const tenants = await tenantCollection.findAll();
+            for (const { name } of tenants) {
+                await heartbeatSiteGeneration(await mongoClient(name));
+            }
+        } catch (error) {
+            getLogger().error('Site generation heartbeat failed', error);
+        }
+    };
+    const interval = config.get<number>('siteGenerationSweepInterval');
+    const timers = [setInterval(run, interval), setInterval(beat, interval)];
+    return () => timers.forEach(clearInterval);
 };

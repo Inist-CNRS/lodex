@@ -12,11 +12,13 @@ jest.mock('../precomputed/precomputed', () => ({
 jest.mock('./siteGeneration', () => ({
     advanceSiteGeneration: jest.fn(),
     failLostSiteGenerationJob: jest.fn(),
+    claimSiteGeneration: jest.fn(),
     settleStoppingSiteGeneration: jest.fn(),
 }));
 import {
     advanceSiteGeneration,
     failLostSiteGenerationJob,
+    claimSiteGeneration,
     settleStoppingSiteGeneration,
 } from './siteGeneration';
 
@@ -29,6 +31,23 @@ describe('sweepTenants', () => {
         (advanceSiteGeneration as jest.Mock).mockReset();
         (settleStoppingSiteGeneration as jest.Mock).mockReset();
         (failLostSiteGenerationJob as jest.Mock).mockReset();
+        (claimSiteGeneration as jest.Mock).mockResolvedValue(true);
+    });
+
+    it('leaves alone the generation of another instance of the site', async () => {
+        (claimSiteGeneration as jest.Mock).mockResolvedValue(false);
+        const expire = jest.fn(async () => 0);
+        await sweepTenants(
+            ['a'],
+            now,
+            (tenant) =>
+                ({ tenant, precomputed: { expireUnanswered: expire } }) as any,
+        );
+        expect(expire).toHaveBeenCalled();
+        expect((claimSiteGeneration as jest.Mock).mock.calls[0][1]).toBe(now);
+        expect(advanceSiteGeneration).not.toHaveBeenCalled();
+        expect(settleStoppingSiteGeneration).not.toHaveBeenCalled();
+        expect(failLostSiteGenerationJob).not.toHaveBeenCalled();
     });
 
     it('fails a generation whose job is lost, per tenant', async () => {

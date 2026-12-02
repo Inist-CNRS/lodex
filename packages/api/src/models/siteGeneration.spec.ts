@@ -1,5 +1,7 @@
 import { MongoClient } from 'mongodb';
 import createSiteGenerationModel, {
+    heartbeatSiteGeneration,
+    SITE_GENERATION_OWNER,
     type SiteGenerationCollection,
     type SiteGenerationStep,
 } from './siteGeneration';
@@ -26,6 +28,40 @@ describe('siteGeneration model', () => {
 
     afterEach(async () => {
         await siteGeneration.deleteMany({});
+    });
+
+    describe('heartbeatSiteGeneration', () => {
+        const seen = new Date('2026-01-01T00:00:00Z');
+
+        it('refreshes the active generation this instance owns, nothing else', async () => {
+            const started = await siteGeneration.startWizard({});
+            await siteGeneration.updateOne({}, { $set: { ownerSeenAt: seen } });
+            await heartbeatSiteGeneration(connection.db());
+            const current = await siteGeneration.findCurrent();
+            expect(current?.ownerSeenAt!.getTime()).toBeGreaterThan(
+                seen.getTime(),
+            );
+            expect(current?.version).toBe(started.version);
+            expect(current?.updatedAt).toEqual(started.updatedAt);
+        });
+
+        it.each([
+            ['of another instance', { owner: 'other' }],
+            [
+                'ended',
+                { owner: SITE_GENERATION_OWNER, status: 'done' as const },
+            ],
+        ])('leaves a generation %s alone', async (_name, fields) => {
+            await siteGeneration.startWizard({});
+            await siteGeneration.updateOne(
+                {},
+                { $set: { ...fields, ownerSeenAt: seen } },
+            );
+            await heartbeatSiteGeneration(connection.db());
+            expect((await siteGeneration.findCurrent())?.ownerSeenAt).toEqual(
+                seen,
+            );
+        });
     });
 
     it('returns null when there is no generation', async () => {
