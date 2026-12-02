@@ -464,6 +464,60 @@ export const advanceSiteGeneration = async (
     }
 };
 
+// The job of the wizard (data import or model), by its bull job id. A job
+// that no longer exists (crash, restart, removed from Redis) gives null.
+const findWizardJob = async (
+    ctx: SiteGenerationContext,
+    jobId: string | undefined,
+) => {
+    if (!jobId) {
+        return null;
+    }
+    const job = await getOrCreateWorkerQueue(ctx.tenant, 1).getJob(jobId);
+    return job ? { job, state: await job.getState() } : null;
+};
+
+type WizardJob = NonNullable<Awaited<ReturnType<typeof findWizardJob>>>;
+
+const NOT_STARTED_STATES = ['waiting', 'delayed', 'paused'];
+
+// A job running or not started yet will still move its generation on
+const isAlive = (found: WizardJob | null) =>
+    !!found &&
+    (found.state === 'active' || NOT_STARTED_STATES.includes(found.state));
+
+// The import ends the generation as well when cancelled; a stopped generation
+// is left alone by the end of its import
+const stopDataImport = async (
+    ctx: SiteGenerationContext,
+    generation: SiteGeneration,
+) => {
+    // Bull may see it failed (its lock lost) while it still runs here: its
+    // fusible stops it
+    if (isJobRunning(generation.importJobId)) {
+        await cancelImportJob(generation.importJobId!);
+        return;
+    }
+    const found = await findWizardJob(ctx, generation.importJobId);
+    if (found && NOT_STARTED_STATES.includes(found.state)) {
+        try {
+            await found.job.remove();
+            return;
+        } catch {
+            // started meanwhile: cancelled below
+        }
+    }
+    if (!found || found.state === 'completed' || found.state === 'failed') {
+        return;
+    }
+    // the import may have ended meanwhile, and another one started by hand:
+    // only the generation's own import is cancelled
+    const activeJob = await getActiveJob(ctx.tenant);
+    if (activeJob && String(activeJob.id) === generation.importJobId) {
+        await cancelJob(ctx, 'import');
+    }
+};
+
 // What a failed import may have left in the dataset (a plain failure does not
 // empty it, unlike a cancellation). A data add keeps the dataset it was adding
 // to: only the wizard drops.
@@ -590,27 +644,6 @@ export const refusedDuringSiteGeneration =
         }
         await handler(ctx, ...args);
     };
-// The job of the wizard (data import or model), by its bull job id. A job
-// that no longer exists (crash, restart, removed from Redis) gives null.
-const findWizardJob = async (
-    ctx: SiteGenerationContext,
-    jobId: string | undefined,
-) => {
-    if (!jobId) {
-        return null;
-    }
-    const job = await getOrCreateWorkerQueue(ctx.tenant, 1).getJob(jobId);
-    return job ? { job, state: await job.getState() } : null;
-};
-
-type WizardJob = NonNullable<Awaited<ReturnType<typeof findWizardJob>>>;
-
-const NOT_STARTED_STATES = ['waiting', 'delayed', 'paused'];
-
-// A job running or not started yet will still move its generation on
-const isAlive = (found: WizardJob | null) =>
-    !!found &&
-    (found.state === 'active' || NOT_STARTED_STATES.includes(found.state));
 
 // A restoration stopped halfway would leave the instance inconsistent: an
 // active model job ends on its own and turns `stopping` into `stopped`. A job
@@ -635,38 +668,6 @@ const modelPhaseStopStatus = async (
         }
     }
     return 'stopped';
-};
-
-// The import ends the generation as well when cancelled; a stopped generation
-// is left alone by the end of its import
-const stopDataImport = async (
-    ctx: SiteGenerationContext,
-    generation: SiteGeneration,
-) => {
-    // Bull may see it failed (its lock lost) while it still runs here: its
-    // fusible stops it
-    if (isJobRunning(generation.importJobId)) {
-        await cancelImportJob(generation.importJobId!);
-        return;
-    }
-    const found = await findWizardJob(ctx, generation.importJobId);
-    if (found && NOT_STARTED_STATES.includes(found.state)) {
-        try {
-            await found.job.remove();
-            return;
-        } catch {
-            // started meanwhile: cancelled below
-        }
-    }
-    if (!found || found.state === 'completed' || found.state === 'failed') {
-        return;
-    }
-    // the import may have ended meanwhile, and another one started by hand:
-    // only the generation's own import is cancelled
-    const activeJob = await getActiveJob(ctx.tenant);
-    if (activeJob && String(activeJob.id) === generation.importJobId) {
-        await cancelJob(ctx, 'import');
-    }
 };
 
 // The model job of a generation in `stopping` ends it. A job that died (crash,

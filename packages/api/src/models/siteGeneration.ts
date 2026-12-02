@@ -27,7 +27,8 @@ export const SITE_GENERATION_HEARTBEAT_LEAD = 5 * 60_000;
 // or movedAt change, no push to the browsers. It also sets updatedAt ahead: an
 // instance older than the owners (16.23 and before) leaves alone a generation
 // updated less than a minute ago, instead of finding its jobs lost in its own
-// Redis. Once the owner stops, it acts again past the lead.
+// Redis. Once the owner stops, it acts again past the lead. A generation
+// stored before movedAt gets it from updatedAt first, before it moves ahead.
 export const heartbeatSiteGeneration = (db: Db) => {
     const now = Date.now();
     return db.collection<SiteGeneration>('siteGeneration').updateOne(
@@ -35,12 +36,15 @@ export const heartbeatSiteGeneration = (db: Db) => {
             owner: SITE_GENERATION_OWNER,
             status: { $in: [...ACTIVE_SITE_GENERATION_STATUSES] },
         },
-        {
-            $set: {
-                ownerSeenAt: new Date(now),
-                updatedAt: new Date(now + SITE_GENERATION_HEARTBEAT_LEAD),
+        [
+            {
+                $set: {
+                    movedAt: { $ifNull: ['$movedAt', '$updatedAt'] },
+                    ownerSeenAt: new Date(now),
+                    updatedAt: new Date(now + SITE_GENERATION_HEARTBEAT_LEAD),
+                },
             },
-        },
+        ],
     );
 };
 

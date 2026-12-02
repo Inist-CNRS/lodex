@@ -87,6 +87,17 @@ describe('siteGeneration model', () => {
             ).toBeGreaterThanOrEqual(before + SITE_GENERATION_HEARTBEAT_LEAD);
         });
 
+        it('keeps when a generation stored before movedAt last moved', async () => {
+            await siteGeneration.startWizard({});
+            await siteGeneration.updateOne(
+                {},
+                { $set: { updatedAt: seen }, $unset: { movedAt: '' } },
+            );
+            await heartbeatSiteGeneration(connection.db());
+            await heartbeatSiteGeneration(connection.db());
+            expect((await siteGeneration.findCurrent())?.movedAt).toEqual(seen);
+        });
+
         it.each([
             ['of another instance', { owner: 'other' }],
             [
