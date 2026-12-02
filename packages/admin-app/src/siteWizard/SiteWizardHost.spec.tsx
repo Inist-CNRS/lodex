@@ -5,8 +5,13 @@ import { getStore, Wrapper } from '../test-utils';
 import { loadParsingResultSuccess } from '../parsing';
 import { loadPublicationSuccess } from '@lodex/frontend-common/fields/reducer';
 import { SiteWizardContext } from './SiteWizardContext';
-import { MemoryRouter, useHistory, useLocation } from 'react-router-dom';
-import type { MemoryHistory } from 'history';
+import {
+    MemoryRouter,
+    Router,
+    useHistory,
+    useLocation,
+} from 'react-router-dom';
+import { createHashHistory, type MemoryHistory } from 'history';
 import { SiteWizardHost } from './SiteWizardHost';
 
 const mockMounts = jest.fn();
@@ -59,18 +64,13 @@ let history: MemoryHistory;
 const HistoryProbe = () => {
     history = useHistory() as MemoryHistory;
     const location = useLocation();
-    return (
-        <div
-            data-testid="location"
-            data-state={JSON.stringify(location.state ?? null)}
-        />
-    );
+    return <div data-testid="location" data-search={location.search} />;
 };
 
-const REOPEN = { reopenSiteWizard: 'retryImport' };
+const REOPEN = '?reopenSiteWizard=retryImport';
 
 // what the progress dialog does on a retry of a failed data import
-const requestReopen = () => act(() => history.push('/data/existing', REOPEN));
+const requestReopen = () => act(() => history.push(`/data/existing${REOPEN}`));
 
 const emptyInstance = {
     parsing: {
@@ -96,16 +96,12 @@ const withModel = {
 const renderHost = (
     active = true,
     initialState: Record<string, unknown> = emptyInstance,
-    locationState?: object,
+    search = '',
 ) => {
     const store = getStore(initialState);
     const ui = () => (
         <Wrapper store={store}>
-            <MemoryRouter
-                initialEntries={[
-                    { pathname: '/data/existing', state: locationState },
-                ]}
-            >
+            <MemoryRouter initialEntries={[`/data/existing${search}`]}>
                 <HistoryProbe />
                 <SiteWizardHost active={active}>
                     <OpenButton />
@@ -352,8 +348,8 @@ describe('SiteWizardHost', () => {
         renderHost(true, withModel);
         requestReopen();
         expect(screen.getByTestId('location')).toHaveAttribute(
-            'data-state',
-            '{}',
+            'data-search',
+            '',
         );
         expect(history.location.pathname).toBe('/data/existing');
         expect(history.length).toBe(2);
@@ -362,6 +358,24 @@ describe('SiteWizardHost', () => {
         act(() => history.goBack());
         act(() => history.goForward());
         expect(wizard()).toHaveAttribute('data-open', 'false');
+    });
+
+    // the admin's history: a request in the location state would be lost
+    it('reopens on a request made in the hash history of the admin', () => {
+        const hashHistory = createHashHistory();
+        hashHistory.replace('/data/existing');
+        render(
+            <Wrapper store={getStore(withModel)}>
+                <Router history={hashHistory}>
+                    <SiteWizardHost active>
+                        <OpenButton />
+                    </SiteWizardHost>
+                </Router>
+            </Wrapper>,
+        );
+        act(() => hashHistory.push(`/data/existing${REOPEN}`));
+        expect(wizard()).toHaveAttribute('data-open', 'true');
+        expect(hashHistory.location.search).toBe('');
     });
 
     it('restarts empty on a classic open after a hand over', async () => {
@@ -379,9 +393,7 @@ describe('SiteWizardHost', () => {
             'data-reopen',
             JSON.stringify({ action: 'retryImport', count: 1 }),
         );
-        act(() =>
-            history.push('/data/existing', { reopenSiteWizard: 'changeData' }),
-        );
+        act(() => history.push('/data/existing?reopenSiteWizard=changeData'));
         expect(wizard()).toHaveAttribute(
             'data-reopen',
             JSON.stringify({ action: 'changeData', count: 2 }),

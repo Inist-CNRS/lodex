@@ -433,12 +433,8 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
             disableEscapeKeyDown
             transitionDuration={
                 isHandedOver || isTakenOver
-                    ? // a retry takes over from the progress dialog
-                      {
-                          exit: 0,
-                          enter:
-                              reopen?.action === 'retryImport' ? 0 : undefined,
-                      }
+                    ? // a reopen takes over from the progress dialog
+                      { exit: 0, enter: reopen ? 0 : undefined }
                     : undefined
             }
             PaperProps={

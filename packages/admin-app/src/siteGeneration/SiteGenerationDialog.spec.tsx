@@ -135,10 +135,7 @@ const buildGeneration = (
 const LocationDisplay = () => {
     const location = useLocation();
     return (
-        <div
-            data-testid="location"
-            data-state={JSON.stringify(location.state ?? null)}
-        >
+        <div data-testid="location" data-search={location.search}>
             {location.pathname}
         </div>
     );
@@ -790,8 +787,8 @@ describe('SiteGenerationDialog', () => {
             );
             expect(relaunchSiteGeneration).toHaveBeenCalled();
             expect(screen.getByTestId('location')).toHaveAttribute(
-                'data-state',
-                JSON.stringify({ reopenSiteWizard: 'retryImport' }),
+                'data-search',
+                '?reopenSiteWizard=retryImport',
             );
         },
     );
@@ -820,13 +817,55 @@ describe('SiteGenerationDialog', () => {
             );
             await waitFor(() =>
                 expect(screen.getByTestId('location')).toHaveAttribute(
-                    'data-state',
-                    JSON.stringify({ reopenSiteWizard: 'changeData' }),
+                    'data-search',
+                    '?reopenSiteWizard=changeData',
                 ),
             );
             expect(relaunchSiteGeneration).toHaveBeenCalled();
         },
     );
+
+    it('stays on screen until the wizard takes over: the stop of the data import is pushed before the relaunch answers', async () => {
+        let finishRelaunch = () => {};
+        (relaunchSiteGeneration as jest.Mock).mockReturnValue(
+            new Promise<void>((resolve) => {
+                finishRelaunch = resolve;
+            }),
+        );
+        renderDialog(
+            buildGeneration({
+                status: 'error',
+                phase: 'data',
+                message: 'import_error_no_line',
+            }),
+        );
+        await userEvent.click(
+            await screen.findByText('site_generation_change_data'),
+        );
+        await changeGeneration(
+            buildGeneration({ status: 'stopped', phase: 'data' }),
+        );
+        // let the query tell its new data
+        await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+        expect(
+            screen.getByText('site_generation_change_data'),
+        ).toBeInTheDocument();
+        expect(screen.getByTestId('location')).toHaveAttribute(
+            'data-search',
+            '',
+        );
+
+        await act(async () => finishRelaunch());
+        await waitFor(() =>
+            expect(
+                screen.queryByText('site_generation_change_data'),
+            ).not.toBeInTheDocument(),
+        );
+        expect(screen.getByTestId('location')).toHaveAttribute(
+            'data-search',
+            '?reopenSiteWizard=changeData',
+        );
+    });
 
     it('relaunches and goes back to the data add page on a retry of a data add import', async () => {
         renderDialog(
@@ -847,8 +886,8 @@ describe('SiteGenerationDialog', () => {
         );
         expect(relaunchSiteGeneration).toHaveBeenCalled();
         expect(screen.getByTestId('location')).not.toHaveAttribute(
-            'data-state',
-            JSON.stringify({ reopenSiteWizard: 'retryImport' }),
+            'data-search',
+            '?reopenSiteWizard=retryImport',
         );
     });
 

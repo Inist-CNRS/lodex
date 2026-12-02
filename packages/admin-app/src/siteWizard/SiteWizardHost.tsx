@@ -48,8 +48,18 @@ const shouldOpenByItself = (state: State) =>
     fromLoaders.areLoadersLoaded(state);
 
 // set by the progress dialog when a failed data import is retried, or its
-// data changed
-export type SiteWizardLocationState = { reopenSiteWizard?: SiteWizardReopen };
+// data changed. In the query, not the location state: the admin's hash
+// history drops the state.
+const REOPEN_PARAM = 'reopenSiteWizard';
+export const getSiteWizardReopenSearch = (action: SiteWizardReopen) =>
+    `?${REOPEN_PARAM}=${action}`;
+
+const getReopenRequest = (search: string): SiteWizardReopen | undefined => {
+    const action = new URLSearchParams(search).get(REOPEN_PARAM);
+    return action === 'retryImport' || action === 'changeData'
+        ? action
+        : undefined;
+};
 
 // opened by the instance itself or from the data screen, until closed
 type WizardRequest = 'auto' | 'open' | 'closed';
@@ -78,8 +88,8 @@ export const SiteWizardHost = ({ active, children }: SiteWizardHostProps) => {
     const [wizardKey, setWizardKey] = useState(0);
     const hasSeenActiveGeneration = useRef(false);
     const history = useHistory();
-    const location = useLocation<SiteWizardLocationState | undefined>();
-    const reopenRequest = location.state?.reopenSiteWizard;
+    const location = useLocation();
+    const reopenRequest = getReopenRequest(location.search);
     // a count, for each reopen to be seen by the wizard
     const [reopen, setReopen] = useState<{
         action: SiteWizardReopen;
@@ -113,23 +123,30 @@ export const SiteWizardHost = ({ active, children }: SiteWizardHostProps) => {
     }, []);
     // a failed data import asks to send the data anew, or to change them: the
     // wizard reopens as it was left (same key), and sends them again or shows
-    // its data step. The request is then removed from the history
-    // entry, so that a reload or a back does not reopen the wizard.
-    useEffect(() => {
-        if (!reopenRequest) {
-            return;
-        }
+    // its data step. Set while rendering: the wizard opens in the render
+    // where the progress dialog leaves, without showing the page between.
+    const [handledLocation, setHandledLocation] = useState<typeof location>();
+    if (reopenRequest && handledLocation !== location) {
+        setHandledLocation(location);
         setReopen((current) => ({
             action: reopenRequest,
             count: (current?.count ?? 0) + 1,
         }));
         setRequest('open');
-        const { reopenSiteWizard: _, ...state } = location.state ?? {};
+    }
+    // The request is then removed from the history entry, so that a reload
+    // or a back does not reopen the wizard.
+    useEffect(() => {
+        if (!reopenRequest) {
+            return;
+        }
+        const params = new URLSearchParams(location.search);
+        params.delete(REOPEN_PARAM);
+        const search = params.toString();
         history.replace({
             pathname: location.pathname,
-            search: location.search,
+            search: search ? `?${search}` : '',
             hash: location.hash,
-            state,
         });
     }, [reopenRequest, location, history]);
     const handleClose = (reason: SiteWizardCloseReason) => {
