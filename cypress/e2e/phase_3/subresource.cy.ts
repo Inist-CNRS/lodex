@@ -66,6 +66,11 @@ describe('Subresource Page', () => {
 
         cy.contains('From Subresource').click();
 
+        cy.get('.wizard')
+            .find('#value-preview')
+            .invoke('text')
+            .should('match', /uid:\/[0-9a-f]{32}/);
+
         cy.get('#tab-display').click();
 
         datasetImportPage.fillTabDisplayFormat('link');
