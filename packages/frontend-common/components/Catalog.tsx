@@ -191,9 +191,9 @@ export const EnrichmentCatalog = ({
                         marginBottom: 25,
                         marginTop: 25,
                         padding: 10,
+                        gap: '1rem',
                     }}
                     justifyContent="space-around"
-                    spacing="2rem"
                 >
                     <Box>
                         <FilterIcon
