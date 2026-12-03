@@ -1,76 +1,115 @@
 import { useState } from 'react';
-import { Box, Button, MenuItem, TextField, Typography } from '@mui/material';
-import ListAltIcon from '@mui/icons-material/ListAlt';
-import { getModelTitleKey, type CatalogModel } from '@lodex/common';
+import {
+    Box,
+    FormControlLabel,
+    Link,
+    Radio,
+    RadioGroup,
+    TextField,
+    Typography,
+} from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import { getModelNameKey, type CatalogModel } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { StepTitle } from './StepTitle';
-import { ModelCatalogDialog } from './ModelCatalogDialog';
 
 type ModelStepProps = {
     models: CatalogModel[];
     selectedId: string;
     onSelect: (id: string) => void;
+    onManual: () => void;
 };
 
-export const ModelStep = ({ models, selectedId, onSelect }: ModelStepProps) => {
+// case and accents do not matter: "theses" finds "Thèses.fr"
+const normalize = (text: string) =>
+    text
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .toLocaleLowerCase();
+
+export const matchesModelSearch = (name: string, search: string) =>
+    normalize(name).includes(normalize(search));
+
+export const ModelStep = ({
+    models,
+    selectedId,
+    onSelect,
+    onManual,
+}: ModelStepProps) => {
     const { translate } = useTranslate();
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [search, setSearch] = useState('');
+    const named = models.map((model) => ({
+        id: model.id,
+        name: translate(getModelNameKey(model.id)),
+    }));
+    const shown = named.filter(({ name }) => matchesModelSearch(name, search));
 
     return (
         <Box>
-            <StepTitle>{translate('site_wizard_catalog_intro')}</StepTitle>
+            <Typography color="text.secondary">
+                {translate('site_wizard_model_intro')}
+            </Typography>
             {models.length === 0 ? (
                 <Typography color="text.secondary" sx={{ mt: 2 }}>
                     {translate('site_wizard_no_model')}
                 </Typography>
             ) : (
                 <>
-                    <Box
-                        display="flex"
-                        alignItems="center"
-                        marginTop="24px"
-                        marginBottom="10px"
+                    <TextField
+                        fullWidth
+                        variant="standard"
+                        sx={{ mt: 2, mb: 2 }}
+                        label={translate('site_wizard_model_search')}
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                    />
+                    {shown.length === 0 && (
+                        <Typography color="text.secondary">
+                            {translate('site_wizard_model_no_result')}
+                        </Typography>
+                    )}
+                    <RadioGroup
+                        value={selectedId}
+                        onChange={(e) => onSelect(e.target.value)}
+                        sx={{
+                            display: 'grid',
+                            gridTemplateColumns:
+                                'repeat(auto-fill, minmax(170px, 1fr))',
+                            gap: 1,
+                        }}
                     >
-                        <TextField
-                            select
-                            sx={{ minWidth: 400 }}
-                            label={translate('site_wizard_choose_model')}
-                            value={selectedId}
-                            onChange={(e) => onSelect(e.target.value)}
-                            variant="standard"
-                            InputLabelProps={{ shrink: !!selectedId }}
-                        >
-                            {models.map((model) => (
-                                <MenuItem key={model.id} value={model.id}>
-                                    {translate(getModelTitleKey(model.id))}
-                                </MenuItem>
-                            ))}
-                        </TextField>
-                        <Box mt="10px" ml="10px">
-                            <Button
-                                variant="contained"
-                                color="primary"
-                                aria-label={translate(
-                                    'site_wizard_choose_model',
-                                )}
-                                onClick={() => setIsDialogOpen(true)}
-                            >
-                                <ListAltIcon fontSize="small" />
-                            </Button>
-                        </Box>
-                    </Box>
-                    <Typography color="text.secondary" sx={{ mt: 2 }}>
-                        {translate('site_wizard_manual_hint')}
-                    </Typography>
+                        {shown.map(({ id, name }) => (
+                            <FormControlLabel
+                                key={id}
+                                value={id}
+                                label={name}
+                                control={<Radio />}
+                                sx={(theme) => ({
+                                    m: 0,
+                                    height: 56,
+                                    pr: 1,
+                                    border: 1,
+                                    borderColor: 'divider',
+                                    borderRadius: `${theme.shape.borderRadius}px`,
+                                    ...(selectedId === id && {
+                                        border: 2,
+                                        borderColor: 'primary.main',
+                                        backgroundColor: alpha(
+                                            theme.palette.primary.main,
+                                            0.1,
+                                        ),
+                                    }),
+                                })}
+                            />
+                        ))}
+                    </RadioGroup>
                 </>
             )}
-            <ModelCatalogDialog
-                isOpen={isDialogOpen}
-                models={models}
-                selectedId={selectedId}
-                onSelect={onSelect}
-                onClose={() => setIsDialogOpen(false)}
-            />
+            <Typography color="text.secondary" sx={{ mt: 3 }}>
+                {translate('site_wizard_model_missing')}{' '}
+                <Link component="button" type="button" onClick={onManual}>
+                    {translate('site_wizard_manual_link')}
+                </Link>
+            </Typography>
         </Box>
     );
 };

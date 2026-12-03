@@ -101,8 +101,9 @@ const button = (name: string) =>
     screen.getByRole('button', { name, hidden: true });
 
 const selectModel = async (title: string) => {
-    await userEvent.click(screen.getByRole('combobox'));
-    await userEvent.click(within(screen.getByRole('listbox')).getByText(title));
+    await userEvent.click(
+        screen.getByRole('radio', { name: title.replace('_title', '_name') }),
+    );
 };
 
 const goToDataStep = async (title = 'mc_a_title') => {
@@ -177,7 +178,7 @@ describe('SiteWizard', () => {
         expect(
             screen.getByRole('heading', {
                 level: 1,
-                name: 'site_wizard_title',
+                name: 'site_wizard_model_title',
             }),
         ).toBeInTheDocument();
         expect(
@@ -257,7 +258,7 @@ describe('SiteWizard', () => {
         expect(
             screen.getByText('site_wizard_step_of+{"index":1,"total":4}'),
         ).toBeInTheDocument();
-        expect(screen.getByRole('combobox')).toHaveTextContent('mc_a_title');
+        expect(screen.getByRole('radio', { name: 'mc_a_name' })).toBeChecked();
         expect(button('site_wizard_next')).toBeEnabled();
     });
 
@@ -272,26 +273,6 @@ describe('SiteWizard', () => {
             screen.getByRole('tab', { name: 'upload_by_url' }),
         );
         expect(screen.getByLabelText('use_url')).toHaveValue('');
-    });
-
-    it('keeps the inputs when the same model is chosen again from the catalog', async () => {
-        render(<SiteWizard onLeave={jest.fn()} />);
-        await goToDataStep();
-        await typeUrl('https://x');
-        await userEvent.click(button('site_wizard_previous'));
-        await userEvent.click(button('site_wizard_choose_model'));
-        await userEvent.click(
-            within(
-                screen.getByRole('navigation', { name: 'model list' }),
-            ).getAllByText('mc_a_title')[0],
-        );
-        await waitFor(() =>
-            expect(
-                screen.queryByRole('navigation', { name: 'model list' }),
-            ).not.toBeInTheDocument(),
-        );
-        await userEvent.click(button('site_wizard_next'));
-        expect(screen.getByLabelText('use_url')).toHaveValue('https://x');
     });
 
     it('goes to the personalization step after the data', async () => {
@@ -484,31 +465,6 @@ describe('SiteWizard', () => {
             within(screen.getByRole('listbox')).getByText(/Nougat/),
         );
         await userEvent.click(button('site_wizard_previous'));
-        await userEvent.click(button('site_wizard_next'));
-        expect(themeSelect()).toHaveTextContent('Nougat - Nougat theme');
-    });
-
-    it('keeps the chosen theme when the same model is chosen again from the catalog', async () => {
-        render(<SiteWizard onLeave={jest.fn()} />);
-        await goToPersonalizationStep();
-        await userEvent.click(themeSelect());
-        await userEvent.click(
-            within(screen.getByRole('listbox')).getByText(/Nougat/),
-        );
-        await userEvent.click(button('site_wizard_previous'));
-        await userEvent.click(button('site_wizard_previous'));
-        await userEvent.click(button('site_wizard_choose_model'));
-        await userEvent.click(
-            within(
-                screen.getByRole('navigation', { name: 'model list' }),
-            ).getAllByText('mc_a_title')[0],
-        );
-        await waitFor(() =>
-            expect(
-                screen.queryByRole('navigation', { name: 'model list' }),
-            ).not.toBeInTheDocument(),
-        );
-        await userEvent.click(button('site_wizard_next'));
         await userEvent.click(button('site_wizard_next'));
         expect(themeSelect()).toHaveTextContent('Nougat - Nougat theme');
     });
@@ -781,6 +737,23 @@ describe('SiteWizard', () => {
         expect(onClose).toHaveBeenCalledWith('cancelled');
     });
 
+    it('leaves as dismissed from the manual link, without a model', async () => {
+        const onLeave = jest.fn();
+        render(<SiteWizard onLeave={onLeave} />);
+        await userEvent.click(button('site_wizard_manual_link'));
+        expect(onLeave).toHaveBeenCalledWith('dismissed');
+    });
+
+    it('confirms before leaving as dismissed with a model', async () => {
+        const onLeave = jest.fn();
+        render(<SiteWizard onLeave={onLeave} />);
+        await selectModel('mc_a_title');
+        await userEvent.click(button('site_wizard_manual_link'));
+        expect(onLeave).not.toHaveBeenCalled();
+        await userEvent.click(button('confirm'));
+        expect(onLeave).toHaveBeenCalledWith('dismissed');
+    });
+
     it('has no cancel nor manual button at the bottom', async () => {
         render(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep();
@@ -788,7 +761,7 @@ describe('SiteWizard', () => {
             screen.queryByRole('button', { name: 'site_wizard_cancel' }),
         ).not.toBeInTheDocument();
         expect(
-            screen.queryByRole('button', { name: 'site_wizard_manual' }),
+            screen.queryByRole('button', { name: 'site_wizard_manual_link' }),
         ).not.toBeInTheDocument();
     });
 
@@ -824,19 +797,6 @@ describe('SiteWizard', () => {
         await goToDataStep();
         clearError.mockClear();
         await typeUrl('https://x');
-        expect(clearError).toHaveBeenCalled();
-    });
-
-    it('clears the error when the same model is chosen again from the catalog', async () => {
-        render(<SiteWizard onLeave={jest.fn()} />);
-        await selectModel('mc_a_title');
-        clearError.mockClear();
-        await userEvent.click(button('site_wizard_choose_model'));
-        await userEvent.click(
-            within(
-                screen.getByRole('navigation', { name: 'model list' }),
-            ).getAllByText('mc_a_title')[0],
-        );
         expect(clearError).toHaveBeenCalled();
     });
 

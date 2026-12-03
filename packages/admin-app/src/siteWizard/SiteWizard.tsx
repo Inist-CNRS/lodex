@@ -12,6 +12,7 @@ import {
 } from '../upload/DatasetSourceInput';
 import { DataStep } from './DataStep';
 import { GenerationError } from './GenerationError';
+import { ModelDetails } from './ModelDetails';
 import { ModelStep } from './ModelStep';
 import { PublishStep } from './PublishStep';
 import { PersonalizationStep } from './PersonalizationStep';
@@ -58,6 +59,8 @@ type StepProps = {
     // the only observer of the themes: another one would refetch a failed
     // query with its own options
     themesQuery: ReturnType<typeof useGetAvailableThemes>;
+    // the link to the manual mode of the first step
+    onManual: () => void;
 };
 
 type WizardStep = {
@@ -111,40 +114,38 @@ const fromRemembered = ({
     lostFileNames: fileNames,
 });
 
-const ModelStepContent = ({ state, onChange, models }: StepProps) => (
+const ModelStepContent = ({ state, onChange, models, onManual }: StepProps) => (
     <ModelStep
         models={models}
         selectedId={state.modelId}
+        onManual={onManual}
         onSelect={(modelId) =>
-            onChange(
-                // the catalog dialog also selects the model already selected:
-                // its inputs and theme are kept
-                modelId === state.modelId
-                    ? { modelId }
-                    : {
-                          modelId,
-                          // open the first import type allowed by the model
-                          tab:
-                              models.find((model) => model.id === modelId)
-                                  ?.importTypes[0] ?? INITIAL_STATE.tab,
-                          // the inputs of the previous model may not be
-                          // offered anymore
-                          files: INITIAL_STATE.files,
-                          lostFileNames: INITIAL_STATE.lostFileNames,
-                          url: INITIAL_STATE.url,
-                          text: INITIAL_STATE.text,
-                          // forgets the theme picked for the previous model
-                          theme: INITIAL_STATE.theme,
-                      },
-            )
+            onChange({
+                modelId,
+                // open the first import type allowed by the model
+                tab:
+                    models.find((model) => model.id === modelId)
+                        ?.importTypes[0] ?? INITIAL_STATE.tab,
+                // the inputs of the previous model may not be offered anymore
+                files: INITIAL_STATE.files,
+                lostFileNames: INITIAL_STATE.lostFileNames,
+                url: INITIAL_STATE.url,
+                text: INITIAL_STATE.text,
+                // forgets the theme picked for the previous model
+                theme: INITIAL_STATE.theme,
+            })
         }
     />
 );
 
+const ModelStepAside = ({ model }: StepProps) =>
+    model ? <ModelDetails model={model} /> : null;
+
 const modelStep: WizardStep = {
     labelKey: 'site_wizard_step_model',
-    titleKey: 'site_wizard_title',
+    titleKey: 'site_wizard_model_title',
     Component: ModelStepContent,
+    Aside: ModelStepAside,
     canContinue: (state) => !!state.modelId,
 };
 
@@ -228,10 +229,10 @@ const STEPS: WizardStep[] = [
 // a generation error is mostly about the data: show it from the data step on
 const FIRST_STEP_WITH_ERROR = STEPS.indexOf(dataStep);
 
-// dismissed: the user chose to configure the site manually (first step);
-// cancelled: the user left a later step. Once the upload is queued, the
-// wizard does not leave by itself: it keeps its choices, for a retry of the
-// data import.
+// dismissed: the user took the link to the manual mode of the first step (the
+// dismissal is remembered); cancelled: the user left with "Quitter
+// l'assistant". Once the upload is queued, the wizard does not leave by
+// itself: it keeps its choices, for a retry of the data import.
 export type SiteWizardLeaveReason = 'dismissed' | 'cancelled';
 
 // why the progress dialog reopens the wizard after a failed data import:
@@ -265,6 +266,9 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
     const [index, setIndex] = useState(0);
     const [userState, setState] = useState<WizardState>(INITIAL_STATE);
     const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
+    // what the open confirmation leaves with
+    const [leaveReason, setLeaveReason] =
+        useState<SiteWizardLeaveReason>('cancelled');
     const [isStopConfirmOpen, setIsStopConfirmOpen] = useState(false);
     const isSubmittingRef = useRef(false);
 
@@ -397,12 +401,23 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
         setIndex(index + 1);
     };
 
+    // nothing chosen yet: nothing to lose
+    const handleLeave = (reason: SiteWizardLeaveReason) => {
+        if (!userState.modelId) {
+            close(reason);
+            return;
+        }
+        setLeaveReason(reason);
+        setIsCancelConfirmOpen(true);
+    };
+
     const stepProps: StepProps = {
         state,
         onChange: handleChange,
         models,
         model,
         themesQuery,
+        onManual: () => handleLeave('dismissed'),
     };
 
     const getSummary = (stepIndex: number) => {
@@ -422,10 +437,6 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
             : undefined;
     };
 
-    // nothing chosen yet: nothing to lose
-    const handleLeave = () =>
-        userState.modelId ? setIsCancelConfirmOpen(true) : close('cancelled');
-
     const popups = (
         <>
             <ConfirmPopup
@@ -444,7 +455,7 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
                 cancelLabel={translate('cancel')}
                 confirmLabel={translate('confirm')}
                 onCancel={() => setIsCancelConfirmOpen(false)}
-                onConfirm={() => close('cancelled')}
+                onConfirm={() => close(leaveReason)}
             />
         </>
     );
@@ -495,7 +506,7 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
                             }),
                         )}
                         current={index}
-                        onLeave={handleLeave}
+                        onLeave={() => handleLeave('cancelled')}
                     />
                 }
                 aside={Aside && <Aside {...stepProps} />}
