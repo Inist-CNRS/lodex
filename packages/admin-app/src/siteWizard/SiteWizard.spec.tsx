@@ -185,6 +185,41 @@ describe('SiteWizard', () => {
         expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
     });
 
+    it('skips the welcome when reopened, and lands on the data step', async () => {
+        (useSiteGeneration as jest.Mock).mockReturnValue({
+            generation: { status: 'error', runId: 'run-1' },
+        });
+        rememberWizardChoices({
+            runId: 'run-1',
+            modelId: 'a',
+            tab: 'url',
+            url: 'https://x',
+            text: '',
+            fileNames: [],
+            siteName: '',
+            siteDescription: '',
+            theme: 'default',
+            autoPublish: false,
+        });
+        const onLeave = jest.fn();
+        const { rerender } = render(<SiteWizard onLeave={onLeave} />);
+        expect(
+            screen.getByText('site_wizard_welcome_eyebrow'),
+        ).toBeInTheDocument();
+        rerender(
+            <SiteWizard
+                onLeave={onLeave}
+                reopen={{ action: 'changeData', count: 1 }}
+            />,
+        );
+        expect(
+            screen.queryByText('site_wizard_welcome_eyebrow'),
+        ).not.toBeInTheDocument();
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":2,"total":4}'),
+        ).toBeInTheDocument();
+    });
+
     it('goes to the first step once started', async () => {
         await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         expect(
