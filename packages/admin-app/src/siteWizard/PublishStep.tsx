@@ -1,4 +1,12 @@
-import { Box, FormControlLabel, Switch, Typography } from '@mui/material';
+import {
+    Box,
+    FormControl,
+    FormControlLabel,
+    FormLabel,
+    Radio,
+    RadioGroup,
+    Typography,
+} from '@mui/material';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 
 type PublishStepProps = {
@@ -11,21 +19,36 @@ export const PublishStep = ({
     onAutoPublishChange,
 }: PublishStepProps) => {
     const { translate } = useTranslate();
+    const options = [
+        { value: true, key: 'auto' },
+        { value: false, key: 'review' },
+    ];
     return (
-        <Box>
-            <Typography color="text.secondary" sx={{ mt: 2 }}>
-                {translate('site_wizard_publish_hint')}
-            </Typography>
-            <FormControlLabel
-                sx={{ mt: 3 }}
-                control={
-                    <Switch
-                        checked={autoPublish}
-                        onChange={(e) => onAutoPublishChange(e.target.checked)}
-                    />
-                }
-                label={translate('site_wizard_auto_publish')}
-            />
-        </Box>
+        <FormControl sx={{ mt: 2 }}>
+            <FormLabel id="site-wizard-publish-question">
+                {translate('site_wizard_publish_question')}
+            </FormLabel>
+            <RadioGroup
+                aria-labelledby="site-wizard-publish-question"
+                value={String(autoPublish)}
+                onChange={(e) => onAutoPublishChange(e.target.value === 'true')}
+            >
+                {options.map(({ value, key }) => (
+                    <Box key={key} sx={{ mt: 2 }}>
+                        <FormControlLabel
+                            value={String(value)}
+                            control={<Radio />}
+                            label={translate(`site_wizard_publish_${key}`)}
+                        />
+                        <Typography
+                            color="text.secondary"
+                            sx={{ ml: 4, mt: -0.5 }}
+                        >
+                            {translate(`site_wizard_publish_${key}_desc`)}
+                        </Typography>
+                    </Box>
+                ))}
+            </RadioGroup>
+        </FormControl>
     );
 };

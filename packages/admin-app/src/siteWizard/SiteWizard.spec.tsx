@@ -331,8 +331,8 @@ describe('SiteWizard', () => {
             }),
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('checkbox', { name: 'site_wizard_auto_publish' }),
-        ).not.toBeChecked();
+            screen.getByRole('radio', { name: 'site_wizard_publish_review' }),
+        ).toBeChecked();
         expect(button('site_wizard_generate')).toBeEnabled();
         expect(
             screen.queryByRole('button', { name: 'site_wizard_next' }),
@@ -344,7 +344,7 @@ describe('SiteWizard', () => {
         await goToPersonalizationStep();
         await userEvent.click(button('site_wizard_next'));
         await userEvent.click(
-            screen.getByRole('checkbox', { name: 'site_wizard_auto_publish' }),
+            screen.getByRole('radio', { name: 'site_wizard_publish_auto' }),
         );
         await userEvent.click(button('site_wizard_generate'));
         expect(generate).toHaveBeenCalledWith(

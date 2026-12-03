@@ -15,6 +15,7 @@ import { GenerationError } from './GenerationError';
 import { ModelDetails } from './ModelDetails';
 import { ModelStep } from './ModelStep';
 import { PublishStep } from './PublishStep';
+import { SiteRecap, type SiteRecapChoices } from './SiteRecap';
 import { PersonalizationStep } from './PersonalizationStep';
 import { getPreselectedTheme } from './ThemeStep';
 import { useGetAvailableThemes } from '../configTenant/useGetAvailableThemes';
@@ -61,6 +62,9 @@ type StepProps = {
     themesQuery: ReturnType<typeof useGetAvailableThemes>;
     // the link to the manual mode of the first step
     onManual: () => void;
+    // what the recap of the last step shows, and where it sends back
+    recap: SiteRecapChoices;
+    onEdit: (step: 'model' | 'data' | 'personalization') => void;
 };
 
 type WizardStep = {
@@ -220,10 +224,15 @@ const PublishStepContent = ({ state, onChange }: StepProps) => (
     />
 );
 
+const PublishStepAside = ({ recap, models, onEdit }: StepProps) => (
+    <SiteRecap choices={recap} models={models} onEdit={onEdit} />
+);
+
 const publishStep: WizardStep = {
     labelKey: 'site_wizard_publish_title',
     titleKey: 'site_wizard_publish_title',
     Component: PublishStepContent,
+    Aside: PublishStepAside,
     canContinue: () => true,
 };
 
@@ -253,7 +262,7 @@ type SiteWizardProps = {
 };
 
 export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
-    const { translate } = useTranslate();
+    const { translate, locale } = useTranslate();
     const models = useDisplayableModels();
     const {
         generate,
@@ -418,6 +427,18 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
         setIsCancelConfirmOpen(true);
     };
 
+    const dataSummary = getDataSummary(
+        {
+            tab: state.tab,
+            fileNames: state.files.map(({ file }) => file.name),
+            url: state.url,
+        },
+        translate,
+    );
+    const selectedTheme = themesQuery.data?.find(
+        ({ value }) => value === state.theme,
+    );
+
     const stepProps: StepProps = {
         state,
         onChange: handleChange,
@@ -425,6 +446,23 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
         model,
         themesQuery,
         onManual: () => handleLeave('dismissed'),
+        recap: {
+            modelId: state.modelId,
+            dataSummary,
+            siteName: state.siteName,
+            theme: selectedTheme ? selectedTheme.name[locale] : '',
+            autoPublish: state.autoPublish,
+        },
+        onEdit: (target) =>
+            setIndex(
+                STEPS.indexOf(
+                    {
+                        model: modelStep,
+                        data: dataStep,
+                        personalization: personalizationStep,
+                    }[target],
+                ),
+            ),
     };
 
     const getSummary = (stepIndex: number) => {
@@ -432,16 +470,7 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
         if (summarized === modelStep && model) {
             return translate(getModelNameKey(model.id));
         }
-        return summarized === dataStep
-            ? getDataSummary(
-                  {
-                      tab: state.tab,
-                      fileNames: state.files.map(({ file }) => file.name),
-                      url: state.url,
-                  },
-                  translate,
-              )
-            : undefined;
+        return summarized === dataStep ? dataSummary : undefined;
     };
 
     const popups = (
