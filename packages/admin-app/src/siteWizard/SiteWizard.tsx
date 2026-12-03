@@ -23,6 +23,7 @@ import { useDisplayableModels } from './useDisplayableModels';
 import { useGenerateSite } from './useGenerateSite';
 import { getUploadView } from './uploadSteps';
 import { WizardLayout } from './WizardLayout';
+import { WizardWelcome } from './WizardWelcome';
 import { WizardStepper } from './WizardStepper';
 import { getDataSummary } from './wizardSummary';
 import { getDisplayedSteps } from '../siteGeneration/displayedSteps';
@@ -279,6 +280,8 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
         // the step falls back to a theme without the list: no need to wait
         retry: false,
     });
+    // the welcome comes before the first step; a reopen skips it
+    const [hasStarted, setHasStarted] = useState(false);
     const [index, setIndex] = useState(0);
     const [userState, setState] = useState<WizardState>(INITIAL_STATE);
     const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
@@ -326,6 +329,7 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
     };
 
     const close = (reason: SiteWizardLeaveReason) => {
+        setHasStarted(false);
         setIndex(0);
         setState(INITIAL_STATE);
         forgetWizardChoices();
@@ -362,6 +366,8 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
     };
 
     const handleReopen = (action: SiteWizardReopen) => {
+        // even when there is nothing to reopen: it starts over on the first step
+        setHasStarted(true);
         // a reload (or a page outside the data screens) emptied the wizard:
         // the choices come back from the tab, only those of the generation
         // that failed (one stopped elsewhere leaves its choices behind)
@@ -526,6 +532,19 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
                 </WizardLayout>
                 {popups}
             </>
+        );
+    }
+
+    if (!hasStarted) {
+        return (
+            <WizardLayout maxWidth={1040}>
+                <WizardWelcome
+                    models={models}
+                    onStart={() => setHasStarted(true)}
+                    // no model chosen yet: nothing to confirm
+                    onManual={() => onLeave('dismissed')}
+                />
+            </WizardLayout>
         );
     }
 

@@ -4,6 +4,7 @@ import { Box } from '@mui/material';
 type WizardLayoutProps = {
     stepper?: ReactNode;
     aside?: ReactNode;
+    maxWidth?: number;
     children: ReactNode;
 };
 
@@ -12,6 +13,7 @@ type WizardLayoutProps = {
 export const WizardLayout = ({
     stepper,
     aside,
+    maxWidth = 1280,
     children,
 }: WizardLayoutProps) => (
     <Box
@@ -19,7 +21,7 @@ export const WizardLayout = ({
             display: 'grid',
             gap: 4,
             p: 5,
-            maxWidth: 1280,
+            maxWidth,
             mx: 'auto',
             gridTemplateColumns: {
                 xs: 'minmax(0, 1fr)',
