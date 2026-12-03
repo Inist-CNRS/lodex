@@ -4,6 +4,7 @@ import { Box } from '@mui/material';
 type WizardLayoutProps = {
     stepper?: ReactNode;
     aside?: ReactNode;
+    // none by default: the steps column stays on the left of the page
     maxWidth?: number;
     children: ReactNode;
 };
@@ -13,7 +14,7 @@ type WizardLayoutProps = {
 export const WizardLayout = ({
     stepper,
     aside,
-    maxWidth = 1280,
+    maxWidth,
     children,
 }: WizardLayoutProps) => (
     <Box
