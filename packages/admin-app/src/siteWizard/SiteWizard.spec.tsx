@@ -435,7 +435,7 @@ describe('SiteWizard', () => {
         expect(button('site_wizard_next')).toBeEnabled();
     });
 
-    it('ends with the publication step, the automatic publication being off', async () => {
+    it('ends with the publication step, the automatic publication being on', async () => {
         await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToPersonalizationStep();
         await userEvent.click(button('site_wizard_next'));
@@ -449,7 +449,7 @@ describe('SiteWizard', () => {
             }),
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('radio', { name: 'site_wizard_publish_review' }),
+            screen.getByRole('radio', { name: 'site_wizard_publish_auto' }),
         ).toBeChecked();
         expect(button('site_wizard_generate')).toBeEnabled();
         expect(
@@ -457,18 +457,18 @@ describe('SiteWizard', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('generates the site to publish automatically once asked to', async () => {
+    it('generates the site to publish after checking once asked to', async () => {
         await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToPersonalizationStep();
         await userEvent.click(button('site_wizard_next'));
         await userEvent.click(
-            screen.getByRole('radio', { name: 'site_wizard_publish_auto' }),
+            screen.getByRole('radio', { name: 'site_wizard_publish_review' }),
         );
         await userEvent.click(button('site_wizard_generate'));
         expect(generate).toHaveBeenCalledWith(
             models[0],
             { type: 'url', url: 'https://x' },
-            expect.objectContaining({ autoPublish: true }),
+            expect.objectContaining({ autoPublish: false }),
         );
     });
 
@@ -545,7 +545,7 @@ describe('SiteWizard', () => {
                 siteName: '',
                 siteDescription: '',
                 theme: 'nougat',
-                autoPublish: false,
+                autoPublish: true,
             },
         );
     });
@@ -580,7 +580,7 @@ describe('SiteWizard', () => {
                 siteName: '',
                 siteDescription: '',
                 theme: 'default',
-                autoPublish: false,
+                autoPublish: true,
             },
         );
     });
@@ -656,7 +656,7 @@ describe('SiteWizard', () => {
                 siteName: 'My site',
                 siteDescription: 'About my site',
                 theme: 'nougat',
-                autoPublish: false,
+                autoPublish: true,
             },
         );
         await userEvent.click(button('site_wizard_generate'));
@@ -1233,7 +1233,7 @@ describe('SiteWizard', () => {
                 siteName: '',
                 siteDescription: '',
                 theme: 'default',
-                autoPublish: false,
+                autoPublish: true,
             });
         });
 

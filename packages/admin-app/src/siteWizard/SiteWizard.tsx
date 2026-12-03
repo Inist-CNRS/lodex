@@ -112,7 +112,7 @@ const INITIAL_STATE: WizardState = {
     siteName: '',
     siteDescription: '',
     theme: '',
-    autoPublish: false,
+    autoPublish: true,
     lostFileNames: [],
 };
 
