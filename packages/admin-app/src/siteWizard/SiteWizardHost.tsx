@@ -32,7 +32,7 @@ const hasNoModel = (state: State) =>
 
 // the displayable models depend on the loaders: without them, the wizard
 // would briefly say that no model is available
-export const shouldOpenByItself = (state: State) =>
+const shouldOpenByItself = (state: State) =>
     hasNoData(state) &&
     hasNoModel(state) &&
     fromLoaders.areLoadersLoaded(state);
@@ -53,15 +53,17 @@ export const SiteWizardHost = ({ active, children }: SiteWizardHostProps) => {
     const hasSeenActiveGeneration = useRef(false);
     const history = useHistory();
 
-    // the progress dialog shows an active generation: the wizard must not
-    // hide it (undefined: the generation is not known yet)
+    // an active generation has its own view (the wizard page, or the popup
+    // of a data add): it is not redirected (undefined: not known yet)
     const isGenerationActive = isSiteGenerationActive(generation?.status);
     if (isGenerationActive) {
         hasSeenActiveGeneration.current = true;
     }
     // a reload during the data import shows an empty instance: the wizard
-    // waits for the end of the generation. A site generated meanwhile looks
-    // empty until the instance is reloaded: it does not open the wizard.
+    // waits for the end of the generation. A generation seen ending on these
+    // screens leaves the instance looking empty until the stores reload: it
+    // does not send it to the wizard. This host is mounted around the data
+    // screens only: it forgets what it saw once the admin leaves them.
     const opensByItself =
         instanceIsEmpty &&
         generation !== undefined &&
