@@ -52,6 +52,17 @@ import { isAbandonedEzsPipelineError } from './services/abandonedEzsPipeline';
 ezs.settings.feed.timeout = config.get('ezs.timeout');
 ezs.settings.cacheEnable = config.get('ezs.cacheEnable');
 ezs.settings.cacheDelay = config.get('ezs.cacheDelay');
+// ezs adds the folder of each script it reads to the paths where it looks for
+// its plugins, even when it is already there: the scripts read on import add
+// about a hundred, and each plugin lookup tries every one of them (10 s)
+const ezsPaths: string[] = ezs.getPath();
+ezsPaths.splice(0, ezsPaths.length, ...new Set(ezsPaths));
+const addEzsPath = ezs.addPath;
+ezs.addPath = (path: string) => {
+    if (!ezsPaths.includes(path)) {
+        addEzsPath(path);
+    }
+};
 ezs.settings.mainStatement = config.get('ezs.mainStatement.workers');
 ezs.settings.encoding = config.get('ezs.encoding');
 ezs.use(Basics);
