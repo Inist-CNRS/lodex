@@ -19,8 +19,10 @@ export const WizardLayout = ({
     <Box
         sx={{
             display: 'grid',
-            gap: 4,
-            p: 5,
+            gap: 5,
+            py: 5,
+            px: 4,
+            alignItems: 'start',
             maxWidth,
             mx: 'auto',
             gridTemplateColumns: {

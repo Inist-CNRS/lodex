@@ -123,27 +123,30 @@ const fromRemembered = ({
     lostFileNames: fileNames,
 });
 
+const chooseModel = (
+    models: CatalogModel[],
+    modelId: string,
+): Partial<WizardState> => ({
+    modelId,
+    // open the first import type allowed by the model
+    tab:
+        models.find((model) => model.id === modelId)?.importTypes[0] ??
+        INITIAL_STATE.tab,
+    // the inputs of the previous model may not be offered anymore
+    files: INITIAL_STATE.files,
+    lostFileNames: INITIAL_STATE.lostFileNames,
+    url: INITIAL_STATE.url,
+    text: INITIAL_STATE.text,
+    // forgets the theme picked for the previous model
+    theme: INITIAL_STATE.theme,
+});
+
 const ModelStepContent = ({ state, onChange, models, onManual }: StepProps) => (
     <ModelStep
         models={models}
         selectedId={state.modelId}
         onManual={onManual}
-        onSelect={(modelId) =>
-            onChange({
-                modelId,
-                // open the first import type allowed by the model
-                tab:
-                    models.find((model) => model.id === modelId)
-                        ?.importTypes[0] ?? INITIAL_STATE.tab,
-                // the inputs of the previous model may not be offered anymore
-                files: INITIAL_STATE.files,
-                lostFileNames: INITIAL_STATE.lostFileNames,
-                url: INITIAL_STATE.url,
-                text: INITIAL_STATE.text,
-                // forgets the theme picked for the previous model
-                theme: INITIAL_STATE.theme,
-            })
-        }
+        onSelect={(modelId) => onChange(chooseModel(models, modelId))}
     />
 );
 
@@ -443,7 +446,8 @@ export const SiteWizard = ({
 
     // nothing chosen yet: nothing to lose
     const handleLeave = (reason: SiteWizardLeaveReason) => {
-        if (!userState.modelId) {
+        // on the first step, the model is chosen by default: nothing to lose
+        if (index === 0 || !userState.modelId) {
             close(reason);
             return;
         }
@@ -602,7 +606,16 @@ export const SiteWizard = ({
             <WizardLayout maxWidth={1040}>
                 <WizardWelcome
                     models={models}
-                    onStart={() => setHasStarted(true)}
+                    onStart={() => {
+                        // the first model is chosen by default
+                        if (!userState.modelId && models[0]) {
+                            setState((current) => ({
+                                ...current,
+                                ...chooseModel(models, models[0].id),
+                            }));
+                        }
+                        setHasStarted(true);
+                    }}
                     // no model chosen yet: nothing to confirm
                     onManual={() => onLeave('dismissed')}
                 />
@@ -634,19 +647,25 @@ export const SiteWizard = ({
                 }
             >
                 {/* the same header on every step */}
-                <Box mb={2}>
-                    <Typography color="text.secondary">
+                <Box mb={3}>
+                    <Typography
+                        color="primary"
+                        fontSize={13}
+                        fontWeight={500}
+                        letterSpacing="0.08em"
+                        textTransform="uppercase"
+                    >
                         {translate('site_wizard_step_of', {
                             index: index + 1,
                             total: STEPS.length,
                         })}
                     </Typography>
-                    {/* same heading style as AnnotationHeader */}
                     <Typography
                         variant="h1"
                         fontSize={24}
-                        fontWeight={700}
-                        color="text.primary"
+                        fontWeight={400}
+                        lineHeight={1.334}
+                        mt={1}
                     >
                         {translate(step.titleKey)}
                     </Typography>

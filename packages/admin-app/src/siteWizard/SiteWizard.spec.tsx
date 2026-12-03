@@ -265,13 +265,12 @@ describe('SiteWizard', () => {
         expect(
             screen.queryByRole('button', { name: 'site_wizard_previous' }),
         ).not.toBeInTheDocument();
-        expect(button('site_wizard_next')).toBeDisabled();
+        expect(button('site_wizard_next')).toBeEnabled();
     });
 
-    it('shows the details of the model in an aside only once it is chosen', async () => {
+    it('chooses the first model by default and shows its details in an aside', async () => {
         await renderStarted(<SiteWizard onLeave={jest.fn()} />);
-        expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
-        await selectModel('mc_a_title');
+        expect(screen.getByRole('radio', { name: 'mc_a_name' })).toBeChecked();
         expect(
             within(screen.getByRole('complementary')).getByText('mc_a_title'),
         ).toBeInTheDocument();
@@ -810,19 +809,7 @@ describe('SiteWizard', () => {
         ).toBeInTheDocument();
     });
 
-    it('leaves from the column, with a confirmation once a model is chosen', async () => {
-        const onClose = jest.fn();
-        await renderStarted(<SiteWizard onLeave={onClose} />);
-        await selectModel('mc_a_title');
-        await userEvent.click(button('site_wizard_leave'));
-        expect(
-            screen.getByText('site_wizard_cancel_title'),
-        ).toBeInTheDocument();
-        await userEvent.click(button('confirm'));
-        expect(onClose).toHaveBeenCalledWith('cancelled');
-    });
-
-    it('leaves without confirmation when nothing is chosen yet', async () => {
+    it('leaves without confirmation from the first step', async () => {
         const onClose = jest.fn();
         await renderStarted(<SiteWizard onLeave={onClose} />);
         await userEvent.click(button('site_wizard_leave'));
@@ -832,21 +819,21 @@ describe('SiteWizard', () => {
         expect(onClose).toHaveBeenCalledWith('cancelled');
     });
 
-    it('leaves as dismissed from the manual link, without a model', async () => {
+    it('leaves as dismissed from the manual link, without confirmation', async () => {
         const onLeave = jest.fn();
         await renderStarted(<SiteWizard onLeave={onLeave} />);
         await userEvent.click(button('site_wizard_manual_link'));
         expect(onLeave).toHaveBeenCalledWith('dismissed');
     });
 
-    it('confirms before leaving as dismissed with a model', async () => {
+    it('confirms before leaving from a later step', async () => {
         const onLeave = jest.fn();
         await renderStarted(<SiteWizard onLeave={onLeave} />);
-        await selectModel('mc_a_title');
-        await userEvent.click(button('site_wizard_manual_link'));
+        await goToDataStep();
+        await userEvent.click(button('site_wizard_leave'));
         expect(onLeave).not.toHaveBeenCalled();
         await userEvent.click(button('confirm'));
-        expect(onLeave).toHaveBeenCalledWith('dismissed');
+        expect(onLeave).toHaveBeenCalledWith('cancelled');
     });
 
     it('has no cancel nor manual button at the bottom', async () => {

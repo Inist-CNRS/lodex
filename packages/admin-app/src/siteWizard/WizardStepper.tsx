@@ -1,4 +1,5 @@
-import { Box, Button, Typography } from '@mui/material';
+import { Box, Link, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import CheckIcon from '@mui/icons-material/Check';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 
@@ -17,8 +18,18 @@ export const WizardStepper = ({
 }: WizardStepperProps) => {
     const { translate } = useTranslate();
     return (
-        <Box display="flex" flexDirection="column" gap={3}>
-            <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        <Box display="flex" flexDirection="column" gap={2}>
+            <Box
+                component="ol"
+                sx={{
+                    listStyle: 'none',
+                    m: 0,
+                    p: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 0.5,
+                }}
+            >
                 {steps.map(({ label, summary, optional }, index) => {
                     const isDone = index < current;
                     const isCurrent = index === current;
@@ -27,9 +38,19 @@ export const WizardStepper = ({
                             component="li"
                             key={label}
                             aria-current={isCurrent ? 'step' : undefined}
-                            display="flex"
-                            gap={1.5}
-                            mb={2.5}
+                            sx={(theme) => ({
+                                display: 'flex',
+                                gap: 1.5,
+                                py: 1.25,
+                                px: 1.5,
+                                borderRadius: `${theme.shape.borderRadius}px`,
+                                ...(isCurrent && {
+                                    backgroundColor: alpha(
+                                        theme.palette.primary.main,
+                                        0.1,
+                                    ),
+                                }),
+                            })}
                         >
                             <Box
                                 aria-hidden
@@ -37,24 +58,32 @@ export const WizardStepper = ({
                                 alignItems="center"
                                 justifyContent="center"
                                 flexShrink={0}
+                                boxSizing="border-box"
                                 width={MARK_SIZE}
                                 height={MARK_SIZE}
                                 borderRadius="50%"
-                                border={1}
+                                border={isCurrent ? 2 : 1}
                                 borderColor={
                                     isDone || isCurrent
                                         ? 'primary.main'
                                         : 'divider'
                                 }
-                                bgcolor={isDone ? 'primary.main' : undefined}
+                                bgcolor={
+                                    isDone
+                                        ? 'primary.main'
+                                        : isCurrent
+                                          ? 'background.paper'
+                                          : undefined
+                                }
                                 color={
                                     isDone
                                         ? 'primary.contrastText'
                                         : isCurrent
-                                          ? 'primary.main'
+                                          ? 'text.primary'
                                           : 'text.secondary'
                                 }
-                                fontSize={14}
+                                fontSize={13}
+                                fontWeight={isCurrent ? 700 : 400}
                             >
                                 {isDone ? (
                                     <CheckIcon fontSize="inherit" />
@@ -62,8 +91,15 @@ export const WizardStepper = ({
                                     index + 1
                                 )}
                             </Box>
-                            <Box minWidth={0}>
+                            <Box
+                                minWidth={0}
+                                display="flex"
+                                flexDirection="column"
+                                gap={0.25}
+                                pt={isCurrent ? 0 : 0.5}
+                            >
                                 <Typography
+                                    fontSize={15}
                                     fontWeight={isCurrent ? 700 : 400}
                                     color={
                                         isCurrent || isDone
@@ -74,7 +110,10 @@ export const WizardStepper = ({
                                     {label}
                                 </Typography>
                                 {isCurrent && (
-                                    <Typography variant="body2" color="primary">
+                                    <Typography
+                                        fontSize={13}
+                                        color="text.primary"
+                                    >
                                         {translate('site_wizard_step_current') +
                                             (optional
                                                 ? ` · ${translate('site_wizard_optional')}`
@@ -83,7 +122,7 @@ export const WizardStepper = ({
                                 )}
                                 {isDone && summary && (
                                     <Typography
-                                        variant="body2"
+                                        fontSize={13}
                                         color="text.secondary"
                                         sx={{ overflowWrap: 'anywhere' }}
                                     >
@@ -95,13 +134,19 @@ export const WizardStepper = ({
                     );
                 })}
             </Box>
-            <Button
-                color="inherit"
+            <Link
+                component="button"
+                type="button"
                 onClick={onLeave}
-                sx={{ alignSelf: 'start' }}
+                sx={{
+                    alignSelf: 'start',
+                    minHeight: 44,
+                    px: 1.5,
+                    fontSize: 14,
+                }}
             >
                 {translate('site_wizard_leave')}
-            </Button>
+            </Link>
         </Box>
     );
 };

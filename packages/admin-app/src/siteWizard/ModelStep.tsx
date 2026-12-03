@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
     Box,
     FormControlLabel,
     Link,
+    OutlinedInput,
     Radio,
     RadioGroup,
-    TextField,
     Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
@@ -37,6 +37,7 @@ export const ModelStep = ({
 }: ModelStepProps) => {
     const { translate } = useTranslate();
     const [search, setSearch] = useState('');
+    const searchId = useId();
     const named = models.map((model) => ({
         id: model.id,
         name: translate(getModelNameKey(model.id)),
@@ -44,24 +45,42 @@ export const ModelStep = ({
     const shown = named.filter(({ name }) => matchesModelSearch(name, search));
 
     return (
-        <Box>
-            <Typography color="text.secondary">
+        <Box display="flex" flexDirection="column" gap={3}>
+            <Typography color="text.secondary" lineHeight={1.55} maxWidth={600}>
                 {translate('site_wizard_model_intro')}
             </Typography>
             {models.length === 0 ? (
-                <Typography color="text.secondary" sx={{ mt: 2 }}>
+                <Typography color="text.secondary">
                     {translate('site_wizard_no_model')}
                 </Typography>
             ) : (
                 <>
-                    <TextField
-                        fullWidth
-                        variant="standard"
-                        sx={{ mt: 2, mb: 2 }}
-                        label={translate('site_wizard_model_search')}
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
+                    <Box
+                        display="flex"
+                        flexDirection="column"
+                        gap={0.75}
+                        maxWidth={360}
+                    >
+                        <Typography
+                            component="label"
+                            htmlFor={searchId}
+                            fontSize={14}
+                            fontWeight={500}
+                        >
+                            {translate('site_wizard_model_search')}
+                        </Typography>
+                        <OutlinedInput
+                            id={searchId}
+                            type="search"
+                            size="small"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            sx={{
+                                height: 44,
+                                backgroundColor: 'background.paper',
+                            }}
+                        />
+                    </Box>
                     {shown.length === 0 && (
                         <Typography color="text.secondary">
                             {translate('site_wizard_model_no_result')}
@@ -74,7 +93,7 @@ export const ModelStep = ({
                             display: 'grid',
                             gridTemplateColumns:
                                 'repeat(auto-fill, minmax(170px, 1fr))',
-                            gap: 1,
+                            gap: 1.5,
                         }}
                     >
                         {shown.map(({ id, name }) => (
@@ -82,16 +101,27 @@ export const ModelStep = ({
                                 key={id}
                                 value={id}
                                 label={name}
-                                control={<Radio />}
+                                control={<Radio size="small" />}
+                                slotProps={{
+                                    typography: {
+                                        fontSize: 15,
+                                        fontWeight: 700,
+                                    },
+                                }}
                                 sx={(theme) => ({
                                     m: 0,
-                                    height: 56,
-                                    pr: 1,
+                                    minHeight: 56,
+                                    boxSizing: 'border-box',
+                                    pr: 1.5,
+                                    pl: 0.5,
+                                    backgroundColor:
+                                        theme.palette.background.paper,
                                     border: 1,
                                     borderColor: 'divider',
-                                    borderRadius: `${theme.shape.borderRadius}px`,
+                                    borderRadius: `${theme.shape.borderRadius * 2}px`,
                                     ...(selectedId === id && {
                                         border: 2,
+                                        pl: '3px',
                                         borderColor: 'primary.main',
                                         backgroundColor: alpha(
                                             theme.palette.primary.main,
@@ -104,9 +134,14 @@ export const ModelStep = ({
                     </RadioGroup>
                 </>
             )}
-            <Typography color="text.secondary" sx={{ mt: 3 }}>
+            <Typography color="text.secondary" fontSize={14}>
                 {translate('site_wizard_model_missing')}{' '}
-                <Link component="button" type="button" onClick={onManual}>
+                <Link
+                    component="button"
+                    type="button"
+                    onClick={onManual}
+                    sx={{ fontSize: 'inherit', verticalAlign: 'baseline' }}
+                >
                     {translate('site_wizard_manual_link')}
                 </Link>
             </Typography>

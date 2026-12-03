@@ -152,7 +152,8 @@ const AppbarComponent = ({
                     to="/"
                     sx={{
                         ...styles.linkToHome,
-                        marginLeft: !isAdmin ? 2 : 0,
+                        // without the toggle button, the logo keeps a margin
+                        marginLeft: !isAdmin || minimal ? 2 : 0,
                     }}
                 >
                     Lodex
