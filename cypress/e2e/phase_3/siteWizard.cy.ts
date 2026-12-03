@@ -23,10 +23,8 @@ describe('Site wizard', () => {
         wizardTitle().should('be.visible');
         cy.contains('1/5').should('be.visible');
 
+        // nothing chosen yet: it closes without a confirmation
         cy.contains('button', 'Configure the site manually').click();
-        cy.get('[role="dialog"]')
-            .contains('button', /^confirm$/i)
-            .click();
 
         cy.contains('Welcome to Lodex').should('not.exist');
         cy.get('.btn-upload-dataset').should('exist');
@@ -34,10 +32,8 @@ describe('Site wizard', () => {
 
     it('no longer opens by itself once dismissed, but from the import screen', () => {
         wizardTitle().should('be.visible');
+        // nothing chosen yet: it closes without a confirmation
         cy.contains('button', 'Configure the site manually').click();
-        cy.get('[role="dialog"]')
-            .contains('button', /^confirm$/i)
-            .click();
 
         cy.reload();
         cy.get('.btn-upload-dataset', { timeout: 15000 }).should('exist');

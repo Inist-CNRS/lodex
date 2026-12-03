@@ -566,7 +566,12 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
                     <Box display="flex" gap={1}>
                         <Button
                             color="inherit"
-                            onClick={() => setIsCancelConfirmOpen(true)}
+                            onClick={() =>
+                                // nothing chosen yet: nothing to lose
+                                userState.modelId
+                                    ? setIsCancelConfirmOpen(true)
+                                    : close('dismissed')
+                            }
                             disabled={isGenerating}
                         >
                             {translate(
