@@ -1,25 +1,32 @@
 import { useContext, useEffect, useState } from 'react';
 import { connect, useSelector } from 'react-redux';
 import { Redirect, useHistory, useLocation } from 'react-router-dom';
+import { LinearProgress } from '@mui/material';
 import { preLoadLoaders } from '../loader';
-import { fromLoaders } from '../selectors';
+import type { State } from '../reducers';
+import { fromLoaders, fromParsing } from '../selectors';
 import { SiteReadyNoticeContext } from '../siteGeneration/SiteReadyNoticeContext';
 import { useGenerationDisplay } from '../siteGeneration/useGenerationDisplay';
 import { useSiteGeneration } from '../siteGeneration/useSiteGeneration';
 import withInitialData from '../withInitialData';
-import { getReopenRequest, REOPEN_PARAM } from './paths';
+import { DATA_PATH, getReopenRequest, REOPEN_PARAM } from './paths';
 import {
     SiteWizard,
     type SiteWizardLeaveReason,
     type SiteWizardReopen,
 } from './SiteWizard';
-import { shouldOpenByItself } from './SiteWizardHost';
 import {
     closeSiteWizardForThisLoad,
     rememberSiteWizardDismissed,
 } from './wizardDismissal';
 
-const DATA_PATH = '/data/existing';
+// only a known dataset sends the page away: while the stores (re)load, the
+// instance must not look full. A model alone does not: the data screen
+// still offers to generate the site from a model.
+const hasData = (state: State) =>
+    fromParsing.isInitialized(state) &&
+    !fromParsing.isParsingLoading(state) &&
+    !fromParsing.canUpload(state);
 
 const SiteWizardPageComponent = ({
     preLoadLoaders: loadLoaders,
@@ -28,8 +35,9 @@ const SiteWizardPageComponent = ({
 }) => {
     const history = useHistory();
     const location = useLocation();
-    const instanceIsEmpty = useSelector(shouldOpenByItself);
-    const areLoadersLoaded = useSelector(fromLoaders.areLoadersLoaded);
+    const instanceHasData = useSelector(hasData);
+    // a failed load settles too: the wizard then shows what it can
+    const haveLoadersSettled = useSelector(fromLoaders.haveLoadersSettled);
     const { generation } = useSiteGeneration();
     const { isOpen, isSuccess } = useGenerationDisplay('wizard');
     const showSiteReadyNotice = useContext(SiteReadyNoticeContext);
@@ -92,16 +100,16 @@ const SiteWizardPageComponent = ({
         history.push(DATA_PATH);
     };
 
-    // an instance with data or a model has nothing to set up, unless the
-    // generation of the wizard is shown (undefined: not known yet). Without
-    // the loaders, the instance always looks not empty: wait for them.
-    if (
-        areLoadersLoaded &&
-        !instanceIsEmpty &&
-        generation !== undefined &&
-        !isOpen &&
-        !isSuccess
-    ) {
+    // without the loaders, the welcome would say that no model is available;
+    // without the generation (undefined: not known yet), it would show over
+    // a running one
+    if (!haveLoadersSettled || generation === undefined) {
+        return <LinearProgress />;
+    }
+
+    // a generation of the wizard is followed here, even once it filled the
+    // instance
+    if (instanceHasData && !isOpen && !isSuccess) {
         return <Redirect to={DATA_PATH} />;
     }
 
@@ -114,6 +122,9 @@ const SiteWizardPageComponent = ({
     );
 };
 
+// a direct load loads the stores; a visit from the admin keeps them as
+// loaded, instead of reloading them for nothing
 export const SiteWizardPage = withInitialData(
     connect(null, { preLoadLoaders })(SiteWizardPageComponent),
+    true,
 );
