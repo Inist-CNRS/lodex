@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
+import { useRouteMatch } from 'react-router-dom';
+import { useTheme } from '@mui/material/styles';
 
 import AppBar from './Appbar/AppBar';
 import getTitle from '@lodex/frontend-common/utils/getTitle';
@@ -9,6 +11,7 @@ import {
     SiteReadyAlert,
     useSiteReadyNotice,
 } from './siteGeneration/SiteReadyAlert';
+import { SITE_WIZARD_PATH } from './siteWizard/paths';
 import { SidebarContext } from './Sidebar/SidebarContext';
 import Sidebar from './Sidebar/Sidebar';
 import { ToastContainer } from 'react-toastify';
@@ -41,6 +44,15 @@ type AppComponentProps = {
 export const AppComponent = ({ children, tenant }: AppComponentProps) => {
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const siteReadyNotice = useSiteReadyNotice();
+    const theme = useTheme();
+    const isWizardPage = !!useRouteMatch(SITE_WIZARD_PATH);
+    const bodyStyle = {
+        ...styles.body,
+        ...(isWizardPage && {
+            padding: '64px 0 0',
+            background: theme.palette.background.default,
+        }),
+    } as React.CSSProperties;
     const sidebarContextValue = useMemo(
         () => ({
             open: sidebarOpen,
@@ -64,15 +76,16 @@ export const AppComponent = ({ children, tenant }: AppComponentProps) => {
             {/*
              // @ts-expect-error TS2322 */}
             <div style={styles.layout}>
-                <AppBar isPublishedSiteHighlighted={siteReadyNotice.isShown} />
+                <AppBar
+                    isPublishedSiteHighlighted={siteReadyNotice.isShown}
+                    minimal={isWizardPage}
+                />
                 {/*
                  // @ts-expect-error TS2322 */}
                 <div style={styles.contentLayout}>
                     <Sidebar />
-                    {/*
-                     // @ts-expect-error TS2322 */}
-                    <div className="body" style={styles.body}>
-                        {siteReadyNotice.isShown && (
+                    <div className="body" style={bodyStyle}>
+                        {siteReadyNotice.isShown && !isWizardPage && (
                             <SiteReadyAlert onClose={siteReadyNotice.close} />
                         )}
                         {children}
