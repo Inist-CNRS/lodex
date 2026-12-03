@@ -16,6 +16,7 @@ import {
     forbiddenNamesMessage,
     getTenantMaxSize,
 } from '@lodex/common';
+import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 
 // Images to replace in src/app/custom/assets/start/
 const WELCOME_IMAGE = '/start/welcome.svg';
@@ -32,6 +33,7 @@ const Illustration = ({ src }: { src: string }) => (
 );
 
 const StartInstance = () => {
+    const { translate } = useTranslate();
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [error, setError] = useState('');
@@ -43,8 +45,8 @@ const StartInstance = () => {
     const isForbiddenName = checkForbiddenNames(name);
 
     useEffect(() => {
-        document.title = 'Lodex - Créer mon instance';
-    }, []);
+        document.title = translate('start_instance_document_title');
+    }, [translate]);
 
     const handleSubmit = async (event: FormEvent) => {
         event.preventDefault();
@@ -61,14 +63,9 @@ const StartInstance = () => {
                 return;
             }
             const body = await response.json().catch(() => null);
-            setError(
-                body?.error ??
-                    'La création de l’instance a échoué. Veuillez réessayer plus tard.',
-            );
+            setError(body?.error ?? translate('start_instance_error'));
         } catch {
-            setError(
-                'Le serveur est injoignable. Veuillez vérifier votre connexion.',
-            );
+            setError(translate('start_instance_server_unreachable'));
         } finally {
             setIsSubmitting(false);
         }
@@ -92,11 +89,10 @@ const StartInstance = () => {
                 <Illustration src={SUCCESS_IMAGE} />
                 <Box role="status">
                     <Typography variant="h4" component="h1" gutterBottom>
-                        Consultez votre boîte mail
+                        {translate('start_instance_success_title')}
                     </Typography>
                     <Typography>
-                        Votre instance est créée. Le lien pour y accéder et le
-                        mot de passe ont été envoyés à{' '}
+                        {translate('start_instance_success_message')}{' '}
                         <strong>{createdFor}</strong>.
                     </Typography>
                 </Box>
@@ -126,30 +122,33 @@ const StartInstance = () => {
                 sx={{ width: '100%', maxWidth: 480 }}
             >
                 <Typography variant="h4" component="h1">
-                    Créer mon instance Lodex
+                    {translate('start_instance_heading')}
                 </Typography>
                 {error && <Alert severity="error">{error}</Alert>}
                 <TextField
                     id="start-instance-name"
-                    label="Nom de l’instance"
+                    label={translate('start_instance_name_label')}
                     value={name}
                     onChange={(event) =>
                         setName(cleanUpTenantName(event.target.value, dbName))
                     }
                     error={isForbiddenName}
-                    helperText={`Il apparaîtra dans l’adresse de votre instance. Seuls les lettres minuscules, les chiffres et le tiret "-" sont autorisés (${getTenantMaxSize(dbName)} caractères maximum). Une instance ne peut pas être nommée ${forbiddenNamesMessage}.`}
+                    helperText={translate('start_instance_name_helper', {
+                        maxSize: getTenantMaxSize(dbName),
+                        forbiddenNames: forbiddenNamesMessage,
+                    })}
                     required
                     fullWidth
                     autoFocus
                 />
                 <TextField
                     id="start-instance-email"
-                    label="Adresse mail"
+                    label={translate('start_instance_email_label')}
                     type="email"
                     autoComplete="email"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    helperText="Vous y recevrez le lien vers votre instance et son mot de passe."
+                    helperText={translate('start_instance_email_helper')}
                     required
                     fullWidth
                 />
@@ -164,7 +163,9 @@ const StartInstance = () => {
                         )
                     }
                 >
-                    {isSubmitting ? 'Création en cours…' : 'Créer mon instance'}
+                    {isSubmitting
+                        ? translate('start_instance_submitting')
+                        : translate('start_instance_submit')}
                 </Button>
             </Stack>
         </Container>

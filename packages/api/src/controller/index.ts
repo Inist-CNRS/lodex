@@ -40,7 +40,6 @@ if (simulatedLatency) {
 
 app.use(mongoRootAdminClient);
 app.use(mount('/rootAdmin', rootAdmin));
-// public route: creation of an instance from /instances/start/
 app.use(mount('/startInstance', startInstance));
 
 // #######################
