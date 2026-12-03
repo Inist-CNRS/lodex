@@ -9,6 +9,7 @@ import { SiteWizardHost } from './SiteWizardHost';
 import {
     closeSiteWizardForThisLoad,
     forgetSiteWizardClosedForThisLoad,
+    isSiteWizardClosedForThisLoad,
 } from './wizardDismissal';
 
 // undefined: the generation query has not answered yet
@@ -159,11 +160,10 @@ describe('SiteWizardHost', () => {
 
     it('openWizard goes to the wizard page and forgets a close for this load', async () => {
         closeSiteWizardForThisLoad();
-        renderHost(true, withModel);
+        renderHost();
+        expect(history.location.pathname).toBe('/data/existing');
         await userEvent.click(screen.getByText('open wizard'));
         expect(isOnWizardPage()).toBe(true);
-        // the data screen sends an empty instance back to the wizard again
-        act(() => history.push('/data/existing'));
-        expect(history.location.pathname).toBe('/data/existing');
+        expect(isSiteWizardClosedForThisLoad()).toBe(false);
     });
 });

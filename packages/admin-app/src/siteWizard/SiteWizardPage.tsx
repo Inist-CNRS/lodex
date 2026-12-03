@@ -3,6 +3,7 @@ import { connect, useSelector } from 'react-redux';
 import { Redirect, useHistory, useLocation } from 'react-router-dom';
 import { isSiteGenerationActive } from '@lodex/common';
 import { preLoadLoaders } from '../loader';
+import { fromLoaders } from '../selectors';
 import { useSiteGeneration } from '../siteGeneration/useSiteGeneration';
 import withInitialData from '../withInitialData';
 import { getReopenRequest, REOPEN_PARAM } from './paths';
@@ -27,6 +28,7 @@ const SiteWizardPageComponent = ({
     const history = useHistory();
     const location = useLocation();
     const instanceIsEmpty = useSelector(shouldOpenByItself);
+    const areLoadersLoaded = useSelector(fromLoaders.areLoadersLoaded);
     const { generation } = useSiteGeneration();
     // a count, for each reopen to be seen by the wizard
     const [reopen, setReopen] = useState<{
@@ -83,8 +85,10 @@ const SiteWizardPageComponent = ({
     };
 
     // an instance with data or a model has nothing to set up, unless a
-    // generation is shown (undefined: not known yet)
+    // generation is shown (undefined: not known yet). Without the loaders,
+    // the instance always looks not empty: wait for them.
     if (
+        areLoadersLoaded &&
         !instanceIsEmpty &&
         generation !== undefined &&
         !isSiteGenerationActive(generation?.status)

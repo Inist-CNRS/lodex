@@ -84,6 +84,12 @@ describe('SiteWizardPage', () => {
         expect(history.length).toBe(1);
     });
 
+    it('does not go back to the data page before the loaders are loaded', () => {
+        renderPage({ ...emptyInstance, loaders: { loaders: [] } });
+        expect(history.location.pathname).toBe('/site-wizard');
+        expect(screen.getByTestId('wizard')).toBeInTheDocument();
+    });
+
     it('stays on the wizard while a generation is shown', () => {
         mockGeneration = { status: 'running' };
         renderPage(withData);
