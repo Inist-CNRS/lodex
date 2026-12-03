@@ -71,6 +71,8 @@ type WizardStep = {
     Component: ComponentType<StepProps>;
     // a column on the right of the step
     Aside?: ComponentType<StepProps>;
+    // no column at all while there is nothing to show in it
+    hasAside?: (props: StepProps) => boolean;
     canContinue: (state: WizardState) => boolean;
 };
 
@@ -146,6 +148,7 @@ const modelStep: WizardStep = {
     titleKey: 'site_wizard_model_title',
     Component: ModelStepContent,
     Aside: ModelStepAside,
+    hasAside: ({ model }) => !!model,
     canContinue: (state) => !!state.modelId,
 };
 
@@ -509,7 +512,12 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
                         onLeave={() => handleLeave('cancelled')}
                     />
                 }
-                aside={Aside && <Aside {...stepProps} />}
+                aside={
+                    Aside &&
+                    (!step.hasAside || step.hasAside(stepProps)) && (
+                        <Aside {...stepProps} />
+                    )
+                }
             >
                 {/* the same header on every step */}
                 <Box mb={2}>

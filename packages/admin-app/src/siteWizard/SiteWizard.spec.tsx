@@ -195,6 +195,15 @@ describe('SiteWizard', () => {
         expect(button('site_wizard_next')).toBeDisabled();
     });
 
+    it('shows the details of the model in an aside only once it is chosen', async () => {
+        render(<SiteWizard onLeave={jest.fn()} />);
+        expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+        await selectModel('mc_a_title');
+        expect(
+            within(screen.getByRole('complementary')).getByText('mc_a_title'),
+        ).toBeInTheDocument();
+    });
+
     it('goes to the data step once a model is chosen', async () => {
         render(<SiteWizard onLeave={jest.fn()} />);
         await selectModel('mc_a_title');
