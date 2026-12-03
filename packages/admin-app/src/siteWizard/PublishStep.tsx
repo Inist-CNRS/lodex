@@ -1,6 +1,5 @@
 import { Box, FormControlLabel, Switch, Typography } from '@mui/material';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { StepTitle } from './StepTitle';
 
 type PublishStepProps = {
     autoPublish: boolean;
@@ -14,7 +13,6 @@ export const PublishStep = ({
     const { translate } = useTranslate();
     return (
         <Box>
-            <StepTitle>{translate('site_wizard_publish_title')}</StepTitle>
             <Typography color="text.secondary" sx={{ mt: 2 }}>
                 {translate('site_wizard_publish_hint')}
             </Typography>

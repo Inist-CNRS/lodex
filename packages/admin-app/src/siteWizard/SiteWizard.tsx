@@ -1,16 +1,9 @@
 import { useLayoutEffect, useRef, useState, type ComponentType } from 'react';
-import {
-    Box,
-    Button,
-    Chip,
-    Divider,
-    LinearProgress,
-    Typography,
-} from '@mui/material';
+import { Box, Button, Divider, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import type { FileObject } from 'mui-file-dropzone';
-import { getModelTitleKey, type CatalogModel } from '@lodex/common';
+import { getModelNameKey, type CatalogModel } from '@lodex/common';
 import { ConfirmPopup } from '@lodex/frontend-common/components/ConfirmPopup';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import {
@@ -21,13 +14,15 @@ import { DataStep } from './DataStep';
 import { GenerationError } from './GenerationError';
 import { ModelStep } from './ModelStep';
 import { PublishStep } from './PublishStep';
-import { SiteInfoStep } from './SiteInfoStep';
-import { getPreselectedTheme, ThemeStep } from './ThemeStep';
+import { PersonalizationStep } from './PersonalizationStep';
+import { getPreselectedTheme } from './ThemeStep';
 import { useGetAvailableThemes } from '../configTenant/useGetAvailableThemes';
 import { useDisplayableModels } from './useDisplayableModels';
 import { useGenerateSite } from './useGenerateSite';
 import { getUploadView } from './uploadSteps';
 import { WizardLayout } from './WizardLayout';
+import { WizardStepper } from './WizardStepper';
+import { getDataSummary } from './wizardSummary';
 import { getDisplayedSteps } from '../siteGeneration/displayedSteps';
 import { SiteGenerationHeader } from '../siteGeneration/SiteGenerationHeader';
 import { SiteGenerationSteps } from '../siteGeneration/SiteGenerationSteps';
@@ -66,7 +61,13 @@ type StepProps = {
 };
 
 type WizardStep = {
+    // the label in the column of steps, and the title of the page
+    labelKey: string;
+    titleKey: string;
+    optional?: boolean;
     Component: ComponentType<StepProps>;
+    // a column on the right of the step
+    Aside?: ComponentType<StepProps>;
     canContinue: (state: WizardState) => boolean;
 };
 
@@ -141,6 +142,8 @@ const ModelStepContent = ({ state, onChange, models }: StepProps) => (
 );
 
 const modelStep: WizardStep = {
+    labelKey: 'site_wizard_step_model',
+    titleKey: 'site_wizard_title',
     Component: ModelStepContent,
     canContinue: (state) => !!state.modelId,
 };
@@ -162,46 +165,42 @@ const DataStepContent = ({ state, onChange, model }: StepProps) => (
 );
 
 const dataStep: WizardStep = {
+    labelKey: 'site_wizard_step_data',
+    titleKey: 'site_wizard_data_title',
     Component: DataStepContent,
     canContinue: (state) => getDatasetSource(state) !== null,
 };
 
-const SiteInfoStepContent = ({ state, onChange }: StepProps) => (
-    <SiteInfoStep
+const PersonalizationStepContent = ({
+    state,
+    onChange,
+    model,
+    themesQuery,
+}: StepProps) => (
+    <PersonalizationStep
         siteName={state.siteName}
         onSiteNameChange={(siteName) => onChange({ siteName })}
         siteDescription={state.siteDescription}
         onSiteDescriptionChange={(siteDescription) =>
             onChange({ siteDescription })
         }
+        themeStepProps={{
+            model,
+            themes: themesQuery.data,
+            isLoading: themesQuery.isLoading,
+            // a failed refetch keeps the list loaded before
+            hasError: !!themesQuery.error && !themesQuery.data,
+            theme: state.theme,
+            onThemeChange: (theme) => onChange({ theme }),
+        }}
     />
 );
 
-const siteInfoStep: WizardStep = {
-    Component: SiteInfoStepContent,
-    // both fields are optional
-    canContinue: () => true,
-};
-
-const ThemeStepContent = ({
-    state,
-    onChange,
-    model,
-    themesQuery,
-}: StepProps) => (
-    <ThemeStep
-        model={model}
-        themes={themesQuery.data}
-        isLoading={themesQuery.isLoading}
-        // a failed refetch keeps the list loaded before
-        hasError={!!themesQuery.error && !themesQuery.data}
-        theme={state.theme}
-        onThemeChange={(theme) => onChange({ theme })}
-    />
-);
-
-const themeStep: WizardStep = {
-    Component: ThemeStepContent,
+const personalizationStep: WizardStep = {
+    labelKey: 'site_wizard_step_personalization',
+    titleKey: 'site_wizard_personalization_title',
+    optional: true,
+    Component: PersonalizationStepContent,
     // once the themes are loaded, or failed to
     canContinue: (state) => !!state.theme,
 };
@@ -214,6 +213,8 @@ const PublishStepContent = ({ state, onChange }: StepProps) => (
 );
 
 const publishStep: WizardStep = {
+    labelKey: 'site_wizard_publish_title',
+    titleKey: 'site_wizard_publish_title',
     Component: PublishStepContent,
     canContinue: () => true,
 };
@@ -221,8 +222,7 @@ const publishStep: WizardStep = {
 const STEPS: WizardStep[] = [
     modelStep,
     dataStep,
-    siteInfoStep,
-    themeStep,
+    personalizationStep,
     publishStep,
 ];
 // a generation error is mostly about the data: show it from the data step on
@@ -270,7 +270,7 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
 
     const step = STEPS[index];
     const isLastStep = index === STEPS.length - 1;
-    const { Component } = step;
+    const { Component, Aside } = step;
     const model = models.find(({ id }) => id === userState.modelId);
     const state = {
         ...userState,
@@ -397,6 +397,35 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
         setIndex(index + 1);
     };
 
+    const stepProps: StepProps = {
+        state,
+        onChange: handleChange,
+        models,
+        model,
+        themesQuery,
+    };
+
+    const getSummary = (stepIndex: number) => {
+        const summarized = STEPS[stepIndex];
+        if (summarized === modelStep && model) {
+            return translate(getModelNameKey(model.id));
+        }
+        return summarized === dataStep
+            ? getDataSummary(
+                  {
+                      tab: state.tab,
+                      fileNames: state.files.map(({ file }) => file.name),
+                      url: state.url,
+                  },
+                  translate,
+              )
+            : undefined;
+    };
+
+    // nothing chosen yet: nothing to lose
+    const handleLeave = () =>
+        userState.modelId ? setIsCancelConfirmOpen(true) : close('cancelled');
+
     const popups = (
         <>
             <ConfirmPopup
@@ -415,7 +444,7 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
                 cancelLabel={translate('cancel')}
                 confirmLabel={translate('confirm')}
                 onCancel={() => setIsCancelConfirmOpen(false)}
-                onConfirm={() => close(index === 0 ? 'dismissed' : 'cancelled')}
+                onConfirm={() => close('cancelled')}
             />
         </>
     );
@@ -455,75 +484,44 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
 
     return (
         <>
-            <WizardLayout>
+            <WizardLayout
+                stepper={
+                    <WizardStepper
+                        steps={STEPS.map(
+                            ({ labelKey, optional }, stepIndex) => ({
+                                label: translate(labelKey),
+                                optional,
+                                summary: getSummary(stepIndex),
+                            }),
+                        )}
+                        current={index}
+                        onLeave={handleLeave}
+                    />
+                }
+                aside={Aside && <Aside {...stepProps} />}
+            >
                 {/* the same header on every step */}
-                <Box
-                    display="flex"
-                    justifyContent="space-between"
-                    alignItems="flex-start"
-                    gap={4}
-                    mb={2}
-                >
-                    <Box>
-                        {/* same heading style as AnnotationHeader */}
-                        <Typography
-                            variant="h1"
-                            fontSize={24}
-                            fontWeight={700}
-                            color="text.primary"
-                        >
-                            {translate('site_wizard_title')}
-                        </Typography>
-                        <Box
-                            display="flex"
-                            flexWrap="wrap"
-                            alignItems="center"
-                            columnGap={1.5}
-                        >
-                            <Typography color="text.secondary">
-                                {translate('site_wizard_subtitle')}
-                            </Typography>
-                            {/* the chosen model, once past its step */}
-                            {model && index > 0 && (
-                                <Chip
-                                    size="small"
-                                    color="primary"
-                                    variant="outlined"
-                                    label={translate(
-                                        getModelTitleKey(model.id),
-                                    )}
-                                />
-                            )}
-                        </Box>
-                    </Box>
-                    <Box
-                        display="flex"
-                        flexDirection="column"
-                        alignItems="flex-end"
-                        gap={1}
-                        pt={1}
-                        flexShrink={0}
+                <Box mb={2}>
+                    <Typography color="text.secondary">
+                        {translate('site_wizard_step_of', {
+                            index: index + 1,
+                            total: STEPS.length,
+                        })}
+                    </Typography>
+                    {/* same heading style as AnnotationHeader */}
+                    <Typography
+                        variant="h1"
+                        fontSize={24}
+                        fontWeight={700}
+                        color="text.primary"
                     >
-                        <LinearProgress
-                            variant="determinate"
-                            value={((index + 1) / STEPS.length) * 100}
-                            sx={{ width: 240, height: 8, borderRadius: 4 }}
-                        />
-                        <Typography variant="body1">
-                            {`${index + 1}/${STEPS.length}`}
-                        </Typography>
-                    </Box>
+                        {translate(step.titleKey)}
+                    </Typography>
                 </Box>
                 {error && index >= FIRST_STEP_WITH_ERROR && (
                     <GenerationError error={error} />
                 )}
-                <Component
-                    state={state}
-                    onChange={handleChange}
-                    models={models}
-                    model={model}
-                    themesQuery={themesQuery}
-                />
+                <Component {...stepProps} />
                 <Divider sx={{ my: 3 }} />
                 <Box display="flex" justifyContent="space-between">
                     <Box>
@@ -539,22 +537,6 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
                         )}
                     </Box>
                     <Box display="flex" gap={1}>
-                        <Button
-                            color="inherit"
-                            onClick={() =>
-                                // nothing chosen yet: nothing to lose
-                                userState.modelId
-                                    ? setIsCancelConfirmOpen(true)
-                                    : close('dismissed')
-                            }
-                            disabled={isGenerating}
-                        >
-                            {translate(
-                                index === 0
-                                    ? 'site_wizard_manual'
-                                    : 'site_wizard_cancel',
-                            )}
-                        </Button>
                         <Button
                             variant="contained"
                             color="primary"

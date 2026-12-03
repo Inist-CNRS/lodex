@@ -16,7 +16,6 @@ import {
 } from '../upload/DatasetSourceInput';
 import { hasTranslation } from './hasTranslation';
 import { ModelLinks } from './ModelLinks';
-import { StepTitle } from './StepTitle';
 
 // A long help (a query example) stops at 5 lines and "…"; clicking it, or
 // focusing it with the keyboard, shows it all until it loses the focus. Not on
@@ -44,14 +43,13 @@ export const ImportHelp = ({
     </Box>
 );
 
-// the step title, the model links, then how to import the model's data,
+// the model links, then how to import the model's data,
 // framed to stand apart from the input it explains
 const DataStepIntro = ({ model }: { model: CatalogModel }) => {
     const { translate } = useTranslate();
     const importHelpKey = getModelImportHelpKey(model.id);
     return (
         <Box mb={1.5}>
-            <StepTitle>{translate('site_wizard_data_title')}</StepTitle>
             <ModelLinks model={model} />
             {hasTranslation(importHelpKey) && (
                 <ImportHelp
