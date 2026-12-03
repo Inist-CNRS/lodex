@@ -20,4 +20,5 @@ module.exports = {
     themesHost: 'http://localhost:3000',
     activateBullDashboard: true,
     activateStartInstance: true,
+    baseURL: 'http://localhost:3000',
 };

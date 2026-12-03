@@ -232,8 +232,10 @@ module.exports = {
         exporters: ['csv', 'csv-full', 'json', 'tsv', 'tsv-full'],
         formatExporters: ['jsonallvalue'],
     },
-    authForward: {
+    forwardAuth: {
         url: 'https://api.istex.fr/authFede',
+        // seuls les cookies dont le nom commence ainsi sont acceptés et transmis à authFede
+        cookiePrefix: '_shibsession_',
         timeout: 5000,
         cache: {
             ttl: 30_000,
