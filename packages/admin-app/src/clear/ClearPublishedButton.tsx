@@ -30,20 +30,12 @@ export const ClearPublishedButtonComponent = ({
         >
             <Button
                 disabled={!hasPublishedDataset}
-                variant="contained"
+                variant="outlined"
                 role="button"
                 aria-label="unpublish"
-                sx={{
-                    color: 'primary.main',
-                    padding: '0 20px',
-                    height: 40,
-                    // away from the eye, like the other publication buttons
-                    mx: 1.5,
-                }}
+                sx={{ whiteSpace: 'nowrap' }}
                 onClick={handleShow}
-                icon={<ClearAllIcon />}
-                // @ts-expect-error TS2769
-                color="neutral"
+                startIcon={<ClearAllIcon />}
             >
                 {translate('clear_publish')}
             </Button>

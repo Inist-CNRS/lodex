@@ -1,32 +1,42 @@
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import SettingsIcon from '@mui/icons-material/Settings';
-import { Box, Divider, IconButton } from '@mui/material';
+import { Box, Divider, IconButton, ListSubheader } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { connect } from 'react-redux';
 import { withRouter } from 'react-router';
 import { compose } from 'recompose';
 import { bindActionCreators } from 'redux';
-import { DEFAULT_TENANT, toast } from '@lodex/common';
+import { toast } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { signOut } from '@lodex/frontend-common/user/reducer';
 import ImportModelDialog from '../ImportModelDialog';
 import { fromImport, fromPublication } from '../selectors';
 import ClearDialog from './ClearDialog';
+import { getTenantName } from './GoToPublicationButton';
 import ImportHasRelaunchDialog from './ImportHasRelaunchDialog';
 import { AdvancedNestedMenu } from './menu/AdvancedNestedMenu';
 import { AnnotationNestedMenu } from './menu/AnnotationNestedMenu';
 import { ModelNestedMenu } from './menu/ModelNestedMenu';
-import { NestedMenu } from './menu/NestedMenu';
 
-const NESTED_MENU_ANNOTATIONS = 'annotations';
-const NESTED_MENU_ADVANCED = 'advanced';
-const NESTED_MENU_MODEL = 'model';
+// Groups of the menu: flat, so that it also works on touch screens
+const MenuGroupTitle = ({ children }: { children: ReactNode }) => (
+    <ListSubheader
+        disableSticky
+        sx={{
+            lineHeight: '30px',
+            fontSize: 11,
+            backgroundColor: 'transparent',
+        }}
+    >
+        {children}
+    </ListSubheader>
+);
 
 interface MenuComponentProps {
     hasPublishedDataset: boolean;
@@ -59,7 +69,6 @@ const MenuComponent = ({
     const { translate } = useTranslate();
     const queryClient = useQueryClient();
     const [anchorEl, setAnchorEl] = useState(null);
-    const [subMenuToShow, setSubMenuToShow] = useState(null);
 
     const [showClearDialog, setShowClearDialog] = useState(false);
     const [clearDialogType, setClearDialogType] = useState(null);
@@ -121,10 +130,6 @@ const MenuComponent = ({
         }
     }, []);
 
-    const handleCloseSubMenu = useCallback(() => {
-        setSubMenuToShow(null);
-    }, []);
-
     const onConfig = () => {
         // @ts-expect-error TS2339
         history.push('/config');
@@ -162,71 +167,41 @@ const MenuComponent = ({
                 </IconButton>
 
                 <Menu
-                    sx={{
-                        display: 'flex',
-                        '& > .MuiPaper-root': {
-                            marginTop: '12px',
-                            borderTopLeftRadius: '0',
-                            borderTopRightRadius: '0',
-                            overflow: 'visible',
-                        },
-                    }}
+                    anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                    transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                    slotProps={{ paper: { sx: { minWidth: 250, mt: 0.5 } } }}
                     anchorEl={anchorEl}
                     open={open}
                     onClose={handleCloseMenu}
                 >
                     <Box
                         sx={{
-                            textAlign: 'center',
-                            fontWeight: 'bold',
-                            mb: 1,
+                            px: 2,
+                            pb: 1,
+                            fontWeight: 500,
+                            color: 'text.primary',
                         }}
                     >
-                        {sessionStorage.getItem('lodex-tenant') ||
-                            DEFAULT_TENANT}
+                        {getTenantName()}
                     </Box>
 
                     <Divider />
 
-                    <NestedMenu
-                        isOpen={subMenuToShow === NESTED_MENU_MODEL}
-                        // @ts-expect-error TS2345
-                        onOpen={() => setSubMenuToShow(NESTED_MENU_MODEL)}
-                        onClose={handleCloseSubMenu}
-                        label={translate('model')}
-                        menu={
-                            <ModelNestedMenu
-                                // @ts-expect-error TS2322
-                                onClose={handleCloseMenu}
-                                showModelClearDialog={showModelClearDialog}
-                            />
-                        }
+                    <MenuGroupTitle>{translate('model')}</MenuGroupTitle>
+                    <ModelNestedMenu
+                        // @ts-expect-error TS2322
+                        onClose={handleCloseMenu}
+                        showModelClearDialog={showModelClearDialog}
                     />
 
-                    <NestedMenu
-                        isOpen={subMenuToShow === NESTED_MENU_ANNOTATIONS}
-                        // @ts-expect-error TS2345
-                        onOpen={() => setSubMenuToShow(NESTED_MENU_ANNOTATIONS)}
-                        onClose={handleCloseSubMenu}
-                        label={translate('annotations')}
-                        menu={
-                            <AnnotationNestedMenu onClose={handleCloseMenu} />
-                        }
-                    />
+                    <MenuGroupTitle>{translate('annotations')}</MenuGroupTitle>
+                    <AnnotationNestedMenu onClose={handleCloseMenu} />
 
-                    <NestedMenu
-                        isOpen={subMenuToShow === NESTED_MENU_ADVANCED}
-                        // @ts-expect-error TS2345
-                        onOpen={() => setSubMenuToShow(NESTED_MENU_ADVANCED)}
-                        onClose={handleCloseSubMenu}
-                        label={translate('advanced')}
-                        menu={
-                            <AdvancedNestedMenu
-                                // @ts-expect-error TS2322
-                                onClose={handleCloseMenu}
-                                showDatasetClearDialog={showDatasetClearDialog}
-                            />
-                        }
+                    <MenuGroupTitle>{translate('advanced')}</MenuGroupTitle>
+                    <AdvancedNestedMenu
+                        // @ts-expect-error TS2322
+                        onClose={handleCloseMenu}
+                        showDatasetClearDialog={showDatasetClearDialog}
                     />
 
                     <Divider />

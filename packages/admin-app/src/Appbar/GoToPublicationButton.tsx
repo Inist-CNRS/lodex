@@ -1,21 +1,21 @@
-import { Box, IconButton, Tooltip } from '@mui/material';
-import VisibilityIcon from '@mui/icons-material/Visibility';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import { Button } from '@mui/material';
 import { DEFAULT_TENANT } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 
-export const getPublishedSiteUrl = () =>
-    `/instance/${sessionStorage.getItem('lodex-tenant') || DEFAULT_TENANT}`;
+export const getTenantName = () =>
+    sessionStorage.getItem('lodex-tenant') || DEFAULT_TENANT;
 
-// the eye stands out in a ringed disc, from which a halo spreads a few
-// times. Without motion, the disc stays.
+export const getPublishedSiteUrl = () => `/instance/${getTenantName()}`;
+
+// a halo spreads a few times around the button. Without motion, the ring stays.
 const HIGHLIGHT_SX = {
-    padding: '4px',
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    outline: '1px solid currentColor',
+    outline: '2px solid',
+    outlineColor: 'primary.main',
     animation: 'lodex-published-halo 2s ease-out 3',
     '@keyframes lodex-published-halo': {
-        from: { boxShadow: '0 0 0 0 rgba(255, 255, 255, 0.6)' },
-        to: { boxShadow: '0 0 0 8px rgba(255, 255, 255, 0)' },
+        from: { boxShadow: '0 0 0 0 rgba(125, 189, 66, 0.6)' },
+        to: { boxShadow: '0 0 0 8px rgba(125, 189, 66, 0)' },
     },
     '@media (prefers-reduced-motion: reduce)': {
         animation: 'none',
@@ -34,19 +34,19 @@ const GoToPublicationButtonComponent = ({
     };
 
     return (
-        <Box display="flex" alignItems="center">
-            <Tooltip title={translate(`navigate_to_published_data`)}>
-                <IconButton
-                    className="go-published-button"
-                    onClick={handleGoToPublication}
-                    // @ts-expect-error TS2769
-                    color="contrast"
-                    sx={isHighlighted ? HIGHLIGHT_SX : undefined}
-                >
-                    <VisibilityIcon sx={{ fontSize: '30px' }} />
-                </IconButton>
-            </Tooltip>
-        </Box>
+        <Button
+            className="go-published-button"
+            variant="outlined"
+            onClick={handleGoToPublication}
+            startIcon={<OpenInNewIcon />}
+            sx={{
+                whiteSpace: 'nowrap',
+                flex: 'none',
+                ...(isHighlighted ? HIGHLIGHT_SX : {}),
+            }}
+        >
+            {translate('view_site')}
+        </Button>
     );
 };
 

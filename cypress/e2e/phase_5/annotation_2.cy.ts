@@ -116,16 +116,6 @@ Revue`);
                 name: 'Open menu',
             }).click();
 
-            cy.findByRole('menuitem', {
-                name: 'Model',
-            }).trigger('mouseleave');
-
-            cy.findByRole('menuitem', {
-                name: 'Annotations',
-            }).trigger('mouseenter');
-
-            cy.wait(500);
-
             datasetImportPage.importAnnotations(
                 'annotations/film-with-field-id.json',
             );
@@ -246,16 +236,6 @@ Revue`);
                 name: 'Open menu',
             }).click();
 
-            cy.findByRole('menuitem', {
-                name: 'Model',
-            }).trigger('mouseleave');
-
-            cy.findByRole('menuitem', {
-                name: 'Annotations',
-            }).trigger('mouseenter');
-
-            cy.wait(500);
-
             datasetImportPage.importAnnotations(
                 'annotations/film-with-field-id.json',
             );
@@ -320,16 +300,6 @@ Revue`);
             cy.findByRole('button', {
                 name: 'Open menu',
             }).click();
-
-            cy.findByRole('menuitem', {
-                name: 'Model',
-            }).trigger('mouseleave');
-
-            cy.findByRole('menuitem', {
-                name: 'Annotations',
-            }).trigger('mouseenter');
-
-            cy.wait(500);
 
             datasetImportPage.importAnnotations(
                 'annotations/film-many-annotations.json',
@@ -458,7 +428,7 @@ Revue`);
             datasetImportPage.importModel('model/film-with-field-id.tar');
 
             cy.findByRole('link', {
-                name: 'Display',
+                name: 'Layout',
             });
 
             cy.findByRole('gridcell', {

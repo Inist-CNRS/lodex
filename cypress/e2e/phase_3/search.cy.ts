@@ -365,8 +365,8 @@ describe('Search', () => {
         it('should allow to define default search order', () => {
             cy.findByRole('link', { name: 'More' }).click();
             cy.findByRole('link', { name: 'Admin' }).click();
-            cy.findByRole('link', { name: 'Display' }).click();
-            cy.findByRole('menuitem', { name: 'Search & Facets' }).click();
+            cy.findByRole('link', { name: 'Layout' }).click();
+            cy.findByRole('link', { name: 'Search & Facets' }).click();
 
             cy.findByLabelText('Resource sort field').click();
             cy.findByRole('option', { name: /Première mise/ }).click();
