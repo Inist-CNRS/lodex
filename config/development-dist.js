@@ -22,4 +22,5 @@ module.exports = {
     // then needs a restart of the workers.
     ezs: { cacheEnable: true },
     activateStartInstance: true,
+    baseURL: 'http://localhost:3000',
 };
