@@ -34,7 +34,10 @@ import { SiteGenerationSteps } from './SiteGenerationSteps';
 import { useSiteGeneration, useSiteGenerationPush } from './useSiteGeneration';
 import { SITE_MODEL_QUERY_KEY } from '../upload/useSiteModel';
 import { GENERATION_DIALOG_PAPER_PROPS } from '../siteWizard/wizardDialogPaper';
-import { getSiteWizardReopenSearch } from '../siteWizard/SiteWizardHost';
+import {
+    getSiteWizardReopenSearch,
+    SITE_WIZARD_PATH,
+} from '../siteWizard/paths';
 import { forgetWizardChoices } from '../siteWizard/wizardMemory';
 
 const SUPPORT_EMAIL = 'support-lodex@listes.istex.fr';
@@ -187,7 +190,7 @@ export const SiteGenerationDialog = ({
             generation.kind === 'addData'
                 ? { pathname: '/data/add' }
                 : {
-                      pathname: '/data/existing',
+                      pathname: SITE_WIZARD_PATH,
                       search: getSiteWizardReopenSearch(
                           isDataError ? 'changeData' : 'retryImport',
                       ),

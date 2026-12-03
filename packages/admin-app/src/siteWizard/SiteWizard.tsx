@@ -3,21 +3,14 @@ import {
     Box,
     Button,
     Chip,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
+    Divider,
     LinearProgress,
     Typography,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import type { FileObject } from 'mui-file-dropzone';
-import {
-    getModelTitleKey,
-    isSiteGenerationActive,
-    type CatalogModel,
-} from '@lodex/common';
+import { getModelTitleKey, type CatalogModel } from '@lodex/common';
 import { ConfirmPopup } from '@lodex/frontend-common/components/ConfirmPopup';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import {
@@ -34,10 +27,7 @@ import { useGetAvailableThemes } from '../configTenant/useGetAvailableThemes';
 import { useDisplayableModels } from './useDisplayableModels';
 import { useGenerateSite } from './useGenerateSite';
 import { getUploadView } from './uploadSteps';
-import {
-    GENERATION_DIALOG_PAPER_PROPS,
-    WIZARD_DIALOG_PAPER_PROPS,
-} from './wizardDialogPaper';
+import { WizardLayout } from './WizardLayout';
 import { getDisplayedSteps } from '../siteGeneration/displayedSteps';
 import { SiteGenerationHeader } from '../siteGeneration/SiteGenerationHeader';
 import { SiteGenerationSteps } from '../siteGeneration/SiteGenerationSteps';
@@ -239,23 +229,22 @@ const STEPS: WizardStep[] = [
 const FIRST_STEP_WITH_ERROR = STEPS.indexOf(dataStep);
 
 // dismissed: the user chose to configure the site manually (first step);
-// cancelled: the user left a later step;
-// handedOver: the upload is queued, the progress dialog follows the
-// generation. The wizard keeps its choices, for a retry of the data import.
-export type SiteWizardCloseReason = 'handedOver' | 'dismissed' | 'cancelled';
+// cancelled: the user left a later step. Once the upload is queued, the
+// wizard does not leave by itself: it keeps its choices, for a retry of the
+// data import.
+export type SiteWizardLeaveReason = 'dismissed' | 'cancelled';
 
 // why the progress dialog reopens the wizard after a failed data import:
 // send the same data again, or change them (the loader read no line)
 export type SiteWizardReopen = 'retryImport' | 'changeData';
 
 type SiteWizardProps = {
-    open: boolean;
-    onClose: (reason: SiteWizardCloseReason) => void;
+    onLeave: (reason: SiteWizardLeaveReason) => void;
     // a new count for each reopen
     reopen?: { action: SiteWizardReopen; count: number };
 };
 
-export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
+export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
     const { translate } = useTranslate();
     const models = useDisplayableModels();
     const {
@@ -268,10 +257,8 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
         error,
         clearError,
     } = useGenerateSite();
-    // fetched once opened, before the theme step that needs it: the host
-    // keeps the wizard mounted while closed
+    // fetched from the start, before the theme step that needs it
     const themesQuery = useGetAvailableThemes({
-        enabled: open,
         // the step falls back to a theme without the list: no need to wait
         retry: false,
     });
@@ -279,9 +266,6 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
     const [userState, setState] = useState<WizardState>(INITIAL_STATE);
     const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
     const [isStopConfirmOpen, setIsStopConfirmOpen] = useState(false);
-    // handed over to the progress dialog: a fade out would show the last
-    // step again (the upload is over) above the progress dialog
-    const [isHandedOver, setIsHandedOver] = useState(false);
     const isSubmittingRef = useRef(false);
 
     const step = STEPS[index];
@@ -301,13 +285,7 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
     const uploadSteps = uploadView ? getDisplayedSteps(uploadView) : [];
     // the upload is shown as the progress dialog that follows it
     const isUploadShown = isGenerating && !!model;
-    // The server pushes the generation before the upload request ends: the
-    // progress dialog then opens, and the wizard leaves in the same render.
-    // Left open until the request ends, both backdrops would stack and
-    // darken the page for a moment.
     const { generation } = useSiteGeneration();
-    const isTakenOver =
-        isGenerating && isSiteGenerationActive(generation?.status);
     // the upload ended (queued, failed or cancelled): nothing to stop
     const isStopConfirmShown = isStopConfirmOpen && canCancel;
 
@@ -327,17 +305,14 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
         setState((current) => ({ ...current, ...patch }));
     };
 
-    const close = (reason: SiteWizardCloseReason) => {
-        if (reason !== 'handedOver') {
-            setIndex(0);
-            setState(INITIAL_STATE);
-            forgetWizardChoices();
-        }
+    const close = (reason: SiteWizardLeaveReason) => {
+        setIndex(0);
+        setState(INITIAL_STATE);
+        forgetWizardChoices();
         setIsCancelConfirmOpen(false);
-        setIsHandedOver(reason === 'handedOver');
-        // the dialog stays open while an error is displayed
+        // the page stays while an error is displayed
         clearError();
-        onClose(reason);
+        onLeave(reason);
     };
 
     // from the given state: a reopen restores it in the same render
@@ -359,7 +334,6 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
                 autoPublish: fromState.autoPublish,
             });
             rememberWizardChoices(toRemembered(fromState, runId));
-            close('handedOver');
         } catch {
             // the error is displayed from useGenerateSite
         } finally {
@@ -423,38 +397,73 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
         setIndex(index + 1);
     };
 
+    const popups = (
+        <>
+            <ConfirmPopup
+                isOpen={isStopConfirmShown}
+                title={translate('site_generation_stop_title')}
+                description={translate('site_generation_stop_description')}
+                cancelLabel={translate('cancel')}
+                confirmLabel={translate('confirm')}
+                onCancel={() => setIsStopConfirmOpen(false)}
+                onConfirm={handleStop}
+            />
+            <ConfirmPopup
+                isOpen={isCancelConfirmOpen}
+                title={translate('site_wizard_cancel_title')}
+                description={translate('site_wizard_cancel_description')}
+                cancelLabel={translate('cancel')}
+                confirmLabel={translate('confirm')}
+                onCancel={() => setIsCancelConfirmOpen(false)}
+                onConfirm={() => close(index === 0 ? 'dismissed' : 'cancelled')}
+            />
+        </>
+    );
+
+    if (isUploadShown) {
+        return (
+            <>
+                <WizardLayout>
+                    <SiteGenerationHeader />
+                    <SiteGenerationSteps
+                        steps={uploadSteps}
+                        appear
+                        view={uploadView}
+                        uploadProgress={uploadProgress}
+                    />
+                    <Box display="flex" justifyContent="flex-end" mt={2}>
+                        {canCancel && (
+                            <Button
+                                color="inherit"
+                                onClick={() => setIsStopConfirmOpen(true)}
+                                // the cancel waits for the server (5 s at most)
+                                disabled={isCancelling}
+                            >
+                                {translate(
+                                    isCancelling
+                                        ? 'site_wizard_cancelling'
+                                        : 'site_generation_stop',
+                                )}
+                            </Button>
+                        )}
+                    </Box>
+                </WizardLayout>
+                {popups}
+            </>
+        );
+    }
+
     return (
-        <Dialog
-            // the host keeps it open until it is closed
-            open={open && !isTakenOver}
-            fullWidth
-            maxWidth="md"
-            // only the cancel buttons close it, after a confirmation
-            disableEscapeKeyDown
-            transitionDuration={
-                isHandedOver || isTakenOver
-                    ? // a reopen takes over from the progress dialog
-                      { exit: 0, enter: reopen ? 0 : undefined }
-                    : undefined
-            }
-            PaperProps={
-                isUploadShown
-                    ? GENERATION_DIALOG_PAPER_PROPS
-                    : WIZARD_DIALOG_PAPER_PROPS
-            }
-        >
-            {isUploadShown ? (
-                <SiteGenerationHeader />
-            ) : (
-                <DialogTitle
-                    component="div"
+        <>
+            <WizardLayout>
+                {/* the same header on every step */}
+                <Box
                     display="flex"
                     justifyContent="space-between"
                     alignItems="flex-start"
                     gap={4}
-                    sx={{ p: 0, mb: 2 }}
+                    mb={2}
                 >
-                    {/* the same header on every step */}
                     <Box>
                         {/* same heading style as AnnotationHeader */}
                         <Typography
@@ -504,53 +513,19 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
                             {`${index + 1}/${STEPS.length}`}
                         </Typography>
                     </Box>
-                </DialogTitle>
-            )}
-            {/* room for the halo of the running step, which the content clips */}
-            <DialogContent sx={{ px: 1.5, mx: -1.5 }}>
-                {isUploadShown ? (
-                    <SiteGenerationSteps
-                        steps={uploadSteps}
-                        appear
-                        view={uploadView}
-                        uploadProgress={uploadProgress}
-                    />
-                ) : (
-                    <>
-                        {error && index >= FIRST_STEP_WITH_ERROR && (
-                            <GenerationError error={error} />
-                        )}
-                        <Component
-                            state={state}
-                            onChange={handleChange}
-                            models={models}
-                            model={model}
-                            themesQuery={themesQuery}
-                        />
-                    </>
+                </Box>
+                {error && index >= FIRST_STEP_WITH_ERROR && (
+                    <GenerationError error={error} />
                 )}
-            </DialogContent>
-            {isUploadShown ? (
-                <DialogActions sx={{ px: 0, pb: 0 }}>
-                    {canCancel && (
-                        <Button
-                            color="inherit"
-                            onClick={() => setIsStopConfirmOpen(true)}
-                            // the cancel waits for the server (5 s at most)
-                            disabled={isCancelling}
-                        >
-                            {translate(
-                                isCancelling
-                                    ? 'site_wizard_cancelling'
-                                    : 'site_generation_stop',
-                            )}
-                        </Button>
-                    )}
-                </DialogActions>
-            ) : (
-                <DialogActions
-                    sx={{ justifyContent: 'space-between', px: 0, pb: 0 }}
-                >
+                <Component
+                    state={state}
+                    onChange={handleChange}
+                    models={models}
+                    model={model}
+                    themesQuery={themesQuery}
+                />
+                <Divider sx={{ my: 3 }} />
+                <Box display="flex" justifyContent="space-between">
                     <Box>
                         {index > 0 && (
                             <Button
@@ -596,26 +571,9 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
                             )}
                         </Button>
                     </Box>
-                </DialogActions>
-            )}
-            <ConfirmPopup
-                isOpen={isStopConfirmShown}
-                title={translate('site_generation_stop_title')}
-                description={translate('site_generation_stop_description')}
-                cancelLabel={translate('cancel')}
-                confirmLabel={translate('confirm')}
-                onCancel={() => setIsStopConfirmOpen(false)}
-                onConfirm={handleStop}
-            />
-            <ConfirmPopup
-                isOpen={isCancelConfirmOpen}
-                title={translate('site_wizard_cancel_title')}
-                description={translate('site_wizard_cancel_description')}
-                cancelLabel={translate('cancel')}
-                confirmLabel={translate('confirm')}
-                onCancel={() => setIsCancelConfirmOpen(false)}
-                onConfirm={() => close(index === 0 ? 'dismissed' : 'cancelled')}
-            />
-        </Dialog>
+                </Box>
+            </WizardLayout>
+            {popups}
+        </>
     );
 };

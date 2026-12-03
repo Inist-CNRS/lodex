@@ -167,42 +167,8 @@ describe('SiteWizard', () => {
         });
     });
 
-    it('leaves as soon as the progress dialog shows the generation it uploads', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
-        (useGenerateSite as jest.Mock).mockReturnValue({
-            clearError,
-            generate,
-            isGenerating: true,
-            error: null,
-        });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
-        // pushed by the server before the upload request ends
-        (useSiteGeneration as jest.Mock).mockReturnValue({
-            generation: { status: 'running' },
-        });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
-        await waitFor(() =>
-            expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-        );
-    });
-
-    it('fetches the themes only once opened', () => {
-        const { rerender } = render(
-            <SiteWizard open={false} onClose={jest.fn()} />,
-        );
-        expect(useGetAvailableThemes).toHaveBeenLastCalledWith(
-            expect.objectContaining({ enabled: false }),
-        );
-        rerender(<SiteWizard open onClose={jest.fn()} />);
-        expect(useGetAvailableThemes).toHaveBeenLastCalledWith(
-            expect.objectContaining({ enabled: true }),
-        );
-    });
-
     it('does not retry the themes, even from the theme step: the step falls back without waiting', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         // a new observer would refetch a failed query with its own options
         for (const [options] of (useGetAvailableThemes as jest.Mock).mock
@@ -212,7 +178,7 @@ describe('SiteWizard', () => {
     });
 
     it('displays the title and the progress on the first step', () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         expect(screen.getByText('site_wizard_title')).toBeInTheDocument();
         expect(screen.getByText('1/5')).toBeInTheDocument();
         expect(screen.getByRole('progressbar')).toHaveAttribute(
@@ -226,7 +192,7 @@ describe('SiteWizard', () => {
     });
 
     it('goes to the data step once a model is chosen', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await selectModel('mc_a_title');
         expect(button('site_wizard_next')).toBeEnabled();
         await userEvent.click(button('site_wizard_next'));
@@ -254,13 +220,13 @@ describe('SiteWizard', () => {
     });
 
     it('displays no link for a model without doc nor demo', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep('mc_b_title');
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
 
     it('hides the tabs and opens the import type of a single-type model', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep('mc_b_title');
         expect(screen.queryByRole('tab')).not.toBeInTheDocument();
         expect(screen.queryByText('upload_drop_file')).not.toBeInTheDocument();
@@ -268,20 +234,20 @@ describe('SiteWizard', () => {
     });
 
     it('displays the translated import help of the model', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep('mc_b_title');
         expect(screen.getByText('mc_b_import_help')).toBeInTheDocument();
     });
 
     it('displays no import help for a model without one', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep();
         expect(screen.getAllByRole('tab')).toHaveLength(3);
         expect(screen.queryByText('mc_b_import_help')).not.toBeInTheDocument();
     });
 
     it('goes back to the first step with the model still selected', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep();
         await userEvent.click(button('site_wizard_previous'));
         expect(screen.getByText('1/5')).toBeInTheDocument();
@@ -290,7 +256,7 @@ describe('SiteWizard', () => {
     });
 
     it('resets the inputs when another model is chosen', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep();
         await typeUrl('https://x');
         await userEvent.click(button('site_wizard_previous'));
@@ -303,7 +269,7 @@ describe('SiteWizard', () => {
     });
 
     it('keeps the inputs when the same model is chosen again from the catalog', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep();
         await typeUrl('https://x');
         await userEvent.click(button('site_wizard_previous'));
@@ -323,7 +289,7 @@ describe('SiteWizard', () => {
     });
 
     it('goes to the theme step after the site title and subtitle', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep();
         expect(button('site_wizard_next')).toBeDisabled();
         await typeUrl('https://x');
@@ -348,7 +314,7 @@ describe('SiteWizard', () => {
     });
 
     it('goes to the theme step after the site name and description', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         expect(screen.getByText('4/5')).toBeInTheDocument();
         expect(screen.getByText('site_wizard_subtitle')).toBeInTheDocument();
@@ -358,7 +324,7 @@ describe('SiteWizard', () => {
     });
 
     it('ends with the publication step, the automatic publication being off', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         await userEvent.click(button('site_wizard_next'));
         expect(screen.getByText('5/5')).toBeInTheDocument();
@@ -375,7 +341,7 @@ describe('SiteWizard', () => {
     });
 
     it('generates the site to publish automatically once asked to', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         await userEvent.click(button('site_wizard_next'));
         await userEvent.click(
@@ -390,7 +356,7 @@ describe('SiteWizard', () => {
     });
 
     it('lists every theme and preselects the default one for a model without theme', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         expect(themeSelect()).toHaveTextContent('System - System theme');
         await userEvent.click(themeSelect());
@@ -407,7 +373,7 @@ describe('SiteWizard', () => {
     });
 
     it('preselects the theme recommended by the model and tags it', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep('mc_c_title');
         expect(themeSelect()).toHaveTextContent('Nougat - Nougat theme');
         // the tag is for the list only
@@ -423,7 +389,7 @@ describe('SiteWizard', () => {
     });
 
     it('preselects the default theme when the recommended one is not available', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep('mc_d_title');
         expect(themeSelect()).toHaveTextContent('System - System theme');
         await userEvent.click(themeSelect());
@@ -438,7 +404,7 @@ describe('SiteWizard', () => {
             isLoading: true,
             error: null,
         });
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         expect(button('site_wizard_next')).toBeDisabled();
     });
@@ -449,7 +415,7 @@ describe('SiteWizard', () => {
             isLoading: false,
             error: new Error('boom'),
         });
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep('mc_c_title');
         expect(
             screen.getByText('site_wizard_themes_error'),
@@ -473,7 +439,7 @@ describe('SiteWizard', () => {
             isLoading: false,
             error: new Error('boom'),
         });
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         expect(themeSelect()).toHaveTextContent('System - System theme');
         expect(
@@ -487,7 +453,7 @@ describe('SiteWizard', () => {
             isLoading: false,
             error: new Error('boom'),
         });
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         await generateSite();
         expect(generate).toHaveBeenCalledWith(
@@ -503,7 +469,7 @@ describe('SiteWizard', () => {
     });
 
     it('keeps the chosen theme when going back and forth', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         await userEvent.click(themeSelect());
         await userEvent.click(
@@ -515,7 +481,7 @@ describe('SiteWizard', () => {
     });
 
     it('keeps the chosen theme when the same model is chosen again from the catalog', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         await userEvent.click(themeSelect());
         await userEvent.click(
@@ -542,7 +508,7 @@ describe('SiteWizard', () => {
     });
 
     it('preselects the theme of the new model when the model changes', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         await userEvent.click(button('site_wizard_previous'));
         await userEvent.click(button('site_wizard_previous'));
@@ -557,7 +523,7 @@ describe('SiteWizard', () => {
     });
 
     it('keeps the error while choosing the theme', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         clearError.mockClear();
         await userEvent.click(themeSelect());
@@ -568,7 +534,7 @@ describe('SiteWizard', () => {
     });
 
     it('keeps the data and the site name when going back and forth', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToSiteInfoStep();
         await typeSiteName('My site');
         await userEvent.click(button('site_wizard_previous'));
@@ -581,7 +547,7 @@ describe('SiteWizard', () => {
     });
 
     it('generates the site with the chosen model, data, name, description and theme, only once', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToSiteInfoStep();
         await typeSiteName('My site');
         await userEvent.type(
@@ -609,7 +575,7 @@ describe('SiteWizard', () => {
     });
 
     it('displays the steps and hides the navigation while generating', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
+        const { rerender } = render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         (useGenerateSite as jest.Mock).mockReturnValue({
             clearError,
@@ -617,7 +583,7 @@ describe('SiteWizard', () => {
             isGenerating: true,
             error: null,
         });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         expect(screen.getByText('site_generation_title')).toBeInTheDocument();
         expect(
             screen.getByText('site_generation_step_data'),
@@ -654,7 +620,7 @@ describe('SiteWizard', () => {
     });
 
     it('announces the launch groups of a model with a launch order, in run order', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
+        const { rerender } = render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep('mc_e_title');
         (useGenerateSite as jest.Mock).mockReturnValue({
             clearError,
@@ -662,7 +628,7 @@ describe('SiteWizard', () => {
             isGenerating: true,
             error: null,
         });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         expect(
             screen.getByText('site_generation_step_launch'),
         ).toBeInTheDocument();
@@ -680,7 +646,7 @@ describe('SiteWizard', () => {
     });
 
     it('offers to stop the configuration while the file is sent', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
+        const { rerender } = render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         (useGenerateSite as jest.Mock).mockReturnValue({
             clearError,
@@ -691,7 +657,7 @@ describe('SiteWizard', () => {
             cancelImport,
             error: null,
         });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         expect(
             screen.queryByRole('button', { name: 'site_wizard_generate' }),
         ).not.toBeInTheDocument();
@@ -722,7 +688,7 @@ describe('SiteWizard', () => {
     });
 
     it('closes the stop confirmation once the upload cannot be stopped anymore', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
+        const { rerender } = render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         const generating = {
             clearError,
@@ -734,14 +700,14 @@ describe('SiteWizard', () => {
             error: null,
         };
         (useGenerateSite as jest.Mock).mockReturnValue(generating);
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         await userEvent.click(button('site_generation_stop'));
         // the import was queued meanwhile
         (useGenerateSite as jest.Mock).mockReturnValue({
             ...generating,
             canCancel: false,
         });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         await waitFor(() =>
             expect(
                 screen.queryByText('site_generation_stop_title'),
@@ -751,7 +717,7 @@ describe('SiteWizard', () => {
     });
 
     it('disables the stop button while cancelling', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
+        const { rerender } = render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         (useGenerateSite as jest.Mock).mockReturnValue({
             clearError,
@@ -763,12 +729,12 @@ describe('SiteWizard', () => {
             cancelImport,
             error: null,
         });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         expect(button('site_wizard_cancelling')).toBeDisabled();
     });
 
     it('shows the upload progress of a file on the data step', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
+        const { rerender } = render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         (useGenerateSite as jest.Mock).mockReturnValue({
             clearError,
@@ -779,7 +745,7 @@ describe('SiteWizard', () => {
             cancelImport,
             error: null,
         });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         expect(
             screen.getByText('site_generation_step_data'),
         ).toBeInTheDocument();
@@ -790,7 +756,7 @@ describe('SiteWizard', () => {
 
     it('labels the cancel button as the manual configuration on the first step only', async () => {
         const onClose = jest.fn();
-        render(<SiteWizard open onClose={onClose} />);
+        render(<SiteWizard onLeave={onClose} />);
         expect(button('site_wizard_manual')).toBeEnabled();
         expect(
             screen.queryByRole('button', { name: 'site_wizard_cancel' }),
@@ -806,7 +772,7 @@ describe('SiteWizard', () => {
 
     it('leaves without confirmation when nothing is chosen yet', async () => {
         const onClose = jest.fn();
-        render(<SiteWizard open onClose={onClose} />);
+        render(<SiteWizard onLeave={onClose} />);
         await userEvent.click(button('site_wizard_manual'));
         expect(
             screen.queryByText('site_wizard_cancel_title'),
@@ -815,7 +781,7 @@ describe('SiteWizard', () => {
     });
 
     it('labels the cancel button as a plain cancel on the data step', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep();
         expect(button('site_wizard_cancel')).toBeEnabled();
         expect(
@@ -823,30 +789,9 @@ describe('SiteWizard', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('hands over to the progress dialog once the upload is queued, keeping its state', async () => {
-        generate.mockResolvedValue(undefined);
-        const onClose = jest.fn();
-        const { rerender } = render(<SiteWizard open onClose={onClose} />);
-        await goToThemeStep();
-        await generateSite();
-        await waitFor(() => expect(onClose).toHaveBeenCalledWith('handedOver'));
-        // reopened on retry: the last step, with the choices kept
-        rerender(<SiteWizard open={false} onClose={onClose} />);
-        rerender(<SiteWizard open onClose={onClose} />);
-        expect(button('site_wizard_generate')).toBeEnabled();
-        expect(button('site_wizard_previous')).toBeEnabled();
-        await userEvent.click(button('site_wizard_previous'));
-        await userEvent.click(button('site_wizard_previous'));
-        await userEvent.click(button('site_wizard_previous'));
-        expect(
-            screen.getByRole('tab', { name: 'upload_by_url' }),
-        ).toBeInTheDocument();
-        expect(screen.getByLabelText('use_url')).toHaveValue('https://x');
-    });
-
     it('asks for a confirmation before cancelling', async () => {
         const onClose = jest.fn();
-        render(<SiteWizard open onClose={onClose} />);
+        render(<SiteWizard onLeave={onClose} />);
         await goToDataStep();
         await userEvent.click(button('site_wizard_cancel'));
         expect(
@@ -871,7 +816,7 @@ describe('SiteWizard', () => {
     });
 
     it('clears the error once the inputs change', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep();
         clearError.mockClear();
         await typeUrl('https://x');
@@ -879,7 +824,7 @@ describe('SiteWizard', () => {
     });
 
     it('clears the error when the same model is chosen again from the catalog', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await selectModel('mc_a_title');
         clearError.mockClear();
         await userEvent.click(button('site_wizard_choose_model'));
@@ -892,7 +837,7 @@ describe('SiteWizard', () => {
     });
 
     it('keeps the error while typing the site name or description', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        render(<SiteWizard onLeave={jest.fn()} />);
         await goToSiteInfoStep();
         clearError.mockClear();
         await typeSiteName('My site');
@@ -905,7 +850,7 @@ describe('SiteWizard', () => {
 
     it('clears the error when closed after a failure, so that it can close', async () => {
         const onClose = jest.fn();
-        const { rerender } = render(<SiteWizard open onClose={onClose} />);
+        const { rerender } = render(<SiteWizard onLeave={onClose} />);
         await goToSiteInfoStep();
         (useGenerateSite as jest.Mock).mockReturnValue({
             clearError,
@@ -913,7 +858,7 @@ describe('SiteWizard', () => {
             isGenerating: false,
             error: 'boom',
         });
-        rerender(<SiteWizard open onClose={onClose} />);
+        rerender(<SiteWizard onLeave={onClose} />);
         await userEvent.click(button('site_wizard_cancel'));
         await userEvent.click(button('confirm'));
         expect(clearError).toHaveBeenCalled();
@@ -923,7 +868,7 @@ describe('SiteWizard', () => {
     it('displays the error and keeps the inputs when the generation fails', async () => {
         const onClose = jest.fn();
         generate.mockRejectedValue(new Error('boom'));
-        const { rerender } = render(<SiteWizard open onClose={onClose} />);
+        const { rerender } = render(<SiteWizard onLeave={onClose} />);
         await goToSiteInfoStep();
         await typeSiteName('My site');
         await userEvent.click(button('site_wizard_next'));
@@ -934,7 +879,7 @@ describe('SiteWizard', () => {
             isGenerating: false,
             error: 'site_wizard_generation_error+{"error":"boom"}',
         });
-        rerender(<SiteWizard open onClose={onClose} />);
+        rerender(<SiteWizard onLeave={onClose} />);
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'site_wizard_generation_error+{"error":"boom"}',
         );
@@ -950,7 +895,7 @@ describe('SiteWizard', () => {
     });
 
     it('keeps the error displayed on the data step, where a failed import is fixed', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
+        const { rerender } = render(<SiteWizard onLeave={jest.fn()} />);
         await goToThemeStep();
         (useGenerateSite as jest.Mock).mockReturnValue({
             clearError,
@@ -958,7 +903,7 @@ describe('SiteWizard', () => {
             isGenerating: false,
             error: 'boom',
         });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         await userEvent.click(button('site_wizard_previous'));
         await userEvent.click(button('site_wizard_previous'));
         expect(screen.getByText('2/5')).toBeInTheDocument();
@@ -970,15 +915,13 @@ describe('SiteWizard', () => {
     it('sends the same data again when reopened for a retry of the import', async () => {
         generate.mockResolvedValue(undefined);
         const onClose = jest.fn();
-        const { rerender } = render(<SiteWizard open onClose={onClose} />);
+        const { rerender } = render(<SiteWizard onLeave={onClose} />);
         await goToThemeStep();
         await generateSite();
-        await waitFor(() => expect(onClose).toHaveBeenCalledWith('handedOver'));
-        rerender(<SiteWizard open={false} onClose={onClose} />);
+        await waitFor(() => expect(generate).toHaveBeenCalledTimes(1));
         rerender(
             <SiteWizard
-                open
-                onClose={onClose}
+                onLeave={onClose}
                 reopen={{ action: 'retryImport', count: 1 }}
             />,
         );
@@ -989,15 +932,13 @@ describe('SiteWizard', () => {
     it('opens on the data step when reopened to change the data', async () => {
         generate.mockResolvedValue(undefined);
         const onClose = jest.fn();
-        const { rerender } = render(<SiteWizard open onClose={onClose} />);
+        const { rerender } = render(<SiteWizard onLeave={onClose} />);
         await goToThemeStep();
         await generateSite();
-        await waitFor(() => expect(onClose).toHaveBeenCalledWith('handedOver'));
-        rerender(<SiteWizard open={false} onClose={onClose} />);
+        await waitFor(() => expect(generate).toHaveBeenCalledTimes(1));
         rerender(
             <SiteWizard
-                open
-                onClose={onClose}
+                onLeave={onClose}
                 reopen={{ action: 'changeData', count: 1 }}
             />,
         );
@@ -1026,15 +967,12 @@ describe('SiteWizard', () => {
             autoPublish: true,
         };
 
-        it('are remembered once handed over, without the files', async () => {
+        it('are remembered once the upload is queued, without the files', async () => {
             generate.mockResolvedValue('run-1');
-            const onClose = jest.fn();
-            render(<SiteWizard open onClose={onClose} />);
+            render(<SiteWizard onLeave={jest.fn()} />);
             await goToThemeStep();
             await generateSite();
-            await waitFor(() =>
-                expect(onClose).toHaveBeenCalledWith('handedOver'),
-            );
+            await waitFor(() => expect(recallWizardChoices()).not.toBeNull());
             expect(recallWizardChoices()).toEqual({
                 runId: 'run-1',
                 modelId: 'a',
@@ -1051,7 +989,7 @@ describe('SiteWizard', () => {
 
         it('are forgotten once the wizard is cancelled', async () => {
             rememberWizardChoices(remembered);
-            render(<SiteWizard open onClose={jest.fn()} />);
+            render(<SiteWizard onLeave={jest.fn()} />);
             await goToDataStep();
             await userEvent.click(button('site_wizard_cancel'));
             await userEvent.click(button('confirm'));
@@ -1067,8 +1005,7 @@ describe('SiteWizard', () => {
             });
             render(
                 <SiteWizard
-                    open
-                    onClose={jest.fn()}
+                    onLeave={jest.fn()}
                     reopen={{ action: 'changeData', count: 1 }}
                 />,
             );
@@ -1084,8 +1021,7 @@ describe('SiteWizard', () => {
             rememberWizardChoices(remembered);
             render(
                 <SiteWizard
-                    open
-                    onClose={jest.fn()}
+                    onLeave={jest.fn()}
                     reopen={{ action: 'retryImport', count: 1 }}
                 />,
             );
@@ -1112,8 +1048,7 @@ describe('SiteWizard', () => {
             });
             render(
                 <SiteWizard
-                    open
-                    onClose={jest.fn()}
+                    onLeave={jest.fn()}
                     reopen={{ action: 'retryImport', count: 1 }}
                 />,
             );
@@ -1131,8 +1066,7 @@ describe('SiteWizard', () => {
             });
             render(
                 <SiteWizard
-                    open
-                    onClose={jest.fn()}
+                    onLeave={jest.fn()}
                     reopen={{ action: 'retryImport', count: 1 }}
                 />,
             );
@@ -1150,8 +1084,7 @@ describe('SiteWizard', () => {
             rememberWizardChoices({ ...remembered, runId: 'run-0' });
             render(
                 <SiteWizard
-                    open
-                    onClose={jest.fn()}
+                    onLeave={jest.fn()}
                     reopen={{ action: 'retryImport', count: 1 }}
                 />,
             );
@@ -1163,8 +1096,7 @@ describe('SiteWizard', () => {
             rememberWizardChoices({ ...remembered, modelId: 'gone' });
             render(
                 <SiteWizard
-                    open
-                    onClose={jest.fn()}
+                    onLeave={jest.fn()}
                     reopen={{ action: 'changeData', count: 1 }}
                 />,
             );
@@ -1180,7 +1112,7 @@ describe('SiteWizard', () => {
             try {
                 const reopen = { action: 'retryImport' as const, count: 1 };
                 const wizard = (
-                    <SiteWizard open onClose={jest.fn()} reopen={reopen} />
+                    <SiteWizard onLeave={jest.fn()} reopen={reopen} />
                 );
                 const { rerender } = render(wizard);
                 expect(generate).not.toHaveBeenCalled();

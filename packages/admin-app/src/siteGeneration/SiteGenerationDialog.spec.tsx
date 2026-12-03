@@ -782,7 +782,7 @@ describe('SiteGenerationDialog', () => {
             );
             await waitFor(() =>
                 expect(screen.getByTestId('location')).toHaveTextContent(
-                    '/data/existing',
+                    '/site-wizard',
                 ),
             );
             expect(relaunchSiteGeneration).toHaveBeenCalled();
