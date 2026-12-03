@@ -1,12 +1,55 @@
-import { Box, Button, Chip, Paper, Typography } from '@mui/material';
+import { Box, Button, Chip, Typography } from '@mui/material';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { getModelNameKey, type CatalogModel } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import type { ReactNode } from 'react';
 
 type WizardWelcomeProps = {
     models: CatalogModel[];
     onStart: () => void;
     onManual: () => void;
 };
+
+const Card = ({
+    isHighlighted = false,
+    flex,
+    children,
+}: {
+    isHighlighted?: boolean;
+    flex: string;
+    children: ReactNode;
+}) => (
+    <Box
+        component="section"
+        sx={(theme) => ({
+            flex,
+            boxSizing: 'border-box',
+            p: 4,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2.5,
+            alignItems: 'flex-start',
+            backgroundColor: 'background.paper',
+            border: isHighlighted ? 2 : 1,
+            borderColor: isHighlighted ? 'primary.main' : 'divider',
+            borderRadius: `${theme.shape.borderRadius * 2}px`,
+        })}
+    >
+        {children}
+    </Box>
+);
+
+const Text = ({ children }: { children: ReactNode }) => (
+    <Typography color="text.secondary" fontSize={16} lineHeight={1.55}>
+        {children}
+    </Typography>
+);
+
+const Hint = ({ children }: { children: ReactNode }) => (
+    <Typography color="text.secondary" fontSize={14} sx={{ opacity: 0.75 }}>
+        {children}
+    </Typography>
+);
 
 export const WizardWelcome = ({
     models,
@@ -19,97 +62,91 @@ export const WizardWelcome = ({
         .join(', ');
 
     return (
-        <Box>
-            <Typography color="primary" fontWeight={700}>
-                {translate('site_wizard_welcome_eyebrow')}
-            </Typography>
-            {/* same heading style as the title of the steps */}
-            <Typography
-                variant="h1"
-                fontSize={24}
-                fontWeight={700}
-                color="text.primary"
-            >
-                {translate('site_wizard_title')}
-            </Typography>
-            <Typography color="text.secondary" sx={{ mt: 1 }}>
-                {translate('site_wizard_welcome_intro')}
-            </Typography>
-            <Box
-                sx={{
-                    display: 'grid',
-                    gap: 3,
-                    mt: 4,
-                    gridTemplateColumns: {
-                        xs: 'minmax(0, 1fr)',
-                        md: 'repeat(2, minmax(0, 1fr))',
-                    },
-                }}
-            >
-                <Paper
-                    variant="outlined"
-                    sx={{
-                        p: 3,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 2,
-                        alignItems: 'flex-start',
-                    }}
+        <Box display="flex" flexDirection="column" gap={5} pt={3}>
+            <Box display="flex" flexDirection="column" gap={1.5}>
+                <Typography
+                    color="primary"
+                    fontSize={13}
+                    fontWeight={500}
+                    letterSpacing="0.08em"
+                    textTransform="uppercase"
                 >
+                    {translate('site_wizard_welcome_eyebrow')}
+                </Typography>
+                <Typography
+                    variant="h1"
+                    fontSize={40}
+                    lineHeight={1.15}
+                    fontWeight={700}
+                    color="text.primary"
+                >
+                    {translate('site_wizard_title')}
+                </Typography>
+                <Typography
+                    color="text.secondary"
+                    fontSize={18}
+                    lineHeight={1.5}
+                    maxWidth={640}
+                >
+                    {translate('site_wizard_welcome_intro')}
+                </Typography>
+            </Box>
+            <Box display="flex" flexWrap="wrap" gap={3} alignItems="stretch">
+                <Card isHighlighted flex="3 1 420px">
                     <Chip
                         color="primary"
                         size="small"
                         label={translate('site_wizard_theme_recommended')}
+                        sx={{ fontWeight: 700 }}
                     />
-                    <Typography variant="h2" fontSize={18} fontWeight={700}>
+                    <Typography
+                        variant="h2"
+                        fontSize={24}
+                        lineHeight={1.25}
+                        fontWeight={700}
+                    >
                         {translate('site_wizard_open')}
                     </Typography>
-                    <Typography color="text.secondary">
-                        {translate('site_wizard_welcome_model_desc')}
-                    </Typography>
+                    <Text>{translate('site_wizard_welcome_model_desc')}</Text>
                     {models.length === 0 ? (
-                        <Typography color="text.secondary" sx={{ mt: 'auto' }}>
-                            {translate('site_wizard_no_model')}
-                        </Typography>
+                        <Hint>{translate('site_wizard_no_model')}</Hint>
                     ) : (
                         <>
-                            <Typography
-                                color="text.secondary"
-                                sx={{ mt: 'auto' }}
-                            >
+                            <Hint>
                                 {translate('site_wizard_models_available', {
                                     names,
                                 })}
-                            </Typography>
-                            <Button variant="contained" onClick={onStart}>
+                            </Hint>
+                            <Button
+                                variant="contained"
+                                onClick={onStart}
+                                endIcon={<ArrowForwardIcon />}
+                                sx={{ mt: 'auto', minHeight: 48, px: 3 }}
+                            >
                                 {translate('site_wizard_start')}
                             </Button>
                         </>
                     )}
-                </Paper>
-                <Paper
-                    variant="outlined"
-                    sx={{
-                        p: 3,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 2,
-                        alignItems: 'flex-start',
-                    }}
-                >
-                    <Typography variant="h2" fontSize={18} fontWeight={700}>
+                </Card>
+                <Card flex="2 1 300px">
+                    <Typography
+                        variant="h2"
+                        fontSize={20}
+                        lineHeight={1.3}
+                        fontWeight={700}
+                    >
                         {translate('site_wizard_manual_title')}
                     </Typography>
-                    <Typography color="text.secondary">
-                        {translate('site_wizard_manual_desc')}
-                    </Typography>
-                    <Typography color="text.secondary" sx={{ mt: 'auto' }}>
-                        {translate('site_wizard_manual_when')}
-                    </Typography>
-                    <Button variant="outlined" onClick={onManual}>
+                    <Text>{translate('site_wizard_manual_desc')}</Text>
+                    <Hint>{translate('site_wizard_manual_when')}</Hint>
+                    <Button
+                        variant="outlined"
+                        onClick={onManual}
+                        sx={{ mt: 'auto', minHeight: 48, px: 2.5 }}
+                    >
                         {translate('site_wizard_manual_button')}
                     </Button>
-                </Paper>
+                </Card>
             </Box>
         </Box>
     );

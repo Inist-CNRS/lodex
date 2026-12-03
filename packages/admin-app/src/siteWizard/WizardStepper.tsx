@@ -84,6 +84,13 @@ export const WizardStepper = ({
                                 }
                                 fontSize={13}
                                 fontWeight={isCurrent ? 700 : 400}
+                                sx={{
+                                    opacity: isDone || isCurrent ? 1 : 0.75,
+                                    ...(!isDone &&
+                                        !isCurrent && {
+                                            borderColor: 'rgba(0,0,0,0.23)',
+                                        }),
+                                }}
                             >
                                 {isDone ? (
                                     <CheckIcon fontSize="inherit" />
@@ -100,7 +107,12 @@ export const WizardStepper = ({
                             >
                                 <Typography
                                     fontSize={15}
-                                    fontWeight={isCurrent ? 700 : 400}
+                                    fontWeight={
+                                        isCurrent ? 700 : isDone ? 500 : 400
+                                    }
+                                    sx={{
+                                        opacity: isCurrent || isDone ? 1 : 0.75,
+                                    }}
                                     color={
                                         isCurrent || isDone
                                             ? 'text.primary'
@@ -124,7 +136,10 @@ export const WizardStepper = ({
                                     <Typography
                                         fontSize={13}
                                         color="text.secondary"
-                                        sx={{ overflowWrap: 'anywhere' }}
+                                        sx={{
+                                            overflowWrap: 'anywhere',
+                                            opacity: 0.75,
+                                        }}
                                     >
                                         {summary}
                                     </Typography>

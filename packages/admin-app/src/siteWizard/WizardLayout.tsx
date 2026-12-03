@@ -23,6 +23,9 @@ export const WizardLayout = ({
             py: 5,
             px: 4,
             alignItems: 'start',
+            // the page is a flex parent: without a width, the grid shrinks
+            width: '100%',
+            boxSizing: 'border-box',
             maxWidth,
             mx: 'auto',
             gridTemplateColumns: {

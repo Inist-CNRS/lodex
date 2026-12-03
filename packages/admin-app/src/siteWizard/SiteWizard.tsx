@@ -736,6 +736,11 @@ export const SiteWizard = ({
                             }
                             onClick={handleNext}
                             disabled={!step.canContinue(state) || isGenerating}
+                            sx={
+                                isLastStep
+                                    ? { minHeight: 48, px: 3.5, fontSize: 16 }
+                                    : undefined
+                            }
                         >
                             {translate(
                                 isLastStep

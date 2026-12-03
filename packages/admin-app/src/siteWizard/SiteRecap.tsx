@@ -1,6 +1,7 @@
 import { Box, Link, Typography } from '@mui/material';
 import { getModelNameKey, type CatalogModel } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { asideCardSx } from './ModelDetails';
 
 export type SiteRecapChoices = {
     modelId: string;
@@ -56,30 +57,66 @@ export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
         },
     ];
     return (
-        <Box>
-            <Typography variant="h2" fontSize={18} fontWeight={700}>
+        <Box sx={(theme) => ({ ...asideCardSx(theme), gap: 2.5 })}>
+            <Typography variant="h2" fontSize={16} fontWeight={700}>
                 {translate('site_wizard_recap_title')}
             </Typography>
-            {rows.map(({ label, value, step }) => (
-                <Box key={label} sx={{ mt: 2 }}>
-                    <Box display="flex" justifyContent="space-between">
-                        <Typography color="text.secondary">{label}</Typography>
-                        {onEdit && step && (
-                            <Link
-                                component="button"
-                                type="button"
-                                onClick={() => onEdit(step)}
-                            >
-                                {translate('site_wizard_edit')}
-                            </Link>
-                        )}
+            <Box
+                component="dl"
+                sx={{
+                    m: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 1.75,
+                }}
+            >
+                {rows.map(({ label, value, step }) => (
+                    <Box
+                        key={label}
+                        display="flex"
+                        flexDirection="column"
+                        gap={0.25}
+                    >
+                        <Typography
+                            component="dt"
+                            fontSize={12}
+                            color="text.secondary"
+                            sx={{ opacity: 0.75 }}
+                        >
+                            {label}
+                        </Typography>
+                        <Typography
+                            component="dd"
+                            fontSize={15}
+                            sx={{ m: 0, wordBreak: 'break-word' }}
+                        >
+                            {value}
+                            {onEdit && step && (
+                                <>
+                                    {' · '}
+                                    <Link
+                                        component="button"
+                                        type="button"
+                                        onClick={() => onEdit(step)}
+                                        sx={{
+                                            fontSize: 'inherit',
+                                            verticalAlign: 'baseline',
+                                        }}
+                                    >
+                                        {translate('site_wizard_edit')}
+                                    </Link>
+                                </>
+                            )}
+                        </Typography>
                     </Box>
-                    <Typography sx={{ wordBreak: 'break-word' }}>
-                        {value}
-                    </Typography>
-                </Box>
-            ))}
-            <Typography color="text.secondary" sx={{ mt: 3 }}>
+                ))}
+            </Box>
+            <Typography
+                color="text.secondary"
+                fontSize={14}
+                lineHeight={1.6}
+                sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}
+            >
                 {translate('site_wizard_generation_time')}
             </Typography>
         </Box>

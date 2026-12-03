@@ -1,4 +1,5 @@
-import { Box, TextField, Typography } from '@mui/material';
+import { useId, type ReactNode } from 'react';
+import { Box, OutlinedInput, Typography } from '@mui/material';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { StepTitle } from './StepTitle';
 import { ThemeStep } from './ThemeStep';
@@ -11,6 +12,32 @@ type PersonalizationStepProps = {
     themeStepProps: Parameters<typeof ThemeStep>[0];
 };
 
+// the label above its input
+const Field = ({
+    label,
+    children,
+}: {
+    label: string;
+    children: (id: string) => ReactNode;
+}) => {
+    const id = useId();
+    return (
+        <Box display="flex" flexDirection="column" gap={0.75}>
+            <Typography
+                component="label"
+                htmlFor={id}
+                fontSize={14}
+                fontWeight={500}
+            >
+                {label}
+            </Typography>
+            {children(id)}
+        </Box>
+    );
+};
+
+const inputSx = { backgroundColor: 'background.paper' };
+
 export const PersonalizationStep = ({
     siteName,
     onSiteNameChange,
@@ -20,33 +47,65 @@ export const PersonalizationStep = ({
 }: PersonalizationStepProps) => {
     const { translate } = useTranslate();
     return (
-        <Box>
-            <Typography color="text.secondary">
+        <Box display="flex" flexDirection="column" gap={3}>
+            <Typography
+                color="text.secondary"
+                fontSize={16}
+                lineHeight={1.55}
+                maxWidth={600}
+                sx={{ opacity: 0.75 }}
+            >
                 {translate('site_wizard_personalization_intro')}
             </Typography>
-            <Box maxWidth={600}>
+            <Box
+                component="section"
+                display="flex"
+                flexDirection="column"
+                gap={2}
+            >
                 <StepTitle>
                     {translate('site_wizard_site_info_section')}
                 </StepTitle>
-                <Typography color="text.secondary" sx={{ mt: 1 }}>
+                <Box
+                    display="flex"
+                    flexDirection="column"
+                    gap={2}
+                    maxWidth={600}
+                >
+                    <Field label={translate('site_wizard_site_name')}>
+                        {(id) => (
+                            <OutlinedInput
+                                id={id}
+                                value={siteName}
+                                onChange={(e) =>
+                                    onSiteNameChange(e.target.value)
+                                }
+                                sx={{ ...inputSx, height: 48 }}
+                            />
+                        )}
+                    </Field>
+                    <Field label={translate('site_wizard_site_description')}>
+                        {(id) => (
+                            <OutlinedInput
+                                id={id}
+                                multiline
+                                minRows={3}
+                                value={siteDescription}
+                                onChange={(e) =>
+                                    onSiteDescriptionChange(e.target.value)
+                                }
+                                sx={inputSx}
+                            />
+                        )}
+                    </Field>
+                </Box>
+                <Typography
+                    fontSize={13}
+                    color="text.secondary"
+                    sx={{ opacity: 0.75 }}
+                >
                     {translate('site_wizard_site_info_home')}
                 </Typography>
-                <TextField
-                    fullWidth
-                    label={translate('site_wizard_site_name')}
-                    value={siteName}
-                    onChange={(e) => onSiteNameChange(e.target.value)}
-                    sx={{ mt: 3 }}
-                />
-                <TextField
-                    fullWidth
-                    multiline
-                    minRows={2}
-                    label={translate('site_wizard_site_description')}
-                    value={siteDescription}
-                    onChange={(e) => onSiteDescriptionChange(e.target.value)}
-                    sx={{ mt: 2 }}
-                />
             </Box>
             <ThemeStep {...themeStepProps} />
         </Box>

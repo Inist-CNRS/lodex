@@ -1,6 +1,5 @@
 import {
     Alert,
-    alpha,
     Box,
     Link,
     Typography,
@@ -20,6 +19,7 @@ import {
     type DatasetSourceTab,
 } from '../upload/DatasetSourceInput';
 import { hasTranslation } from './hasTranslation';
+import { asideCardSx } from './ModelDetails';
 
 // A long help (a query example) stops at 5 lines and "…"; clicking it, or
 // focusing it with the keyboard, shows it all until it loses the focus. Not on
@@ -47,14 +47,13 @@ export const ImportHelp = ({
     </Box>
 );
 
-// the aside of the data step: how to import the model's data, framed to
-// stand apart from the input it explains
+// the aside of the data step: how to import the model's data
 export const DataHelp = ({ model }: { model: CatalogModel }) => {
     const { translate } = useTranslate();
     const importHelpKey = getModelImportHelpKey(model.id);
     return (
-        <Box>
-            <Typography fontWeight={700}>
+        <Box sx={asideCardSx}>
+            <Typography variant="h2" fontSize={16} fontWeight={700}>
                 {translate('site_wizard_expected_data_by', {
                     name: translate(getModelTitleKey(model.id)),
                 })}
@@ -62,25 +61,19 @@ export const DataHelp = ({ model }: { model: CatalogModel }) => {
             {hasTranslation(importHelpKey) && (
                 <ImportHelp
                     fontSize={14}
-                    frameSx={{
-                        mt: 1.5,
-                        px: 1.5,
-                        py: 1.25,
-                        borderLeft: 3,
-                        borderColor: 'primary.main',
-                        bgcolor: (theme) =>
-                            alpha(theme.palette.primary.main, 0.08),
-                    }}
+                    lineHeight={1.6}
+                    color="text.secondary"
                 >
                     {translate(importHelpKey)}
                 </ImportHelp>
             )}
-            <Box display="flex" gap={2} sx={{ mt: 2 }}>
+            <Box display="flex" flexDirection="column" gap={0.5} fontSize={14}>
                 {model.doc && (
                     <Link
                         href={model.doc}
                         target="_blank"
                         rel="noopener noreferrer"
+                        sx={{ py: 1 }}
                     >
                         {translate('site_wizard_documentation_link')}
                     </Link>
@@ -90,6 +83,7 @@ export const DataHelp = ({ model }: { model: CatalogModel }) => {
                         href={model.demo}
                         target="_blank"
                         rel="noopener noreferrer"
+                        sx={{ py: 1 }}
                     >
                         {translate('site_wizard_demo_link')}
                     </Link>
@@ -113,16 +107,28 @@ type DataStepProps = {
     lostFileNames?: string[];
 };
 
-// The wizard has little height (13" screens): the input fills what the
-// intro leaves, and the step scrolls only below its minimum height
 export const DataStep = ({
     lostFileNames = [],
     ...inputProps
 }: DataStepProps) => {
     const { translate } = useTranslate();
     return (
-        <Box display="flex" flexDirection="column" height="100%">
-            <Typography sx={{ mb: 1.5 }}>
+        <Box
+            display="flex"
+            flexDirection="column"
+            sx={{
+                // over the input's own sizes
+                '&& .MuiTab-root': { minHeight: 40 },
+                '&& .dropzone, && .droppingLoader': { minHeight: 240 },
+            }}
+        >
+            <Typography
+                color="text.secondary"
+                fontSize={16}
+                lineHeight={1.55}
+                maxWidth={600}
+                sx={{ mb: 3 }}
+            >
                 {translate('site_wizard_data_intro')}
             </Typography>
             {inputProps.tab === 'file' &&
@@ -139,7 +145,7 @@ export const DataStep = ({
             <DatasetSourceInput
                 {...inputProps}
                 hideDescriptions
-                compact
+                narrow
                 fileHintKey="upload_max_size"
             />
         </Box>

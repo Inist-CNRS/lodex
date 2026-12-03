@@ -1,4 +1,4 @@
-import { Box, Link, Typography } from '@mui/material';
+import { Box, Link, Typography, type Theme } from '@mui/material';
 import {
     getModelDescriptionKey,
     getModelTitleKey,
@@ -6,22 +6,23 @@ import {
 } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 
+// the frame of the asides of the steps
+export const asideCardSx = (theme: Theme) => ({
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 2,
+    p: 3,
+    backgroundColor: 'background.paper',
+    border: 1,
+    borderColor: 'divider',
+    borderRadius: `${theme.shape.borderRadius * 2}px`,
+});
+
 // the aside of the model step: what the chosen model is and expects
 export const ModelDetails = ({ model }: { model: CatalogModel }) => {
     const { translate } = useTranslate();
     return (
-        <Box
-            sx={(theme) => ({
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 2,
-                p: 3,
-                backgroundColor: 'background.paper',
-                border: 1,
-                borderColor: 'divider',
-                borderRadius: `${theme.shape.borderRadius * 2}px`,
-            })}
-        >
+        <Box sx={asideCardSx}>
             <Typography variant="h2" fontSize={16} fontWeight={700}>
                 {translate(getModelTitleKey(model.id))}
             </Typography>
