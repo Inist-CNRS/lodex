@@ -1,4 +1,5 @@
-import { render, userEvent } from '../test-utils';
+import { PointerEventsCheckLevel } from '@testing-library/user-event';
+import { render, userEvent as userEventLib } from '../test-utils';
 import { screen, waitFor, within } from '@testing-library/react';
 import type { CatalogModel } from '@lodex/common';
 import { useGenerateSite } from './useGenerateSite';
@@ -10,6 +11,11 @@ import {
     rememberWizardChoices,
     type RememberedWizardChoices,
 } from './wizardMemory';
+
+// The check reads the computed style of every ancestor on each click: slow in jsdom with MUI
+const userEvent = userEventLib.setup({
+    pointerEventsCheck: PointerEventsCheckLevel.Never,
+});
 
 // injected by vite at build time
 // @ts-expect-error TS7017
@@ -89,7 +95,10 @@ jest.mock('../configTenant/useGetAvailableThemes', () => ({
     useGetAvailableThemes: jest.fn(),
 }));
 
-const button = (name: string) => screen.getByRole('button', { name });
+// hidden: true skips the accessibility check, which reads the computed style of
+// every ancestor: slow in jsdom with MUI. getByRole still throws on two matches.
+const button = (name: string) =>
+    screen.getByRole('button', { name, hidden: true });
 
 const selectModel = async (title: string) => {
     await userEvent.click(screen.getByRole('combobox'));
@@ -595,9 +604,7 @@ describe('SiteWizard', () => {
                 autoPublish: false,
             },
         );
-        await userEvent.click(button('site_wizard_generate'), {
-            pointerEventsCheck: 0,
-        });
+        await userEvent.click(button('site_wizard_generate'));
         expect(generate).toHaveBeenCalledTimes(1);
     });
 
