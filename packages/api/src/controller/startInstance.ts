@@ -13,6 +13,7 @@ import { sendMail } from '../services/mail/mailer';
 import mongoClient, { mongoDatabasePrefix } from '../services/mongoClient';
 import { createTenant, removeTenant } from '../services/tenantLifecycle';
 import { getClientIp } from './api/clientError';
+import authMiddleware from '../services/authMiddleware';
 
 const requestSchema = z.object({
     name: z.string().min(1),
@@ -169,12 +170,9 @@ export const requireActivation = async (ctx: any, next: any) => {
 
 const app = new Koa();
 
+app.use(authMiddleware);
 app.use(requireActivation);
 app.use(koaBodyParser());
 app.use(route.post('/', postStartInstance));
-
-app.use(async (ctx: any) => {
-    ctx.status = 404;
-});
 
 export default app;

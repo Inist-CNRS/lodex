@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import config from 'config';
-import getLogger from './services/logger';
+import getLogger from '../services/logger.ts';
 
 const cache = new Map();
 const pending = new Map();
@@ -96,8 +96,8 @@ const getUser = async (cookie, ip) => {
 
 // Middleware Koa
 const authMiddleware = async (ctx, next) => {
+    const logger = getLogger(ctx.tenant);
     try {
-        const logger = getLogger(ctx.tenant);
         const cookie = ctx.headers.cookie || '';
 
         if (!cookie) {

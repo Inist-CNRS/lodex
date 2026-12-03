@@ -14,6 +14,8 @@ import {
 } from '@mui/material/styles';
 
 import { getLocale, ROOT_ROLE } from '@lodex/common';
+import { I18NComponent } from '@lodex/frontend-common/i18n/I18NContext';
+import phrasesFor from '@lodex/frontend-common/i18n/translations';
 import { frFR as frFRDatagrid, enUS as enUSDatagrid } from '@mui/x-data-grid';
 import { frFR, enUS } from '@mui/material/locale';
 import rootTheme from '../../../src/app/custom/themes/rootTheme';
@@ -72,7 +74,13 @@ function RootAdmin() {
                     <Switch>
                         {/* public page, without the administration bar */}
                         <Route exact path="/start">
-                            <StartInstance />
+                            <I18NComponent
+                                locale={locale === 'fr' ? 'fr' : 'en'}
+                                phrases={phrasesFor(locale)}
+                                setLanguage={() => {}}
+                            >
+                                <StartInstance />
+                            </I18NComponent>
                         </Route>
                         <Route>
                             <div>
