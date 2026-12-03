@@ -639,17 +639,16 @@ export const ParsingResultComponent = ({
                     <Typography
                         component="h1"
                         sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            alignSelf: 'center',
-                            gap: 0.75,
                             fontSize: { xs: 17, md: 20 },
                             fontWeight: 600,
                             color: 'text.primary',
                             overflowWrap: 'anywhere',
                         }}
                     >
-                        <TitleIcon color="primary" />
+                        <TitleIcon
+                            color="primary"
+                            sx={{ verticalAlign: '-0.2em', mr: 0.75 }}
+                        />
                         {title}
                     </Typography>
                     {total !== undefined && (

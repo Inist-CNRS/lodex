@@ -132,36 +132,37 @@ const PrecomputedDataNav = ({ onNavigate }: { onNavigate?(): void }) => {
                 aria-expanded={isOpen}
                 // closed, it is the only mark of where we are
                 selected={isShown && !isOpen}
-                sx={navItemSx}
+                // tighter on the right, so that the label fits on one line
+                sx={{ ...navItemSx, pr: 0.75 }}
             >
                 <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
                     <FolderOpenIcon fontSize="small" />
                 </ListItemIcon>
                 <ListItemText
                     primary={translate('precomputed_data')}
-                    // too long for one line next to the count
-                    primaryTypographyProps={{
-                        ...navTextProps,
-                        noWrap: false,
-                        lineHeight: 1.3,
-                    }}
+                    primaryTypographyProps={navTextProps}
                 />
                 <Box
                     component="span"
-                    sx={{
-                        fontSize: 11,
-                        px: 0.875,
-                        borderRadius: 2.5,
-                        bgcolor: 'action.hover',
-                    }}
+                    sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}
                 >
-                    {finished.length}
+                    <Box
+                        component="span"
+                        sx={{
+                            fontSize: 11,
+                            px: 0.625,
+                            borderRadius: 2.5,
+                            bgcolor: 'action.hover',
+                        }}
+                    >
+                        {finished.length}
+                    </Box>
+                    {isOpen ? (
+                        <ExpandLessIcon fontSize="small" />
+                    ) : (
+                        <ExpandMoreIcon fontSize="small" />
+                    )}
                 </Box>
-                {isOpen ? (
-                    <ExpandLessIcon fontSize="small" />
-                ) : (
-                    <ExpandMoreIcon fontSize="small" />
-                )}
             </ListItemButton>
             <Collapse in={isOpen} unmountOnExit>
                 {finished.map(({ id, name }) => (
@@ -331,6 +332,12 @@ export const SidebarNavigation = ({ onNavigate }: { onNavigate?(): void }) => {
                         // the pages below already mark where we are
                         isActive={isActive && !pages}
                         onNavigate={onNavigate}
+                        // in green when we are in one of its pages
+                        sx={
+                            isActive && pages
+                                ? { color: 'primary.dark', fontWeight: 500 }
+                                : undefined
+                        }
                     />
                 ))}
             </NavGroup>
