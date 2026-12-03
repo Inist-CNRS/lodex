@@ -27,6 +27,7 @@ import { getDisplayedSteps, getStepsProgress } from './displayedSteps';
 import { Fireworks } from './Fireworks';
 import { SiteGenerationHeader } from './SiteGenerationHeader';
 import { SiteGenerationSteps } from './SiteGenerationSteps';
+import { SiteGenerationSuccess } from './SiteGenerationSuccess';
 import { useSiteGeneration, useSiteGenerationPush } from './useSiteGeneration';
 
 const SUPPORT_EMAIL = 'support-lodex@listes.istex.fr';
@@ -155,6 +156,15 @@ export const SiteGenerationContent = ({
         }
         setIsStopConfirmOpen(false);
     };
+
+    if (isPage && isSuccess) {
+        return (
+            <SiteGenerationSuccess
+                isPublished={isPublished}
+                onClose={onSuccessClose}
+            />
+        );
+    }
 
     return (
         <>

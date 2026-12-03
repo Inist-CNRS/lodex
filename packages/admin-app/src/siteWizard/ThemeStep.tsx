@@ -85,7 +85,8 @@ export const ThemeStep = ({
                         'aria-label': translate('site_wizard_theme_title'),
                     }}
                     sx={{
-                        width: 'min(505px, 100%)',
+                        // as wide as the fields above it
+                        width: 'min(600px, 100%)',
                         backgroundColor: 'background.paper',
                     }}
                 >

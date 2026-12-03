@@ -4,6 +4,9 @@ import { Box } from '@mui/material';
 type WizardLayoutProps = {
     stepper?: ReactNode;
     aside?: ReactNode;
+    // keeps the aside column, even empty: the content keeps its width from
+    // a step to the other
+    reservesAside?: boolean;
     // none by default: the steps column stays on the left of the page
     maxWidth?: number;
     children: ReactNode;
@@ -14,6 +17,7 @@ type WizardLayoutProps = {
 export const WizardLayout = ({
     stepper,
     aside,
+    reservesAside = false,
     maxWidth,
     children,
 }: WizardLayoutProps) => (
@@ -34,7 +38,7 @@ export const WizardLayout = ({
                 md: [
                     stepper && '220px',
                     'minmax(0, 1fr)',
-                    aside && 'minmax(280px, 340px)',
+                    (aside || reservesAside) && 'minmax(280px, 340px)',
                 ]
                     .filter(Boolean)
                     .join(' '),
@@ -43,6 +47,10 @@ export const WizardLayout = ({
     >
         {stepper && <Box component="nav">{stepper}</Box>}
         <Box>{children}</Box>
-        {aside && <Box component="aside">{aside}</Box>}
+        {aside ? (
+            <Box component="aside">{aside}</Box>
+        ) : (
+            reservesAside && <Box />
+        )}
     </Box>
 );

@@ -9,7 +9,12 @@ import { SiteReadyNoticeContext } from '../siteGeneration/SiteReadyNoticeContext
 import { useGenerationDisplay } from '../siteGeneration/useGenerationDisplay';
 import { useSiteGeneration } from '../siteGeneration/useSiteGeneration';
 import withInitialData from '../withInitialData';
-import { DATA_PATH, getReopenRequest, REOPEN_PARAM } from './paths';
+import {
+    DATA_PATH,
+    getReopenRequest,
+    REOPEN_PARAM,
+    START_PARAM,
+} from './paths';
 import {
     SiteWizard,
     type SiteWizardLeaveReason,
@@ -118,6 +123,9 @@ const SiteWizardPageComponent = ({
             onLeave={handleLeave}
             reopen={reopen}
             onSuccessClose={handleSuccessClose}
+            startsOnFirstStep={new URLSearchParams(location.search).has(
+                START_PARAM,
+            )}
         />
     );
 };

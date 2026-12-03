@@ -50,8 +50,10 @@ describe('Site wizard', () => {
         cy.location('hash').should('include', '/data/existing');
         cy.contains('Welcome to Lodex').should('not.exist');
 
+        // the choice is made: the wizard opens on its first step
         cy.contains('button', 'Generate the site from a model').click();
         cy.location('hash').should('include', '/site-wizard');
-        wizardTitle().should('be.visible');
+        cy.contains('Step 1 of 4', { timeout: 15000 }).should('be.visible');
+        cy.contains('Welcome to Lodex').should('not.exist');
     });
 });

@@ -6,7 +6,7 @@ import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 import { fromLoaders, fromParsing, fromPublication } from '../selectors';
 import type { State } from '../reducers';
 import { useSiteGeneration } from '../siteGeneration/useSiteGeneration';
-import { SITE_WIZARD_PATH } from './paths';
+import { SITE_WIZARD_PATH, SITE_WIZARD_START_PATH } from './paths';
 import { SiteWizardContext } from './SiteWizardContext';
 import {
     forgetSiteWizardClosedForThisLoad,
@@ -72,7 +72,7 @@ export const SiteWizardHost = ({ active, children }: SiteWizardHostProps) => {
 
     const openWizard = useCallback(() => {
         forgetSiteWizardClosedForThisLoad();
-        history.push(SITE_WIZARD_PATH);
+        history.push(SITE_WIZARD_START_PATH);
     }, [history]);
 
     const contextValue = useMemo(() => ({ openWizard }), [openWizard]);

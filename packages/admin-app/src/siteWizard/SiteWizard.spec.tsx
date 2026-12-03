@@ -260,6 +260,14 @@ describe('SiteWizard', () => {
         ).toBeInTheDocument();
     });
 
+    it('starts on the first step, the first model chosen, when opened to generate from a model', () => {
+        render(<SiteWizard onLeave={jest.fn()} startsOnFirstStep />);
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":1,"total":4}'),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('radio', { name: 'mc_a_name' })).toBeChecked();
+    });
+
     it('goes to the first step once started', async () => {
         await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         expect(
@@ -1183,7 +1191,7 @@ describe('SiteWizard', () => {
             expect(
                 screen.getByText('site_generation_configured_title'),
             ).toBeInTheDocument();
-            await userEvent.click(button('close'));
+            await userEvent.click(button('site_wizard_success_admin'));
             expect(onSuccessClose).toHaveBeenCalled();
         });
     });

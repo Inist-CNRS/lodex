@@ -296,12 +296,15 @@ type SiteWizardProps = {
     reopen?: { action: SiteWizardReopen; count: number };
     // the generated site is closed, published or not
     onSuccessClose?: () => void;
+    // opened to generate from a model: no welcome, the first model chosen
+    startsOnFirstStep?: boolean;
 };
 
 export const SiteWizard = ({
     onLeave,
     reopen,
     onSuccessClose,
+    startsOnFirstStep = false,
 }: SiteWizardProps) => {
     const { translate, locale } = useTranslate();
     const models = useDisplayableModels();
@@ -322,10 +325,14 @@ export const SiteWizard = ({
     });
     // the welcome comes before the first step; a reopen skips it
     const [draft] = useState(restoreDraft);
-    const [hasStarted, setHasStarted] = useState(!!draft);
+    const [hasStarted, setHasStarted] = useState(!!draft || startsOnFirstStep);
     const [index, setIndex] = useState(draft?.index ?? 0);
-    const [userState, setState] = useState<WizardState>(
-        draft?.state ?? INITIAL_STATE,
+    const [userState, setState] = useState<WizardState>(() =>
+        draft
+            ? draft.state
+            : startsOnFirstStep && models[0]
+              ? { ...INITIAL_STATE, ...chooseModel(models, models[0].id) }
+              : INITIAL_STATE,
     );
     const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
     // what the open confirmation leaves with
@@ -694,6 +701,7 @@ export const SiteWizard = ({
                         <Aside {...stepProps} />
                     )
                 }
+                reservesAside
             >
                 {/* the same header on every step */}
                 <Box mb={3}>
@@ -724,7 +732,11 @@ export const SiteWizard = ({
                 )}
                 <Component {...stepProps} />
                 <Divider sx={{ my: 3 }} />
-                <Box display="flex" justifyContent="space-between">
+                <Box
+                    display="flex"
+                    justifyContent="space-between"
+                    alignItems="center"
+                >
                     <Box>
                         {index > 0 && (
                             <Button
@@ -732,6 +744,8 @@ export const SiteWizard = ({
                                 startIcon={<ArrowBackIcon />}
                                 onClick={() => setIndex(index - 1)}
                                 disabled={isGenerating}
+                                // its icon on the edge of the content above
+                                sx={{ ml: -1 }}
                             >
                                 {translate('site_wizard_previous')}
                             </Button>
