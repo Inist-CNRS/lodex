@@ -220,16 +220,17 @@ describe('SiteWizard', () => {
         ).toBeInTheDocument();
         // the column shows the chosen model under its step
         expect(screen.getByText('mc_a_name')).toBeInTheDocument();
+        const aside = within(screen.getByRole('complementary'));
         expect(
-            screen.getByText('site_wizard_model_links+{"name":"mc_a_title"}', {
-                exact: false,
-            }),
+            aside.getByText(
+                'site_wizard_expected_data_by+{"name":"mc_a_title"}',
+            ),
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: 'site_wizard_model_links_doc' }),
+            aside.getByRole('link', { name: 'site_wizard_documentation_link' }),
         ).toHaveAttribute('href', 'http://a.doc');
         expect(
-            screen.getByRole('link', { name: 'site_wizard_model_links_demo' }),
+            aside.getByRole('link', { name: 'site_wizard_demo_link' }),
         ).toHaveAttribute('href', 'http://a.demo');
     });
 

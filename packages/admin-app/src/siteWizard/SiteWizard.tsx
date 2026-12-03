@@ -10,7 +10,7 @@ import {
     getDatasetSource,
     type DatasetSourceTab,
 } from '../upload/DatasetSourceInput';
-import { DataStep } from './DataStep';
+import { DataHelp, DataStep } from './DataStep';
 import { GenerationError } from './GenerationError';
 import { ModelDetails } from './ModelDetails';
 import { ModelStep } from './ModelStep';
@@ -154,7 +154,6 @@ const modelStep: WizardStep = {
 
 const DataStepContent = ({ state, onChange, model }: StepProps) => (
     <DataStep
-        model={model}
         tabs={model?.importTypes}
         tab={state.tab}
         onTabChange={(tab) => onChange({ tab })}
@@ -168,10 +167,15 @@ const DataStepContent = ({ state, onChange, model }: StepProps) => (
     />
 );
 
+const DataStepAside = ({ model }: StepProps) =>
+    model ? <DataHelp model={model} /> : null;
+
 const dataStep: WizardStep = {
     labelKey: 'site_wizard_step_data',
     titleKey: 'site_wizard_data_title',
     Component: DataStepContent,
+    Aside: DataStepAside,
+    hasAside: ({ model }) => !!model,
     canContinue: (state) => getDatasetSource(state) !== null,
 };
 
