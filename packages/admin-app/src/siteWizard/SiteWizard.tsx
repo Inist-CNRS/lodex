@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState, type ComponentType } from 'react';
+import {
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type ComponentType,
+} from 'react';
 import { Box, Button, Divider, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
@@ -34,8 +40,11 @@ import { useGenerationDisplay } from '../siteGeneration/useGenerationDisplay';
 import { useSiteGeneration } from '../siteGeneration/useSiteGeneration';
 import {
     forgetWizardChoices,
+    forgetWizardDraft,
     recallWizardChoices,
+    recallWizardDraft,
     rememberWizardChoices,
+    rememberWizardDraft,
     type RememberedWizardChoices,
 } from './wizardMemory';
 
@@ -248,6 +257,23 @@ const STEPS: WizardStep[] = [
     personalizationStep,
     publishStep,
 ];
+// a reload loses the files: back to the data step to select them again
+const restoreDraft = (): { index: number; state: WizardState } | null => {
+    const draft = recallWizardDraft();
+    if (!draft) {
+        return null;
+    }
+    const state = fromRemembered(draft.choices);
+    const dataIndex = STEPS.indexOf(dataStep);
+    return {
+        state,
+        index:
+            draft.index > dataIndex && !getDatasetSource(state)
+                ? dataIndex
+                : Math.min(Math.max(draft.index, 0), STEPS.length - 1),
+    };
+};
+
 // a generation error is mostly about the data: show it from the data step on
 const FIRST_STEP_WITH_ERROR = STEPS.indexOf(dataStep);
 
@@ -292,9 +318,12 @@ export const SiteWizard = ({
         retry: false,
     });
     // the welcome comes before the first step; a reopen skips it
-    const [hasStarted, setHasStarted] = useState(false);
-    const [index, setIndex] = useState(0);
-    const [userState, setState] = useState<WizardState>(INITIAL_STATE);
+    const [draft] = useState(restoreDraft);
+    const [hasStarted, setHasStarted] = useState(!!draft);
+    const [index, setIndex] = useState(draft?.index ?? 0);
+    const [userState, setState] = useState<WizardState>(
+        draft?.state ?? INITIAL_STATE,
+    );
     const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
     // what the open confirmation leaves with
     const [leaveReason, setLeaveReason] =
@@ -352,6 +381,7 @@ export const SiteWizard = ({
         setIndex(0);
         setState(INITIAL_STATE);
         forgetWizardChoices();
+        forgetWizardDraft();
         setIsCancelConfirmOpen(false);
         // the page stays while an error is displayed
         clearError();
@@ -378,6 +408,8 @@ export const SiteWizard = ({
                 autoPublish: fromState.autoPublish,
             });
             rememberWizardChoices(toRemembered(fromState, runId));
+            // the generation takes over: a reload shows it, not the steps
+            forgetWizardDraft();
             setSentRunId(runId);
         } catch {
             // the error is displayed from useGenerateSite
@@ -435,6 +467,13 @@ export const SiteWizard = ({
         handledReopenCount.current = reopenCount;
         handleReopenRef.current(reopenAction);
     }, [reopenAction, reopenCount, hasModels]);
+
+    // the steps survive a reload, until the generation is sent
+    useEffect(() => {
+        if (hasStarted && !sentRunId && !isGenerating) {
+            rememberWizardDraft({ index, choices: toRemembered(userState) });
+        }
+    }, [hasStarted, index, userState, sentRunId, isGenerating]);
 
     const handleNext = () => {
         if (isLastStep) {

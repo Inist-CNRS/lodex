@@ -10,6 +10,7 @@ import { useGetAvailableThemes } from '../configTenant/useGetAvailableThemes';
 import {
     recallWizardChoices,
     rememberWizardChoices,
+    rememberWizardDraft,
     type RememberedWizardChoices,
 } from './wizardMemory';
 
@@ -217,6 +218,43 @@ describe('SiteWizard', () => {
         expect(
             screen.queryByText('site_wizard_welcome_eyebrow'),
         ).not.toBeInTheDocument();
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":2,"total":4}'),
+        ).toBeInTheDocument();
+    });
+
+    it('reopens on the same step, with the same choices, after a reload', async () => {
+        const { unmount } = await renderStarted(
+            <SiteWizard onLeave={jest.fn()} />,
+        );
+        await goToPersonalizationStep();
+        await typeSiteName('Mon site');
+        unmount();
+        render(<SiteWizard onLeave={jest.fn()} />);
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":3,"total":4}'),
+        ).toBeInTheDocument();
+        expect(screen.getByLabelText('site_wizard_site_name')).toHaveValue(
+            'Mon site',
+        );
+    });
+
+    it('goes back to the data step after a reload that lost the files', async () => {
+        rememberWizardDraft({
+            index: 2,
+            choices: {
+                modelId: 'a',
+                tab: 'file',
+                url: '',
+                text: '',
+                fileNames: ['data.csv'],
+                siteName: '',
+                siteDescription: '',
+                theme: '',
+                autoPublish: false,
+            },
+        });
+        render(<SiteWizard onLeave={jest.fn()} />);
         expect(
             screen.getByText('site_wizard_step_of+{"index":2,"total":4}'),
         ).toBeInTheDocument();
