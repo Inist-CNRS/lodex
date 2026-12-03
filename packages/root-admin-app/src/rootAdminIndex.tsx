@@ -23,6 +23,7 @@ import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 import Tenants from './Tenants';
 import LoginForm from './LoginForm';
 import SystemLoad from './SystemLoad';
+import StartInstance from './StartInstance';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 
 const localesMUI = new Map([
@@ -68,69 +69,82 @@ function RootAdmin() {
                 theme={createThemeMui(rootTheme, localesMUI.get(locale))} // TODO: Replace theme to be blue
             >
                 <Router basename="/instances">
-                    <div>
-                        <AppBar position="static">
-                            <Toolbar>
-                                <Box
-                                    sx={{
-                                        display: 'flex',
-                                        flex: 1,
-                                        alignItems: 'stretch',
-                                    }}
-                                >
-                                    <Typography
-                                        variant="h6"
-                                        color="inherit"
-                                        sx={{
-                                            marginTop: 'auto',
-                                            marginBottom: 'auto',
-                                            marginRight: 'auto',
-                                        }}
-                                    >
-                                        Configuration des instances
-                                    </Typography>
-                                    {isLoggedIn && (
-                                        <>
-                                            <SystemLoad />
-                                            <Button
-                                                onClick={handleLogout}
-                                                aria-label="signout"
+                    <Switch>
+                        {/* public page, without the administration bar */}
+                        <Route exact path="/start">
+                            <StartInstance />
+                        </Route>
+                        <Route>
+                            <div>
+                                <AppBar position="static">
+                                    <Toolbar>
+                                        <Box
+                                            sx={{
+                                                display: 'flex',
+                                                flex: 1,
+                                                alignItems: 'stretch',
+                                            }}
+                                        >
+                                            <Typography
+                                                variant="h6"
                                                 color="inherit"
+                                                sx={{
+                                                    marginTop: 'auto',
+                                                    marginBottom: 'auto',
+                                                    marginRight: 'auto',
+                                                }}
                                             >
-                                                <ExitToAppIcon />
-                                                <Box component="span" ml={1}>
-                                                    Déconnexion
-                                                </Box>
-                                            </Button>
-                                        </>
-                                    )}
-                                </Box>
-                            </Toolbar>
-                        </AppBar>
-                        <Switch>
-                            <Route exact path="/">
-                                {isLoggedIn ? (
-                                    <Redirect to="/admin" />
-                                ) : (
-                                    <Redirect to="/login" />
-                                )}
-                            </Route>
-                            <Route exact path="/login">
-                                {isLoggedIn ? (
-                                    <Redirect to="/admin" />
-                                ) : (
-                                    <LoginForm />
-                                )}
-                            </Route>
-                            <Route path="/admin">
-                                {isLoggedIn && role === ROOT_ROLE ? (
-                                    <Tenants handleLogout={handleLogout} />
-                                ) : (
-                                    <Redirect to="/login" />
-                                )}
-                            </Route>
-                        </Switch>
-                    </div>
+                                                Configuration des instances
+                                            </Typography>
+                                            {isLoggedIn && (
+                                                <>
+                                                    <SystemLoad />
+                                                    <Button
+                                                        onClick={handleLogout}
+                                                        aria-label="signout"
+                                                        color="inherit"
+                                                    >
+                                                        <ExitToAppIcon />
+                                                        <Box
+                                                            component="span"
+                                                            ml={1}
+                                                        >
+                                                            Déconnexion
+                                                        </Box>
+                                                    </Button>
+                                                </>
+                                            )}
+                                        </Box>
+                                    </Toolbar>
+                                </AppBar>
+                                <Switch>
+                                    <Route exact path="/">
+                                        {isLoggedIn ? (
+                                            <Redirect to="/admin" />
+                                        ) : (
+                                            <Redirect to="/login" />
+                                        )}
+                                    </Route>
+                                    <Route exact path="/login">
+                                        {isLoggedIn ? (
+                                            <Redirect to="/admin" />
+                                        ) : (
+                                            <LoginForm />
+                                        )}
+                                    </Route>
+                                    <Route path="/admin">
+                                        {isLoggedIn && role === ROOT_ROLE ? (
+                                            <Tenants
+                                                handleLogout={handleLogout}
+                                            />
+                                        ) : (
+                                            <Redirect to="/login" />
+                                        )}
+                                    </Route>
+                                </Switch>
+                            </div>
+                        </Route>
+                    </Switch>
                 </Router>
             </ThemeProvider>
         </QueryClientProvider>

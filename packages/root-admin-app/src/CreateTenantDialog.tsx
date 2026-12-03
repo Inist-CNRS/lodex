@@ -10,29 +10,17 @@ import {
     Box,
 } from '@mui/material';
 
-import { deburr } from 'lodash';
-
 import {
     checkForbiddenNames,
+    cleanUpTenantName,
     forbiddenNamesMessage,
     getTenantMaxSize,
 } from '@lodex/common';
 import { useAddTenant } from './useAddTenant';
 
-// @ts-expect-error TS7006
-const cleanUpName = (name) => {
-    // We replace any accented and special char with the base letter or a dash
-    // https://stackoverflow.com/questions/36557202/replacing-special-characters-with-dashes
-
-    return (
-        deburr(name)
-            .replace(/[\s_\W]+/g, '-')
-            .replace(/^-/, '')
-            // @ts-expect-error TS2339
-            .substring(0, getTenantMaxSize(window.__DBNAME__))
-            .toLowerCase()
-    );
-};
+const cleanUpName = (name: string) =>
+    // @ts-expect-error TS2339
+    cleanUpTenantName(name, window.__DBNAME__);
 
 type CreateTenantDialogProps = {
     isOpen: boolean;
