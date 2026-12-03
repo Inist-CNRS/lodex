@@ -43,7 +43,8 @@ export const getRefetchInterval = (
 
 // The server pushes the generation on every change: the dialog does not wait
 // for its next poll, which a task blocking the server would delay (the app
-// bar, pushed as well, would then be ahead of it). To use once.
+// bar, pushed as well, would then be ahead of it). Mounted once in the app,
+// and in each view of the generation for the import in progress.
 // Returns the import in progress, as in the app bar, null otherwise.
 export type ImportProgress = { status: string; lines: number };
 

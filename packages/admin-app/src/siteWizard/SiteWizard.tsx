@@ -27,8 +27,10 @@ import { WizardWelcome } from './WizardWelcome';
 import { WizardStepper } from './WizardStepper';
 import { getDataSummary } from './wizardSummary';
 import { getDisplayedSteps } from '../siteGeneration/displayedSteps';
+import { SiteGenerationContent } from '../siteGeneration/SiteGenerationContent';
 import { SiteGenerationHeader } from '../siteGeneration/SiteGenerationHeader';
 import { SiteGenerationSteps } from '../siteGeneration/SiteGenerationSteps';
+import { useGenerationDisplay } from '../siteGeneration/useGenerationDisplay';
 import { useSiteGeneration } from '../siteGeneration/useSiteGeneration';
 import {
     forgetWizardChoices,
@@ -260,9 +262,15 @@ type SiteWizardProps = {
     onLeave: (reason: SiteWizardLeaveReason) => void;
     // a new count for each reopen
     reopen?: { action: SiteWizardReopen; count: number };
+    // the generated site is closed, published or not
+    onSuccessClose?: () => void;
 };
 
-export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
+export const SiteWizard = ({
+    onLeave,
+    reopen,
+    onSuccessClose,
+}: SiteWizardProps) => {
     const { translate, locale } = useTranslate();
     const models = useDisplayableModels();
     const {
@@ -290,6 +298,11 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
         useState<SiteWizardLeaveReason>('cancelled');
     const [isStopConfirmOpen, setIsStopConfirmOpen] = useState(false);
     const isSubmittingRef = useRef(false);
+    // the generation sent last: the upload stays on screen until the
+    // generation shows, without the last step in between
+    const [sentRunId, setSentRunId] = useState<string>();
+    // the choices of the generation running before a reload, for its recap
+    const [recalledAtMount] = useState(recallWizardChoices);
 
     const step = STEPS[index];
     const isLastStep = index === STEPS.length - 1;
@@ -306,9 +319,12 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
 
     const uploadView = model ? getUploadView(model, state) : undefined;
     const uploadSteps = uploadView ? getDisplayedSteps(uploadView) : [];
-    // the upload is shown as the progress dialog that follows it
-    const isUploadShown = isGenerating && !!model;
     const { generation } = useSiteGeneration();
+    const generationDisplay = useGenerationDisplay('wizard');
+    // the upload is shown as the generation that follows it
+    const isUploadShown =
+        !!model &&
+        (isGenerating || (!!sentRunId && generation?.runId !== sentRunId));
     // the upload ended (queued, failed or cancelled): nothing to stop
     const isStopConfirmShown = isStopConfirmOpen && canCancel;
 
@@ -350,6 +366,7 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
         // a confirmation left open by the previous upload must not show
         // again over this one
         setIsStopConfirmOpen(false);
+        setSentRunId(undefined);
         try {
             const runId = await generate(fromModel, source, {
                 siteName: fromState.siteName,
@@ -358,6 +375,7 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
                 autoPublish: fromState.autoPublish,
             });
             rememberWizardChoices(toRemembered(fromState, runId));
+            setSentRunId(runId);
         } catch {
             // the error is displayed from useGenerateSite
         } finally {
@@ -433,17 +451,29 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
         setIsCancelConfirmOpen(true);
     };
 
-    const dataSummary = getDataSummary(
-        {
-            tab: state.tab,
-            fileNames: state.files.map(({ file }) => file.name),
-            url: state.url,
-        },
-        translate,
+    const getRecap = (
+        from: WizardState,
+        fileNames: string[],
+    ): SiteRecapChoices => {
+        const theme = themesQuery.data?.find(
+            ({ value }) => value === from.theme,
+        );
+        return {
+            modelId: from.modelId,
+            dataSummary: getDataSummary(
+                { tab: from.tab, fileNames, url: from.url },
+                translate,
+            ),
+            siteName: from.siteName,
+            theme: theme ? theme.name[locale] : '',
+            autoPublish: from.autoPublish,
+        };
+    };
+    const recap = getRecap(
+        state,
+        state.files.map(({ file }) => file.name),
     );
-    const selectedTheme = themesQuery.data?.find(
-        ({ value }) => value === state.theme,
-    );
+    const dataSummary = recap.dataSummary;
 
     const stepProps: StepProps = {
         state,
@@ -452,13 +482,7 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
         model,
         themesQuery,
         onManual: () => handleLeave('dismissed'),
-        recap: {
-            modelId: state.modelId,
-            dataSummary,
-            siteName: state.siteName,
-            theme: selectedTheme ? selectedTheme.name[locale] : '',
-            autoPublish: state.autoPublish,
-        },
+        recap,
         onEdit: (target) =>
             setIndex(
                 STEPS.indexOf(
@@ -505,7 +529,9 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
     if (isUploadShown) {
         return (
             <>
-                <WizardLayout>
+                <WizardLayout
+                    aside={<SiteRecap choices={recap} models={models} />}
+                >
                     <SiteGenerationHeader />
                     <SiteGenerationSteps
                         steps={uploadSteps}
@@ -532,6 +558,42 @@ export const SiteWizard = ({ onLeave, reopen }: SiteWizardProps) => {
                 </WizardLayout>
                 {popups}
             </>
+        );
+    }
+
+    if (
+        generationDisplay.generation &&
+        (generationDisplay.isOpen || generationDisplay.isSuccess)
+    ) {
+        // after a reload, the choices come back from the tab, only those of
+        // this generation
+        const generationRecap = userState.modelId
+            ? recap
+            : recalledAtMount &&
+                recalledAtMount.runId === generationDisplay.generation.runId
+              ? getRecap(
+                    fromRemembered(recalledAtMount),
+                    recalledAtMount.fileNames,
+                )
+              : null;
+        return (
+            <WizardLayout
+                aside={
+                    generationRecap && (
+                        <SiteRecap choices={generationRecap} models={models} />
+                    )
+                }
+            >
+                <SiteGenerationContent
+                    generation={generationDisplay.generation}
+                    isSuccess={generationDisplay.isSuccess}
+                    onSuccessClose={() => {
+                        generationDisplay.closeSuccess();
+                        onSuccessClose?.();
+                    }}
+                    onHold={generationDisplay.hold}
+                />
+            </WizardLayout>
         );
     }
 

@@ -90,6 +90,7 @@ jest.mock('./useGenerateSite', () => ({ useGenerateSite: jest.fn() }));
 jest.mock('../siteGeneration/useSiteGeneration', () => ({
     ...jest.requireActual('../siteGeneration/useSiteGeneration'),
     useSiteGeneration: jest.fn(),
+    useSiteGenerationPush: () => null,
 }));
 jest.mock('../configTenant/useGetAvailableThemes', () => ({
     ...jest.requireActual('../configTenant/useGetAvailableThemes'),
@@ -186,8 +187,9 @@ describe('SiteWizard', () => {
     });
 
     it('skips the welcome when reopened, and lands on the data step', async () => {
+        // the relaunch of the failed data import stopped it
         (useSiteGeneration as jest.Mock).mockReturnValue({
-            generation: { status: 'error', runId: 'run-1' },
+            generation: { status: 'stopped', runId: 'run-1' },
         });
         rememberWizardChoices({
             runId: 'run-1',
@@ -1015,10 +1017,157 @@ describe('SiteWizard', () => {
         expect(generate).toHaveBeenCalledTimes(1);
     });
 
+    describe('while its generation runs', () => {
+        const running = {
+            status: 'running',
+            phase: 'model',
+            steps: [],
+            runId: 'run-1',
+            modelId: 'a',
+        };
+        const recapOf = () => screen.getByRole('complementary');
+
+        it('follows the generation with the recap of the choices, read only and without the steps column', async () => {
+            await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+            await goToPersonalizationStep();
+            await typeSiteName('My site');
+            (useSiteGeneration as jest.Mock).mockReturnValue({
+                generation: running,
+            });
+            await userEvent.click(button('site_wizard_next'));
+            expect(
+                screen.getByText('site_generation_title'),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByRole('button', { name: 'site_generation_stop' }),
+            ).toBeInTheDocument();
+            expect(recapOf()).toHaveTextContent('https://x');
+            expect(recapOf()).toHaveTextContent('My site');
+            expect(within(recapOf()).queryByRole('button')).toBeNull();
+            expect(screen.queryByRole('navigation')).toBeNull();
+            expect(
+                screen.queryByText('site_wizard_step_of', { exact: false }),
+            ).toBeNull();
+        });
+
+        it('shows the generation instead of the welcome', () => {
+            (useSiteGeneration as jest.Mock).mockReturnValue({
+                generation: running,
+            });
+            render(<SiteWizard onLeave={jest.fn()} />);
+            expect(
+                screen.getByText('site_generation_title'),
+            ).toBeInTheDocument();
+            expect(
+                screen.queryByText('site_wizard_welcome_eyebrow'),
+            ).toBeNull();
+        });
+
+        it('recaps the choices kept in the tab after a reload', () => {
+            rememberWizardChoices({
+                runId: 'run-1',
+                modelId: 'a',
+                tab: 'file',
+                url: '',
+                text: '',
+                fileNames: ['data.csv'],
+                siteName: 'My site',
+                siteDescription: '',
+                theme: 'nougat',
+                autoPublish: true,
+            });
+            (useSiteGeneration as jest.Mock).mockReturnValue({
+                generation: running,
+            });
+            render(<SiteWizard onLeave={jest.fn()} />);
+            expect(recapOf()).toHaveTextContent('data.csv');
+            expect(recapOf()).toHaveTextContent('My site');
+            expect(recapOf()).toHaveTextContent('Nougat');
+            expect(recapOf()).toHaveTextContent(
+                'site_wizard_recap_publication_auto',
+            );
+        });
+
+        it('recaps nothing after a reload without the choices of this generation', () => {
+            rememberWizardChoices({
+                runId: 'another-run',
+                modelId: 'a',
+                tab: 'url',
+                url: 'https://x',
+                text: '',
+                fileNames: [],
+                siteName: '',
+                siteDescription: '',
+                theme: 'default',
+                autoPublish: false,
+            });
+            (useSiteGeneration as jest.Mock).mockReturnValue({
+                generation: running,
+            });
+            render(<SiteWizard onLeave={jest.fn()} />);
+            expect(
+                screen.getByText('site_generation_title'),
+            ).toBeInTheDocument();
+            expect(screen.queryByRole('complementary')).toBeNull();
+        });
+
+        it('stays on the upload until the generation it sent shows, without the last step in between', async () => {
+            generate.mockResolvedValue('run-1');
+            const { rerender } = await renderStarted(
+                <SiteWizard onLeave={jest.fn()} />,
+            );
+            await goToPersonalizationStep();
+            await generateSite();
+            await waitFor(() => expect(recallWizardChoices()).not.toBeNull());
+            // the generation is not known yet
+            expect(
+                screen.getByText('site_generation_title'),
+            ).toBeInTheDocument();
+            expect(
+                screen.queryByRole('button', { name: 'site_wizard_generate' }),
+            ).toBeNull();
+            (useSiteGeneration as jest.Mock).mockReturnValue({
+                generation: running,
+            });
+            rerender(<SiteWizard onLeave={jest.fn()} />);
+            expect(
+                screen.getByRole('button', { name: 'site_generation_stop' }),
+            ).toBeInTheDocument();
+        });
+
+        it('tells the site is generated, and closes', async () => {
+            const onSuccessClose = jest.fn();
+            (useSiteGeneration as jest.Mock).mockReturnValue({
+                generation: running,
+            });
+            const { rerender } = render(
+                <SiteWizard
+                    onLeave={jest.fn()}
+                    onSuccessClose={onSuccessClose}
+                />,
+            );
+            (useSiteGeneration as jest.Mock).mockReturnValue({
+                generation: { ...running, status: 'done' },
+            });
+            rerender(
+                <SiteWizard
+                    onLeave={jest.fn()}
+                    onSuccessClose={onSuccessClose}
+                />,
+            );
+            expect(
+                screen.getByText('site_generation_configured_title'),
+            ).toBeInTheDocument();
+            await userEvent.click(button('close'));
+            expect(onSuccessClose).toHaveBeenCalled();
+        });
+    });
+
     describe('after a reload, the choices of the failed generation', () => {
         beforeEach(() => {
+            // the relaunch of the failed data import stopped it
             (useSiteGeneration as jest.Mock).mockReturnValue({
-                generation: { status: 'error', runId: 'run-1' },
+                generation: { status: 'stopped', runId: 'run-1' },
             });
         });
 

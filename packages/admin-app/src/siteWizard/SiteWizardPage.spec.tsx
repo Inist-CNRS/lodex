@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, useHistory, useLocation } from 'react-router-dom';
 import type { MemoryHistory } from 'history';
 import { getStore, Wrapper } from '../test-utils';
+import { SiteReadyNoticeContext } from '../siteGeneration/SiteReadyNoticeContext';
 import { SiteWizardPage } from './SiteWizardPage';
 import {
     forgetSiteWizardClosedForThisLoad,
@@ -25,13 +26,16 @@ jest.mock('./SiteWizard', () => ({
     SiteWizard: ({
         onLeave,
         reopen,
+        onSuccessClose,
     }: {
         onLeave: (reason: string) => void;
         reopen?: { action: string };
+        onSuccessClose: () => void;
     }) => (
         <div data-testid="wizard" data-reopen={reopen?.action ?? ''}>
             <button onClick={() => onLeave('cancelled')}>cancelled</button>
             <button onClick={() => onLeave('dismissed')}>dismissed</button>
+            <button onClick={onSuccessClose}>close</button>
         </div>
     ),
 }));
@@ -60,19 +64,26 @@ const Probe = () => {
     return null;
 };
 
-const renderPage = (initialState: object, entry = '/site-wizard') =>
-    render(
+const showSiteReadyNotice = jest.fn();
+const renderPage = (initialState: object, entry = '/site-wizard') => {
+    const ui = (
         <Wrapper store={getStore(initialState)}>
-            <MemoryRouter initialEntries={[entry]}>
-                <Probe />
-                <SiteWizardPage />
-            </MemoryRouter>
-        </Wrapper>,
+            <SiteReadyNoticeContext.Provider value={showSiteReadyNotice}>
+                <MemoryRouter initialEntries={[entry]}>
+                    <Probe />
+                    <SiteWizardPage />
+                </MemoryRouter>
+            </SiteReadyNoticeContext.Provider>
+        </Wrapper>
     );
+    const result = render(ui);
+    return { ...result, rerender: () => result.rerender(ui) };
+};
 
 describe('SiteWizardPage', () => {
     beforeEach(() => {
         mockGeneration = null;
+        showSiteReadyNotice.mockClear();
         forgetSiteWizardClosedForThisLoad();
         localStorage.clear();
         sessionStorage.clear();
@@ -94,6 +105,24 @@ describe('SiteWizardPage', () => {
         mockGeneration = { status: 'running' };
         renderPage(withData);
         expect(screen.getByTestId('wizard')).toBeInTheDocument();
+    });
+
+    it('stays on the generated site, then tells it is ready and goes to the data page once closed', () => {
+        mockGeneration = { status: 'running' };
+        const { rerender } = renderPage(withData);
+        mockGeneration = { status: 'done' };
+        rerender();
+        expect(history.location.pathname).toBe('/site-wizard');
+        expect(showSiteReadyNotice).not.toHaveBeenCalled();
+        act(() => screen.getByText('close').click());
+        expect(showSiteReadyNotice).toHaveBeenCalled();
+        expect(history.location.pathname).toBe('/data/existing');
+    });
+
+    it('goes back to the data page for a generation already done', () => {
+        mockGeneration = { status: 'done' };
+        renderPage(withData);
+        expect(history.location.pathname).toBe('/data/existing');
     });
 
     it('leaving with cancelled closes for this load and goes to the data page', () => {

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { connect, useSelector } from 'react-redux';
 import { Redirect, useHistory, useLocation } from 'react-router-dom';
-import { isSiteGenerationActive } from '@lodex/common';
 import { preLoadLoaders } from '../loader';
 import { fromLoaders } from '../selectors';
+import { SiteReadyNoticeContext } from '../siteGeneration/SiteReadyNoticeContext';
+import { useGenerationDisplay } from '../siteGeneration/useGenerationDisplay';
 import { useSiteGeneration } from '../siteGeneration/useSiteGeneration';
 import withInitialData from '../withInitialData';
 import { getReopenRequest, REOPEN_PARAM } from './paths';
@@ -30,6 +31,8 @@ const SiteWizardPageComponent = ({
     const instanceIsEmpty = useSelector(shouldOpenByItself);
     const areLoadersLoaded = useSelector(fromLoaders.areLoadersLoaded);
     const { generation } = useSiteGeneration();
+    const { isOpen, isSuccess } = useGenerationDisplay('wizard');
+    const showSiteReadyNotice = useContext(SiteReadyNoticeContext);
     // a count, for each reopen to be seen by the wizard
     const [reopen, setReopen] = useState<{
         action: SiteWizardReopen;
@@ -84,19 +87,31 @@ const SiteWizardPageComponent = ({
         history.push(DATA_PATH);
     };
 
-    // an instance with data or a model has nothing to set up, unless a
-    // generation is shown (undefined: not known yet). Without the loaders,
-    // the instance always looks not empty: wait for them.
+    const handleSuccessClose = () => {
+        showSiteReadyNotice();
+        history.push(DATA_PATH);
+    };
+
+    // an instance with data or a model has nothing to set up, unless the
+    // generation of the wizard is shown (undefined: not known yet). Without
+    // the loaders, the instance always looks not empty: wait for them.
     if (
         areLoadersLoaded &&
         !instanceIsEmpty &&
         generation !== undefined &&
-        !isSiteGenerationActive(generation?.status)
+        !isOpen &&
+        !isSuccess
     ) {
         return <Redirect to={DATA_PATH} />;
     }
 
-    return <SiteWizard onLeave={handleLeave} reopen={reopen} />;
+    return (
+        <SiteWizard
+            onLeave={handleLeave}
+            reopen={reopen}
+            onSuccessClose={handleSuccessClose}
+        />
+    );
 };
 
 export const SiteWizardPage = withInitialData(

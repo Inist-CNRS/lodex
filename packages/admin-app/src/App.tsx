@@ -11,6 +11,7 @@ import {
     SiteReadyAlert,
     useSiteReadyNotice,
 } from './siteGeneration/SiteReadyAlert';
+import { SiteReadyNoticeContext } from './siteGeneration/SiteReadyNoticeContext';
 import { SITE_WIZARD_PATH } from './siteWizard/paths';
 import { SidebarContext } from './Sidebar/SidebarContext';
 import Sidebar from './Sidebar/Sidebar';
@@ -88,7 +89,11 @@ export const AppComponent = ({ children, tenant }: AppComponentProps) => {
                         {siteReadyNotice.isShown && !isWizardPage && (
                             <SiteReadyAlert onClose={siteReadyNotice.close} />
                         )}
-                        {children}
+                        <SiteReadyNoticeContext.Provider
+                            value={siteReadyNotice.show}
+                        >
+                            {children}
+                        </SiteReadyNoticeContext.Provider>
                     </div>
                     <ToastContainer
                         position="bottom-left"
@@ -114,7 +119,7 @@ export const AppComponent = ({ children, tenant }: AppComponentProps) => {
                 </div>
             </div>
             <Progress />
-            <SiteGenerationDialog onSuccessClose={siteReadyNotice.show} />
+            <SiteGenerationDialog />
         </SidebarContext.Provider>
     );
 };
