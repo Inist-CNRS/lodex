@@ -91,8 +91,12 @@ export const ModelStep = ({
                         onChange={(e) => onSelect(e.target.value)}
                         sx={{
                             display: 'grid',
-                            gridTemplateColumns:
-                                'repeat(auto-fill, minmax(170px, 1fr))',
+                            // 3 models per row, fewer on a narrow screen
+                            gridTemplateColumns: {
+                                xs: 'minmax(0, 1fr)',
+                                sm: 'repeat(2, minmax(0, 1fr))',
+                                md: 'repeat(3, minmax(0, 1fr))',
+                            },
                             gap: 1.5,
                         }}
                     >
