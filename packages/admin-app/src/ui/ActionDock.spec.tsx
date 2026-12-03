@@ -1,0 +1,69 @@
+import { fireEvent, screen } from '@testing-library/react';
+import { render } from '../test-utils';
+import { ActionDock } from './ActionDock';
+
+describe('ActionDock', () => {
+    it('offers cancel and save once something changed', () => {
+        const onCancel = jest.fn();
+        const onSave = jest.fn();
+        render(<ActionDock isDirty onCancel={onCancel} onSave={onSave} />);
+
+        expect(screen.getByText('unsaved_changes')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
+        fireEvent.click(screen.getByRole('button', { name: 'save' }));
+        expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(onSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('disables save when asked', () => {
+        render(
+            <ActionDock
+                isDirty
+                isSaveDisabled
+                onCancel={jest.fn()}
+                onSave={jest.fn()}
+            />,
+        );
+        expect(screen.getByRole('button', { name: 'save' })).toBeDisabled();
+    });
+
+    it('shows the idle action while nothing changed', () => {
+        render(
+            <ActionDock
+                isDirty={false}
+                onCancel={jest.fn()}
+                onSave={jest.fn()}
+                idleAction={<button>Fermer</button>}
+            />,
+        );
+        expect(screen.getByText('no_changes')).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'Fermer' }),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'save' })).toBeNull();
+    });
+
+    it('opens and closes the preview, keeping its summary visible', () => {
+        render(
+            <ActionDock
+                isDirty={false}
+                onCancel={jest.fn()}
+                onSave={jest.fn()}
+                preview={{
+                    title: 'Aperçu de la valeur*',
+                    summary: <span>{'"Rocky"'}</span>,
+                    content: <p>Toutes les valeurs</p>,
+                }}
+            />,
+        );
+        const toggle = screen.getByRole('button', {
+            name: 'Aperçu de la valeur*',
+        });
+        expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.getByText('"Rocky"')).toBeInTheDocument();
+
+        fireEvent.click(toggle);
+        expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByText('Toutes les valeurs')).toBeVisible();
+    });
+});
