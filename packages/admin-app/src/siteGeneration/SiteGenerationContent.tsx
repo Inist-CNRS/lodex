@@ -23,7 +23,7 @@ import {
     SITE_WIZARD_PATH,
 } from '../siteWizard/paths';
 import { forgetWizardChoices } from '../siteWizard/wizardMemory';
-import { getDisplayedSteps } from './displayedSteps';
+import { getDisplayedSteps, getStepsProgress } from './displayedSteps';
 import { Fireworks } from './Fireworks';
 import { SiteGenerationHeader } from './SiteGenerationHeader';
 import { SiteGenerationSteps } from './SiteGenerationSteps';
@@ -60,6 +60,8 @@ type SiteGenerationContentProps = {
     onSuccessClose: () => void;
     // keeps the given generation on screen (none: the live one again)
     onHold: (generation?: SiteGenerationView) => void;
+    // the page of the wizard: framed steps and a progress bar
+    isPage?: boolean;
 };
 
 // the progress of a generation, its success, its stop and its retries: in
@@ -69,6 +71,7 @@ export const SiteGenerationContent = ({
     isSuccess,
     onSuccessClose,
     onHold,
+    isPage = false,
 }: SiteGenerationContentProps) => {
     const { translate } = useTranslate();
     const history = useHistory();
@@ -84,6 +87,7 @@ export const SiteGenerationContent = ({
     }, [isOpen]);
 
     const steps = getDisplayedSteps(generation);
+    const progress = isPage ? getStepsProgress(steps) : undefined;
     const isGenerationStopping = status === 'stopping';
     // only the publication failed: nothing for the support
     const hasPublicationError = generation.publication?.state === 'error';
@@ -166,9 +170,10 @@ export const SiteGenerationContent = ({
                             ? 'site_generation_done_subtitle'
                             : 'site_generation_configured_subtitle'
                     }
+                    progress={progress}
                 />
             ) : (
-                <SiteGenerationHeader />
+                <SiteGenerationHeader progress={progress} />
             )}
             {/* room for the halo of the running step, which the content clips */}
             <DialogContent sx={{ px: 1.5, mx: -1.5 }}>
@@ -183,6 +188,7 @@ export const SiteGenerationContent = ({
                             : 'site_generation_retry'
                     }
                     retryDisabled={isActing || isGenerationStopping}
+                    cards={isPage}
                 />
                 {isSuccess && (
                     <Alert
@@ -216,7 +222,14 @@ export const SiteGenerationContent = ({
                     </Box>
                 )}
             </DialogContent>
-            <DialogActions sx={{ px: 0, pb: 0 }}>
+            <DialogActions
+                sx={{
+                    px: 0,
+                    pb: 0,
+                    ...(isPage &&
+                        !isSuccess && { justifyContent: 'flex-start' }),
+                }}
+            >
                 {isSuccess ? (
                     <>
                         <Button color="inherit" onClick={onSuccessClose}>
@@ -238,7 +251,9 @@ export const SiteGenerationContent = ({
                     </>
                 ) : (
                     <Button
-                        color="inherit"
+                        color={isPage ? 'primary' : 'inherit'}
+                        variant={isPage ? 'outlined' : 'text'}
+                        sx={isPage ? { minHeight: 44 } : undefined}
                         onClick={() => setIsStopConfirmOpen(true)}
                         disabled={isActing || isGenerationStopping}
                     >

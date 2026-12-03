@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react';
-import { Box, Button, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import CheckIcon from '@mui/icons-material/Check';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
@@ -85,6 +87,73 @@ const StepIcon = ({ state }: { state: SiteGenerationStepState }) => {
                             borderColor: 'text.disabled',
                         }}
                     />
+                </Box>
+            );
+    }
+};
+
+const CARD_ICON_SIZE = 28;
+
+// the icon of a step in the cards of the wizard page
+const CardStepIcon = ({
+    state,
+    index,
+}: {
+    state: SiteGenerationStepState;
+    index: number;
+}) => {
+    switch (state) {
+        case 'done':
+            return (
+                <Box
+                    aria-label={state}
+                    sx={{
+                        width: CARD_ICON_SIZE,
+                        height: CARD_ICON_SIZE,
+                        borderRadius: '50%',
+                        bgcolor: 'primary.main',
+                        color: 'primary.contrastText',
+                        display: 'grid',
+                        placeItems: 'center',
+                    }}
+                >
+                    <CheckIcon sx={{ fontSize: 16 }} />
+                </Box>
+            );
+        case 'running':
+            return (
+                <CircularProgress
+                    aria-label={state}
+                    size={CARD_ICON_SIZE}
+                    thickness={5}
+                />
+            );
+        case 'error':
+            return (
+                <CancelIcon
+                    color="warning"
+                    aria-label={state}
+                    sx={{ fontSize: CARD_ICON_SIZE }}
+                />
+            );
+        default:
+            return (
+                <Box
+                    aria-label={state}
+                    sx={{
+                        width: CARD_ICON_SIZE,
+                        height: CARD_ICON_SIZE,
+                        boxSizing: 'border-box',
+                        borderRadius: '50%',
+                        border: '1px solid rgba(0,0,0,0.23)',
+                        color: 'text.secondary',
+                        opacity: 0.75,
+                        fontSize: 13,
+                        display: 'grid',
+                        placeItems: 'center',
+                    }}
+                >
+                    {index + 1}
                 </Box>
             );
     }
@@ -470,10 +539,12 @@ const Step = ({
     onRetry,
     retryLabel = 'site_generation_retry',
     retryDisabled,
+    cards,
 }: {
     step: DisplayedStep;
     index: number;
     isLast: boolean;
+    cards?: boolean;
     appear?: boolean;
     view?: SiteGenerationView;
     uploadProgress?: number | null;
@@ -509,14 +580,33 @@ const Step = ({
         <Box
             component="li"
             ref={ref}
-            sx={{
+            sx={(theme) => ({
                 display: 'flex',
                 gap: 1.5,
+                ...(cards && {
+                    gap: 1.75,
+                    py: 1.75,
+                    px: 2,
+                    borderRadius: `${theme.shape.borderRadius * 2}px`,
+                    border: 1,
+                    borderColor: 'divider',
+                    bgcolor: 'background.paper',
+                    ...(step.state === 'running' && {
+                        py: '13px',
+                        px: '15px',
+                        border: 2,
+                        borderColor: 'primary.main',
+                        bgcolor: alpha(theme.palette.primary.main, 0.1),
+                    }),
+                    ...(step.state === 'waiting' && {
+                        bgcolor: 'transparent',
+                    }),
+                }),
                 ...(appear && {
                     // one after the other, from the top
                     animation: `lodex-step-appear 400ms ${index * 70}ms cubic-bezier(0.2, 0, 0, 1) both`,
                 }),
-            }}
+            })}
         >
             <Box
                 sx={{
@@ -526,15 +616,52 @@ const Step = ({
                     alignItems: 'center',
                 }}
             >
-                <Box sx={{ height: ICON_SIZE }}>
-                    <StepIcon state={step.state} />
-                </Box>
-                {!isLast && <Connector isFilled={step.state === 'done'} />}
+                {cards ? (
+                    <CardStepIcon state={step.state} index={index} />
+                ) : (
+                    <>
+                        <Box sx={{ height: ICON_SIZE }}>
+                            <StepIcon state={step.state} />
+                        </Box>
+                        {!isLast && (
+                            <Connector isFilled={step.state === 'done'} />
+                        )}
+                    </>
+                )}
             </Box>
-            <Box sx={{ flex: 1, minWidth: 0, pb: isLast ? 0 : 3 }}>
-                <Typography fontWeight="bold">{title}</Typography>
+            <Box
+                sx={{
+                    flex: 1,
+                    minWidth: 0,
+                    pb: isLast || cards ? 0 : 3,
+                    pt: cards && step.state === 'waiting' ? 0.5 : 0,
+                }}
+            >
+                <Typography
+                    fontWeight={
+                        !cards || step.state === 'running'
+                            ? 700
+                            : step.state === 'waiting'
+                              ? 400
+                              : 500
+                    }
+                    fontSize={cards ? 15 : undefined}
+                >
+                    {title}
+                </Typography>
                 {description && (
-                    <Typography component="div" sx={{ mt: 0.5 }}>
+                    <Typography
+                        component="div"
+                        sx={{
+                            mt: 0.5,
+                            ...(cards && {
+                                fontSize: 13,
+                                ...(step.state !== 'running' && {
+                                    color: 'text.secondary',
+                                }),
+                            }),
+                        }}
+                    >
                         {description}
                     </Typography>
                 )}
@@ -577,6 +704,8 @@ type SiteGenerationStepsProps = {
     retryDisabled?: boolean;
     // the steps come in one after the other: the wizard turns into them
     appear?: boolean;
+    // framed steps, without connector: the wizard page
+    cards?: boolean;
 };
 
 export const SiteGenerationSteps = ({
@@ -588,6 +717,7 @@ export const SiteGenerationSteps = ({
     onRetry,
     retryLabel,
     retryDisabled,
+    cards,
 }: SiteGenerationStepsProps) => (
     <Box
         component="ol"
@@ -595,6 +725,11 @@ export const SiteGenerationSteps = ({
             listStyle: 'none',
             m: 0,
             p: 0,
+            ...(cards && {
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 1,
+            }),
             '@keyframes lodex-step-appear': {
                 from: { transform: 'translateY(12px)', opacity: 0 },
                 to: { transform: 'none', opacity: 1 },
@@ -617,6 +752,7 @@ export const SiteGenerationSteps = ({
                 onRetry={onRetry}
                 retryLabel={retryLabel}
                 retryDisabled={retryDisabled}
+                cards={cards}
             />
         ))}
     </Box>

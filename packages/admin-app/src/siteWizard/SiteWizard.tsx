@@ -32,7 +32,10 @@ import { WizardLayout } from './WizardLayout';
 import { WizardWelcome } from './WizardWelcome';
 import { WizardStepper } from './WizardStepper';
 import { getDataSummary } from './wizardSummary';
-import { getDisplayedSteps } from '../siteGeneration/displayedSteps';
+import {
+    getDisplayedSteps,
+    getStepsProgress,
+} from '../siteGeneration/displayedSteps';
 import { SiteGenerationContent } from '../siteGeneration/SiteGenerationContent';
 import { SiteGenerationHeader } from '../siteGeneration/SiteGenerationHeader';
 import { SiteGenerationSteps } from '../siteGeneration/SiteGenerationSteps';
@@ -573,19 +576,24 @@ export const SiteWizard = ({
         return (
             <>
                 <WizardLayout
+                    maxWidth={1120}
                     aside={<SiteRecap choices={recap} models={models} />}
                 >
-                    <SiteGenerationHeader />
+                    <SiteGenerationHeader
+                        progress={getStepsProgress(uploadSteps)}
+                    />
                     <SiteGenerationSteps
                         steps={uploadSteps}
+                        cards
                         appear
                         view={uploadView}
                         uploadProgress={uploadProgress}
                     />
-                    <Box display="flex" justifyContent="flex-end" mt={2}>
+                    <Box display="flex" mt={3.5}>
                         {canCancel && (
                             <Button
-                                color="inherit"
+                                variant="outlined"
+                                sx={{ minHeight: 44 }}
                                 onClick={() => setIsStopConfirmOpen(true)}
                                 // the cancel waits for the server (5 s at most)
                                 disabled={isCancelling}
@@ -621,6 +629,7 @@ export const SiteWizard = ({
               : null;
         return (
             <WizardLayout
+                maxWidth={1120}
                 aside={
                     generationRecap && (
                         <SiteRecap choices={generationRecap} models={models} />
@@ -635,6 +644,7 @@ export const SiteWizard = ({
                         onSuccessClose?.();
                     }}
                     onHold={generationDisplay.hold}
+                    isPage
                 />
             </WizardLayout>
         );
