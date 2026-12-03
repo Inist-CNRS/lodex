@@ -5,6 +5,9 @@ import CloseIcon from '@mui/icons-material/Close';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import DocumentScannerIcon from '@mui/icons-material/DocumentScanner';
 import EqualizerIcon from '@mui/icons-material/Equalizer';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import HomeIcon from '@mui/icons-material/Home';
 import ManageSearchIcon from '@mui/icons-material/ManageSearch';
 import MemoryIcon from '@mui/icons-material/Memory';
@@ -12,6 +15,7 @@ import TableChartIcon from '@mui/icons-material/TableChart';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import {
     Box,
+    Collapse,
     Divider,
     Drawer,
     IconButton,
@@ -22,11 +26,23 @@ import {
     ListSubheader,
     Stack,
 } from '@mui/material';
-import type { ReactElement, ReactNode } from 'react';
+import {
+    Fragment,
+    useEffect,
+    useState,
+    type ReactElement,
+    type ReactNode,
+} from 'react';
 import { useSelector } from 'react-redux';
-import { NavLink, useRouteMatch } from 'react-router-dom';
-import { SCOPE_DATASET, SCOPE_DOCUMENT, SCOPE_GRAPHIC } from '@lodex/common';
+import { NavLink, useLocation, useRouteMatch } from 'react-router-dom';
+import {
+    SCOPE_DATASET,
+    SCOPE_DOCUMENT,
+    SCOPE_GRAPHIC,
+    TaskStatus,
+} from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { useFetchPrecomputations } from '../data/useFetchPrecomputations';
 import { fromPublication } from '../selectors';
 
 export const SIDEBAR_WIDTH = 226;
@@ -39,45 +55,148 @@ type NavItem = {
     match?: string;
 };
 
+const navItemSx = {
+    borderRadius: 1.5,
+    py: 0.75,
+    px: 1.25,
+    gap: 1,
+    '&.Mui-selected': {
+        color: 'primary.dark',
+        fontWeight: 500,
+    },
+};
+
+const navTextProps = {
+    fontSize: 14,
+    fontWeight: 'inherit',
+    noWrap: true,
+};
+
 const NavItemLink = ({
     item,
     isActive,
     onNavigate,
+    sx,
 }: {
-    item: NavItem;
+    item: Omit<NavItem, 'icon'> & { icon?: ReactElement };
     isActive: boolean;
     onNavigate?(): void;
+    sx?: object;
 }) => (
     <ListItemButton
         component={NavLink}
         to={item.to}
+        // NavLink would mark every link of the path active, query aside
+        isActive={() => isActive}
         onClick={onNavigate}
         selected={isActive}
         aria-current={isActive ? 'page' : undefined}
-        sx={{
-            borderRadius: 1.5,
-            py: 0.75,
-            px: 1.25,
-            gap: 1,
-            '&.Mui-selected': {
-                color: 'primary.dark',
-                fontWeight: 500,
-            },
-        }}
+        sx={{ ...navItemSx, ...sx }}
     >
-        <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
-            {item.icon}
-        </ListItemIcon>
+        {item.icon && (
+            <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
+                {item.icon}
+            </ListItemIcon>
+        )}
         <ListItemText
             primary={item.label}
-            primaryTypographyProps={{
-                fontSize: 14,
-                fontWeight: 'inherit',
-                noWrap: true,
-            }}
+            primaryTypographyProps={navTextProps}
         />
     </ListItemButton>
 );
+
+const PRECOMPUTATION_PATH = '/data/existing/precomputation';
+
+// Results of the finished precomputations, under the dataset
+const PrecomputedDataNav = ({ onNavigate }: { onNavigate?(): void }) => {
+    const { translate } = useTranslate();
+    const { precomputations, isPrecomputationsLoading } =
+        useFetchPrecomputations();
+    const finished = precomputations.filter(
+        ({ status }) => status === TaskStatus.FINISHED,
+    );
+    const isShown = !!useRouteMatch(PRECOMPUTATION_PATH);
+    const { search } = useLocation();
+    const shownId = isShown
+        ? new URLSearchParams(search).get('precomputation')
+        : null;
+    const [isOpen, setIsOpen] = useState(isShown);
+    useEffect(() => {
+        if (isShown) setIsOpen(true);
+    }, [isShown]);
+
+    return (
+        <>
+            <ListItemButton
+                onClick={() => setIsOpen(!isOpen)}
+                aria-expanded={isOpen}
+                // closed, it is the only mark of where we are
+                selected={isShown && !isOpen}
+                sx={navItemSx}
+            >
+                <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
+                    <FolderOpenIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText
+                    primary={translate('precomputed_data')}
+                    // too long for one line next to the count
+                    primaryTypographyProps={{
+                        ...navTextProps,
+                        noWrap: false,
+                        lineHeight: 1.3,
+                    }}
+                />
+                <Box
+                    component="span"
+                    sx={{
+                        fontSize: 11,
+                        px: 0.875,
+                        borderRadius: 2.5,
+                        bgcolor: 'action.hover',
+                    }}
+                >
+                    {finished.length}
+                </Box>
+                {isOpen ? (
+                    <ExpandLessIcon fontSize="small" />
+                ) : (
+                    <ExpandMoreIcon fontSize="small" />
+                )}
+            </ListItemButton>
+            <Collapse in={isOpen} unmountOnExit>
+                {finished.map(({ id, name }) => (
+                    <NavItemLink
+                        key={id}
+                        item={{
+                            to: `${PRECOMPUTATION_PATH}?precomputation=${id}`,
+                            label: name,
+                        }}
+                        isActive={id === shownId}
+                        onNavigate={onNavigate}
+                        sx={{ pl: 4.25 }}
+                    />
+                ))}
+                {finished.length === 0 && (
+                    <Box
+                        sx={{
+                            py: 0.75,
+                            pr: 1.25,
+                            pl: 4.25,
+                            fontSize: 12,
+                            color: 'text.secondary',
+                        }}
+                    >
+                        {translate(
+                            isPrecomputationsLoading
+                                ? 'loading'
+                                : 'no_finished_precomputation',
+                        )}
+                    </Box>
+                )}
+            </Collapse>
+        </>
+    );
+};
 
 const NavGroup = ({
     title,
@@ -195,6 +314,8 @@ export const SidebarNavigation = ({ onNavigate }: { onNavigate?(): void }) => {
 
     const pages = isData ? dataPages : isDisplay ? displayPages : null;
     const currentPath = useRouteMatch(pages?.map(({ to }) => to) ?? [])?.path;
+    // the precomputed results are under the dataset route
+    const isPrecomputation = !!useRouteMatch(PRECOMPUTATION_PATH);
 
     return (
         <Box
@@ -220,12 +341,21 @@ export const SidebarNavigation = ({ onNavigate }: { onNavigate?(): void }) => {
                         title={translate(isData ? 'data' : 'page_layout')}
                     >
                         {pages.map((item) => (
-                            <NavItemLink
-                                key={item.to}
-                                item={item}
-                                isActive={item.to === currentPath}
-                                onNavigate={onNavigate}
-                            />
+                            <Fragment key={item.to}>
+                                <NavItemLink
+                                    item={item}
+                                    isActive={
+                                        item.to === currentPath &&
+                                        !isPrecomputation
+                                    }
+                                    onNavigate={onNavigate}
+                                />
+                                {item.to === '/data/existing' && (
+                                    <PrecomputedDataNav
+                                        onNavigate={onNavigate}
+                                    />
+                                )}
+                            </Fragment>
                         ))}
                     </NavGroup>
                 </>

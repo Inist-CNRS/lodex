@@ -1,4 +1,7 @@
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import RefreshIcon from '@mui/icons-material/Refresh';
+import TableChartIcon from '@mui/icons-material/TableChart';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import {
@@ -6,37 +9,37 @@ import {
     getGridBooleanOperators,
     getGridNumericOperators,
     getGridStringOperators,
-    GridToolbarColumnsButton,
-    GridToolbarContainer,
-    GridToolbarDensitySelector,
-    GridToolbarFilterButton,
 } from '@mui/x-data-grid';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react';
 import { connect } from 'react-redux';
 import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { TaskStatus } from '@lodex/common';
 
-import { AddBox as AddBoxIcon } from '@mui/icons-material';
 import {
     Box,
     Button,
     Chip,
     CircularProgress,
-    Drawer,
     IconButton,
-    Table,
-    TableBody,
-    TableContainer,
+    Stack,
     TablePagination,
-    TableRow,
     Tooltip,
+    Typography,
 } from '@mui/material';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import datasetApi from '../api/dataset';
 import { fromEnrichments, fromParsing } from '../selectors';
 import { DeleteFilteredButton } from './DeleteFilteredButton';
 import { DeleteManyButton } from './DeleteManyButton';
+import { DataGridToolbar } from '../ui';
 import ParsingEditCell from './ParsingEditCell';
 
 const COLUMN_TYPE = {
@@ -45,52 +48,22 @@ const COLUMN_TYPE = {
 };
 const styles = {
     container: {
+        flex: '1 1 auto',
+        display: 'flex',
+        flexDirection: 'column',
+    },
+    grid: {
         position: 'relative',
         flex: '1 1 auto',
         display: 'flex',
-        // the height left by the data page, whatever is above it (tabs, the
+        // the height left by the data page, whatever is above it (title, the
         // site ready alert): the footer stays at the bottom of the window
-        minHeight: '300px',
-    },
-    enrichedColumn: {
-        backgroundColor: 'primary.light',
-    },
-    footer: {
+        minHeight: '360px',
+        border: 1,
+        borderColor: 'divider',
+        borderRadius: 1.5,
         overflow: 'hidden',
-        height: 30,
-        alignItems: 'center',
-        position: 'relative',
-        display: 'flex',
-        justifyContent: 'space-between',
-        zIndex: 2,
-    },
-    columnToggle: {
-        display: 'flex',
-    },
-    footerItem: {
-        paddingLeft: '1rem',
-        paddingRight: '1rem',
-        backgroundColor: 'neutralDark.veryLight',
-        lineHeight: '30px',
-        height: '100%',
-        alignItems: 'center',
-        display: 'flex',
-    },
-    footerItemText: {
-        paddingRight: '1rem',
-    },
-    toggle: {
-        cursor: 'pointer',
-    },
-    drawer: {
-        width: '45%',
-    },
-    errorChip: {
-        backgroundColor: 'danger.main',
-        color: 'contrast.main',
-    },
-    errorHeader: {
-        color: 'warning.main',
+        backgroundColor: 'common.white',
     },
 };
 
@@ -132,7 +105,11 @@ const RefreshButton = ({
     const isFetching = useIsFetching({ queryKey: ['dataset-rows', source] });
     return (
         <Tooltip title={translate(`refresh_button`)}>
-            <IconButton onClick={onClick}>
+            <IconButton
+                onClick={onClick}
+                size="small"
+                aria-label={translate('refresh_button')}
+            >
                 <RefreshIcon
                     sx={
                         loading || isFetching > 0
@@ -150,7 +127,148 @@ const RefreshButton = ({
     );
 };
 
+type ColumnsToggleProps = {
+    label: string;
+    tooltip: string;
+    isShown: boolean;
+    isEnrichment?: boolean;
+    onClick(): void;
+};
+
+const ColumnsToggle = ({
+    label,
+    tooltip,
+    isShown,
+    isEnrichment,
+    onClick,
+}: ColumnsToggleProps) => (
+    <Tooltip title={tooltip}>
+        <Button
+            size="small"
+            onClick={onClick}
+            aria-pressed={isShown}
+            color={isEnrichment ? 'primary' : 'inherit'}
+            startIcon={isShown ? <VisibilityIcon /> : <VisibilityOffIcon />}
+            sx={{
+                borderRadius: 3,
+                px: 1.25,
+                textTransform: 'none',
+                fontWeight: 400,
+                opacity: isShown ? 1 : 0.55,
+                ...(isEnrichment && {
+                    color: 'primary.dark',
+                    bgcolor: 'rgba(125, 189, 66, 0.12)',
+                }),
+            }}
+        >
+            {label}
+        </Button>
+    </Tooltip>
+);
+
+type ParsingFooterProps = {
+    loadedColumns: number;
+    enrichedColumns: number;
+    showMainColumns: boolean;
+    showEnrichmentColumns: boolean;
+    onToggleMainColumns(): void;
+    onToggleEnrichmentColumns(): void;
+    source: string | null;
+    loading: boolean;
+    onRefresh(): void;
+    count: number;
+    page: number;
+    limit: number;
+    onPageChange(page: number): void;
+    onLimitChange(limit: number): void;
+};
+
+// Column toggles, refresh and pagination, under the grid
+const ParsingFooter = ({
+    loadedColumns,
+    enrichedColumns,
+    showMainColumns,
+    showEnrichmentColumns,
+    onToggleMainColumns,
+    onToggleEnrichmentColumns,
+    source,
+    loading,
+    onRefresh,
+    count,
+    page,
+    limit,
+    onPageChange,
+    onLimitChange,
+}: ParsingFooterProps) => {
+    const { translate } = useTranslate();
+    return (
+        <Stack
+            direction="row"
+            alignItems="center"
+            flexWrap="wrap"
+            columnGap={1}
+            sx={{ borderTop: 1, borderColor: 'divider', px: 1.25, py: 0.25 }}
+        >
+            <ColumnsToggle
+                label={translate('parsing_summary_columns', {
+                    smart_count: loadedColumns,
+                })}
+                tooltip={translate('toggle_loaded')}
+                isShown={showMainColumns}
+                onClick={onToggleMainColumns}
+            />
+            {enrichedColumns > 0 && (
+                <ColumnsToggle
+                    label={translate('parsing_enriched_columns', {
+                        smart_count: enrichedColumns,
+                    })}
+                    tooltip={translate('toggle_enriched')}
+                    isShown={showEnrichmentColumns}
+                    onClick={onToggleEnrichmentColumns}
+                    isEnrichment
+                />
+            )}
+            <Box sx={{ flex: 1 }} />
+            <RefreshButton
+                source={source}
+                loading={loading}
+                onClick={onRefresh}
+            />
+            <TablePagination
+                component="div"
+                count={count}
+                page={page}
+                rowsPerPage={limit}
+                onPageChange={(_event, newPage) => onPageChange(newPage)}
+                rowsPerPageOptions={[25, 50, 100]}
+                labelRowsPerPage={translate('rows_per_page')}
+                onRowsPerPageChange={(event) =>
+                    onLimitChange(Number(event.target.value))
+                }
+                sx={{
+                    '& .MuiTablePagination-toolbar': {
+                        minHeight: 44,
+                        pl: { xs: 0, sm: 2 },
+                    },
+                    // fits a phone: the "rows per page" select keeps its value
+                    '& .MuiTablePagination-selectLabel': {
+                        display: { xs: 'none', sm: 'block' },
+                    },
+                    '& .MuiTablePagination-input': { mr: { xs: 1, sm: 4 } },
+                    '& .MuiTablePagination-actions': {
+                        ml: { xs: 0.5, sm: 2.5 },
+                    },
+                }}
+            />
+        </Stack>
+    );
+};
+
 interface ParsingResultComponentProps {
+    // shown above the grid: "Jeu de données" or the precomputation name
+    title?: string;
+    // under the title, e.g. which precomputation the results come from
+    notice?: ReactNode;
     precomputedId?: string;
     loadingParsingResult: boolean;
     totalLoadedLines?: number;
@@ -159,6 +277,8 @@ interface ParsingResultComponentProps {
 }
 
 export const ParsingResultComponent = ({
+    title,
+    notice,
     precomputedId,
     enrichments,
     loadingEnrichments,
@@ -310,8 +430,32 @@ export const ParsingResultComponent = ({
                                   errorCount,
                               })
                             : key,
-                        headerClassName: errorCount && 'error-header',
+                        headerClassName: errorCount
+                            ? 'error-header'
+                            : isEnrichment && 'enriched-header',
                         cellClassName: isEnrichment && 'enriched-column',
+                        renderHeader: isEnrichment
+                            ? () => (
+                                  <Stack
+                                      component="span"
+                                      direction="row"
+                                      alignItems="center"
+                                      gap={0.5}
+                                      className="MuiDataGrid-columnHeaderTitle"
+                                  >
+                                      <AutoAwesomeIcon sx={{ fontSize: 14 }} />
+                                      {errorCount
+                                          ? translate(
+                                                'header_name_with_errors',
+                                                {
+                                                    name: key,
+                                                    errorCount,
+                                                },
+                                            )
+                                          : key}
+                                  </Stack>
+                              )
+                            : undefined,
                         flex: 1,
                         minWidth: 150,
                         filterable: type !== 'object',
@@ -331,10 +475,10 @@ export const ParsingResultComponent = ({
                                     />
                                 );
                             if (params.value === undefined) {
-                                return <Chip label="undefined" />;
+                                return <Chip size="small" label="undefined" />;
                             }
                             if (params.value === null) {
-                                return <Chip label="null" />;
+                                return <Chip size="small" label="null" />;
                             }
                             if (
                                 typeof params.value === 'string' &&
@@ -343,7 +487,11 @@ export const ParsingResultComponent = ({
                                     params.value.startsWith('TypeError'))
                             ) {
                                 return (
-                                    <Chip sx={styles.errorChip} label="Error" />
+                                    <Chip
+                                        size="small"
+                                        color="error"
+                                        label="Error"
+                                    />
                                 );
                             }
                             const value = JSON.stringify(params.value);
@@ -392,14 +540,12 @@ export const ParsingResultComponent = ({
         [columns, enrichments],
     );
 
-    // @ts-expect-error TS7006
-    const onPageChange = (page) => {
+    const onPageChange = (page: number) => {
         setSkip(page * limit);
     };
 
-    // @ts-expect-error TS7006
-    const handleChangeRowsPerPage = (e) => {
-        setLimit(e.target.value);
+    const handleChangeRowsPerPage = (newLimit: number) => {
+        setLimit(newLimit);
         setSkip(0);
     };
 
@@ -468,194 +614,162 @@ export const ParsingResultComponent = ({
         setToggleDrawer(true);
     };
 
-    const CustomFooter = () => {
-        return (
-            <Box sx={styles.footer}>
-                <Box sx={styles.columnToggle}>
-                    <Box
-                        sx={{
-                            ...styles.footerItem,
-                            ...styles.toggle,
-                        }}
-                        onClick={() => {
-                            setShowMainColumns(!showMainColumns);
-                        }}
-                    >
-                        <Box sx={styles.footerItemText}>
-                            {translate('parsing_summary_columns', {
-                                smart_count: numberOfColumns(COLUMN_TYPE.MAIN),
-                            })}
-                        </Box>
-                        <Tooltip title={translate(`toggle_loaded`)}>
-                            {showMainColumns ? (
-                                <VisibilityIcon />
-                            ) : (
-                                <VisibilityOffIcon />
-                            )}
-                        </Tooltip>
-                    </Box>
-
-                    <Box
-                        sx={{
-                            ...styles.enrichedColumn,
-                            ...styles.footerItem,
-                            ...styles.toggle,
-                        }}
-                        onClick={() => {
-                            setShowEnrichmentColumns(!showEnrichmentColumns);
-                        }}
-                    >
-                        <Box sx={styles.footerItemText}>
-                            {translate('parsing_enriched_columns', {
-                                smart_count: numberOfColumns(
-                                    COLUMN_TYPE.ENRICHMENT,
-                                ),
-                            })}
-                        </Box>
-                        <Tooltip title={translate(`toggle_enriched`)}>
-                            {showEnrichmentColumns ? (
-                                <VisibilityIcon />
-                            ) : (
-                                <VisibilityOffIcon />
-                            )}
-                        </Tooltip>
-                    </Box>
-                </Box>
-                <Box display="flex">
-                    <RefreshButton
-                        source={source}
-                        loading={loadingParsingResult}
-                        onClick={() => fetchDataset()}
-                    />
-                    <TableContainer>
-                        <Table>
-                            <TableBody>
-                                <TableRow>
-                                    <TablePagination
-                                        count={rowCount}
-                                        page={skip / limit}
-                                        rowsPerPage={limit}
-                                        onPageChange={(_e, page) =>
-                                            onPageChange(page)
-                                        }
-                                        rowsPerPageOptions={[25, 50, 100]}
-                                        labelRowsPerPage={translate(
-                                            'rows_per_page',
-                                        )}
-                                        onRowsPerPageChange={
-                                            handleChangeRowsPerPage
-                                        }
-                                    />
-                                </TableRow>
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
-                </Box>
-            </Box>
-        );
-    };
-
-    const CustomToolbar = () => {
-        return (
-            // @ts-expect-error TS2322
-            <GridToolbarContainer sx={{ gap: 1 }}>
-                <Tooltip title={translate(`column_tooltip`)}>
-                    {/*
-                     // @ts-expect-error TS2741 */}
-                    <GridToolbarColumnsButton />
-                </Tooltip>
-                {/*
-                 // @ts-expect-error TS2739 */}
-                <GridToolbarFilterButton />
-                <Tooltip title={translate(`density_tooltip`)}>
-                    {/*
-                     // @ts-expect-error TS2741 */}
-                    <GridToolbarDensitySelector />
-                </Tooltip>
-                <Tooltip title={translate(`add_more_data`)}>
-                    <Button
-                        component={Link}
-                        to="/data/add"
-                        startIcon={<AddBoxIcon />}
-                        size="small"
-                        sx={{
-                            '&.MuiButtonBase-root:hover': {
-                                color: 'primary.main',
-                            },
-                        }}
-                    >
-                        {translate('add_more')}
-                    </Button>
-                </Tooltip>
-                <Box sx={{ flexGrow: 1 }} />
-                <DeleteManyButton
-                    selectedRowIds={selectedRowIds}
-                    reloadDataset={fetchDataset}
-                />
-                {filterModel.items.length > 0 && (
-                    <DeleteFilteredButton
-                        filter={filterModel.items[0]}
-                        reloadDataset={handleFilteredRowsDeleted}
-                    />
-                )}
-            </GridToolbarContainer>
-        );
-    };
+    // the size of the whole source, not of the current filter
+    const isFiltered = ![undefined, ''].includes(filter?.value);
+    const [total, setTotal] = useState<number>();
+    useEffect(() => {
+        if (!isFiltered && datasetQuery.data && !datasetQuery.isPreviousData) {
+            setTotal(datasetQuery.data.count);
+        }
+    }, [isFiltered, datasetQuery.data, datasetQuery.isPreviousData]);
+    const loadedColumns = numberOfColumns(COLUMN_TYPE.MAIN);
+    const enrichedColumns = numberOfColumns(COLUMN_TYPE.ENRICHMENT);
+    const TitleIcon = precomputedId ? FolderOpenIcon : TableChartIcon;
 
     return (
         <Box sx={styles.container}>
-            <DataGrid
-                // @ts-expect-error TS2322
-                columns={columnsToShow}
-                rows={rows}
-                getRowId={(row) => row._id}
-                rowCount={rowCount}
-                loading={datasetQuery.isLoading}
-                pageSize={limit}
-                checkboxSelection
-                paginationMode="server"
-                onPageChange={onPageChange}
-                onPageSizeChange={setLimit}
-                sortingMode="server"
-                onSortModelChange={handleSortModelChange}
-                filterMode="server"
-                filterModel={filterModel}
-                rowBuffer={limit ?? 100}
-                columnBuffer={columnsToShow.length}
-                onFilterModelChange={handleFilterModelChange}
-                rowsPerPageOptions={[10, 25, 50]}
-                disableSelectionOnClick={true}
-                onCellClick={handleCellClick}
-                selectionModel={selectedRowIds}
-                // @ts-expect-error TS2322
-                onSelectionModelChange={setSelectedRowIds}
-                components={{
-                    Footer: CustomFooter,
-                    Toolbar: CustomToolbar,
-                }}
-                sx={{
-                    ['& .error-header']: styles.errorHeader,
-                    ['& .enriched-column']: styles.enrichedColumn,
-                }}
-            />
-            <Drawer
-                anchor="right"
-                open={toggleDrawer}
-                onClose={() => setToggleDrawer(false)}
-                sx={{
-                    ...styles.drawer,
-                    '& .MuiDrawer-paper': styles.drawer,
-                }}
-            >
-                {selectedCell ? (
-                    <ParsingEditCell
-                        cell={selectedCell}
-                        precomputedId={precomputedId}
-                        setToggleDrawer={setToggleDrawer}
-                        onSaved={fetchDataset}
-                    />
-                ) : null}
-            </Drawer>
+            {title !== undefined && (
+                <Stack
+                    direction="row"
+                    alignItems="baseline"
+                    flexWrap="wrap"
+                    columnGap={1}
+                    sx={{ mb: 1.5 }}
+                >
+                    <Typography
+                        component="h1"
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            alignSelf: 'center',
+                            gap: 0.75,
+                            fontSize: { xs: 17, md: 20 },
+                            fontWeight: 600,
+                            color: 'text.primary',
+                            overflowWrap: 'anywhere',
+                        }}
+                    >
+                        <TitleIcon color="primary" />
+                        {title}
+                    </Typography>
+                    {total !== undefined && (
+                        <Typography
+                            sx={{
+                                fontSize: 12,
+                                color: 'text.secondary',
+                                display: { xs: 'none', sm: 'block' },
+                            }}
+                        >
+                            {translate('dataset_size', {
+                                smart_count: total,
+                                columns: loadedColumns + enrichedColumns,
+                            })}
+                        </Typography>
+                    )}
+                </Stack>
+            )}
+            {notice}
+            <Box sx={styles.grid}>
+                <DataGrid
+                    // @ts-expect-error TS2322
+                    columns={columnsToShow}
+                    rows={rows}
+                    getRowId={(row) => row._id}
+                    rowCount={rowCount}
+                    loading={datasetQuery.isLoading}
+                    pageSize={limit}
+                    checkboxSelection
+                    paginationMode="server"
+                    onPageChange={onPageChange}
+                    onPageSizeChange={setLimit}
+                    sortingMode="server"
+                    onSortModelChange={handleSortModelChange}
+                    filterMode="server"
+                    filterModel={filterModel}
+                    rowBuffer={limit ?? 100}
+                    columnBuffer={columnsToShow.length}
+                    onFilterModelChange={handleFilterModelChange}
+                    rowsPerPageOptions={[10, 25, 50]}
+                    disableSelectionOnClick={true}
+                    onCellClick={handleCellClick}
+                    selectionModel={selectedRowIds}
+                    // @ts-expect-error TS2322
+                    onSelectionModelChange={setSelectedRowIds}
+                    components={{
+                        Footer: ParsingFooter,
+                        Toolbar: DataGridToolbar,
+                    }}
+                    componentsProps={{
+                        toolbar: {
+                            addTo: '/data/add',
+                            addTooltip: translate('add_more_data'),
+                            endActions: (
+                                <>
+                                    <DeleteManyButton
+                                        selectedRowIds={selectedRowIds}
+                                        reloadDataset={fetchDataset}
+                                    />
+                                    {filterModel.items.length > 0 && (
+                                        <DeleteFilteredButton
+                                            filter={filterModel.items[0]}
+                                            reloadDataset={
+                                                handleFilteredRowsDeleted
+                                            }
+                                        />
+                                    )}
+                                </>
+                            ),
+                        },
+                        footer: {
+                            loadedColumns,
+                            enrichedColumns,
+                            showMainColumns,
+                            showEnrichmentColumns,
+                            onToggleMainColumns: () =>
+                                setShowMainColumns(!showMainColumns),
+                            onToggleEnrichmentColumns: () =>
+                                setShowEnrichmentColumns(
+                                    !showEnrichmentColumns,
+                                ),
+                            source,
+                            loading: loadingParsingResult,
+                            onRefresh: () => fetchDataset(),
+                            count: rowCount,
+                            page: skip / limit,
+                            limit,
+                            onPageChange,
+                            onLimitChange: handleChangeRowsPerPage,
+                        } satisfies ParsingFooterProps,
+                    }}
+                    sx={{
+                        border: 0,
+                        borderRadius: 0,
+                        '& .MuiDataGrid-columnHeaders': {
+                            backgroundColor: 'background.default',
+                        },
+                        '& .MuiDataGrid-cell': { cursor: 'pointer' },
+                        '& .MuiDataGrid-cell:not(.MuiDataGrid-cellCheckbox):hover':
+                            {
+                                boxShadow: (theme) =>
+                                    `inset 0 0 0 1px ${theme.palette.primary.main}`,
+                            },
+                        '& .enriched-column': {
+                            backgroundColor: 'rgba(125, 189, 66, 0.08)',
+                        },
+                        '& .enriched-header': { color: 'primary.dark' },
+                        '& .error-header': { color: 'warning.main' },
+                    }}
+                />
+            </Box>
+            {selectedCell && (
+                <ParsingEditCell
+                    open={toggleDrawer}
+                    cell={selectedCell}
+                    precomputedId={precomputedId}
+                    onClose={() => setToggleDrawer(false)}
+                    onSaved={fetchDataset}
+                />
+            )}
         </Box>
     );
 };

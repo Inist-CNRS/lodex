@@ -1,7 +1,17 @@
 import { screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { render } from '../test-utils';
+import { TaskStatus } from '@lodex/common';
+import { render, userEvent } from '../test-utils';
 import { SidebarNavigation } from './Sidebar';
+
+let mockPrecomputations: { id: string; name: string; status: string }[] = [];
+jest.mock('../data/useFetchPrecomputations', () => ({
+    useFetchPrecomputations: () => ({
+        isPrecomputationsLoading: false,
+        precomputations: mockPrecomputations,
+        precomputationsError: null,
+    }),
+}));
 
 const renderAt = (path: string, initialState = {}) =>
     render(
@@ -14,6 +24,10 @@ const renderAt = (path: string, initialState = {}) =>
 const links = () => screen.getAllByRole('link').map((link) => link.textContent);
 
 describe('SidebarNavigation', () => {
+    beforeEach(() => {
+        mockPrecomputations = [];
+    });
+
     it('shows the sections, then the pages of the data section', () => {
         renderAt('/data/enrichment');
 
@@ -59,5 +73,50 @@ describe('SidebarNavigation', () => {
         const current = screen.getByRole('link', { current: 'page' });
         expect(current).toHaveTextContent('annotations');
         expect(within(current).queryByText('data')).toBeNull();
+    });
+
+    describe('precomputed data', () => {
+        const toggle = () =>
+            screen.getByRole('button', { name: /precomputed_data/ });
+
+        it('lists the finished precomputations once opened', async () => {
+            mockPrecomputations = [
+                { id: 'pc1', name: 'Done', status: TaskStatus.FINISHED },
+                { id: 'pc2', name: 'Running', status: TaskStatus.IN_PROGRESS },
+            ];
+            renderAt('/data/existing/dataset');
+
+            expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+            expect(toggle()).toHaveTextContent('1');
+            await userEvent.click(toggle());
+
+            expect(screen.getByRole('link', { name: 'Done' })).toHaveAttribute(
+                'href',
+                '/data/existing/precomputation?precomputation=pc1',
+            );
+            expect(screen.queryByText('Running')).toBeNull();
+        });
+
+        it('is open on the precomputation shown, the dataset not marked', () => {
+            mockPrecomputations = [
+                { id: 'pc1', name: 'Done', status: TaskStatus.FINISHED },
+            ];
+            renderAt('/data/existing/precomputation?precomputation=pc1');
+
+            expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+            expect(
+                screen.getByRole('link', { current: 'page' }),
+            ).toHaveTextContent('Done');
+        });
+
+        it('tells when no precomputation is finished', async () => {
+            mockPrecomputations = [{ id: 'pc1', name: 'Not run', status: '' }];
+            renderAt('/data/existing/dataset');
+            await userEvent.click(toggle());
+
+            expect(
+                screen.getByText('no_finished_precomputation'),
+            ).toBeInTheDocument();
+        });
     });
 });

@@ -1,5 +1,4 @@
 import { toast } from '@lodex/common';
-import CancelButton from '@lodex/frontend-common/components/CancelButton';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { Save as SaveIcon } from '@mui/icons-material';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
@@ -8,31 +7,14 @@ import {
     Button,
     ButtonGroup,
     CircularProgress,
-    Input,
+    InputBase,
     Menu,
     MenuItem,
-    useTheme,
 } from '@mui/material';
 import React from 'react';
 import ReactJson from 'react-json-view';
 import datasetApi from '../api/dataset';
-
-const style = {
-    container: {
-        background: '#272822',
-        color: '#f8f8f2',
-        margin: '0 10px',
-        padding: '10px',
-        borderRadius: '5px',
-        minHeight: '100px',
-    },
-    containedButton: {
-        marginTop: '15px',
-    },
-    icon: {
-        marginRight: '10px',
-    },
-};
+import { SideDrawer } from '../ui';
 
 // @ts-expect-error TS7006
 export const returnParsedValue = (value) => {
@@ -129,50 +111,57 @@ const isError = (value) => {
     );
 };
 
-interface ButtonEditCellWithDropdownProps {
+// dark editor, as the rule editors
+const codeSx = {
+    width: '100%',
+    minHeight: 140,
+    padding: 1.5,
+    borderRadius: 2,
+    backgroundColor: '#272822',
+    color: '#f8f8f2',
+    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+    fontSize: 13,
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'anywhere',
+    alignItems: 'flex-start',
+};
+
+const SAVING_TYPES = ['number', 'string', 'boolean', 'array', 'object'];
+
+interface SaveButtonProps {
     loading: boolean;
-    handleChange(...args: unknown[]): unknown;
+    onSave(type?: string): void;
 }
 
-const ButtonEditCellWithDropdown = ({
-    loading,
-    handleChange,
-}: ButtonEditCellWithDropdownProps) => {
+// "Sauvegarder", with the type to save as in a menu
+const SaveButton = ({ loading, onSave }: SaveButtonProps) => {
     const { translate } = useTranslate();
-    const theme = useTheme();
     const [isOpen, setOpen] = React.useState(false);
-    const anchorRef = React.useRef(null);
+    const anchorRef = React.useRef<HTMLDivElement>(null);
 
-    const types = ['number', 'string', 'boolean', 'array', 'object'];
     return (
         <>
-            <ButtonGroup
-                variant="contained"
-                ref={anchorRef}
-                sx={style.containedButton}
-            >
+            <ButtonGroup variant="contained" ref={anchorRef}>
                 <Button
-                    variant="contained"
-                    color="primary"
-                    onClick={() => handleChange()}
+                    onClick={() => onSave()}
+                    disabled={loading}
+                    startIcon={
+                        loading ? (
+                            <CircularProgress size={18} color="inherit" />
+                        ) : (
+                            <SaveIcon />
+                        )
+                    }
                 >
-                    {loading ? (
-                        <CircularProgress
-                            size={20}
-                            sx={style.icon}
-                            // @ts-expect-error TS2322
-                            color="contrast"
-                        />
-                    ) : (
-                        <SaveIcon sx={style.icon} />
-                    )}
                     {translate('save')}
                 </Button>
                 <Button
-                    variant="contained"
-                    color="primary"
                     size="small"
                     onClick={() => setOpen(true)}
+                    disabled={loading}
+                    aria-haspopup="menu"
+                    aria-expanded={isOpen}
+                    aria-label={translate('save_as', { type: '…' })}
                 >
                     <ArrowDropDownIcon />
                 </Button>
@@ -180,32 +169,19 @@ const ButtonEditCellWithDropdown = ({
             <Menu
                 open={isOpen}
                 onClose={() => setOpen(false)}
-                // @ts-expect-error TS2322
-                getContentAnchorEl={null}
                 anchorEl={anchorRef.current}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-                transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-                sx={{
-                    '& .MuiMenu-paper': {
-                        backgroundColor: theme.palette.primary.main,
-                        '& .MuiMenuItem-root': {
-                            // @ts-expect-error TS2339
-                            color: theme.palette.contrast.main,
-                        },
-                    },
-                }}
+                anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
             >
-                {types.map((type) => (
+                {SAVING_TYPES.map((type) => (
                     <MenuItem
                         key={type}
                         onClick={() => {
-                            handleChange(type);
+                            onSave(type);
                             setOpen(false);
                         }}
                     >
-                        {translate('save_as', {
-                            type: type,
-                        })}
+                        {translate('save_as', { type })}
                     </MenuItem>
                 ))}
             </Menu>
@@ -213,56 +189,59 @@ const ButtonEditCellWithDropdown = ({
     );
 };
 
+type Cell = {
+    field: string;
+    value: unknown;
+    row: Record<string, unknown>;
+};
+
 interface ParsingEditCellProps {
-    cell: object;
-    setToggleDrawer(...args: unknown[]): unknown;
+    open: boolean;
+    cell: Cell;
+    onClose(): void;
     precomputedId?: string;
     onSaved?(): unknown;
 }
 
+// Quick edit of a cell of the dataset grid, in a drawer on the right
 const ParsingEditCell = ({
+    open,
     cell,
-    setToggleDrawer,
+    onClose,
     precomputedId,
     onSaved,
 }: ParsingEditCellProps) => {
     const { translate } = useTranslate();
-    const theme = useTheme();
     const [loading, setLoading] = React.useState(false);
-    // @ts-expect-error TS2339
     const [value, setValue] = React.useState(cell.value);
+    // another cell was clicked
+    React.useEffect(() => setValue(cell.value), [cell]);
+    const rowName = String(cell.row?.uri || cell.row?.ark || '');
 
-    // @ts-expect-error TS7006
-    const handleChange = async (type) => {
+    const handleSave = async (type?: string) => {
         setLoading(true);
         try {
             let valueToSave;
             try {
-                // @ts-expect-error TS2339
                 valueToSave = getValueBySavingType(value, type, cell.value);
             } catch (e) {
-                // @ts-expect-error TS18046
-                toast(translate(e.message), {
+                toast(translate((e as Error).message), {
                     type: 'error',
                 });
-                // @ts-expect-error TS18046
-                throw new Error(translate(e.message));
+                throw new Error(translate((e as Error).message));
             }
             await datasetApi.updateData({
                 precomputedId,
-                // @ts-expect-error TS2339
                 row: cell.row,
-                // @ts-expect-error TS2339
                 field: cell.field,
                 value: valueToSave,
             });
-            // @ts-expect-error TS2339
             cell.row[cell.field] = valueToSave;
             onSaved?.();
             toast(translate('dataset_edit_success'), {
                 type: 'success',
             });
-            setToggleDrawer(false);
+            onClose();
         } catch (e) {
             console.error(e);
         } finally {
@@ -272,101 +251,81 @@ const ParsingEditCell = ({
 
     if (isError(value)) {
         return (
-            <div>
-                <h2
-                    style={{
-                        textAlign: 'center',
-                        // @ts-expect-error TS2339
-                        color: theme.palette.danger.main,
-                        fontWeight: 'initial',
-                    }}
-                >
-                    {translate('dataset_edit_enrichment_title', {
-                        // @ts-expect-error TS2339
-                        column_name: cell.field,
-                        // @ts-expect-error TS2339
-                        row_name: cell?.row?.uri || cell?.row?.ark,
-                    })}
-                </h2>
-                {/*
-                 // @ts-expect-error TS2339 */}
-                <Box sx={style.container}>{cell.value}</Box>
-            </div>
+            <SideDrawer
+                open={open}
+                onClose={onClose}
+                title={
+                    <Box component="span" sx={{ color: 'error.main' }}>
+                        {translate('dataset_edit_enrichment_title', {
+                            column_name: cell.field,
+                            row_name: rowName,
+                        })}
+                    </Box>
+                }
+            >
+                <Box component="pre" sx={{ ...codeSx, m: 0 }}>
+                    {String(cell.value)}
+                </Box>
+            </SideDrawer>
         );
     }
 
     return (
-        <div>
-            <h2 style={{ textAlign: 'center' }}>
-                {translate('column')}{' '}
-                <span style={{ color: theme.palette.primary.main }}>
-                    {/*
-                     // @ts-expect-error TS2339 */}
-                    {cell.field}
-                </span>{' '}
-                {translate('for_row')}{' '}
-                <span style={{ color: theme.palette.secondary.main }}>
-                    {/*
-                     // @ts-expect-error TS2339 */}
-                    {cell?.row?.uri || cell?.row?.ark}
-                </span>
-            </h2>
-            <div style={{ padding: '0 20px' }}>
-                {isPrimitive(value) ? (
-                    <Input
-                        value={value}
-                        onChange={(e) => setValue(e.target.value)}
-                        style={{
-                            width: '100%',
-                            background: '#272822',
-                            color: '#f8f8f2',
-                            padding: 10,
-                            borderRadius: 5,
-                        }}
-                        multiline
-                        minRows={1}
-                        maxRows={Infinity}
-                    />
-                ) : (
-                    <ReactJson
-                        src={value}
-                        theme="monokai"
-                        enableClipboard={false}
-                        collapsed={2}
-                        onEdit={(e) => {
-                            setValue(e.updated_src);
-                        }}
-                        onAdd={(e) => {
-                            setValue(e.updated_src);
-                        }}
-                        onDelete={(e) => {
-                            setValue(e.updated_src);
-                        }}
-                        style={{
-                            borderRadius: '5px',
-                            maxHeight: '80vh',
-                            overflow: 'auto',
-                        }}
-                    />
-                )}
-                <Box
-                    display="flex"
-                    alignItems="flex-end"
-                    justifyContent="flex-end"
-                >
-                    <CancelButton
-                        key="cancel"
-                        onClick={() => setToggleDrawer(false)}
-                    >
+        <SideDrawer
+            open={open}
+            onClose={onClose}
+            title={
+                <>
+                    {translate('column')}{' '}
+                    <Box component="b" sx={{ color: 'primary.dark' }}>
+                        {cell.field}
+                    </Box>{' '}
+                    {translate('for_row')}{' '}
+                    <Box component="b" sx={{ color: 'secondary.main' }}>
+                        {rowName}
+                    </Box>
+                </>
+            }
+            actions={
+                <>
+                    <Button onClick={onClose} color="inherit">
                         {translate('cancel')}
-                    </CancelButton>
-                    <ButtonEditCellWithDropdown
-                        handleChange={handleChange}
-                        loading={loading}
-                    />
-                </Box>
-            </div>
-        </div>
+                    </Button>
+                    <SaveButton loading={loading} onSave={handleSave} />
+                </>
+            }
+        >
+            {isPrimitive(value) ? (
+                <InputBase
+                    value={value ?? ''}
+                    onChange={(e) => setValue(e.target.value)}
+                    multiline
+                    minRows={6}
+                    inputProps={{
+                        'aria-label': translate('value'),
+                        spellCheck: false,
+                    }}
+                    sx={codeSx}
+                />
+            ) : (
+                <ReactJson
+                    src={value as object}
+                    theme="monokai"
+                    enableClipboard={false}
+                    collapsed={2}
+                    onEdit={(e) => {
+                        setValue(e.updated_src);
+                    }}
+                    onAdd={(e) => {
+                        setValue(e.updated_src);
+                    }}
+                    onDelete={(e) => {
+                        setValue(e.updated_src);
+                    }}
+                    style={{ borderRadius: 8, padding: 12 }}
+                />
+            )}
+        </SideDrawer>
     );
 };
 

@@ -191,8 +191,6 @@ describe('Enrichment', () => {
 
         cy.findByRole('link', { name: 'Data' }).click();
         cy.waitForNetworkIdle(2500);
-
-        cy.findByText('Precomputed data').click();
         precomputation.selectPrecomputedData('Statistics');
         cy.waitForNetworkIdle(2500);
 

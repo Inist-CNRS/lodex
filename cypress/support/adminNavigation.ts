@@ -12,7 +12,10 @@ export const goToDisplay = () => {
     cy.location('hash').should('equal', '#/display/dataset');
 };
 export const goToPreComputation = () => {
-    cy.get('.sidebar').contains('Precomputed').click({ force: true }); // avoid bug due of detached DOM element
+    // not "Precomputed data"
+    cy.get('.sidebar')
+        .contains(/^Precomputed$/)
+        .click({ force: true }); // avoid bug due of detached DOM element
 
     cy.location('hash').should('equal', '#/data/precomputed');
 };

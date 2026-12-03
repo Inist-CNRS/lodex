@@ -79,9 +79,8 @@ export function DeleteFilteredButton({
         <>
             <Button
                 onClick={handleButtonClick}
-                variant="outlined"
+                color="error"
                 startIcon={<DeleteIcon />}
-                color="primary"
                 size="small"
             >
                 {translate('parsing_delete_filtered_button_label')}
