@@ -1,0 +1,248 @@
+import config from 'config';
+import fs from 'fs/promises';
+import os from 'os';
+import path from 'path';
+import { postStartInstance, requireActivation } from './startInstance';
+import { sendMail } from '../services/mail/mailer';
+import mongoClient from '../services/mongoClient';
+import { getUploadDir } from '../services/uploadCancellation';
+import { createTenant, removeTenant } from '../services/tenantLifecycle';
+
+jest.mock('../services/uploadCancellation', () => ({
+    getUploadDir: jest.fn(),
+}));
+jest.mock('../services/mail/mailer', () => ({ sendMail: jest.fn() }));
+jest.mock('../services/mongoClient', () => ({
+    __esModule: true,
+    default: jest.fn(),
+    mongoDatabasePrefix: () => 'lodex',
+}));
+jest.mock('../services/tenantLifecycle', () => ({
+    createTenant: jest.fn(),
+    removeTenant: jest.fn(),
+}));
+jest.mock('../services/logger', () => ({
+    __esModule: true,
+    default: () => ({ error: jest.fn() }),
+}));
+
+const mockDatabase = (documents: Record<string, unknown> = {}) => {
+    jest.mocked(mongoClient).mockResolvedValue({
+        listCollections: () => ({
+            toArray: async () =>
+                Object.keys(documents).map((name) => ({ name })),
+        }),
+        collection: (name: string) => ({
+            findOne: async () => documents[name],
+        }),
+    } as any);
+};
+
+const createContext = (
+    body: unknown,
+    headers: Record<string, string> = {},
+) => ({
+    request: { body, origin: 'http://lodex.test', ip: '10.0.0.1' },
+    get: (header: string) => headers[header.toLowerCase()] ?? '',
+    set: jest.fn(),
+    status: 404,
+    body: undefined as any,
+    tenantCollection: {
+        count: jest.fn().mockResolvedValue(0),
+        findOne: jest.fn().mockResolvedValue({ name: 'my-instance' }),
+    },
+});
+
+const validBody = { name: 'my-instance', email: 'jane@example.org' };
+
+describe('postStartInstance', () => {
+    let dir: string;
+
+    // as if the lock had been taken this long ago
+    const ageLock = async (age: number) => {
+        const date = new Date(Date.now() - age);
+        for (const file of await fs.readdir(dir)) {
+            await fs.utimes(path.join(dir, file), date, date);
+        }
+    };
+
+    afterEach(async () => {
+        await fs.rm(dir, { recursive: true, force: true });
+    });
+
+    beforeEach(async () => {
+        jest.clearAllMocks();
+        dir = await fs.mkdtemp(path.join(os.tmpdir(), 'start-instance-'));
+        jest.mocked(getUploadDir).mockReturnValue(dir);
+        mockDatabase({ configTenant: null });
+    });
+
+    it('should create the instance and send its link and password by mail', async () => {
+        const ctx = createContext(validBody, {
+            'user-agent': 'Firefox',
+            'x-forwarded-for': '9.9.9.9',
+        });
+
+        await postStartInstance(ctx);
+
+        expect(ctx.status).toBe(201);
+        expect(ctx.body).toStrictEqual({ name: 'my-instance' });
+        const tenant = jest.mocked(createTenant).mock.calls[0]![1];
+        expect(tenant).toMatchObject({
+            name: 'my-instance',
+            author: 'jane@example.org',
+            username: 'my-instance',
+            description: 'IP : 9.9.9.9 - Navigateur : Firefox',
+        });
+        expect(tenant.password).toHaveLength(16);
+        const mail = jest.mocked(sendMail).mock.calls[0]![0];
+        expect(mail.to).toBe('jane@example.org');
+        expect(mail.text).toContain('http://lodex.test/instance/my-instance');
+        expect(mail.text).toContain('Identifiant : my-instance');
+        expect(mail.text).toContain(`Mot de passe : ${tenant.password}`);
+    });
+
+    it.each([
+        ['https://lodex.example.org/', 'https://lodex.example.org'],
+        ['', 'https://browser.example.org'],
+        ['/', 'https://browser.example.org'],
+    ])(
+        'should send a complete URL when the public URL is "%s"',
+        async (baseUrl, expected) => {
+            const has = jest.spyOn(config, 'has').mockReturnValue(true);
+            const get = jest.spyOn(config, 'get').mockReturnValue(baseUrl);
+            const ctx = createContext(validBody, {
+                origin: 'https://browser.example.org',
+            });
+
+            await postStartInstance(ctx);
+
+            has.mockRestore();
+            get.mockRestore();
+            expect(jest.mocked(sendMail).mock.calls[0]![0].text).toContain(
+                `Adresse de l’instance : ${expected}/instance/my-instance`,
+            );
+        },
+    );
+
+    it.each([
+        { name: '', email: 'jane@example.org' },
+        { name: 'My Instance', email: 'jane@example.org' },
+        { name: '-instance', email: 'jane@example.org' },
+        { name: 'a'.repeat(58), email: 'jane@example.org' },
+        { name: 'admin', email: 'jane@example.org' },
+        { name: 'default', email: 'jane@example.org' },
+        { name: 'my-instance', email: 'jane' },
+        { name: 'my-instance', email: 'a@example.org, b@example.org' },
+    ])('should refuse %j', async (body) => {
+        const ctx = createContext(body);
+
+        await postStartInstance(ctx);
+
+        expect(ctx.status).toBe(400);
+        expect(ctx.body.error).toBeTruthy();
+        expect(createTenant).not.toHaveBeenCalled();
+    });
+
+    it('should allow only one creation every 5 minutes', async () => {
+        await postStartInstance(createContext(validBody));
+
+        await ageLock(4 * 60 * 1000);
+        const tooSoon = createContext({ ...validBody, name: 'other' });
+        await postStartInstance(tooSoon);
+
+        expect(tooSoon.status).toBe(429);
+        expect(tooSoon.set).toHaveBeenCalledWith('Retry-After', '60');
+        expect(createTenant).toHaveBeenCalledTimes(1);
+
+        await ageLock(5 * 60 * 1000);
+        const later = createContext({ ...validBody, name: 'other' });
+        await postStartInstance(later);
+
+        expect(later.status).toBe(201);
+    });
+
+    it('should refuse simultaneous creations', async () => {
+        const first = createContext(validBody);
+        const second = createContext({ ...validBody, name: 'other' });
+
+        await Promise.all([
+            postStartInstance(first),
+            postStartInstance(second),
+        ]);
+
+        expect([first.status, second.status].sort()).toStrictEqual([201, 429]);
+    });
+
+    it('should not make the visitor wait after a refused name', async () => {
+        const taken = createContext(validBody);
+        taken.tenantCollection.count.mockResolvedValue(1);
+        await postStartInstance(taken);
+
+        const retry = createContext({ ...validBody, name: 'other' });
+        await postStartInstance(retry);
+
+        expect(retry.status).toBe(201);
+    });
+
+    it('should refuse the name of an existing instance', async () => {
+        const ctx = createContext(validBody);
+        ctx.tenantCollection.count.mockResolvedValue(1);
+
+        await postStartInstance(ctx);
+
+        expect(ctx.status).toBe(409);
+        expect(createTenant).not.toHaveBeenCalled();
+    });
+
+    it('should refuse a name whose database still holds data', async () => {
+        mockDatabase({ publishedDataset: { uri: 'uid:/1' } });
+        const ctx = createContext(validBody);
+
+        await postStartInstance(ctx);
+
+        expect(ctx.status).toBe(409);
+        expect(createTenant).not.toHaveBeenCalled();
+    });
+
+    it('should remove the instance when the mail cannot be sent', async () => {
+        jest.mocked(sendMail).mockRejectedValueOnce(new Error('SMTP down'));
+        const ctx = createContext(validBody);
+
+        await postStartInstance(ctx);
+
+        expect(ctx.status).toBe(500);
+        expect(ctx.body.error).toBeTruthy();
+        expect(removeTenant).toHaveBeenCalledWith(
+            ctx.tenantCollection,
+            { name: 'my-instance' },
+            true,
+        );
+
+        const retry = createContext(validBody);
+        await postStartInstance(retry);
+        expect(retry.status).toBe(429);
+    });
+});
+
+describe('requireActivation', () => {
+    it('should hide the route by default', async () => {
+        const ctx = createContext(validBody);
+        const next = jest.fn();
+
+        await requireActivation(ctx, next);
+
+        expect(ctx.status).toBe(404);
+        expect(next).not.toHaveBeenCalled();
+    });
+
+    it('should open the route when the configuration enables it', async () => {
+        const get = jest.spyOn(config, 'get').mockReturnValue(true);
+        const next = jest.fn();
+
+        await requireActivation(createContext(validBody), next);
+
+        get.mockRestore();
+        expect(next).toHaveBeenCalled();
+    });
+});

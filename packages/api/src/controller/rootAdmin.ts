@@ -1,30 +1,19 @@
-import { invalidateRepositories } from '../services/repositoryMiddleware';
-import { bumpDataVersion } from '../services/dataVersion';
 import Koa from 'koa';
 import koaBodyParser from 'koa-bodyparser';
 import route from 'koa-route';
 import jwt from 'koa-jwt';
 import config from 'config';
 import { ObjectId } from 'mongodb';
-import { getOrCreateWorkerQueue, deleteWorkerQueue } from '../workers';
+import { checkForbiddenNames, ROOT_ROLE } from '@lodex/common';
+import mongoClient from '../services/mongoClient';
 import {
-    checkForbiddenNames,
-    getTenantMaxSize,
-    ROOT_ROLE,
-} from '@lodex/common';
-import bullBoard from '../bullBoard';
-import { insertConfigTenant } from '../services/configTenant';
-import getLogger from '../services/logger';
-import mongoClient, { mongoDatabasePrefix } from '../services/mongoClient';
+    checkNameTooLong,
+    createTenant,
+    removeTenant,
+} from '../services/tenantLifecycle';
 import os from 'os';
 
 const auth = config.get('auth');
-
-const checkNameTooLong = (value: string) => {
-    const prefix = mongoDatabasePrefix(value);
-    if (!prefix) return;
-    return value.length > getTenantMaxSize(prefix);
-};
 
 const app = new Koa();
 app.use(
@@ -98,21 +87,13 @@ const postTenant = async (ctx: any) => {
         ctx.status = 403;
         ctx.body = { error: `Tenant name: "${name}" too long` };
     } else {
-        await ctx.tenantCollection.create({
+        await createTenant(ctx.tenantCollection, {
             name,
             description,
             author,
             username: 'admin',
             password: 'secret',
-            createdAt: new Date(),
         });
-
-        // Open configTenant files as json and save it in mongo
-        await insertConfigTenant(name);
-
-        getOrCreateWorkerQueue(name, 1);
-        // a tenant deleted then created again under its name has new data
-        bumpDataVersion(name);
         ctx.body = await getTenants(ctx, { createdAt: -1 });
     }
 };
@@ -140,22 +121,7 @@ export const deleteTenant = async (ctx: any) => {
         ctx.status = 403;
         ctx.body = { error: `Invalid name: "${name}"` };
     } else {
-        try {
-            deleteWorkerQueue(tenantExists.name).then();
-            bullBoard.removeDashboardQueue(tenantExists.name);
-        } catch (e) {
-            const logger = getLogger(ctx.tenant);
-            logger.warn(
-                `Failed to delete in queue for one tenant (${tenantExists.name})`,
-                e,
-            );
-        }
-        if (deleteDatabase) {
-            const db = await mongoClient(name);
-            await db.dropDatabase();
-            invalidateRepositories(name);
-        }
-        await ctx.tenantCollection.deleteOne(tenantExists);
+        await removeTenant(ctx.tenantCollection, tenantExists, deleteDatabase);
         // @ts-expect-error TS(2554): Expected 2 arguments, but got 1.
         ctx.body = await getTenants(ctx);
     }

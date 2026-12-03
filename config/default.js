@@ -112,6 +112,7 @@ module.exports = {
     streaming: true, // Connexion à un web service via un mode streaming ou non
     alternativePrecomputedBaseUrl: process.env.PRECOMPUTED_URL, // if undefined, baseURL is used
     activateBullDashboard: false, // Active la route /bull pour avoir une vision sur toutes les taches de fond
+    activateStartInstance: false, // Active la création d'instance sans authentification (/instances/start/) : à protéger par un proxy qui filtre les accès
     activateLagCheck: false, // Active le controle de latence et génére  une erreur 503 le cas écheant
     mail: {
         host,
@@ -230,5 +231,14 @@ module.exports = {
         ],
         exporters: ['csv', 'csv-full', 'json', 'tsv', 'tsv-full'],
         formatExporters: ['jsonallvalue'],
+    },
+    authForward: {
+        url: 'https://api.istex.fr/authFede',
+        timeout: 5000,
+        cache: {
+            ttl: 30_000,
+            jitter: 5_000,
+            maxsize: 1000,
+        },
     },
 };
