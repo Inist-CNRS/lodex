@@ -15,6 +15,7 @@ export * from './validator/annotation.validator';
 export * from './models/modelCatalog';
 export * from './models/getDisplayableModels';
 
+export * from './adminTheme';
 export * from './externals';
 export * from './getDocumentTransformer';
 export * from './getLocale';

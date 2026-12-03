@@ -8,7 +8,7 @@ import { type ReactNode } from 'react';
 import { Provider } from 'react-redux';
 
 import userEvent from '@testing-library/user-event';
-import defaultMuiTheme from '../../../src/app/custom/themes/default/defaultTheme';
+import { adminTheme } from '@lodex/common';
 import sagas from './sagas';
 import configureStore from '@lodex/frontend-common/configureStore';
 import reducers from './reducers';
@@ -22,7 +22,7 @@ global.__DEBUG__ = false;
 
 const memoryHistory = createMemoryHistory();
 
-const theme = createTheme(defaultMuiTheme, {
+const theme = createTheme(adminTheme, {
     userAgent: navigator.userAgent,
 });
 
