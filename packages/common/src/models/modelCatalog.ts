@@ -42,6 +42,8 @@ const modelSchema = z
         loader: z.string().min(1),
         doc: emptyAsMissing(httpLinkSchema),
         demo: emptyAsMissing(httpLinkSchema),
+        /** Picture of the demo site, shown in the wizard */
+        screenshot: emptyAsMissing(httpLinkSchema),
         /** Recommended theme: a folder name of src/app/custom/themes/ */
         theme: emptyAsMissing(z.string()),
         /** Import types offered in the wizard, in this order */
