@@ -1,0 +1,177 @@
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { within } from '@testing-library/dom';
+import { AI_SEARCH_MENU_ROLE, toast } from '@lodex/common';
+import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
+import fetch from '@lodex/frontend-common/fetch/fetch';
+import { getConfigTenant, updateConfigTenant } from '../api/configTenant';
+import { AiSearchConfigPage } from './AiSearchConfigPage';
+
+jest.mock('../api/configTenant', () => ({
+    getConfigTenant: jest.fn(),
+    updateConfigTenant: jest.fn(),
+}));
+jest.mock('@lodex/frontend-common/fetch/fetch', () => ({
+    __esModule: true,
+    default: jest.fn(),
+}));
+jest.mock('@lodex/frontend-common/getUserSessionStorageInfo', () => ({
+    getUserSessionStorageInfo: () => ({ token: 'token' }),
+}));
+jest.mock('@lodex/common', () => ({
+    ...jest.requireActual('@lodex/common'),
+    toast: jest.fn(),
+}));
+
+const menuItem = (role: string, position = 'left') => ({
+    label: { en: role, fr: role },
+    icon: 'faX',
+    position,
+    role,
+});
+
+const stored = (aiSearch: unknown, menu: unknown[]) => ({
+    _id: 'id',
+    front: { menu },
+    ...(aiSearch ? { aiSearch } : {}),
+});
+
+const setup = (
+    config: unknown,
+    precomputedList: Promise<unknown> = Promise.resolve({
+        response: [{ name: 'vector' }, { name: 'other' }],
+    }),
+) => {
+    (getConfigTenant as jest.Mock).mockResolvedValue({ response: config });
+    (updateConfigTenant as jest.Mock).mockImplementation(async (c) => ({
+        response: c,
+    }));
+    (fetch as jest.Mock).mockReturnValue(precomputedList);
+    // a failed save is expected in some tests: keep the output readable
+    const queryClient = new QueryClient({
+        logger: { log: () => {}, warn: console.warn, error: () => {} },
+    });
+    return render(
+        <MemoryRouter>
+            <QueryClientProvider client={queryClient}>
+                <TestI18N>
+                    <AiSearchConfigPage />
+                </TestI18N>
+            </QueryClientProvider>
+        </MemoryRouter>,
+    );
+};
+
+const aiSearchItems = (call: number = 0) =>
+    (updateConfigTenant as jest.Mock).mock.calls[call][0].front.menu.filter(
+        (item: { role: string }) => item.role === AI_SEARCH_MENU_ROLE,
+    );
+
+describe('AiSearchConfigPage', () => {
+    beforeEach(() => jest.clearAllMocks());
+
+    it('shows the switch off and no precomputed select when disabled', async () => {
+        setup(stored(null, []));
+        const toggle = await screen.findByRole('checkbox');
+        await waitFor(() => expect(getConfigTenant).toHaveBeenCalled());
+        expect(toggle).not.toBeChecked();
+        expect(screen.queryByRole('combobox')).toBeNull();
+    });
+
+    it('shows the precomputed select once the switch is on', async () => {
+        setup(stored(null, []));
+        fireEvent.click(await screen.findByRole('checkbox'));
+        expect(await screen.findByRole('combobox')).toBeTruthy();
+    });
+
+    it('saves the switch and the chosen precomputed', async () => {
+        setup(stored({ enabled: true, precomputedName: null }, []));
+        fireEvent.mouseDown(await screen.findByRole('combobox'));
+        fireEvent.click(
+            await within(await screen.findByRole('listbox')).findByText(
+                'vector',
+            ),
+        );
+        await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());
+        expect(
+            (updateConfigTenant as jest.Mock).mock.calls[0][0].aiSearch,
+        ).toEqual({ enabled: true, precomputedName: 'vector' });
+    });
+
+    it('adds the menu item the first time the AI search is enabled', async () => {
+        setup(stored(null, [menuItem('home'), menuItem('admin', 'advanced')]));
+        fireEvent.click(await screen.findByRole('checkbox'));
+        await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());
+        const menu = (updateConfigTenant as jest.Mock).mock.calls[0][0].front
+            .menu;
+        expect(aiSearchItems()).toHaveLength(1);
+        expect(menu.map((i: { role: string }) => i.role)).toEqual([
+            'home',
+            AI_SEARCH_MENU_ROLE,
+            'admin',
+        ]);
+    });
+
+    it('does not add the menu item twice', async () => {
+        setup(stored(null, [menuItem(AI_SEARCH_MENU_ROLE)]));
+        fireEvent.click(await screen.findByRole('checkbox'));
+        await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());
+        expect(aiSearchItems()).toHaveLength(1);
+    });
+
+    it('does not add the menu item back when it was removed and the AI search was already enabled', async () => {
+        setup(stored({ enabled: true, precomputedName: null }, []));
+        fireEvent.mouseDown(await screen.findByRole('combobox'));
+        fireEvent.click(
+            await within(await screen.findByRole('listbox')).findByText(
+                'other',
+            ),
+        );
+        await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());
+        expect(aiSearchItems()).toHaveLength(0);
+    });
+
+    it('keeps the other settings of the stored config', async () => {
+        setup({
+            ...stored(null, [menuItem('home')]),
+            enableAutoPublication: true,
+            front: { menu: [menuItem('home')], theme: 'default' },
+        });
+        fireEvent.click(await screen.findByRole('checkbox'));
+        await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());
+        expect((updateConfigTenant as jest.Mock).mock.calls[0][0]).toEqual(
+            expect.objectContaining({
+                _id: 'id',
+                enableAutoPublication: true,
+                front: expect.objectContaining({ theme: 'default' }),
+                aiSearch: { enabled: true, precomputedName: null },
+            }),
+        );
+    });
+
+    it('disables the switch while the precomputed list is loading', async () => {
+        setup(
+            stored({ enabled: true, precomputedName: null }, []),
+            new Promise(() => {}),
+        );
+        // the select shows once the config is loaded; the list never is
+        const select = await screen.findByRole('combobox');
+        expect(screen.getByRole('checkbox')).toBeChecked();
+        expect(screen.getByRole('checkbox')).toBeDisabled();
+        expect(select).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('reports a failed save with its own message', async () => {
+        setup(stored(null, []));
+        (updateConfigTenant as jest.Mock).mockResolvedValue({
+            error: new Error('boom'),
+        });
+        fireEvent.click(await screen.findByRole('checkbox'));
+        await waitFor(() =>
+            expect(toast).toHaveBeenCalledWith('ai_search_save_error', {
+                type: 'error',
+            }),
+        );
+    });
+});

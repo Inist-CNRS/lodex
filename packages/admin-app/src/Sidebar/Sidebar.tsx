@@ -9,6 +9,7 @@ import HomeIcon from '@mui/icons-material/Home';
 import EqualizerIcon from '@mui/icons-material/Equalizer';
 import ArticleIcon from '@mui/icons-material/Article';
 import DocumentScannerIcon from '@mui/icons-material/DocumentScanner';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import ManageSearchIcon from '@mui/icons-material/ManageSearch';
 import { compose } from 'recompose';
 import { connect } from 'react-redux';
@@ -111,6 +112,15 @@ const Sidebar = ({ hasPublishedDataset }: SidebarProps) => {
                 primaryText={translate('search_page')}
                 leftIcon={<ManageSearchIcon />}
                 key="display-search-page"
+            />
+        ),
+
+        matchDisplayRoute && (
+            <MenuItemLink
+                to="/display/ai-search"
+                primaryText={translate('ai_search')}
+                leftIcon={<AutoAwesomeIcon />}
+                key="display-ai-search"
             />
         ),
     ].filter(Boolean);
