@@ -1,6 +1,7 @@
 import { Switch, Route, useRouteMatch, Redirect } from 'react-router';
 
 import { DisplayRoute } from './DisplayRoute';
+import AiSearchConfigPage from './aiSearch/AiSearchConfigPage';
 import SearchFormConnected from './Search/SearchForm';
 
 const DisplayComponent = () => {
@@ -9,6 +10,9 @@ const DisplayComponent = () => {
         <Switch>
             <Route exact path={`${path}/search`}>
                 <SearchFormConnected />
+            </Route>
+            <Route exact path={`${path}/ai-search`}>
+                <AiSearchConfigPage />
             </Route>
             <Route path={`${path}/:filter`}>
                 <DisplayRoute />
