@@ -65,12 +65,20 @@ export const PreviewSummary = ({ isPending, lines }: PreviewProps) => {
     );
 };
 
-type EnrichmentPreviewProps = PreviewProps & { sourceColumn?: string };
+type EnrichmentPreviewProps = PreviewProps & {
+    // the source column(s), above the values
+    sourceColumn?: string;
+    // under the values, what they are
+    description?: string;
+};
 
+// The values sent to the web service, in the open preview of the dock (also
+// used by the precomputed form)
 const EnrichmentPreview = ({
     isPending,
     lines,
     sourceColumn,
+    description,
 }: EnrichmentPreviewProps) => {
     const { translate } = useTranslate();
     return (
@@ -154,7 +162,7 @@ const EnrichmentPreview = ({
                     fontStyle: 'italic',
                 }}
             >
-                {translate('enrichment_preview_description')}
+                {description ?? translate('enrichment_preview_description')}
             </Typography>
         </Stack>
     );

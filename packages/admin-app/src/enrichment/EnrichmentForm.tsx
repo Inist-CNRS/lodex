@@ -6,7 +6,6 @@ import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import CodeIcon from '@mui/icons-material/Code';
 import DescriptionIcon from '@mui/icons-material/Description';
 import HubIcon from '@mui/icons-material/Hub';
-import ListAltIcon from '@mui/icons-material/ListAlt';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import TableRowsIcon from '@mui/icons-material/TableRows';
 import TuneIcon from '@mui/icons-material/Tune';
@@ -46,10 +45,10 @@ import {
     FormPage,
     FormSection,
     FormSections,
+    ServiceCard,
 } from '../ui';
 import { DeleteEnrichmentButton } from './DeleteEnrichmentButton';
 import EnrichmentCatalogConnected, {
-    ServiceIcon,
     useEnrichmentCatalog,
 } from './EnrichmentCatalog';
 import { EnrichmentErrors } from './EnrichmentErrors';
@@ -112,74 +111,6 @@ const ColumnField = ({
             // set once the field changed or a save was tried
             error={fieldState.error?.message}
         />
-    );
-};
-
-// The chosen web service, from the catalog or typed by hand
-const ServiceCard = ({ url, onBrowse }: { url?: string; onBrowse(): void }) => {
-    const { translate } = useTranslate();
-    const { items, categories } = useEnrichmentCatalog();
-    const service = url ? items.find((item) => item.id === url) : undefined;
-    const [title, description] = service
-        ? [service.title, service.description]
-        : url
-          ? [
-                translate('service_off_catalog'),
-                translate('service_off_catalog_hint'),
-            ]
-          : [
-                translate('no_service_chosen'),
-                translate('no_service_chosen_hint'),
-            ];
-    return (
-        <Stack
-            direction="row"
-            alignItems="center"
-            flexWrap="wrap"
-            gap={1.5}
-            sx={{
-                p: 1.25,
-                border: 1,
-                borderColor: 'divider',
-                borderRadius: 2,
-                backgroundColor: 'common.white',
-            }}
-        >
-            <ServiceIcon isMuted={!service} />
-            <Stack gap={0.25} sx={{ flex: '1 1 200px', minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 500, fontSize: 13 }}>
-                    {title}
-                </Typography>
-                <Typography
-                    sx={{
-                        fontSize: 12,
-                        color: 'text.secondary',
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                    }}
-                >
-                    {description}
-                </Typography>
-                {service && (
-                    <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
-                        {
-                            categories.find(({ id }) => id === service.category)
-                                ?.label
-                        }
-                    </Typography>
-                )}
-            </Stack>
-            <Button
-                size="small"
-                variant={service ? 'outlined' : 'contained'}
-                startIcon={<ListAltIcon />}
-                onClick={onBrowse}
-            >
-                {translate(service ? 'change' : 'browse_catalog')}
-            </Button>
-        </Stack>
     );
 };
 
@@ -274,6 +205,7 @@ export const EnrichmentForm = ({
     };
 
     const [openCatalog, setOpenCatalog] = React.useState(false);
+    const catalog = useEnrichmentCatalog();
     const modeLabelId = useId();
     const [openEnrichmentLogs, setOpenEnrichmentLogs] = React.useState(false);
     const [isLoading, setIsLoading] = React.useState(false);
@@ -683,6 +615,7 @@ export const EnrichmentForm = ({
                             <>
                                 <ServiceCard
                                     url={formValues?.webServiceUrl}
+                                    catalog={catalog}
                                     onBrowse={() => setOpenCatalog(true)}
                                 />
                                 <TextField
