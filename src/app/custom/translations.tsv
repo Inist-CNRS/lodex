@@ -1776,6 +1776,7 @@ Ex : https://api.openalex.org/works?filter=authorships.institutions.id:I12953458
 "open_navigation"	"Open navigation"	"Ouvrir la navigation"
 "job_details"	"Job details"	"Détail de la tâche"
 "no_finished_precomputation"	"No finished precomputation"	"Aucun précalcul terminé"
+"precomputations_load_error"	"Could not load the precomputations"	"Impossible de charger les précalculs"
 "precomputed_result_of"	"Results of the precomputation “%{name}”."	"Résultat du précalcul « %{name} »."
 "dataset_size"	"%{smart_count} line · %{columns} columns |||| %{smart_count} lines · %{columns} columns"	"%{smart_count} ligne · %{columns} colonnes |||| %{smart_count} lignes · %{columns} colonnes"
 "general"	"General"	"Général"

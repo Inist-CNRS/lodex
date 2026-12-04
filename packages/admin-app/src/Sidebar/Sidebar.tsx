@@ -110,7 +110,7 @@ const PRECOMPUTATION_PATH = '/data/existing/precomputation';
 // Results of the finished precomputations, under the dataset
 const PrecomputedDataNav = ({ onNavigate }: { onNavigate?(): void }) => {
     const { translate } = useTranslate();
-    const { precomputations, isPrecomputationsLoading } =
+    const { precomputations, isPrecomputationsLoading, precomputationsError } =
         useFetchPrecomputations();
     const finished = precomputations.filter(
         ({ status }) => status === TaskStatus.FINISHED,
@@ -184,13 +184,17 @@ const PrecomputedDataNav = ({ onNavigate }: { onNavigate?(): void }) => {
                             pr: 1.25,
                             pl: 4.25,
                             fontSize: 12,
-                            color: 'text.secondary',
+                            color: precomputationsError
+                                ? 'error.main'
+                                : 'text.secondary',
                         }}
                     >
                         {translate(
-                            isPrecomputationsLoading
-                                ? 'loading'
-                                : 'no_finished_precomputation',
+                            precomputationsError
+                                ? 'precomputations_load_error'
+                                : isPrecomputationsLoading
+                                  ? 'loading'
+                                  : 'no_finished_precomputation',
                         )}
                     </Box>
                 )}

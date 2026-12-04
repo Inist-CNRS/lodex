@@ -5,11 +5,12 @@ import { render, userEvent } from '../test-utils';
 import { SidebarNavigation } from './Sidebar';
 
 let mockPrecomputations: { id: string; name: string; status: string }[] = [];
+let mockPrecomputationsError: Error | null = null;
 jest.mock('../data/useFetchPrecomputations', () => ({
     useFetchPrecomputations: () => ({
         isPrecomputationsLoading: false,
         precomputations: mockPrecomputations,
-        precomputationsError: null,
+        precomputationsError: mockPrecomputationsError,
     }),
 }));
 
@@ -26,6 +27,7 @@ const links = () => screen.getAllByRole('link').map((link) => link.textContent);
 describe('SidebarNavigation', () => {
     beforeEach(() => {
         mockPrecomputations = [];
+        mockPrecomputationsError = null;
     });
 
     it('shows the sections, then the pages of the data section', () => {
@@ -117,6 +119,17 @@ describe('SidebarNavigation', () => {
             expect(
                 screen.getByText('no_finished_precomputation'),
             ).toBeInTheDocument();
+        });
+
+        it('tells when the precomputations failed to load', async () => {
+            mockPrecomputationsError = new Error('Network error');
+            renderAt('/data/existing/dataset');
+            await userEvent.click(toggle());
+
+            expect(
+                screen.getByText('precomputations_load_error'),
+            ).toBeInTheDocument();
+            expect(screen.queryByText('no_finished_precomputation')).toBeNull();
         });
     });
 });
