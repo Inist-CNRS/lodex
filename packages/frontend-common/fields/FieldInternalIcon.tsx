@@ -38,7 +38,7 @@ const Icon = React.forwardRef<HTMLElement, IconProps>(function Icon(
 
 interface FieldInternalIconProps {
     scope: string;
-    p: unknown;
+    p?: unknown;
 }
 
 function FieldInternalIcon({ scope, ...rest }: FieldInternalIconProps) {

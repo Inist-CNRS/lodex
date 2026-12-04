@@ -31,12 +31,12 @@ E2E: `publication.cy.ts`, `home_page.cy.ts`, `search.cy.ts`, `subresource.cy.ts`
 -   [x] Clicking `[name]` copies the identifier (tooltip "Copier l'identifiant du champ"), toast "L'identifiant de champ a été copié dans le presse papier"
 -   [x] Selection checkbox "Sélectionner le champ"; selected card bordered blue
 -   [x] Annotation-disabled icon "Les annotations sont désactivées sur ce champ"
--   [x] "légende %{field}" line with tooltip when the field captions another
--   [x] Internal-scope icons and internal name
+-   [x] "légende %{field}": a tag next to the label, sentence in its tooltip, when the field captions another
+-   [x] Internal-scope icons and internal name: a tag next to the label
 -   [x] Drag handle, "Dupliquer le champ", "Configurer le champ" (disabled while loading), now always visible instead of on hover; toasts "Champ dupliqué" / "Erreur lors de la duplication du champ"
 -   [x] Hidden field: dashed border, 0.7 opacity
 -   [x] A new field is scrolled into view
--   [x] Row height: that of the tallest card, instead of a fixed 120 px
+-   [x] Card on one line when wide enough (360 px of content), actions below the label otherwise; every row one line tall unless a card is too narrow, instead of a fixed 120 px
 -   [ ] Not done: the mockup's up/down arrows to reorder on phones (the current grid has none either)
 
 ## "Données publiées" (dock)
