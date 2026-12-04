@@ -24,7 +24,7 @@ app.use(
 
         const target = `${callbackUrl}?returnTo=${encodeURIComponent(returnTo)}`;
 
-        const redirect = `${config.get('forawardAuth.url')}/?target=${encodeURIComponent(target)}`;
+        const redirect = `${config.get('forwardAuth.url')}/?target=${encodeURIComponent(target)}`;
 
         logger.info(`Auth login vers ${redirect}`);
 
@@ -39,7 +39,10 @@ app.use(
         const cookieRaw = String(ctx.query.cookie || '');
         const separator = cookieRaw.indexOf('=');
 
-        if (separator <= 0) {
+        if (
+            separator <= 0 ||
+            !cookieRaw.startsWith(config.get('forwardAuth.cookiePrefix'))
+        ) {
             logger.error('Auth callback : cookie manquant ou invalide');
             ctx.status = 400;
             ctx.body = 'Missing cookie parameter';
@@ -49,6 +52,8 @@ app.use(
         const cookieName = cookieRaw.slice(0, separator);
         const cookieValue = cookieRaw.slice(separator + 1);
 
+        // TLS se termine sur le reverse proxy : sans cela, le cookie secure est refusé
+        ctx.cookies.secure = true;
         ctx.cookies.set(cookieName, cookieValue, {
             httpOnly: true,
             secure: true,

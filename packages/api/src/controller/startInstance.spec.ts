@@ -57,6 +57,14 @@ const validBody = { name: 'my-instance', email: 'jane@example.org' };
 
 describe('postStartInstance', () => {
     let dir: string;
+    let configSpies: jest.SpyInstance[];
+
+    const mockPublicUrl = (url: string) => {
+        configSpies = [
+            jest.spyOn(config, 'has').mockReturnValue(true),
+            jest.spyOn(config, 'get').mockReturnValue(url),
+        ];
+    };
 
     // as if the lock had been taken this long ago
     const ageLock = async (age: number) => {
@@ -67,6 +75,7 @@ describe('postStartInstance', () => {
     };
 
     afterEach(async () => {
+        configSpies.forEach((spy) => spy.mockRestore());
         await fs.rm(dir, { recursive: true, force: true });
     });
 
@@ -75,6 +84,7 @@ describe('postStartInstance', () => {
         dir = await fs.mkdtemp(path.join(os.tmpdir(), 'start-instance-'));
         jest.mocked(getUploadDir).mockReturnValue(dir);
         mockDatabase({ configTenant: null });
+        mockPublicUrl('http://lodex.test');
     });
 
     it('should create the instance and send its link and password by mail', async () => {
@@ -102,26 +112,43 @@ describe('postStartInstance', () => {
         expect(mail.text).toContain(`Mot de passe : ${tenant.password}`);
     });
 
-    it.each([
-        ['https://lodex.example.org/', 'https://lodex.example.org'],
-        ['', 'https://browser.example.org'],
-        ['/', 'https://browser.example.org'],
-    ])(
-        'should send a complete URL when the public URL is "%s"',
-        async (baseUrl, expected) => {
-            const has = jest.spyOn(config, 'has').mockReturnValue(true);
-            const get = jest.spyOn(config, 'get').mockReturnValue(baseUrl);
-            const ctx = createContext(validBody, {
-                origin: 'https://browser.example.org',
-            });
+    it('should ignore the headers of the request in the link', async () => {
+        configSpies.forEach((spy) => spy.mockRestore());
+        mockPublicUrl('https://lodex.example.org/');
+        const ctx = createContext(validBody, {
+            origin: 'https://evil.example.org',
+        });
+
+        await postStartInstance(ctx);
+
+        expect(jest.mocked(sendMail).mock.calls[0]![0].text).toContain(
+            'Adresse de l’instance : https://lodex.example.org/instance/my-instance',
+        );
+    });
+
+    it.each(['', '/'])(
+        'should not create an instance when the public URL is "%s"',
+        async (url) => {
+            configSpies.forEach((spy) => spy.mockRestore());
+            mockPublicUrl(url);
+            const ctx = createContext(validBody);
 
             await postStartInstance(ctx);
 
-            has.mockRestore();
-            get.mockRestore();
-            expect(jest.mocked(sendMail).mock.calls[0]![0].text).toContain(
-                `Adresse de l’instance : ${expected}/instance/my-instance`,
-            );
+            expect(ctx.status).toBe(503);
+            expect(createTenant).not.toHaveBeenCalled();
+        },
+    );
+
+    it.each(['cross-site', 'same-site'])(
+        'should refuse a %s request',
+        async (site) => {
+            const ctx = createContext(validBody, { 'sec-fetch-site': site });
+
+            await postStartInstance(ctx);
+
+            expect(ctx.status).toBe(403);
+            expect(createTenant).not.toHaveBeenCalled();
         },
     );
 

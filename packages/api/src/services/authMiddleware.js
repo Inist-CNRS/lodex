@@ -94,21 +94,31 @@ const getUser = async (cookie, ip) => {
     return request;
 };
 
+// Les autres cookies (jetons Lodex compris) ne doivent pas sortir de l'application
+const getSessionCookies = (header) =>
+    header
+        .split(';')
+        .map((cookie) => cookie.trim())
+        .filter((cookie) =>
+            cookie.startsWith(config.get('forwardAuth.cookiePrefix')),
+        )
+        .join('; ');
+
 // Middleware Koa
 const authMiddleware = async (ctx, next) => {
     const logger = getLogger(ctx.tenant);
     try {
-        const cookie = ctx.headers.cookie || '';
+        const cookie = getSessionCookies(ctx.headers.cookie || '');
 
-        if (!cookie) {
-            ctx.status = 401;
-            return;
-        }
-
-        const user = await getUser(cookie, ctx.ip);
+        const user = cookie ? await getUser(cookie, ctx.ip) : null;
 
         if (!user) {
-            if (ctx.accepts('html') && !ctx.path.startsWith('/api/')) {
+            // seule une navigation peut être redirigée vers la connexion
+            if (
+                ctx.method === 'GET' &&
+                ctx.accepts('html') &&
+                !ctx.path.startsWith('/api/')
+            ) {
                 ctx.redirect(
                     `/auth/login?returnTo=${encodeURIComponent(ctx.originalUrl)}`,
                 );
