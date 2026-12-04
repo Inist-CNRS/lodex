@@ -49,7 +49,8 @@ type DockPreview = {
 type ActionDockProps = {
     isDirty: boolean;
     onCancel(): void;
-    onSave(): void;
+    // none: Save is the submit button of the form around the dock
+    onSave?(): void;
     isSaveDisabled?: boolean;
     // left of the bar, e.g. a delete button
     start?: ReactNode;
@@ -179,6 +180,7 @@ export const ActionDock = ({
                             </Button>
                             <Button
                                 variant="contained"
+                                type={onSave ? 'button' : 'submit'}
                                 onClick={onSave}
                                 disabled={isSaveDisabled}
                             >

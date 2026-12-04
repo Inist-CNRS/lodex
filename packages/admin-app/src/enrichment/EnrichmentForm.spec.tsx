@@ -216,6 +216,41 @@ describe('<EnrichmentFormComponent />', () => {
         });
     });
 
+    it('should show the missing source column on save, without saving', async () => {
+        const screen = render(
+            <EnrichmentForm
+                {...defaultProps}
+                initialValues={
+                    {
+                        name: 'test',
+                        dataSource: 'dataset',
+                        webServiceUrl: '//test',
+                    } as unknown as Enrichment
+                }
+            />,
+        );
+
+        await act(async () => {
+            fireEvent.change(screen.getByLabelText('fieldName *'), {
+                target: { value: 'Renamed' },
+            });
+        });
+        const saveButton = screen.getByRole('button', { name: 'save' });
+        // not greyed out: the click tells what is missing
+        expect(saveButton).not.toBeDisabled();
+
+        await act(async () => {
+            fireEvent.click(saveButton);
+        });
+
+        await waitFor(() => {
+            expect(
+                screen.getByText('error_field_required'),
+            ).toBeInTheDocument();
+        });
+        expect(createEnrichment).not.toHaveBeenCalled();
+    });
+
     it('should require the webServiceUrl field', async () => {
         const screen = render(
             <EnrichmentForm

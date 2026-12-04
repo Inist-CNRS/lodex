@@ -15,6 +15,24 @@ describe('ActionDock', () => {
         expect(onSave).toHaveBeenCalledTimes(1);
     });
 
+    it('is the submit button of the surrounding form without onSave', () => {
+        const onSubmit = jest.fn((event) => event.preventDefault());
+        render(
+            <form onSubmit={onSubmit}>
+                <input aria-label="name" />
+                <input aria-label="url" />
+                <ActionDock isDirty onCancel={jest.fn()} />
+            </form>,
+        );
+
+        expect(screen.getByRole('button', { name: 'save' })).toHaveAttribute(
+            'type',
+            'submit',
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'save' }));
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+
     it('disables save when asked', () => {
         render(
             <ActionDock

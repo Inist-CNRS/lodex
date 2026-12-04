@@ -61,8 +61,11 @@ const OptionsPaper = ({ children, ...props }: PaperProps) => {
 };
 
 const Highlighted = ({ text, query }: { text: string; query: string }) => {
-    const start = query ? normalize(text).indexOf(normalize(query)) : -1;
-    if (start < 0) {
+    const normalizedText = normalize(text);
+    const start = query ? normalizedText.indexOf(normalize(query)) : -1;
+    // decomposed accents make the normalized text shorter: its indexes would
+    // not point to the same letters of the text
+    if (start < 0 || normalizedText.length !== text.length) {
         return <>{text}</>;
     }
     const end = start + query.length;

@@ -75,6 +75,23 @@ describe('ColumnAutocomplete', () => {
         expect(options[0].querySelector('mark')).toHaveTextContent('Année');
     });
 
+    it('does not highlight a wrong part of a name with decomposed accents', () => {
+        const name = 'résumé';
+        render(
+            <ColumnAutocomplete
+                label="Source"
+                options={[name]}
+                value={null}
+                onChange={jest.fn()}
+            />,
+        );
+        type('sum');
+
+        const [found] = screen.getAllByRole('option');
+        expect(found).toHaveTextContent(name);
+        expect(found.querySelector('mark')).toBeNull();
+    });
+
     it('picks a column', () => {
         const onChange = jest.fn();
         render(<Single onChange={onChange} />);

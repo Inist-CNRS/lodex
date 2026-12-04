@@ -131,34 +131,42 @@ export const DataRouteComponent = ({
                             <ParsingResult
                                 key={selectedPrecomputation}
                                 precomputedId={selectedPrecomputation}
-                                title={selectedName ?? ''}
+                                // none until the precomputations are loaded
+                                title={selectedName}
                                 notice={
-                                    <Alert
-                                        severity="info"
-                                        // neutral: the theme's info is magenta
-                                        sx={{
-                                            py: 0,
-                                            mb: 1.25,
-                                            bgcolor: 'action.hover',
-                                            color: 'text.primary',
-                                            '& .MuiAlert-icon': {
-                                                color: 'text.secondary',
-                                            },
-                                        }}
-                                        action={
-                                            <Button
-                                                component={Link}
-                                                to={`${path}/dataset`}
-                                                size="small"
-                                            >
-                                                {translate('back_to_dataset')}
-                                            </Button>
-                                        }
-                                    >
-                                        {translate('precomputed_result_of', {
-                                            name: selectedName ?? '',
-                                        })}
-                                    </Alert>
+                                    selectedName && (
+                                        <Alert
+                                            severity="info"
+                                            // neutral: the theme's info is magenta
+                                            sx={{
+                                                py: 0,
+                                                mb: 1.25,
+                                                bgcolor: 'action.hover',
+                                                color: 'text.primary',
+                                                '& .MuiAlert-icon': {
+                                                    color: 'text.secondary',
+                                                },
+                                            }}
+                                            action={
+                                                <Button
+                                                    component={Link}
+                                                    to={`${path}/dataset`}
+                                                    size="small"
+                                                >
+                                                    {translate(
+                                                        'back_to_dataset',
+                                                    )}
+                                                </Button>
+                                            }
+                                        >
+                                            {translate(
+                                                'precomputed_result_of',
+                                                {
+                                                    name: selectedName,
+                                                },
+                                            )}
+                                        </Alert>
+                                    )
                                 }
                             />
                         ) : (

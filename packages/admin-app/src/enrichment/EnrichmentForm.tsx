@@ -109,9 +109,8 @@ const ColumnField = ({
                 onChange?.();
                 field.onChange(value ?? '');
             }}
-            error={
-                (fieldState.isDirty && fieldState.error?.message) || undefined
-            }
+            // set once the field changed or a save was tried
+            error={fieldState.error?.message}
         />
     );
 };
@@ -364,17 +363,16 @@ export const EnrichmentForm = ({
         <FormProvider {...formMethods}>
             <FormPage
                 component="form"
+                // the errors are shown by the fields, not by the browser
+                noValidate
                 onSubmit={handleSubmit(onSubmit)}
                 dock={
                     <ActionDock
                         isDirty={formState.isDirty}
                         onCancel={() => reset()}
-                        onSave={handleSubmit(onSubmit)}
-                        isSaveDisabled={
-                            isLoading ||
-                            isRunning ||
-                            formState.isValid === false
-                        }
+                        // a submit button: Enter in a field saves too. Not
+                        // disabled while invalid: the click shows what is missing
+                        isSaveDisabled={isLoading || isRunning}
                         idleAction={
                             <Button variant="outlined" onClick={handleBack}>
                                 {translate('back')}

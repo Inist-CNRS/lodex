@@ -93,6 +93,9 @@ const CatalogCard = ({
                 <ButtonBase
                     onClick={onSelect}
                     aria-pressed={isSelected}
+                    // its overlay covers the card: the full description of a
+                    // clamped text shows anywhere on it
+                    title={item.description}
                     sx={{
                         // not relative, so that the overlay below covers the card
                         position: 'static',
@@ -128,7 +131,6 @@ const CatalogCard = ({
                             WebkitBoxOrient: 'vertical',
                             overflow: 'hidden',
                         }}
-                        title={item.description}
                     >
                         {item.description}
                     </Typography>
