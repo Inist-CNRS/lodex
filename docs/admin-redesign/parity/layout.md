@@ -12,7 +12,7 @@ E2E: `publication.cy.ts`, `home_page.cy.ts`, `search.cy.ts`, `subresource.cy.ts`
 
 ## Field page
 
--   [x] Tabs "Page" and "Données publiées" → one page: the grid, and the published data in the bottom dock ("Données publiées", closed by default) — fields/FieldsEdit.tsx
+-   [x] Tabs "Page" and "Données publiées" → one page: the grid, and the preview in the bottom dock ("Aperçu", closed by default; computed on the first import lines, so it works before publishing; one line on the home page) — fields/FieldsEdit.tsx
 -   [x] Page title with its icon ("Page d'accueil", "Ressource principale", "Graphiques"); none on a subresource page, under its form; hint "Glissez un champ pour le déplacer…"
 -   [x] Home only: "Titre" and "Description" selects in the card "Titre et description du site", with what they are used for ("Aucun" option, saves the overview, reloads) — fields/DatasetOverviewSelect.tsx
 -   [x] Subresource only: "Titre" select in the card "Titre des pages" — fields/SubresourceOverviewSelect.tsx
@@ -20,7 +20,7 @@ E2E: `publication.cy.ts`, `home_page.cy.ts`, `search.cy.ts`, `subresource.cy.ts`
 -   [x] Resource pages: split button "Nouveau champ" with "Champ vierge" and "Depuis une colonne", now with a one-line description each (`data-testid=add-field-dropdown`), disabled while loading, closes on click-away — fields/FieldAddDropdownButton.tsx
 -   [x] "Depuis une colonne": the excerpt with one button per column → a dialog with a column autocomplete (`#add-field-column`; the keys of the subresource value on a subresource page), "Annuler" / "Ajouter"; opens the field form prefilled with that column, as before — fields/AddFromColumnDialog.tsx
 -   [x] "Supprimer le(s) champ(s) sélectionné(s)" when fields are selected, now red, spinner while deleting; pluralized confirm listing the fields, "Annuler" / "Supprimer" (autofocus); reloads — fields/DeleteFieldsButton.tsx
--   [x] "%{smart_count} champ(s) ajouté(s)" counter → "N champs affichés · M masqués" next to "Données publiées" in the dock, with the preview spinner (`.publication-preview-is-computing`)
+-   [x] "%{smart_count} champ(s) ajouté(s)" counter → "N champs affichés · M masqués · calculé sur les N premières lignes" next to "Aperçu" in the dock, with the preview spinner (`.publication-preview-is-computing`)
 -   [x] Empty state "Configurez votre affichage…" → "Aucun champ pour l'instant" with the "Nouveau champ" button in it (`ui/EmptyState.tsx`)
 
 ## Field grid
@@ -39,7 +39,7 @@ E2E: `publication.cy.ts`, `home_page.cy.ts`, `search.cy.ts`, `subresource.cy.ts`
 -   [x] Card on one line when wide enough (360 px of content), actions below the label otherwise; every row one line tall unless a card is too narrow, instead of a fixed 120 px
 -   [ ] Not done: the mockup's up/down arrows to reorder on phones (the current grid has none either)
 
-## "Données publiées" (dock)
+## "Aperçu" (dock)
 
 -   [x] Read-only table of published lines; headers with label, `(name)`, hidden icon, "légende…", "Composé de %{fields}", internal icons and name; long text truncated — preview/publication/PublicationPreview.tsx, preview/Excerpt.tsx
 -   [x] Refreshed after a field save or delete — preview/publication/sagas.ts, preview/field/sagas.ts
