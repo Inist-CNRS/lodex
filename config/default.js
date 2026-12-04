@@ -21,8 +21,6 @@ module.exports = {
         password: String(process.env.ROOT_PASSWORD || 'secret'),
     },
     auth: {
-        cookieSecret: 'cookie',
-        headerSecret: 'header',
         expiresIn: 10 * 3600, // 10 hours
     },
     cache: {
