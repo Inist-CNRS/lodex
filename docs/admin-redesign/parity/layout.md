@@ -6,9 +6,9 @@ E2E: `publication.cy.ts`, `home_page.cy.ts`, `search.cy.ts`, `subresource.cy.ts`
 
 ## Routes
 
--   [ ] `/display` redirects to `/display/dataset` — Display.tsx
--   [ ] "Page d'accueil" `/display/dataset`, "Ressource principale" `/display/document/main`, "Sous-ressources" `/display/document/subresource` (+ `/add`, `/:id`), "Graphiques" `/display/graphic`, "Recherche et facettes" `/display/search` — DisplayRoute.tsx, Display.tsx
--   [ ] Unknown routes under `document` redirect to `/main` — DisplayRoute.tsx
+-   [x] `/display` redirects to `/display/dataset` — Display.tsx (Display.spec.tsx)
+-   [x] "Page d'accueil" `/display/dataset`, "Ressource principale" `/display/document/main`, "Sous-ressources" `/display/document/subresource` (`/:id`; `/add` removed, see Subresources), "Graphiques" `/display/graphic`, "Recherche et facettes" `/display/search` — DisplayRoute.tsx, Display.tsx
+-   [x] Unknown routes under `document` redirect to `/main` — DisplayRoute.tsx (Display.spec.tsx)
 
 ## Field page
 
