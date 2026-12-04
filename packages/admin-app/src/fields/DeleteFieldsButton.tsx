@@ -71,7 +71,7 @@ const DeleteFieldsButtonComponent = ({
             {fieldsToDelete.length > 0 && (
                 <Button
                     variant="outlined"
-                    color="primary"
+                    color="error"
                     disabled={isLoading}
                     startIcon={
                         isLoading ? (
@@ -119,6 +119,8 @@ const DeleteFieldsButtonComponent = ({
                 </DialogContent>
                 <DialogActions>
                     <Button
+                        variant="outlined"
+                        color="inherit"
                         onClick={handleCloseModal}
                         aria-label={translate('cancel')}
                     >
@@ -127,7 +129,7 @@ const DeleteFieldsButtonComponent = ({
                     <Button
                         onClick={handleDeleteFields}
                         variant="contained"
-                        color="primary"
+                        color="error"
                         autoFocus
                         aria-label={translate('delete')}
                     >

@@ -19,8 +19,8 @@ export const DeleteSubresourceButton = ({
     return (
         <>
             <Button
-                variant="contained"
-                color="warning"
+                variant="outlined"
+                color="error"
                 onClick={() => setShowDeletePopup(true)}
             >
                 {translate('delete')}
@@ -38,7 +38,7 @@ export const DeleteSubresourceButton = ({
                             {translate('cancel')}
                         </CancelButton>
                         <Button
-                            color="warning"
+                            color="error"
                             variant="contained"
                             onClick={onClick}
                         >

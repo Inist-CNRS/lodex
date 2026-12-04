@@ -1,4 +1,13 @@
-import { Box, IconButton, Stack, Tooltip } from '@mui/material';
+import {
+    Box,
+    Checkbox,
+    IconButton,
+    Stack,
+    Tooltip,
+    Typography,
+    useMediaQuery,
+    useTheme,
+} from '@mui/material';
 import copy from 'copy-to-clipboard';
 import compose from 'lodash/flowRight';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -9,15 +18,17 @@ import { connect } from 'react-redux';
 import { useMeasure } from 'react-use';
 
 import {
+    ArrowDownward as ArrowDownwardIcon,
+    ArrowUpward as ArrowUpwardIcon,
     FileCopy as FileCopyIcon,
     Settings as SettingsIcon,
 } from '@mui/icons-material';
 
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
+import SubdirectoryArrowRightIcon from '@mui/icons-material/SubdirectoryArrowRight';
 
 import { useDidUpdateEffect } from '@lodex/frontend-common/utils/useDidUpdateEffect';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
-import { NoField } from './NoField';
 
 import {
     changePositions,
@@ -25,20 +36,43 @@ import {
     saveFieldFromData,
 } from '@lodex/frontend-common/fields/reducer';
 
-import { useHistory, useLocation } from 'react-router';
+import { useHistory } from 'react-router';
 import { SCOPE_DOCUMENT, toast } from '@lodex/common';
 import fieldApi from '../api/field';
-import FieldRepresentation from '@lodex/frontend-common/fields/FieldRepresentation';
+import { AnnotationDisabledIcon } from '@lodex/frontend-common/components/AnnotationDisabledIcon';
+import FieldInternalIcon from '@lodex/frontend-common/fields/FieldInternalIcon';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import type { State } from '../reducers';
 
 const ROOT_PADDING = 16;
 
+// a card is on one line when its content is at least this wide
+const ONE_LINE_MIN_WIDTH = 360;
+const ONE_LINE_ROW_HEIGHT = 46;
+const TWO_LINES_ROW_HEIGHT = 72;
+const GRID_MARGIN = 8;
+// horizontal padding and border of a card
+const CARD_CHROME = 22;
+
+// one height for every row: two lines as soon as one card is too narrow
+// for one
+export const getRowHeight = (gridWidth: number, widths: number[]) => {
+    const columnWidth = (gridWidth - GRID_MARGIN * 11) / 10;
+    const isOneLine = widths.every(
+        (w) =>
+            columnWidth * w + GRID_MARGIN * (w - 1) - CARD_CHROME >=
+            ONE_LINE_MIN_WIDTH,
+    );
+    return isOneLine ? ONE_LINE_ROW_HEIGHT : TWO_LINES_ROW_HEIGHT;
+};
+
 const styles = {
     root: {
-        padding: `${ROOT_PADDING}px}`,
-        border: '1px dashed #ccc',
-        borderRadius: '5px',
+        p: `${ROOT_PADDING / 2}px`,
+        borderRadius: 2.5,
+        backgroundColor: 'grey.100',
+        border: 1,
+        borderColor: 'divider',
         overflow: 'hidden',
         display: 'flex',
         flexFlow: 'row wrap',
@@ -48,31 +82,18 @@ const styles = {
         flex: 1,
     },
     property: {
+        display: 'flex',
+        px: 1.25,
+        py: 1,
         borderWidth: '1px',
-        borderRadius: '3px',
-        textAlign: 'center',
-        fontWeight: 'bold',
-        color: '#444',
+        borderRadius: 2,
+        backgroundColor: 'common.white',
+        transition: 'border-color .15s, box-shadow .15s',
+        // its content is on one line when the card is wide enough
+        containerType: 'inline-size',
         '&:hover': {
-            background: '#efefef',
-            // display the duplicate icon and the settings icon
-            '& .MuiIconButton-root, & .MuiSvgIcon-root, & .MuiCheckbox-root': {
-                opacity: 1,
-            },
+            boxShadow: '0 2px 8px rgba(0,0,0,.08)',
         },
-        padding: '8px',
-    },
-    propertyHandle: {
-        cursor: '-webkit-grab',
-        margin: '0 5px',
-        flex: 1,
-        textAlign: 'left',
-    },
-    fieldChildren: {
-        pointerEvents: 'none',
-    },
-    otherIcon: {
-        opacity: 0,
     },
 };
 
@@ -144,6 +165,21 @@ const itemsFromLayout = (layout) =>
             position: index + 1,
         }));
 
+type GridItem = { id: string; width: number; position: number };
+
+// The arrows of the phones: a field swapped with the one shown before or
+// after it, positions renumbered as after a drag
+export const moveItem = (items: GridItem[], id: string, step: -1 | 1) => {
+    const sorted = [...items].sort((a, b) => a.position - b.position);
+    const index = sorted.findIndex((item) => item.id === id);
+    const target = index + step;
+    if (index === -1 || target < 0 || target >= sorted.length) {
+        return items;
+    }
+    [sorted[index], sorted[target]] = [sorted[target], sorted[index]];
+    return sorted.map((item, i) => ({ ...item, position: i + 1 }));
+};
+
 type FieldGridItemProps = {
     field: {
         name: string;
@@ -158,6 +194,8 @@ type FieldGridItemProps = {
     isFieldSelected: boolean;
     handleToggleSelectedField(...args: unknown[]): unknown;
     handleDuplicateField(...args: unknown[]): unknown;
+    // on phones, instead of the drag handle; none for the first or last field
+    move?: { up?(): void; down?(): void };
 };
 
 const FieldGridItem = connect(
@@ -178,27 +216,14 @@ const FieldGridItem = connect(
     isFieldSelected,
     handleToggleSelectedField,
     handleDuplicateField,
+    move,
 }: FieldGridItemProps) => {
     const { translate } = useTranslate();
-    const rowCount = useMemo(() => {
-        let rowCount = 2;
-        if (completedField) {
-            rowCount++;
-        }
-        // @ts-expect-error TS2339
-        if (field.internalScopes || field.internalName) {
-            rowCount++;
-        }
-        return rowCount;
-    }, [field, completedField]);
+    const theme = useTheme();
 
     // @ts-expect-error TS7006
     const handleCopyToClipboard = (event, text) => {
-        // Only copy to clipboard if the user clicks on the field name
-        if (event.target.firstChild.nodeName !== '#text') {
-            return;
-        }
-
+        // a copy, not the opening of the field
         event.stopPropagation();
         event.preventDefault();
 
@@ -208,96 +233,256 @@ const FieldGridItem = connect(
         });
     };
 
-    return (
-        <Box
-            display="grid"
-            gridTemplateColumns="1fr"
-            gridTemplateRows={`repeat(${rowCount}, 1fr)`}
-            alignItems="center"
-            height="100%"
-            width="100%"
-        >
-            <Stack direction="row" gap="1rem" alignItems="center">
-                <Box onClick={(e) => handleCopyToClipboard(e, field.name)}>
-                    <FieldRepresentation
-                        field={field}
-                        isFieldSelected={isFieldSelected}
-                        handleToggleSelectedField={handleToggleSelectedField}
-                        showNotAnnotableIcon
-                    />
-                </Box>
-            </Stack>
+    const hasInternal =
+        // @ts-expect-error TS2339
+        field.internalScopes?.length > 0 || field.internalName;
 
-            {completedField && (
-                <Box
-                    sx={{
-                        width: '100%',
-                        display: 'block',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        textWrap: 'nowrap',
-                        textAlign: 'left',
+    return (
+        // one line in a wide card, the actions below the label in a narrow one
+        <Box
+            sx={{
+                flex: 1,
+                minWidth: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                gap: 0.25,
+                [`@container (min-width: ${ONE_LINE_MIN_WIDTH}px)`]: {
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 1,
+                },
+            }}
+        >
+            <Stack
+                direction="row"
+                alignItems="center"
+                gap={0.75}
+                sx={{ flex: 1, minWidth: 0 }}
+            >
+                <Checkbox
+                    checked={isFieldSelected}
+                    size="small"
+                    onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        handleToggleSelectedField();
                     }}
-                >
+                    // not a drag of the card
+                    onMouseDown={(event) => event.stopPropagation()}
+                    onTouchStart={(event) => event.stopPropagation()}
+                    sx={{ p: 0.25 }}
+                    disableRipple
+                    inputProps={{ 'aria-label': translate('select_field') }}
+                />
+                <Tooltip title={translate('copy_field_identifier')}>
+                    <Box
+                        component="span"
+                        onClick={(event) =>
+                            handleCopyToClipboard(event, field.name)
+                        }
+                        sx={{
+                            flexShrink: 0,
+                            fontSize: 12,
+                            color: 'info.main',
+                            cursor: 'copy',
+                        }}
+                    >
+                        [{field.name}]
+                    </Box>
+                </Tooltip>
+                <Tooltip title={field.label} enterDelay={300} placement="top">
+                    <Typography
+                        sx={{
+                            flex: '0 1 auto',
+                            minWidth: 24,
+                            fontSize: 13,
+                            color: 'text.primary',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                        }}
+                    >
+                        {field.label}
+                    </Typography>
+                </Tooltip>
+                {completedField && (
                     <Tooltip
                         enterDelay={300}
                         placement="top"
-                        arrow
                         title={translate('completes_field_X', {
                             field: completedField.label,
                         })}
                     >
-                        <span>
-                            {translate('completes_field_X', {
-                                field: completedField.label,
-                            })}
-                        </span>
+                        <Box component="span" sx={chipSx}>
+                            <SubdirectoryArrowRightIcon />
+                            <Box component="span" sx={chipTextSx}>
+                                {completedField.label}
+                            </Box>
+                        </Box>
                     </Tooltip>
-                </Box>
-            )}
+                )}
+                {hasInternal && (
+                    <Box component="span" sx={chipSx}>
+                        {/*
+                         // @ts-expect-error TS2339 */}
+                        {field.internalScopes?.map((internalScope) => (
+                            <FieldInternalIcon
+                                key={internalScope}
+                                scope={internalScope}
+                            />
+                        ))}
+                        {/*
+                         // @ts-expect-error TS2339 */}
+                        {field.internalName && (
+                            <Box
+                                component="span"
+                                sx={{ ...chipTextSx, fontStyle: 'italic' }}
+                            >
+                                {/*
+                                 // @ts-expect-error TS2339 */}
+                                {field.internalName}
+                            </Box>
+                        )}
+                    </Box>
+                )}
+                {/*
+                 // @ts-expect-error TS2339 */}
+                {field.annotable === false && (
+                    <Tooltip title={translate('annotation_disabled_tooltip')}>
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                flexShrink: 0,
+                                width: 18,
+                                height: 18,
+                            }}
+                        >
+                            <AnnotationDisabledIcon
+                                fill={theme.palette.grey[500]}
+                            />
+                        </Box>
+                    </Tooltip>
+                )}
+            </Stack>
 
-            <Box
-                sx={{
-                    width: '100%',
-                    display: 'flex',
-                    flexDirection: 'row',
-                    gap: 0.25,
-                    alignItems: 'center',
-                    justifyContent: 'flex-start',
-                }}
+            <Stack
+                direction="row"
+                alignItems="center"
+                gap={0.25}
+                sx={{ flexShrink: 0 }}
             >
-                <IconButton color="primary" size="small">
-                    <DragIndicatorIcon sx={styles.otherIcon} />
-                </IconButton>
-
+                {move ? (
+                    <>
+                        <IconButton
+                            onClick={(event) => {
+                                // a move, not the opening of the field
+                                event.stopPropagation();
+                                move.up?.();
+                            }}
+                            aria-label={translate('move_field_up', {
+                                field: field.label,
+                            })}
+                            disabled={!move.up || isFieldsLoading}
+                            size="small"
+                            sx={actionSx}
+                        >
+                            <ArrowUpwardIcon />
+                        </IconButton>
+                        <IconButton
+                            onClick={(event) => {
+                                event.stopPropagation();
+                                move.down?.();
+                            }}
+                            aria-label={translate('move_field_down', {
+                                field: field.label,
+                            })}
+                            disabled={!move.down || isFieldsLoading}
+                            size="small"
+                            sx={actionSx}
+                        >
+                            <ArrowDownwardIcon />
+                        </IconButton>
+                    </>
+                ) : (
+                    <DragIndicatorIcon
+                        fontSize="small"
+                        sx={{ color: 'primary.dark', cursor: 'grab', mr: 0.25 }}
+                    />
+                )}
                 <Tooltip title={translate('duplicate_field_tooltip')}>
-                    <IconButton
-                        sx={styles.otherIcon}
-                        onClick={handleDuplicateField}
-                        aria-label={`duplicate-${field.label}`}
-                        disabled={isFieldsLoading}
-                        color="primary"
-                        size="small"
-                        disableRipple
-                    >
-                        <FileCopyIcon />
-                    </IconButton>
+                    <span>
+                        <IconButton
+                            onClick={handleDuplicateField}
+                            aria-label={`duplicate-${field.label}`}
+                            disabled={isFieldsLoading}
+                            size="small"
+                            sx={actionSx}
+                        >
+                            <FileCopyIcon />
+                        </IconButton>
+                    </span>
                 </Tooltip>
                 <Tooltip title={translate('setting_field_tooltip')}>
-                    <IconButton
-                        sx={styles.otherIcon}
-                        aria-label={`edit-${field.label}`}
-                        disabled={isFieldsLoading}
-                        color="primary"
-                        size="small"
-                    >
-                        <SettingsIcon />
-                    </IconButton>
+                    <span>
+                        <IconButton
+                            aria-label={`edit-${field.label}`}
+                            disabled={isFieldsLoading}
+                            size="small"
+                            sx={actionSx}
+                        >
+                            <SettingsIcon />
+                        </IconButton>
+                    </span>
                 </Tooltip>
-            </Box>
+                <Typography
+                    sx={{
+                        ml: 'auto',
+                        pl: 1,
+                        fontSize: 11,
+                        color: 'text.secondary',
+                        whiteSpace: 'nowrap',
+                    }}
+                >
+                    {/*
+                     // @ts-expect-error TS2339 */}
+                    {field.width || 100} %
+                </Typography>
+            </Stack>
         </Box>
     );
 });
+
+// a detail next to the label: the field it completes, its internal use
+const chipSx = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 0.5,
+    minWidth: 0,
+    maxWidth: 200,
+    flexShrink: 1,
+    px: 0.75,
+    py: 0.125,
+    borderRadius: 1,
+    backgroundColor: 'grey.100',
+    color: 'text.secondary',
+    fontSize: 12,
+    overflow: 'hidden',
+    '& .MuiSvgIcon-root': { fontSize: 15, flexShrink: 0 },
+};
+
+const chipTextSx = {
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+};
+
+const actionSx = {
+    p: 0.5,
+    color: 'primary.dark',
+    '& .MuiSvgIcon-root': { fontSize: 17 },
+};
 
 // @ts-expect-error TS7006
 export const buildFieldsDefinitionsArray = (fields) =>
@@ -348,8 +533,14 @@ const DraggableItemGrid = compose(
 }: DraggableItemGridProps) => {
     const { translate } = useTranslate();
     const history = useHistory();
+    // arrows instead of a drag, which fights the scroll on a touch screen
+    const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'));
 
     const [items, setItems] = useState(buildFieldsDefinitionsArray(fields));
+    // the order shown, for the arrows
+    const order = [...items]
+        .sort((a, b) => a.position - b.position)
+        .map((item) => item.id);
     const [isEditable, setIsEditable] = useState(true);
 
     const layout = useMemo(
@@ -358,6 +549,11 @@ const DraggableItemGrid = compose(
     );
 
     const [gridLayoutRef, { width }] = useMeasure();
+    const rowHeight = getRowHeight(
+        width,
+        // @ts-expect-error TS7006
+        items.map((item) => item.width),
+    );
 
     useEffect(() => {
         setItems(buildFieldsDefinitionsArray(fields));
@@ -430,11 +626,14 @@ const DraggableItemGrid = compose(
                 layout={layout}
                 key={JSON.stringify(items)}
                 cols={10}
-                rowHeight={120}
-                width={width - ROOT_PADDING}
+                rowHeight={rowHeight}
+                margin={[GRID_MARGIN, GRID_MARGIN]}
+                // the container is already inside the padding
+                width={width}
                 onDragStop={handleLayoutChange}
                 onResizeStop={handleResize}
                 isResizable={allowResize}
+                isDraggable={!isPhone}
             >
                 {fields.map((field) => (
                     <Box
@@ -444,10 +643,11 @@ const DraggableItemGrid = compose(
                         sx={{
                             ...styles.property,
                             cursor: isFieldsLoading ? 'auto' : 'pointer',
+                            // a hidden field is dashed and faded
                             borderStyle: field.display ? 'solid' : 'dashed',
                             borderColor: selectedFields.includes(field.name)
                                 ? 'info.main'
-                                : '#ccc',
+                                : 'divider',
                             opacity: field.display ? 1 : 0.7,
                         }}
                         onClick={() =>
@@ -466,6 +666,34 @@ const DraggableItemGrid = compose(
                             }
                             handleDuplicateField={(e) =>
                                 handleDuplicateField(e, field)
+                            }
+                            move={
+                                isPhone
+                                    ? {
+                                          up:
+                                              order[0] === field.name
+                                                  ? undefined
+                                                  : () =>
+                                                        setItems(
+                                                            moveItem(
+                                                                items,
+                                                                field.name,
+                                                                -1,
+                                                            ),
+                                                        ),
+                                          down:
+                                              order.at(-1) === field.name
+                                                  ? undefined
+                                                  : () =>
+                                                        setItems(
+                                                            moveItem(
+                                                                items,
+                                                                field.name,
+                                                                1,
+                                                            ),
+                                                        ),
+                                      }
+                                    : undefined
                             }
                         />
                     </Box>
@@ -499,9 +727,6 @@ const FieldGridComponent = ({
     selectedFields,
     toggleSelectedField,
 }: FieldGridComponentProps) => {
-    const { translate } = useTranslate();
-    const { pathname } = useLocation();
-
     // no loadField on mount: DisplayRoute (withInitialData) loads the
     // publication, which already returns every field
     const previousFieldsRef = useRef(fields);
@@ -542,28 +767,18 @@ const FieldGridComponent = ({
 
     return (
         <Box sx={styles.root} className="field-grid">
-            {fields.length === 0 ? (
-                <NoField
-                    label={translate(
-                        pathname.includes('/document/main')
-                            ? 'no_field_add_resource'
-                            : 'no_field_add',
-                    )}
-                />
-            ) : (
-                <DraggableItemGrid
-                    key={filter}
-                    fields={fields}
-                    onChangeWidth={handleChangeWidth}
-                    onChangePositions={handleChangePositions}
-                    allowResize={true}
-                    filter={filter}
-                    isFieldsLoading={isFieldsLoading}
-                    subresourceId={subresourceId}
-                    selectedFields={selectedFields}
-                    toggleSelectedField={toggleSelectedField}
-                />
-            )}
+            <DraggableItemGrid
+                key={filter}
+                fields={fields}
+                onChangeWidth={handleChangeWidth}
+                onChangePositions={handleChangePositions}
+                allowResize={true}
+                filter={filter}
+                isFieldsLoading={isFieldsLoading}
+                subresourceId={subresourceId}
+                selectedFields={selectedFields}
+                toggleSelectedField={toggleSelectedField}
+            />
         </Box>
     );
 };

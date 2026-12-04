@@ -67,13 +67,20 @@ export const FormSections = ({ children }: { children: ReactNode }) => (
 );
 
 type FormSectionProps = {
-    title: string;
+    title: ReactNode;
+    // under the title: what the section is for
+    description?: ReactNode;
     icon?: ReactNode;
     // a required value of the section is still empty
     children: ReactNode;
 };
 
-export const FormSection = ({ title, icon, children }: FormSectionProps) => {
+export const FormSection = ({
+    title,
+    description,
+    icon,
+    children,
+}: FormSectionProps) => {
     const titleId = useId();
     return (
         <Box
@@ -81,7 +88,12 @@ export const FormSection = ({ title, icon, children }: FormSectionProps) => {
             aria-labelledby={titleId}
             sx={{ px: { xs: 1.5, sm: 2.5 }, py: 2 }}
         >
-            <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
+            <Stack
+                direction="row"
+                alignItems="center"
+                gap={1}
+                mb={description ? 0.25 : 1.5}
+            >
                 {icon && (
                     <Box
                         aria-hidden
@@ -102,6 +114,13 @@ export const FormSection = ({ title, icon, children }: FormSectionProps) => {
                     {title}
                 </Typography>
             </Stack>
+            {description && (
+                <Typography
+                    sx={{ mb: 1.5, fontSize: 12, color: 'text.secondary' }}
+                >
+                    {description}
+                </Typography>
+            )}
             <Stack gap={1.5}>{children}</Stack>
         </Box>
     );

@@ -28,7 +28,7 @@ export const ExcerptRemoveColumnComponent = ({
                         { name },
                     )}`}
                     onClick={removeColumn}
-                    color="warning"
+                    color="error"
                 >
                     {translate('remove_from_publication')}
                 </Button>

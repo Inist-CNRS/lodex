@@ -1,5 +1,6 @@
 // Components of the redesigned admin (docs/admin-redesign)
-export { ActionDock, FormPage } from './ActionDock';
+export { ActionDock, DockPage, FormPage } from './ActionDock';
+export { FormDialog } from './FormDialog';
 export {
     CatalogDialog,
     type CatalogCategory,

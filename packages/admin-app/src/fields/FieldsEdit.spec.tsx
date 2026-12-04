@@ -1,96 +1,134 @@
-import { shallow } from 'enzyme';
-
-import { FieldsEditComponent as FieldsEdit } from './FieldsEdit';
-import { FieldGrid } from './FieldGrid';
-import PublicationPreview from '../preview/publication/PublicationPreview';
-import { SCOPE_DOCUMENT } from '@lodex/common';
-import FieldAddDropdownButton from './FieldAddDropdownButton';
+import { screen, within } from '@testing-library/react';
+import { SCOPE_DATASET, SCOPE_DOCUMENT, SCOPE_GRAPHIC } from '@lodex/common';
+import { render, userEvent } from '../test-utils';
+import { FieldsEdit } from './FieldsEdit';
 
 jest.mock('../api/field', () => ({
     duplicateField: jest.fn(),
+    patchOverview: jest.fn(),
 }));
 
+const field = (name: string, scope: string, display = true, position = 1) => ({
+    name,
+    label: `Label ${name}`,
+    scope,
+    display,
+    position,
+});
+
+const withFields = (...fields: ReturnType<typeof field>[]) => ({
+    fields: {
+        byName: Object.fromEntries(fields.map((f) => [f.name, f])),
+        list: fields.map((f) => f.name),
+    },
+});
+
 describe('<FieldsEdit />', () => {
-    it('should display page tab (FieldGrid) per default', () => {
-        const wrapper = shallow(
-            <FieldsEdit
-                showAddFromColumn={false}
-                fields={[]}
-                // @ts-expect-error TS2322
-                filter={{}}
-                p={{ t: () => {} }}
-            />,
-        );
+    it('shows the page title, the fields and their counts in the dock', () => {
+        render(<FieldsEdit filter={SCOPE_GRAPHIC} />, {
+            initialState: withFields(
+                field('a', SCOPE_GRAPHIC),
+                field('b', SCOPE_GRAPHIC, false, 2),
+            ),
+        });
 
-        expect(wrapper.find(FieldGrid).exists()).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+            'graph_pages',
+        );
+        expect(screen.getAllByRole('gridcell')).toHaveLength(2);
+        expect(screen.getByText(/layout_fields_shown/)).toHaveTextContent(
+            'layout_fields_shown+{"smart_count":1} · layout_fields_hidden+{"smart_count":1}',
+        );
+        expect(
+            screen.getByRole('button', { name: 'new_field' }),
+        ).toBeInTheDocument();
     });
 
-    it('should display published tab (PublicationPreview) with published defaultTab prop', () => {
-        const wrapper = shallow(
-            <FieldsEdit
-                showAddFromColumn={false}
-                fields={[]}
-                filter={SCOPE_DOCUMENT}
-                // @ts-expect-error TS2322
-                addFieldButton={null}
-                defaultTab="published"
-                p={{ t: () => {} }}
-            />,
-        );
+    it('opens the published data in the dock', async () => {
+        render(<FieldsEdit filter={SCOPE_GRAPHIC} />, {
+            initialState: withFields(field('a', SCOPE_GRAPHIC)),
+        });
 
-        expect(wrapper.find(PublicationPreview).exists()).toBeTruthy();
+        const toggle = screen.getByRole('button', {
+            name: 'publication_preview',
+        });
+        expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await userEvent.click(toggle);
+        expect(toggle).toHaveAttribute('aria-expanded', 'true');
     });
 
-    it('should display FieldAddDropdownButton in page tab if filter === SCOPE_DOCUMENT', () => {
-        const wrapper = shallow(
-            <FieldsEdit
-                showAddFromColumn={false}
-                // @ts-expect-error TS2322
-                fields={[]}
-                filter={SCOPE_DOCUMENT}
-                defaultTab="page"
-                p={{ t: () => {} }}
-            />,
-        );
+    it('shows an empty state with the add button when the page has no field', () => {
+        render(<FieldsEdit filter={SCOPE_DOCUMENT} />, {
+            initialState: withFields(),
+        });
 
-        expect(wrapper.find(FieldAddDropdownButton).exists()).toBeTruthy();
+        expect(screen.getByText('no_field_title')).toBeInTheDocument();
+        expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+        expect(screen.getByTestId('add-field-dropdown')).toBeInTheDocument();
     });
 
-    it('should display FieldGridComponent before statistic', () => {
-        const wrapper = shallow(
-            <FieldsEdit
-                showAddFromColumn={true}
-                // @ts-expect-error TS2322
-                fields={[]}
-                filter={SCOPE_DOCUMENT}
-                defaultTab="page"
-                p={{ t: () => {} }}
-            />,
-        );
+    it('shows the site title and description card on the home page only', () => {
+        const { unmount } = render(<FieldsEdit filter={SCOPE_DATASET} />, {
+            initialState: withFields(field('a', SCOPE_DATASET)),
+        });
+        expect(
+            screen.getByRole('heading', { name: 'overview_dataset_card' }),
+        ).toBeInTheDocument();
+        unmount();
+
+        render(<FieldsEdit filter={SCOPE_GRAPHIC} />, {
+            initialState: withFields(field('a', SCOPE_GRAPHIC)),
+        });
+        expect(
+            screen.queryByRole('heading', { name: 'overview_dataset_card' }),
+        ).not.toBeInTheDocument();
+    });
+
+    it('offers to delete the selected fields', async () => {
+        render(<FieldsEdit filter={SCOPE_GRAPHIC} />, {
+            initialState: withFields(field('a', SCOPE_GRAPHIC)),
+        });
 
         expect(
-            wrapper.find(
-                'Connect(FieldGridComponent) + Connect(StatisticsComponent)',
-            ),
-        ).toHaveLength(1);
+            screen.queryByRole('button', { name: 'delete_selected_fields' }),
+        ).not.toBeInTheDocument();
+        await userEvent.click(
+            within(screen.getByRole('gridcell')).getByRole('checkbox', {
+                name: 'select_field',
+            }),
+        );
+        expect(
+            screen.getByRole('button', { name: 'delete_selected_fields' }),
+        ).toBeInTheDocument();
     });
 
-    it('should display Statistics after PublicationPreview', () => {
-        const wrapper = shallow(
+    it('shows the subresource header with its settings and field actions', () => {
+        render(
             <FieldsEdit
-                showAddFromColumn={false}
-                // @ts-expect-error TS2322
-                fields={[]}
                 filter={SCOPE_DOCUMENT}
-                defaultTab="published"
-                p={{ t: () => {} }}
+                subresourceId="s1"
+                subresourceHeader={{
+                    title: 'Authors',
+                    meta: 'column authors',
+                    settings: <button>subresource_settings</button>,
+                }}
             />,
+            {
+                initialState: withFields({
+                    ...field('a', SCOPE_DOCUMENT),
+                    subresourceId: 's1',
+                } as ReturnType<typeof field>),
+            },
         );
 
+        const heading = screen.getByRole('heading', { level: 1 });
+        expect(heading).toHaveTextContent('Authors');
+        expect(screen.getByText('column authors')).toBeInTheDocument();
         expect(
-            wrapper.find(
-                'Connect(PublicationPreviewComponent) + Connect(StatisticsComponent)',
-            ),
+            screen.getByRole('button', { name: 'subresource_settings' }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getAllByRole('button', { name: /new_field|add_field/ }),
         ).toHaveLength(1);
     });
 });

@@ -477,7 +477,7 @@ describe('Dataset Publication', () => {
 
             datasetImportPage.addColumn('Column 1');
 
-            cy.contains('button', 'Published data').click();
+            cy.contains('button', 'Preview').click();
 
             cy.get('.publication-excerpt')
                 .contains('Row 1')
@@ -499,7 +499,7 @@ describe('Dataset Publication', () => {
             adminNavigation.goToDisplay();
             cy.get('.sidebar').contains('Main resource').click();
 
-            cy.contains('button', 'Published data').click();
+            cy.contains('button', 'Preview').click();
 
             cy.contains('["Row 1","Test 1"]').should('be.visible');
             cy.contains('["Row 2","Test 2"]').should('be.visible');

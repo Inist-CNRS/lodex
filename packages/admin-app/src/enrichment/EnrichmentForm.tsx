@@ -10,7 +10,6 @@ import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import TableRowsIcon from '@mui/icons-material/TableRows';
 import TuneIcon from '@mui/icons-material/Tune';
 import {
-    alpha,
     Box,
     Breadcrumbs,
     Button,
@@ -492,21 +491,30 @@ export const EnrichmentForm = ({
                                         });
                                     }
                                 }}
+                                // a segmented control: the chosen mode raised
                                 sx={{
                                     alignSelf: 'flex-start',
-                                    '& .MuiToggleButton-root': {
-                                        fontSize: 12.5,
-                                        py: 0.625,
-                                        px: 1.5,
-                                    },
+                                    gap: 0.25,
+                                    p: '2px',
+                                    borderRadius: 2,
+                                    backgroundColor: 'grey.100',
+                                    border: 1,
+                                    borderColor: 'divider',
+                                    '& .MuiToggleButton-root.MuiToggleButtonGroup-grouped':
+                                        {
+                                            m: 0,
+                                            border: 0,
+                                            borderRadius: '6px',
+                                            fontSize: 13,
+                                            py: 0.5,
+                                            px: 1.5,
+                                            color: 'text.secondary',
+                                        },
                                     '& .Mui-selected.Mui-selected': {
                                         fontWeight: 500,
                                         color: 'primary.dark',
-                                        backgroundColor: (theme) =>
-                                            alpha(
-                                                theme.palette.primary.main,
-                                                0.14,
-                                            ),
+                                        backgroundColor: 'common.white',
+                                        boxShadow: '0 1px 3px rgba(0,0,0,.12)',
                                     },
                                 }}
                             >

@@ -20,6 +20,18 @@ describe('Subresource Page', () => {
         subresourcePage.createSubresource();
     });
 
+    it('should create a subresource with its fields and page title', () => {
+        subresourcePage.createSubresource(undefined, { keepDefaults: true });
+
+        cy.get('.field-grid').should('exist');
+        cy.get('.field-grid').contains('[role="gridcell"]', 'id');
+        cy.get('.field-grid').contains('[role="gridcell"]', 'name');
+        cy.findByRole('combobox', { name: 'Title' }).should(
+            'contain.text',
+            'name',
+        );
+    });
+
     it('should allow to add a subresource field', () => {
         subresourcePage.createSubresource();
         subresourcePage.addField('name', 'myField', false);
@@ -37,7 +49,7 @@ describe('Subresource Page', () => {
 
         cy.get('.wizard', { timeout: 2000 }).should('not.exist');
 
-        cy.contains('button', 'Published data').click();
+        cy.contains('button', 'Preview').click();
         cy.contains('.publication-excerpt-column', 'myField').should('exist');
     });
 
@@ -97,7 +109,7 @@ describe('Subresource Page', () => {
         subresourcePage.createSubresource();
         subresourcePage.addField('name', 'Name');
 
-        cy.contains('button', 'Published data').click();
+        cy.contains('button', 'Preview').click();
         cy.contains('.publication-excerpt-column', 'Name').should('exist');
 
         cy.get('.sidebar').contains('a', 'Main resource').click();
@@ -122,7 +134,7 @@ describe('Subresource Page', () => {
 
         cy.get('.wizard').should('not.exist');
 
-        cy.contains('button', 'Published data').click();
+        cy.contains('button', 'Preview').click();
         cy.wait(1000); // fix unexpected refresh after page change
 
         let fieldName;
@@ -138,7 +150,8 @@ describe('Subresource Page', () => {
 
         // Add subresource link using previously created field
 
-        cy.contains('button', 'Page').click();
+        // closes the published data
+        cy.contains('button', 'Preview').click();
         cy.contains('New field').click();
         cy.get('.wizard', { timeout: 10000 }).should('be.visible');
 
