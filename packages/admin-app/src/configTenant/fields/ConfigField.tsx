@@ -1,10 +1,10 @@
-import { Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { useField, useStore } from '@tanstack/react-form';
 import { useEffect, useState } from 'react';
 import AceEditor from 'react-ace';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import 'ace-builds/src-noconflict/mode-json';
-import 'ace-builds/src-noconflict/theme-monokai';
+import 'ace-builds/src-noconflict/theme-textmate';
 
 interface ConfigFieldProps {
     form: object;
@@ -46,27 +46,45 @@ export const ConfigField = ({ form }: ConfigFieldProps) => {
 
     return (
         <>
-            <AceEditor
-                mode="json"
-                onLoad={(editor) => {
-                    // @ts-expect-error TS2339
-                    editor.textInput.getElement().ariaLabel =
-                        translate('config');
+            {/* the code editor of the admin forms (enrichment rule) */}
+            <Box
+                sx={{
+                    border: 1,
+                    borderColor: error ? 'error.main' : 'divider',
+                    borderRadius: 1.5,
+                    overflow: 'hidden',
+                    '& .ace_gutter': { backgroundColor: 'background.default' },
                 }}
-                fontSize={16}
-                theme="monokai"
-                showPrintMargin={false}
-                wrapEnabled={true}
-                showGutter={true}
-                value={json}
-                onChange={onChange}
-                width="100%"
-                setOptions={{
-                    showLineNumbers: true,
-                    tabSize: 2,
-                }}
-            />
-            {error && <Typography color="error">{translate(error)}</Typography>}
+            >
+                <AceEditor
+                    mode="json"
+                    onLoad={(editor) => {
+                        // @ts-expect-error TS2339
+                        editor.textInput.getElement().ariaLabel =
+                            translate('config');
+                    }}
+                    fontSize={13}
+                    theme="textmate"
+                    showPrintMargin={false}
+                    wrapEnabled={true}
+                    showGutter={true}
+                    value={json}
+                    onChange={onChange}
+                    width="100%"
+                    setOptions={{
+                        showLineNumbers: true,
+                        tabSize: 2,
+                    }}
+                />
+            </Box>
+            {error && (
+                <Typography
+                    role="alert"
+                    sx={{ fontSize: 12, color: 'error.main' }}
+                >
+                    {translate(error)}
+                </Typography>
+            )}
         </>
     );
 };

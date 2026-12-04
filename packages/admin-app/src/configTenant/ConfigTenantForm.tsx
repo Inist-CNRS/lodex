@@ -1,25 +1,31 @@
-import {
-    Box,
-    Checkbox,
-    FormControl,
-    FormHelperText,
-    Stack,
-    Tooltip,
-    Typography,
-} from '@mui/material';
+import { Box, Stack, Switch, Tooltip, Typography } from '@mui/material';
 
+import CloudSyncOutlinedIcon from '@mui/icons-material/CloudSyncOutlined';
+import DataObjectOutlinedIcon from '@mui/icons-material/DataObjectOutlined';
 import HelpIcon from '@mui/icons-material/HelpOutline';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import NotificationsOutlinedIcon from '@mui/icons-material/NotificationsOutlined';
+import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
+import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
+import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
+import { useId, type ReactNode } from 'react';
 import { useForm, useStore } from '@tanstack/react-form';
 import { connect } from 'react-redux';
-import { useHistory } from 'react-router-dom';
 import { z } from 'zod';
 import { loadConfigTenant } from './index';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import AdminOnlyAlert from '@lodex/frontend-common/components/AdminOnlyAlert';
-import CancelButton from '@lodex/frontend-common/components/CancelButton';
 import Loading from '@lodex/frontend-common/components/Loading';
-import { SaveButton } from '@lodex/frontend-common/components/SaveButton';
 import { TextField } from '@lodex/frontend-common/components/TextField';
+import {
+    ActionDock,
+    FormPage,
+    FormSection,
+    FormSections,
+    PageHeader,
+} from '../ui';
 import { ConfigField } from './fields/ConfigField';
 import {
     useGetAvailableThemes,
@@ -68,13 +74,125 @@ const configTenantSchema = z.object({
     notificationEmail: z.email({ error: 'error_invalid_email' }).nullish(),
 });
 type Config = z.infer<typeof configTenantSchema>;
+// the form of the page, as its sub-components see it
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyForm = any;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyField = any;
+
+// two fields side by side, stacked on a phone
+const twoFieldsSx = {
+    display: 'grid',
+    gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: '1fr 1fr' },
+    gap: 1.5,
+};
+
+const Hint = ({ children }: { children: ReactNode }) => (
+    <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+        {children}
+    </Typography>
+);
+
+// a switch named as its section, and what it does
+const SwitchRow = ({
+    label,
+    checked,
+    onChange,
+    description,
+}: {
+    label: string;
+    checked: boolean;
+    onChange(checked: boolean): void;
+    description: string;
+}) => (
+    <Stack direction="row" alignItems="center" gap={1}>
+        <Switch
+            checked={checked}
+            onChange={(event) => onChange(event.target.checked)}
+            inputProps={{ 'aria-label': label }}
+            sx={{ ml: -1 }}
+        />
+        <Typography sx={{ fontSize: 13 }}>{description}</Typography>
+    </Stack>
+);
+
+// who may access or annotate: a switch, then the credentials it asks for
+const AuthBlock = ({
+    form,
+    name,
+    label,
+    help,
+    isActive,
+}: {
+    form: AnyForm;
+    name: 'userAuth' | 'contributorAuth';
+    label: string;
+    help: string;
+    isActive: boolean;
+}) => {
+    const { translate } = useTranslate();
+    const labelId = useId();
+    return (
+        <Stack
+            gap={1}
+            sx={{
+                px: 1.5,
+                py: 1.25,
+                border: 1,
+                borderColor: 'divider',
+                borderRadius: 2,
+                // a block that asks nothing recedes
+                backgroundColor: isActive
+                    ? 'common.white'
+                    : 'background.default',
+            }}
+        >
+            <Stack direction="row" alignItems="center" gap={0.5}>
+                <form.Field name={`${name}.active`}>
+                    {(field: AnyField) => (
+                        <Switch
+                            checked={!!field.state.value}
+                            onChange={(event) =>
+                                field.handleChange(event.target.checked)
+                            }
+                            inputProps={{ 'aria-labelledby': labelId }}
+                            sx={{ ml: -1 }}
+                        />
+                    )}
+                </form.Field>
+                <Typography id={labelId} sx={{ fontSize: 13, fontWeight: 600 }}>
+                    {label}
+                </Typography>
+                <Tooltip title={help}>
+                    <HelpIcon
+                        aria-label={help}
+                        sx={{ fontSize: 16, color: 'text.secondary' }}
+                    />
+                </Tooltip>
+            </Stack>
+            <Box sx={twoFieldsSx}>
+                <TextField
+                    label={translate('Username')}
+                    name={`${name}.username`}
+                    form={form}
+                    disabled={!isActive}
+                />
+                <TextField
+                    label={translate('Password')}
+                    name={`${name}.password`}
+                    form={form}
+                    disabled={!isActive}
+                />
+            </Box>
+        </Stack>
+    );
+};
 
 interface ConfigTenantFormViewProps {
     initialConfig: Config & { _id: string };
     availableThemes: AvailableTheme[];
     // the theme recommended by the model of a site generated by the wizard
     recommendedTheme?: string;
-    handleCancel(...args: unknown[]): unknown;
     handleSave(...args: unknown[]): unknown;
     isSubmitting?: boolean;
 }
@@ -93,7 +211,6 @@ export const ConfigTenantFormView = ({
     },
     availableThemes,
     recommendedTheme,
-    handleCancel,
     handleSave,
     isSubmitting,
 }: ConfigTenantFormViewProps) => {
@@ -129,17 +246,24 @@ export const ConfigTenantFormView = ({
                 config,
             } = value;
 
-            await handleSave({
-                ...config,
-                _id,
-                enableAutoPublication,
-                userAuth,
-                contributorAuth,
-                theme,
-                antispamFilter,
-                enrichmentBatchSize,
-                notificationEmail,
-            });
+            try {
+                await handleSave({
+                    ...config,
+                    _id,
+                    enableAutoPublication,
+                    userAuth,
+                    contributorAuth,
+                    theme,
+                    antispamFilter,
+                    enrichmentBatchSize,
+                    notificationEmail,
+                });
+            } catch {
+                // the error is told by a toast: the changes stay to retry
+                return;
+            }
+            // the page stays: the saved values are the new reference
+            form.reset(value);
         },
         validators: {
             onChange: configTenantSchema,
@@ -166,325 +290,223 @@ export const ConfigTenantFormView = ({
         return state.isDirty;
     });
 
+    // the theme rewrites front.theme in the JSON of the configuration
+    const handleThemeChange = (theme: string) => {
+        const themeValue = availableThemes.find(
+            (value) => value.value === theme,
+        );
+        const configToUpdate =
+            // ConfigField stores 'invalid_json' when the JSON cannot be parsed
+            (currentConfig as unknown) === 'invalid_json'
+                ? config
+                : currentConfig;
+
+        form.setFieldValue('config', {
+            ...(configToUpdate || {}),
+            front: {
+                // @ts-expect-error TS2339
+                ...(configToUpdate?.front || {}),
+                theme: themeValue!.defaultVariables,
+            },
+        });
+        // @ts-expect-error TS2554
+        form.validateField('config');
+    };
+
     return (
-        <Box
-            className="container"
-            component="form"
+        <FormPage
             onSubmit={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
                 form.handleSubmit();
             }}
-        >
-            <h1>{translate('config_tenant')}</h1>
-            <Box
-                sx={{
-                    width: '100%',
-                    display: 'flex',
-                    gap: 1,
-                }}
-            >
-                <h2 id="enableAutoPublication">
-                    {translate('enableAutoPublication')}
-                </h2>
-                <form.Field name="enableAutoPublication">
-                    {(field) => (
-                        <Checkbox
-                            checked={field.state.value}
-                            inputProps={{
-                                'aria-labelledby': 'enableAutoPublication',
-                            }}
-                            onChange={(event) => {
-                                field.handleChange(event.target.checked);
-                            }}
-                        />
-                    )}
-                </form.Field>
-            </Box>
-            <Stack>
-                <h2>{translate('user_auth')}</h2>
-                <Stack>
-                    <Box
-                        sx={{
-                            width: '100%',
-                            display: 'flex',
-                            gap: 1,
-                            alignItems: 'center',
-                        }}
-                    >
-                        <h3 id="user">{translate('user')}</h3>
-                        <Tooltip title={translate('user_auth_help')}>
-                            <HelpIcon />
-                        </Tooltip>
-                        <form.Field name="userAuth.active">
-                            {(field) => (
-                                <Checkbox
-                                    checked={field.state.value}
-                                    onChange={(event) => {
-                                        field.handleChange(
-                                            event.target.checked,
-                                        );
-                                    }}
-                                    inputProps={{
-                                        'aria-labelledby': 'user',
-                                    }}
-                                />
-                            )}
-                        </form.Field>
-                    </Box>
-
-                    <Box
-                        sx={{
-                            width: '100%',
-                            display: 'flex',
-                            gap: 2,
-                            mb: 2,
-                        }}
-                    >
-                        <TextField
-                            label={translate('Username')}
-                            name="userAuth.username"
-                            form={form}
-                            disabled={!userAuthActive}
-                        />
-
-                        <TextField
-                            label={translate('Password')}
-                            name="userAuth.password"
-                            form={form}
-                            disabled={!userAuthActive}
-                        />
-                    </Box>
-                </Stack>
-                <Stack>
-                    <Box
-                        sx={{
-                            width: '100%',
-                            display: 'flex',
-                            gap: 1,
-                            alignItems: 'center',
-                        }}
-                    >
-                        <h3 id="contributor">{translate('contributor')}</h3>
-                        <Tooltip title={translate('contributor_auth_help')}>
-                            <HelpIcon />
-                        </Tooltip>
-                        <form.Field name="contributorAuth.active">
-                            {(field) => (
-                                <Checkbox
-                                    checked={field.state.value}
-                                    onChange={(event) => {
-                                        field.handleChange(
-                                            event.target.checked,
-                                        );
-                                    }}
-                                    inputProps={{
-                                        'aria-labelledby': 'contributor',
-                                    }}
-                                />
-                            )}
-                        </form.Field>
-                    </Box>
-
-                    <Box
-                        sx={{
-                            width: '100%',
-                            display: 'flex',
-                            gap: 2,
-                            mb: 2,
-                        }}
-                    >
-                        <TextField
-                            label={translate('Username')}
-                            name="contributorAuth.username"
-                            form={form}
-                            disabled={!contributorAuthActive}
-                        />
-
-                        <TextField
-                            label={translate('Password')}
-                            name="contributorAuth.password"
-                            form={form}
-                            disabled={!contributorAuthActive}
-                        />
-                    </Box>
-                </Stack>
-
-                <Typography>
-                    {translate(
-                        userAuthActive
-                            ? 'instance_is_private'
-                            : 'instance_is_public',
-                    )}{' '}
-                    {translate(
-                        contributorAuthActive
-                            ? 'only_contributor_can_annotate'
-                            : 'everyone_can_contribute',
-                    )}
-                </Typography>
-            </Stack>
-
-            <Box>
-                <h2>{translate('notifications')}</h2>
-
-                <FormControl fullWidth>
-                    <TextField
-                        label={translate('notification_email')}
-                        name="notificationEmail"
-                        form={form}
-                    />
-                    <FormHelperText>
-                        {translate('notification_email_help')}
-                    </FormHelperText>
-                </FormControl>
-            </Box>
-
-            <h2 id="theme">{translate('theme')}</h2>
-            <form.Field name="theme">
-                {(field) => (
-                    <Box sx={{ mb: 2 }}>
-                        <ThemeRadioCards
-                            themes={availableThemes}
-                            value={field.state.value}
-                            recommended={recommendedTheme}
-                            labelledBy="theme"
-                            onChange={(theme) => {
-                                field.handleChange(theme);
-
-                                const themeValue = availableThemes.find(
-                                    (value) => value.value === theme,
-                                );
-
-                                const configToUpdate =
-                                    // ConfigField stores 'invalid_json' when the JSON cannot be parsed
-                                    (currentConfig as unknown) ===
-                                    'invalid_json'
-                                        ? config
-                                        : currentConfig;
-
-                                form.setFieldValue('config', {
-                                    ...(configToUpdate || {}),
-                                    front: {
-                                        // @ts-expect-error TS2339
-                                        ...(configToUpdate?.front || {}),
-                                        theme: themeValue!.defaultVariables,
-                                    },
-                                });
-                                // @ts-expect-error TS2554
-                                form.validateField('config');
-                            }}
-                        />
-                    </Box>
-                )}
-            </form.Field>
-
-            <Box
-                sx={{
-                    width: '100%',
-                    display: 'flex',
-                    gap: 1,
-                    alignItems: 'center',
-                }}
-            >
-                <h2 id="antispam_filter">{translate('antispam_filter')}</h2>
-                <form.Field name="antispamFilter.active">
-                    {(field) => (
-                        <Checkbox
-                            checked={field.state.value}
-                            onChange={(event) => {
-                                field.handleChange(event.target.checked);
-                                if (!event.target.checked) {
-                                    // @ts-expect-error TS2554
-                                    form.validateField(
-                                        'antispamFilter.recaptchaClientKey',
-                                    );
-                                    // @ts-expect-error TS2554
-                                    form.validateField(
-                                        'antispamFilter.recaptchaSecretKey',
-                                    );
-                                }
-                            }}
-                            inputProps={{
-                                'aria-labelledby': 'antispam_filter',
-                            }}
-                        />
-                    )}
-                </form.Field>
-            </Box>
-
-            <Box
-                sx={{
-                    width: '100%',
-                    display: 'flex',
-                    gap: 2,
-                    mb: 4,
-                }}
-            >
-                <FormControl fullWidth>
-                    <TextField
-                        label={translate('recaptcha_client_key')}
-                        name="antispamFilter.recaptchaClientKey"
-                        form={form}
-                        disabled={!antispamFilterActive}
-                    />
-                    <FormHelperText>
-                        {translate('recaptcha_test_configuration')}
-                    </FormHelperText>
-                </FormControl>
-
-                <TextField
-                    label={translate('recaptcha_secret_key')}
-                    name="antispamFilter.recaptchaSecretKey"
-                    form={form}
-                    disabled={!antispamFilterActive}
-                    type="password"
-                    // @ts-expect-error TS2322
-                    fullWidth
+            dock={
+                <ActionDock
+                    isDirty={isFormModified}
+                    onCancel={() => form.reset()}
+                    isSaveDisabled={isSubmitting}
                 />
-            </Box>
-
-            <h2>{translate('other')}</h2>
-            <TextField
-                label={translate('enrichment_batch_size')}
-                name="enrichmentBatchSize"
-                form={form}
-                type="number"
-                sx={{ mb: 2 }}
+            }
+        >
+            <PageHeader
+                icon={<SettingsOutlinedIcon />}
+                title={translate('config_tenant')}
             />
-            <Box sx={{ mb: 10 }}>
-                <form.Field name="config">
-                    {/*
-                     // @ts-expect-error TS2322 */}
-                    {(field) => <ConfigField field={field} form={form} />}
-                </form.Field>
-            </Box>
-            <Box
-                sx={{
-                    position: 'fixed',
-                    textAlign: 'right',
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    background: 'white',
-                    boxShadow: '-3px -12px 15px -3px rgba(0,0,0,0.1)',
-                    padding: '1rem',
-                    maxHeight: 70,
-                    zIndex: 999,
-                }}
-                className="mui-fixed"
-            >
-                <Box className="container">
-                    <CancelButton sx={{ mr: 1 }} onClick={handleCancel}>
-                        {translate('cancel')}
-                    </CancelButton>
-                    <SaveButton
-                        isFormModified={isFormModified}
-                        type="submit"
-                        disabled={isSubmitting}
+            <FormSections>
+                <FormSection
+                    title={translate('enableAutoPublication')}
+                    icon={<CloudSyncOutlinedIcon fontSize="small" />}
+                >
+                    <form.Field name="enableAutoPublication">
+                        {(field) => (
+                            <SwitchRow
+                                label={translate('enableAutoPublication')}
+                                checked={field.state.value}
+                                onChange={(checked) =>
+                                    field.handleChange(checked)
+                                }
+                                description={translate(
+                                    'enableAutoPublication_description',
+                                )}
+                            />
+                        )}
+                    </form.Field>
+                </FormSection>
+
+                <FormSection
+                    title={translate('user_auth')}
+                    icon={<LockOutlinedIcon fontSize="small" />}
+                >
+                    <AuthBlock
+                        form={form}
+                        name="userAuth"
+                        label={translate('user')}
+                        help={translate('user_auth_help')}
+                        isActive={userAuthActive}
                     />
-                </Box>
-            </Box>
-        </Box>
+                    <AuthBlock
+                        form={form}
+                        name="contributorAuth"
+                        label={translate('contributor')}
+                        help={translate('contributor_auth_help')}
+                        isActive={!!contributorAuthActive}
+                    />
+                    <Stack
+                        direction="row"
+                        gap={1}
+                        sx={{ fontSize: 13, color: 'text.secondary' }}
+                    >
+                        {userAuthActive ? (
+                            <LockOutlinedIcon sx={{ fontSize: 16, mt: 0.25 }} />
+                        ) : (
+                            <PublicOutlinedIcon
+                                sx={{ fontSize: 16, mt: 0.25 }}
+                            />
+                        )}
+                        <span>
+                            {translate(
+                                userAuthActive
+                                    ? 'instance_is_private'
+                                    : 'instance_is_public',
+                            )}{' '}
+                            {translate(
+                                contributorAuthActive
+                                    ? 'only_contributor_can_annotate'
+                                    : 'everyone_can_contribute',
+                            )}
+                        </span>
+                    </Stack>
+                </FormSection>
+
+                <FormSection
+                    title={translate('notifications')}
+                    icon={<NotificationsOutlinedIcon fontSize="small" />}
+                >
+                    <Box sx={{ maxWidth: 480 }}>
+                        <TextField
+                            label={translate('notification_email')}
+                            name="notificationEmail"
+                            form={form}
+                            type="email"
+                            helperText={translate('notification_email_help')}
+                        />
+                    </Box>
+                </FormSection>
+
+                <FormSection
+                    titleId="theme"
+                    title={translate('theme')}
+                    icon={<PaletteOutlinedIcon fontSize="small" />}
+                >
+                    <form.Field name="theme">
+                        {(field) => (
+                            <ThemeRadioCards
+                                themes={availableThemes}
+                                value={field.state.value}
+                                recommended={recommendedTheme}
+                                labelledBy="theme"
+                                onChange={(theme) => {
+                                    field.handleChange(theme);
+                                    handleThemeChange(theme);
+                                }}
+                            />
+                        )}
+                    </form.Field>
+                </FormSection>
+
+                <FormSection
+                    title={translate('antispam_filter')}
+                    icon={<ShieldOutlinedIcon fontSize="small" />}
+                >
+                    <form.Field name="antispamFilter.active">
+                        {(field) => (
+                            <SwitchRow
+                                label={translate('antispam_filter')}
+                                checked={field.state.value}
+                                onChange={(checked) => {
+                                    field.handleChange(checked);
+                                    if (!checked) {
+                                        // @ts-expect-error TS2554
+                                        form.validateField(
+                                            'antispamFilter.recaptchaClientKey',
+                                        );
+                                        // @ts-expect-error TS2554
+                                        form.validateField(
+                                            'antispamFilter.recaptchaSecretKey',
+                                        );
+                                    }
+                                }}
+                                description={translate(
+                                    'antispam_filter_description',
+                                )}
+                            />
+                        )}
+                    </form.Field>
+                    <Box sx={twoFieldsSx}>
+                        <TextField
+                            label={translate('recaptcha_client_key')}
+                            name="antispamFilter.recaptchaClientKey"
+                            form={form}
+                            disabled={!antispamFilterActive}
+                        />
+                        <TextField
+                            label={translate('recaptcha_secret_key')}
+                            name="antispamFilter.recaptchaSecretKey"
+                            form={form}
+                            disabled={!antispamFilterActive}
+                            type="password"
+                        />
+                    </Box>
+                    <Hint>{translate('recaptcha_test_configuration')}</Hint>
+                </FormSection>
+
+                <FormSection
+                    title={translate('other')}
+                    icon={<TuneOutlinedIcon fontSize="small" />}
+                >
+                    <Box sx={{ maxWidth: 220 }}>
+                        <TextField
+                            label={translate('enrichment_batch_size')}
+                            name="enrichmentBatchSize"
+                            form={form}
+                            type="number"
+                        />
+                    </Box>
+                </FormSection>
+
+                <FormSection
+                    title={translate('config_advanced')}
+                    description={translate('config_advanced_description')}
+                    icon={<DataObjectOutlinedIcon fontSize="small" />}
+                >
+                    <form.Field name="config">
+                        {/*
+                         // @ts-expect-error TS2322 */}
+                        {(field) => <ConfigField field={field} form={form} />}
+                    </form.Field>
+                </FormSection>
+            </FormSections>
+        </FormPage>
     );
 };
 
@@ -495,7 +517,6 @@ interface ConfigTenantFormProps {
 export const ConfigTenantForm = ({
     loadConfigTenant,
 }: ConfigTenantFormProps) => {
-    const history = useHistory();
     const { translate } = useTranslate();
 
     const { data, error, isLoading } = useGetConfigTenant();
@@ -504,10 +525,6 @@ export const ConfigTenantForm = ({
     const siteModelTheme = useSiteModelTheme();
 
     const { handleUpdateConfigTenant, isSubmitting } = useUpdateConfigTenant();
-
-    const handleCancel = () => {
-        history.push('/data');
-    };
 
     if (isLoading || availableThemesResponse.isLoading) {
         return <Loading>{translate('loading')}</Loading>;
@@ -535,12 +552,11 @@ export const ConfigTenantForm = ({
             initialConfig={data}
             availableThemes={availableThemesResponse.data ?? []}
             recommendedTheme={siteModelTheme}
-            handleSave={(data) => {
-                handleUpdateConfigTenant(data);
+            handleSave={async (data) => {
+                await handleUpdateConfigTenant(data);
                 // update configTenant in redux store
                 loadConfigTenant();
             }}
-            handleCancel={handleCancel}
             isSubmitting={isSubmitting}
         />
     );

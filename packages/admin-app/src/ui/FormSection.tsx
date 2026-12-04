@@ -67,6 +67,8 @@ export const FormSections = ({ children }: { children: ReactNode }) => (
 );
 
 type FormSectionProps = {
+    // of the title, for a control labelled by it
+    titleId?: string;
     title: ReactNode;
     // under the title: what the section is for
     description?: ReactNode;
@@ -76,12 +78,14 @@ type FormSectionProps = {
 };
 
 export const FormSection = ({
+    titleId: givenTitleId,
     title,
     description,
     icon,
     children,
 }: FormSectionProps) => {
-    const titleId = useId();
+    const generatedTitleId = useId();
+    const titleId = givenTitleId ?? generatedTitleId;
     return (
         <Box
             component="section"
