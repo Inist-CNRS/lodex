@@ -40,7 +40,7 @@ export const RepublishAndClearButtonComponent = ({
     const handleShowClearDialog = () => setShowClearDialog(true);
     const handleHideClearDialog = () => setShowClearDialog(false);
 
-    const anchorRef = React.useRef();
+    const anchorRef = React.useRef<HTMLDivElement>(null);
 
     // @ts-expect-error TS7006
     const handleClick = (index) => {
@@ -62,7 +62,6 @@ export const RepublishAndClearButtonComponent = ({
 
     // @ts-expect-error TS7006
     const handleClose = (event) => {
-        // @ts-expect-error TS2339
         if (anchorRef.current && anchorRef.current.contains(event.target)) {
             return;
         }
@@ -73,26 +72,21 @@ export const RepublishAndClearButtonComponent = ({
     return (
         <React.Fragment>
             <ButtonGroup
-                variant="contained"
+                variant="outlined"
                 ref={anchorRef}
                 aria-label="add split button"
-                size="small"
-                sx={{
-                    color: 'primary.main',
-                    m: 1.5,
-                }}
-                // @ts-expect-error TS2769
-                color="neutral"
+                sx={{ flex: 'none' }}
             >
                 <Button
                     onClick={() => handleClick(0)}
                     startIcon={options[0].icon}
-                    size="small"
+                    sx={{ whiteSpace: 'nowrap' }}
                 >
                     {translate(options[0].label)}
                 </Button>
                 <Button
                     size="small"
+                    sx={{ px: 0 }}
                     aria-controls={open ? 'split-button-menu' : undefined}
                     aria-expanded={open ? 'true' : undefined}
                     aria-label="select add strategy"

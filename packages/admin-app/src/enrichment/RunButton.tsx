@@ -57,8 +57,14 @@ export const RunButton = ({
     return (
         <Button
             color="primary"
-            variant={variant || 'contained'}
-            sx={{ height: '100%' }}
+            size="small"
+            // a finished enrichment is relaunched less often
+            variant={
+                variant ??
+                (enrichmentStatus === TaskStatus.FINISHED
+                    ? 'outlined'
+                    : 'contained')
+            }
             startIcon={<PlayArrowIcon />}
             onClick={handleClick}
             disabled={isOngoing}

@@ -4,6 +4,8 @@ const MIN_EMIT_INTERVAL_MS = 250;
 
 export class Progress {
     listeners = [];
+    // per tenant, the update sent at the end of a throttled interval
+    private trailingEmits = new Map<string, ReturnType<typeof setTimeout>>();
 
     initialize(tenant: any) {
         // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
@@ -161,18 +163,41 @@ export class Progress {
     };
 
     private emitNow(tenant: any): void {
+        clearTimeout(this.trailingEmits.get(tenant));
+        this.trailingEmits.delete(tenant);
         // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
         this[tenant].lastEmitAt = Date.now();
         this.notifyListeners(tenant);
     }
 
     private notifyListenersThrottled(tenant: any, force: boolean): void {
-        const now = Date.now();
-        // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
-        if (!force && now - this[tenant].lastEmitAt < MIN_EMIT_INTERVAL_MS) {
+        const wait =
+            // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
+            MIN_EMIT_INTERVAL_MS - (Date.now() - this[tenant].lastEmitAt);
+        if (force || wait <= 0) {
+            this.emitNow(tenant);
             return;
         }
-        this.emitNow(tenant);
+        // Rows often come in bursts (a batch written at once): without this,
+        // only the first row of each burst was sent, and the progress seemed
+        // stuck until the next burst
+        if (!this.trailingEmits.has(tenant)) {
+            this.trailingEmits.set(
+                tenant,
+                setTimeout(() => {
+                    this.trailingEmits.delete(tenant);
+                    // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
+                    const { status } = this[tenant];
+                    // finished or failed meanwhile: nothing left to send
+                    if (
+                        status !== ProgressStatus.PENDING &&
+                        status !== ProgressStatus.ERROR
+                    ) {
+                        this.emitNow(tenant);
+                    }
+                }, wait),
+            );
+        }
     }
 }
 

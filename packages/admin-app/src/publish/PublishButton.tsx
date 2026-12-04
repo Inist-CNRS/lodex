@@ -36,11 +36,7 @@ export const PublishButtonComponent = ({
                 color="primary"
                 onClick={handleClick}
                 disabled={!canPublish || isPublishing}
-                sx={{
-                    marginLeft: 4,
-                    marginRight: 4,
-                    height: 40,
-                }}
+                sx={{ whiteSpace: 'nowrap' }}
             >
                 {translate('publish')}
             </Button>

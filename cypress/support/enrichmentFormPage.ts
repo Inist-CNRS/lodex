@@ -6,6 +6,11 @@ export const openEnrichment = () => {
     cy.waitForNetworkIdle(500);
 };
 
+// From the list: "Add more" in its toolbar, or the button of the empty list
+export const openNewEnrichmentForm = () => {
+    cy.contains(/^(Add more|Create an enrichment)$/).click();
+};
+
 // bySecond: the rows enriched per second
 const advancedRule = (bySecond = 1) => `
 [use]
@@ -30,7 +35,7 @@ bySecond = ${bySecond}
 
 export const fillAdvancedEnrichment = (name = 'Enrichment') => {
     const rule = advancedRule();
-    cy.contains('Add more').click();
+    openNewEnrichmentForm();
     cy.waitForNetworkIdle(500);
     cy.findByLabelText('Name *').type(name);
     cy.contains('Advanced mode').click({ force: true });

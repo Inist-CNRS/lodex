@@ -1,9 +1,11 @@
 import {
     Box,
     Button,
+    ButtonBase,
     CircularProgress,
-    Fade,
     LinearProgress,
+    Popover,
+    Stack,
     Typography,
 } from '@mui/material';
 import { useEffect, useState } from 'react';
@@ -25,47 +27,6 @@ import { loadEnrichments } from '../enrichment';
 import { loadPrecomputed } from '../precomputed';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { ErrorWithDetail } from '@lodex/frontend-common/components/ErrorWithDetail';
-
-const styles = {
-    progress: {
-        width: '100%',
-        display: 'flex',
-        margin: '0 4px 0',
-    },
-    colorPrimary: { backgroundColor: 'var(--contrast-light)' },
-    barColorPrimary: { backgroundColor: 'var(--contrast-main)' },
-    progressContainer: {
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'space-evenly',
-        marginLeft: 'auto',
-        marginRight: '20px',
-        width: '250px',
-        textAlign: 'center',
-    },
-    progressLabelContainer: {
-        width: '100%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-around',
-    },
-    progressLabel: {
-        width: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'space-around',
-    },
-    progressStatus: {
-        width: '190px',
-    },
-    cancelButton: {
-        display: 'flex',
-        minWidth: '0',
-        padding: '0',
-    },
-};
 
 interface JobProgressComponentProps {
     hasPublishedDataset: boolean;
@@ -96,6 +57,7 @@ const JobProgressComponent = (props: JobProgressComponentProps) => {
     const { translate } = useTranslate();
     const [progress, setProgress] = useState();
     const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
+    const [detailAnchor, setDetailAnchor] = useState<HTMLElement | null>(null);
     const [hasLoadedParsingResult, setHasLoadedParsingResult] = useState(false);
 
     useEffect(() => {
@@ -103,6 +65,7 @@ const JobProgressComponent = (props: JobProgressComponentProps) => {
             return;
         }
         setIsCancelDialogOpen(false);
+        setDetailAnchor(null);
     }, [progress]);
 
     useEffect(() => {
@@ -262,123 +225,128 @@ const JobProgressComponent = (props: JobProgressComponentProps) => {
         }
     }, [progress, hasLoadedParsingResult, loadParsingResult]);
 
+    const current = (progress ?? {}) as {
+        type?: string;
+        label?: string;
+        status?: string;
+        subLabel?: string;
+        progress?: number;
+        target?: number;
+        isJobProgress?: boolean;
+        isJobError?: boolean;
+    };
+    const isShown =
+        !!progress && !!(current.isJobProgress || current.isJobError);
+    const percent =
+        current.progress && current.target
+            ? Math.round((current.progress / current.target) * 100)
+            : null;
+    const canCancel =
+        current.status !== ProgressStatus.UPLOADING_DATASET &&
+        current.type !== 'precomputer';
+    const title = current.label || current.status;
+
     return (
         <>
-            <Fade
-                // @ts-expect-error TS2339
-                in={progress && (progress.isJobProgress || progress.isJobError)}
-            >
-                <Box
+            {isShown && (
+                <ButtonBase
+                    aria-label="job-progress"
+                    aria-haspopup="dialog"
+                    aria-expanded={!!detailAnchor}
+                    title={translate('job_details')}
+                    onClick={(event) => setDetailAnchor(event.currentTarget)}
                     className="progress-container"
-                    sx={styles.progressContainer}
+                    sx={{
+                        gap: 0.75,
+                        px: 1.25,
+                        py: 0.5,
+                        borderRadius: 4,
+                        fontSize: 12,
+                        whiteSpace: 'nowrap',
+                        maxWidth: { xs: 150, sm: 260 },
+                        color: current.isJobError
+                            ? 'error.main'
+                            : 'secondary.dark',
+                        backgroundColor: current.isJobError
+                            ? 'rgba(244, 67, 54, .1)'
+                            : 'rgba(244, 128, 34, .12)',
+                    }}
                 >
-                    <Box
-                        sx={styles.progressLabelContainer}
-                        aria-label="job-progress"
-                    >
-                        {/*
-                     // @ts-expect-error TS2339 */}
-                        {progress?.isJobError ? (
-                            // @ts-expect-error TS2769
-                            <Warning size={20} />
-                        ) : (
-                            <CircularProgress
-                                variant="indeterminate"
-                                color="inherit"
-                                size={20}
-                            />
-                        )}
-                        <Box sx={styles.progressLabel}>
-                            {/*
-                         // @ts-expect-error TS2339 */}
-                            {(progress?.label || progress?.status) && (
-                                <Typography variant="subtitle2">
-                                    {translate(
-                                        // @ts-expect-error TS2339
-                                        progress?.label || progress?.status,
-                                    )}
-                                </Typography>
-                            )}
-                            {progress &&
-                                // @ts-expect-error TS2339
-                                progress?.type === 'publisher' &&
-                                // @ts-expect-error TS2339
-                                progress.status && (
-                                    <Typography
-                                        variant="caption"
-                                        // @ts-expect-error TS2339
-                                        title={progress?.status}
-                                        sx={styles.progressStatus}
-                                        noWrap={true}
-                                    >
-                                        {/*
-                                     // @ts-expect-error TS2339 */}
-                                        {translate(progress.status)}
-                                    </Typography>
-                                )}
-
-                            {/*
-                         // @ts-expect-error TS2339 */}
-                            {(progress?.type === 'enricher' ||
-                                // @ts-expect-error TS2339
-                                progress?.type === 'precomputer') && (
-                                <Typography variant="caption">
-                                    {/*
-                                 // @ts-expect-error TS2339 */}
-                                    {progress.subLabel}
-                                </Typography>
-                            )}
-                            {/* @ts-expect-error TS2339 */}
-                            {progress?.status ===
-                                ProgressStatus.SAVING_DATASET &&
-                                // @ts-expect-error TS2339
-                                progress?.subLabel && (
-                                    <Typography variant="caption">
-                                        {/*
-                                     // @ts-expect-error TS2339 */}
-                                        {`${progress.progress} ${translate(
-                                            // @ts-expect-error TS2339
-                                            progress.subLabel,
-                                        )}`}
-                                    </Typography>
-                                )}
-                        </Box>
-                        {/* @ts-expect-error TS2339 */}
-                        {progress?.status !==
-                            ProgressStatus.UPLOADING_DATASET &&
-                            // @ts-expect-error TS2339
-                            progress?.type !== 'precomputer' && (
-                                <Button
-                                    sx={styles.cancelButton}
-                                    color="inherit"
-                                    onClick={() => {
-                                        setIsCancelDialogOpen(true);
-                                    }}
-                                >
-                                    <Cancel />
-                                </Button>
-                            )}
-                    </Box>
-                    {/*
-                 // @ts-expect-error TS2339 */}
-                    {!!progress?.progress && !!progress?.target && (
-                        <LinearProgress
-                            sx={{
-                                ...styles.progress,
-                                '& .MuiLinearProgress-colorPrimary': {
-                                    ...styles.colorPrimary,
-                                },
-                                '& .MuiLinearProgress-barColorPrimary': {
-                                    ...styles.barColorPrimary,
-                                },
-                            }}
-                            variant="determinate"
-                            // @ts-expect-error TS2339
-                            value={(progress.progress / progress.target) * 100}
+                    {current.isJobError ? (
+                        <Warning fontSize="small" />
+                    ) : (
+                        // always turning: the job is alive, the percentage is
+                        // next to it (a ring at a few % looked frozen)
+                        <CircularProgress
+                            color="inherit"
+                            size={16}
+                            thickness={5}
                         />
                     )}
-                </Box>
-            </Fade>
+                    {title && (
+                        <Box
+                            component="b"
+                            sx={{
+                                fontWeight: 500,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                            }}
+                        >
+                            {translate(title)}
+                        </Box>
+                    )}
+                    {percent !== null && <span>{percent} %</span>}
+                </ButtonBase>
+            )}
+            <Popover
+                open={isShown && !!detailAnchor}
+                anchorEl={detailAnchor}
+                onClose={() => setDetailAnchor(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                slotProps={{ paper: { sx: { width: 300, p: 1.5, mt: 1 } } }}
+            >
+                <Stack gap={1}>
+                    {title && (
+                        <Typography sx={{ fontWeight: 500, fontSize: 14 }}>
+                            {translate(title)}
+                        </Typography>
+                    )}
+                    {current.type === 'publisher' && current.status && (
+                        <Typography variant="caption" title={current.status}>
+                            {translate(current.status)}
+                        </Typography>
+                    )}
+                    {(current.type === 'enricher' ||
+                        current.type === 'precomputer') && (
+                        <Typography variant="caption">
+                            {current.subLabel}
+                        </Typography>
+                    )}
+                    {current.status === ProgressStatus.SAVING_DATASET &&
+                        current.subLabel && (
+                            <Typography variant="caption">
+                                {`${current.progress} ${translate(
+                                    current.subLabel,
+                                )}`}
+                            </Typography>
+                        )}
+                    {percent !== null && (
+                        <LinearProgress variant="determinate" value={percent} />
+                    )}
+                    {canCancel && (
+                        <Button
+                            color="error"
+                            variant="outlined"
+                            startIcon={<Cancel />}
+                            onClick={() => setIsCancelDialogOpen(true)}
+                            sx={{ alignSelf: 'flex-end' }}
+                        >
+                            {translate('cancel')}
+                        </Button>
+                    )}
+                </Stack>
+            </Popover>
             {progress && (
                 <CancelProcessDialog
                     isOpen={isCancelDialogOpen}
@@ -402,6 +370,7 @@ const JobProgressComponent = (props: JobProgressComponentProps) => {
                             setProgress();
                         }
                         setIsCancelDialogOpen(false);
+                        setDetailAnchor(null);
                     }}
                 />
             )}

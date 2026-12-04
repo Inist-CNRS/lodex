@@ -102,12 +102,20 @@ export const exportPrecomputationResults = () => {
     cy.findByText('Download data').click();
 };
 
-// On the data page, nothing is selected by default: the results of a
-// precomputation are only loaded once it is chosen.
+// The results of the finished precomputations are listed in the sidebar,
+// under "Precomputed data"
+export const openPrecomputedDataNav = () => {
+    cy.get('.sidebar')
+        .findByRole('button', { name: /Precomputed data/ })
+        .then(($toggle) => {
+            if ($toggle.attr('aria-expanded') !== 'true') {
+                cy.wrap($toggle).click();
+            }
+        });
+};
+
 export const selectPrecomputedData = (name: string) => {
-    cy.findByLabelText('Select precomputed data').click();
-    // options read "<name> (<status>)"
-    cy.findByRole('option', {
-        name: new RegExp(`^${Cypress._.escapeRegExp(name)} \\(`),
-    }).click();
+    openPrecomputedDataNav();
+    cy.get('.sidebar').findByRole('link', { name }).click();
+    cy.findByRole('heading', { name }).should('be.visible');
 };

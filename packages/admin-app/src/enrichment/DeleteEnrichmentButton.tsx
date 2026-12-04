@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button } from '@mui/material';
+import DeleteIcon from '@mui/icons-material/Delete';
+import { Button, Tooltip } from '@mui/material';
 import { deleteEnrichment } from '../api/enrichment';
 import { toast } from 'react-toastify';
 import { ConfirmPopup } from '@lodex/frontend-common/components/ConfirmPopup';
@@ -41,15 +42,29 @@ export function DeleteEnrichmentButton({
     };
     return (
         <>
-            <Button
-                variant="contained"
-                color="warning"
-                sx={{ height: '100%' }}
-                onClick={() => setIsConfirmPopupOpen(true)}
-                disabled={disabled}
-            >
-                {translate('delete')}
-            </Button>
+            <Tooltip title={translate('delete')}>
+                <span>
+                    <Button
+                        color="inherit"
+                        variant="outlined"
+                        size="small"
+                        aria-label={translate('delete')}
+                        onClick={() => setIsConfirmPopupOpen(true)}
+                        disabled={disabled}
+                        // neutral, as the other actions; the bin in red
+                        sx={{
+                            minWidth: 0,
+                            px: 0.75,
+                            borderColor: 'divider',
+                        }}
+                    >
+                        <DeleteIcon
+                            fontSize="small"
+                            color={disabled ? 'disabled' : 'error'}
+                        />
+                    </Button>
+                </span>
+            </Tooltip>
             <ConfirmPopup
                 cancelLabel={translate('Cancel')}
                 confirmLabel={translate('Accept')}

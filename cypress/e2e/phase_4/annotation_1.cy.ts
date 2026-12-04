@@ -491,10 +491,6 @@ describe('Annotation', () => {
 
             cy.findByLabelText('Open menu').click();
 
-            cy.findByRole('menuitem', { name: /Annotations/ })
-                .should('exist')
-                .trigger('mouseover');
-
             cy.findAllByRole('menuitem', {
                 name: 'Export the annotations',
             })
@@ -557,16 +553,6 @@ describe('Annotation', () => {
             cy.findByRole('button', {
                 name: 'Open menu',
             }).click();
-
-            cy.findByRole('menuitem', {
-                name: 'Model',
-            }).trigger('mouseleave');
-
-            cy.findByRole('menuitem', {
-                name: 'Annotations',
-            }).trigger('mouseenter');
-
-            cy.wait(500);
         });
 
         it('should import annotations from an annotation export', () => {
@@ -708,16 +694,6 @@ describe('Annotation', () => {
                 name: 'Open menu',
             }).click();
 
-            cy.findByRole('menuitem', {
-                name: 'Model',
-            }).trigger('mouseleave');
-
-            cy.findByRole('menuitem', {
-                name: 'Annotations',
-            }).trigger('mouseenter');
-
-            cy.wait(500);
-
             fillInputWithFixture(
                 'input[name="import_annotations"]',
                 'annotations/film-many-annotations.json',
@@ -821,16 +797,6 @@ describe('Annotation', () => {
             cy.findByRole('button', {
                 name: 'Open menu',
             }).click();
-
-            cy.findByRole('menuitem', {
-                name: 'Model',
-            }).trigger('mouseleave');
-
-            cy.findByRole('menuitem', {
-                name: 'Annotations',
-            }).trigger('mouseenter');
-
-            cy.wait(500);
 
             fillInputWithFixture(
                 'input[name="import_annotations"]',

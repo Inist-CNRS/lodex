@@ -41,6 +41,7 @@ export type Enrichment = {
     subPath: string;
     advancedMode: boolean;
     rule: string;
+    webServiceUrl?: string;
     jobId: string;
     errorCount: number;
     name: string;

@@ -65,9 +65,8 @@ export function DeleteManyButton({
         <>
             <Button
                 onClick={handleButtonClick}
-                variant="outlined"
+                color="error"
                 startIcon={<DeleteIcon />}
-                color="primary"
                 size="small"
             >
                 {translate('parsing_delete_many_button_label')}

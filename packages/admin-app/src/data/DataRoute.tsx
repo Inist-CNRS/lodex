@@ -6,8 +6,9 @@ import { fromParsing, fromPublication, fromUpload } from '../selectors';
 import { UploadPage } from '../upload/UploadPage';
 import { preLoadLoaders } from '../loader';
 import withInitialData from '../withInitialData';
-import { Box, Grid, Tab, Tabs } from '@mui/material';
+import { Alert, Box, Button } from '@mui/material';
 import { useContext, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
     Redirect,
     Route,
@@ -17,7 +18,6 @@ import {
     useRouteMatch,
 } from 'react-router';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { PreComputationSelector } from './PreComputationSelector';
 import { useFetchPrecomputations } from './useFetchPrecomputations';
 import { SiteWizardContext } from '../siteWizard/SiteWizardContext';
 import { ImportInProgress } from './ImportInProgress';
@@ -25,8 +25,8 @@ import { PrecomputationPicker } from './PrecomputationPicker';
 import { TaskStatus } from '@lodex/common';
 
 const styles = {
-    // fills the height left in the page body: the grid takes what the tabs
-    // leave, its footer at the bottom of the window
+    // fills the height left in the page body: the grid takes what the title
+    // leaves, its footer at the bottom of the window
     page: {
         flex: 1,
         minHeight: 0,
@@ -54,38 +54,26 @@ export const DataRouteComponent = ({
     const { path } = useRouteMatch();
     const history = useHistory();
 
-    const { isPrecomputationsLoading, precomputations, precomputationsError } =
+    const { isPrecomputationsLoading, precomputations } =
         useFetchPrecomputations();
 
-    const tab = useMemo(() => {
-        const activePath: string = pathname.split('/').pop() as string;
-        return ['dataset', 'precomputation'].includes(activePath)
-            ? activePath
-            : 'dataset';
-    }, [pathname]);
+    const isPrecomputationShown = pathname.endsWith('/precomputation');
 
     const chosenPrecomputation = useMemo(
         () => new URLSearchParams(search).get('precomputation'),
         [search],
     );
-    // on its tab, a single precomputation is shown without choosing it, once
+    // on its page, a single precomputation is shown without choosing it, once
     // finished: the others have no result to show yet
     const [onlyPrecomputation] = precomputations;
     const implicitPrecomputation =
-        tab === 'precomputation' &&
+        isPrecomputationShown &&
         precomputations.length === 1 &&
         onlyPrecomputation.status === TaskStatus.FINISHED
             ? onlyPrecomputation.id
             : null;
     const selectedPrecomputation =
         chosenPrecomputation ?? implicitPrecomputation;
-    // only a finished precomputation has results to show: without one, the
-    // tab invites a click that leads nowhere
-    const hasNoPrecomputation =
-        isPrecomputationsLoading ||
-        !!precomputationsError ||
-        !precomputations?.some(({ status }) => status === TaskStatus.FINISHED);
-
     const precomputationLocation = (precomputationId: string) => {
         const params = new URLSearchParams(search);
         params.set('precomputation', precomputationId);
@@ -101,26 +89,9 @@ export const DataRouteComponent = ({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [chosenPrecomputation, implicitPrecomputation]);
 
-    // Choosing a precomputation shows it: the selector also works from the
-    // dataset tab, so nothing is loaded before the admin has chosen.
+    // Back from the results returns to the list of precomputations
     const setSelectedPrecomputation = (precomputationId: string) => {
-        const isShown = tab === 'precomputation' && !!selectedPrecomputation;
-        if (isShown && precomputationId === selectedPrecomputation) return;
-        const location = precomputationLocation(precomputationId);
-        // from the dataset tab or the list of precomputations, Back must
-        // return to it; from a shown one, to where the admin came from
-        if (isShown) {
-            history.replace(location);
-        } else {
-            history.push(location);
-        }
-    };
-
-    const switchTab = (newTab: string) => {
-        if (newTab === tab) return;
-        history.push(
-            `${pathname.split('/').slice(0, -1).join('/')}/${newTab}${search}`,
-        );
+        history.push(precomputationLocation(precomputationId));
     };
 
     if (canUploadFile && isUploading) {
@@ -138,48 +109,19 @@ export const DataRouteComponent = ({
         return <Redirect to={`${pathname}/dataset${search}`} />;
     }
 
+    const selectedName = precomputations.find(
+        ({ id }) => id === selectedPrecomputation,
+    )?.name;
+
     return (
         <Box sx={styles.page}>
-            <Tabs
-                value={tab}
-                onChange={(_, newValue) => switchTab(newValue)}
-                variant="fullWidth"
-            >
-                <Tab label={translate('dataset')} value="dataset" />
-                <Tab
-                    disabled={hasNoPrecomputation}
-                    label={
-                        <Grid container justifyContent="center">
-                            <Grid item xs={6} alignContent="center">
-                                {translate('precomputed_data')}
-                            </Grid>
-                            {/* a click in the selector must not also reach the
-                                tab: it would navigate without the selection */}
-                            <Grid
-                                item
-                                xs={6}
-                                onClick={(event) => event.stopPropagation()}
-                            >
-                                <PreComputationSelector
-                                    // greyed with its tab
-                                    disabled={hasNoPrecomputation}
-                                    value={selectedPrecomputation}
-                                    onChange={setSelectedPrecomputation}
-                                    data={precomputations || []}
-                                    isLoading={isPrecomputationsLoading}
-                                    error={!!precomputationsError}
-                                />
-                            </Grid>
-                        </Grid>
-                    }
-                    value="precomputation"
-                />
-            </Tabs>
             <Switch>
                 <Route
                     path={`${path}/dataset`}
                     exact
-                    component={ParsingResult}
+                    render={() => (
+                        <ParsingResult title={translate('dataset')} />
+                    )}
                 />
                 <Route
                     path={`${path}/precomputation`}
@@ -189,6 +131,43 @@ export const DataRouteComponent = ({
                             <ParsingResult
                                 key={selectedPrecomputation}
                                 precomputedId={selectedPrecomputation}
+                                // none until the precomputations are loaded
+                                title={selectedName}
+                                notice={
+                                    selectedName && (
+                                        <Alert
+                                            severity="info"
+                                            // neutral: the theme's info is magenta
+                                            sx={{
+                                                py: 0,
+                                                mb: 1.25,
+                                                bgcolor: 'action.hover',
+                                                color: 'text.primary',
+                                                '& .MuiAlert-icon': {
+                                                    color: 'text.secondary',
+                                                },
+                                            }}
+                                            action={
+                                                <Button
+                                                    component={Link}
+                                                    to={`${path}/dataset`}
+                                                    size="small"
+                                                >
+                                                    {translate(
+                                                        'back_to_dataset',
+                                                    )}
+                                                </Button>
+                                            }
+                                        >
+                                            {translate(
+                                                'precomputed_result_of',
+                                                {
+                                                    name: selectedName,
+                                                },
+                                            )}
+                                        </Alert>
+                                    )
+                                }
                             />
                         ) : (
                             <PrecomputationPicker

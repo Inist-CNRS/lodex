@@ -4,6 +4,7 @@ import 'ace-builds/src-noconflict/mode-ini';
 import 'ace-builds/src-noconflict/mode-json';
 import 'ace-builds/src-noconflict/mode-ejs';
 import 'ace-builds/src-noconflict/theme-monokai';
+import 'ace-builds/src-noconflict/theme-textmate';
 
 type SourceCodeFieldProps = {
     input: {
@@ -13,6 +14,8 @@ type SourceCodeFieldProps = {
     label?: string;
     dispatch?: any;
     mode?: string;
+    // dark by default; textmate is light
+    theme?: 'monokai' | 'textmate';
     style?: React.CSSProperties;
     width?: string;
     height?: string;
@@ -25,11 +28,12 @@ export const SourceCodeField = ({
     label,
     dispatch,
     mode = 'ini',
+    theme = 'monokai',
     ...custom
 }: SourceCodeFieldProps) => (
     <AceEditor
         mode={mode}
-        theme="monokai"
+        theme={theme}
         wrapEnabled={true}
         fontSize={14}
         value={input.value}
@@ -39,6 +43,9 @@ export const SourceCodeField = ({
         style={{
             ...custom.style,
             borderRadius: '5px',
+            // keeps the z-indexes of the gutter inside the editor, under
+            // sticky bars
+            isolation: 'isolate',
         }}
     />
 );

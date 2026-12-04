@@ -15,9 +15,10 @@ import { enUS, frFR } from '@mui/material/locale';
 import { enUS as enUSDatagrid, frFR as frFRDatagrid } from '@mui/x-data-grid';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Router } from 'react-router-dom';
-import { getLocale } from '@lodex/common';
+import { adminTheme, getLocale } from '@lodex/common';
 import './ace-vite-loader';
-import defaultTheme from '../../../src/app/custom/themes/default/defaultTheme';
+// @ts-expect-error TS2307: stylesheet bundled by Vite
+import './theme/admin.css';
 import configureStore from '@lodex/frontend-common/configureStore';
 import { I18N } from '@lodex/frontend-common/i18n/I18NContext';
 import phrasesFor from '@lodex/frontend-common/i18n/translations';
@@ -76,7 +77,7 @@ root.render(
         <QueryClientProvider client={queryClient}>
             <ThemeProvider
                 // @ts-expect-error TS2345
-                theme={createThemeMui(defaultTheme, localesMUI.get(locale))}
+                theme={createThemeMui(adminTheme, localesMUI.get(locale))}
             >
                 <I18N>
                     <Router history={history}>

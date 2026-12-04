@@ -131,9 +131,9 @@ describe('<EnrichmentFormComponent />', () => {
         expect(subPathField).toBeInTheDocument();
         expect(subPathField).toHaveValue('');
 
-        const submitButton = screen.getByText('save');
-        expect(submitButton).toBeInTheDocument();
-        expect(submitButton).toBeDisabled();
+        // nothing to save until a value changes
+        expect(screen.queryByText('save')).not.toBeInTheDocument();
+        expect(screen.getByText('no_changes')).toBeInTheDocument();
     });
 
     it('should render form with valid initial values', async () => {
@@ -162,9 +162,9 @@ describe('<EnrichmentFormComponent />', () => {
         expect(nameField).toBeInTheDocument();
         expect(nameField).toHaveValue('Test Enrichment');
 
-        const advancedModeCheckbox = screen.getByLabelText('advancedMode');
-        expect(advancedModeCheckbox).toBeInTheDocument();
-        expect(advancedModeCheckbox).not.toBeChecked();
+        expect(
+            screen.getByRole('button', { name: 'advancedMode' }),
+        ).toHaveAttribute('aria-pressed', 'false');
 
         const webServiceUrlField = screen.getByLabelText('webServiceUrl *');
         expect(webServiceUrlField).toBeInTheDocument();
@@ -182,10 +182,11 @@ describe('<EnrichmentFormComponent />', () => {
         expect(subPathField).toBeInTheDocument();
         expect(subPathField).toHaveValue('/test');
 
-        const submitButton = screen.getByText('save');
-        expect(submitButton).toBeInTheDocument();
+        await act(async () => {
+            fireEvent.change(nameField, { target: { value: 'Renamed' } });
+        });
         await waitFor(() => {
-            expect(submitButton).not.toBeDisabled();
+            expect(screen.getByText('save')).not.toBeDisabled();
         });
     });
 
@@ -213,6 +214,65 @@ describe('<EnrichmentFormComponent />', () => {
                 screen.getByText('error_field_required'),
             ).toBeInTheDocument();
         });
+    });
+
+    it('should show the missing source column on save, without saving', async () => {
+        const screen = render(
+            <EnrichmentForm
+                {...defaultProps}
+                initialValues={
+                    {
+                        name: 'test',
+                        dataSource: 'dataset',
+                        webServiceUrl: '//test',
+                    } as unknown as Enrichment
+                }
+            />,
+        );
+
+        await act(async () => {
+            fireEvent.change(screen.getByLabelText('fieldName *'), {
+                target: { value: 'Renamed' },
+            });
+        });
+        const saveButton = screen.getByRole('button', { name: 'save' });
+        // not greyed out: the click tells what is missing
+        expect(saveButton).not.toBeDisabled();
+
+        await act(async () => {
+            fireEvent.click(saveButton);
+        });
+
+        await waitFor(() => {
+            expect(
+                screen.getByText('error_field_required'),
+            ).toBeInTheDocument();
+        });
+        expect(createEnrichment).not.toHaveBeenCalled();
+    });
+
+    it('should show the missing data source on save, even untouched', async () => {
+        const screen = render(<EnrichmentForm {...defaultProps} />);
+
+        await act(async () => {
+            fireEvent.change(screen.getByLabelText('fieldName *'), {
+                target: { value: 'New' },
+            });
+        });
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'save' }));
+        });
+
+        await waitFor(() => {
+            expect(
+                within(
+                    screen.getByRole('group', {
+                        name: 'aria-group-dataSource',
+                    }),
+                ).getByText('error_field_required'),
+            ).toBeInTheDocument();
+        });
+        expect(createEnrichment).not.toHaveBeenCalled();
     });
 
     it('should require the webServiceUrl field', async () => {
@@ -300,9 +360,7 @@ describe('<EnrichmentFormComponent />', () => {
         await act(async () => {
             fireEvent.click(
                 within(
-                    screen.getByRole('group', {
-                        name: 'aria-group-sourceColumn',
-                    }),
+                    field.closest('.MuiAutocomplete-root') as HTMLElement,
                 ).getByLabelText('Clear'),
             );
         });

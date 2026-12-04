@@ -1,174 +1,208 @@
-import AspectRatioIcon from '@mui/icons-material/AspectRatio';
-import StorageIcon from '@mui/icons-material/Storage';
-
-import { connect } from 'react-redux';
-import { Link, NavLink } from 'react-router-dom';
-
-import MapsUgcIcon from '@mui/icons-material/MapsUgc';
+import MenuIcon from '@mui/icons-material/Menu';
 import {
-    AppBar,
     Box,
-    Button,
+    Chip,
     CircularProgress,
+    IconButton,
     Link as MuiLink,
-    Toolbar,
+    Stack,
+    Typography,
+    useMediaQuery,
+    type Theme,
 } from '@mui/material';
+import { useState } from 'react';
+import { useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { fromFields, fromUser } from '@lodex/frontend-common/sharedSelectors';
 import PublicationButton from '../publish/PublicationButton';
 import ValidationButton from '../publish/ValidationButton';
 import { fromPublication } from '../selectors';
-import GoToPublicationButton from './GoToPublicationButton';
+import { MobileNavigation } from '../Sidebar/Sidebar';
+import GoToPublicationButton, { getTenantName } from './GoToPublicationButton';
 import JobProgress from './JobProgress';
 import Menu from './Menu';
-import SidebarToggleButton from './SidebarToggleButton';
+import { APPBAR_HEIGHT } from '../ui/layout';
 
-const styles = {
-    linksContainer: {
-        display: 'flex',
-        justifyContent: 'space-between',
-        flex: 1,
-        alignItems: 'stretch',
-        height: 64,
-    },
-    linkToHome: {
-        color: `var(--contrast-main) !important`,
-        textDecoration: 'none',
-        marginRight: '1rem',
-        textTransform: 'uppercase',
-        fontWeight: 'bold',
-        lineHeight: '54px',
-        fontSize: 26,
-    },
-    button: {
-        color: 'var(--contrast-main)',
-        borderRadius: 0,
-        padding: '0 20px',
-        boxSizing: 'border-box',
-        borderBottom: `3px solid var(--primary-main)`,
-        '&:hover': {
-            transition: 'all ease-in-out 400ms',
-            borderBottom: `3px solid var(--contrast-main)`,
-            color: 'var(--contrast-main)',
-        },
-        '&.active': {
-            borderBottom: `3px solid var(--contrast-main)`,
-            backgroundColor: 'var(--neutral-dark-transparent)',
-        },
-    },
+export { APPBAR_HEIGHT };
+
+export const useIsMobile = () =>
+    useMediaQuery((theme: Theme) => theme.breakpoints.down('md'));
+
+const Logo = () => {
+    const { translate } = useTranslate();
+    return (
+        <MuiLink
+            component={Link}
+            to="/data/existing"
+            title={translate('back_to_dataset')}
+            underline="none"
+            sx={{
+                fontWeight: 500,
+                fontSize: 17,
+                letterSpacing: '.04em',
+                color: 'primary.main',
+                '&:hover': { opacity: 0.8 },
+            }}
+        >
+            LODEX
+        </MuiLink>
+    );
 };
 
-interface AppbarComponentProps {
-    isLoading?: boolean;
-    isAdmin: boolean;
-    hasPublishedDataset?: boolean;
-    invalidFields?: object[];
+const PublicationStatus = () => {
+    const { translate } = useTranslate();
+    const isPublished = useSelector(fromPublication.hasPublishedDataset);
+    return (
+        <Chip
+            size="small"
+            label={translate(
+                isPublished ? 'site_published' : 'site_not_published',
+            )}
+            icon={
+                <Box
+                    component="span"
+                    sx={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: '50%',
+                        backgroundColor: 'currentColor',
+                    }}
+                />
+            }
+            sx={{
+                height: 22,
+                fontSize: 12,
+                pl: 0.5,
+                color: isPublished ? 'success.dark' : 'text.secondary',
+                backgroundColor: isPublished
+                    ? 'rgba(125, 189, 66, .14)'
+                    : 'action.hover',
+                '& .MuiChip-icon': { color: 'inherit' },
+            }}
+        />
+    );
+};
+
+const TenantName = () => (
+    <Typography noWrap sx={{ fontSize: 14, color: 'text.primary' }}>
+        {getTenantName()}
+    </Typography>
+);
+
+interface AppBarProps {
     // points at the site just generated
     isPublishedSiteHighlighted?: boolean;
 }
 
-const AppbarComponent = ({
-    isLoading = false,
-    isAdmin,
-    hasPublishedDataset,
-    invalidFields,
-    isPublishedSiteHighlighted,
-}: AppbarComponentProps) => {
+// Top bar: logo, instance, job progress, publication and the "⋮" menu. On small
+// screens, the sections and the publication move to a drawer
+const AppBar = ({ isPublishedSiteHighlighted = false }: AppBarProps) => {
     const { translate } = useTranslate();
-    const leftElement = (
-        <Box sx={{ display: 'flex', paddingLeft: '80px' }}>
-            {isAdmin && (
-                <>
-                    <Button
-                        component={NavLink}
-                        to="/data"
-                        variant="text"
-                        startIcon={<StorageIcon />}
-                        sx={styles.button}
-                    >
-                        <span>{translate('data')}</span>
-                    </Button>
-                    <Button
-                        component={NavLink}
-                        to="/display"
-                        variant="text"
-                        startIcon={<AspectRatioIcon />}
-                        sx={styles.button}
-                    >
-                        <span>{translate('display')}</span>
-                    </Button>
-                    <Button
-                        component={NavLink}
-                        to="/annotations"
-                        variant="text"
-                        startIcon={<MapsUgcIcon />}
-                        sx={styles.button}
-                    >
-                        <span>{translate('annotations')}</span>
-                    </Button>
-                </>
-            )}
-        </Box>
+    const isMobile = useIsMobile();
+    const [isNavigationOpen, setIsNavigationOpen] = useState(false);
+    const isLoading = useSelector(
+        (state: { loading?: boolean }) => state.loading,
     );
+    const isAdmin = useSelector(fromUser.isAdmin);
+    const hasPublishedDataset = useSelector(
+        fromPublication.hasPublishedDataset,
+    );
+    const hasInvalidFields =
+        useSelector(fromFields.getInvalidFields).length > 0;
 
-    const rightElement = (
-        <>
-            {isAdmin && (
-                <div style={{ display: 'flex' }}>
-                    <JobProgress />
-                    {hasPublishedDataset && (
-                        <GoToPublicationButton
-                            isHighlighted={isPublishedSiteHighlighted}
-                        />
-                    )}
-                    {/*
-                     // @ts-expect-error TS18048 */}
-                    {invalidFields.length > 0 && <ValidationButton />}
-                    <PublicationButton />
-                    <Menu />
-                </div>
-            )}
-            {isLoading && (
-                <CircularProgress
-                    variant="indeterminate"
-                    // @ts-expect-error TS2322
-                    color="#fff"
-                    size={30}
-                    thickness={2}
-                />
-            )}
-        </>
+    const goToSite = hasPublishedDataset && (
+        <GoToPublicationButton isHighlighted={isPublishedSiteHighlighted} />
     );
 
     return (
-        <AppBar className="appbar">
-            <Toolbar disableGutters>
-                {isAdmin && <SidebarToggleButton />}
-                <MuiLink
-                    component={Link}
-                    to="/"
-                    sx={{
-                        ...styles.linkToHome,
-                        marginLeft: !isAdmin ? 2 : 0,
-                    }}
+        <Box
+            component="header"
+            className="appbar"
+            sx={{
+                position: 'sticky',
+                top: 0,
+                zIndex: 'appBar',
+                height: APPBAR_HEIGHT,
+                flex: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.25,
+                px: { xs: 1, md: 2 },
+                backgroundColor: 'common.white',
+                borderBottom: 1,
+                borderColor: 'divider',
+            }}
+        >
+            {isAdmin && isMobile && (
+                <IconButton
+                    onClick={() => setIsNavigationOpen(true)}
+                    aria-label={translate('open_navigation')}
+                    aria-expanded={isNavigationOpen}
                 >
-                    Lodex
-                </MuiLink>
-                <Box sx={styles.linksContainer}>
-                    {leftElement}
-                    {rightElement}
-                </Box>
-            </Toolbar>
-        </AppBar>
+                    <MenuIcon />
+                </IconButton>
+            )}
+            <Logo />
+            {isAdmin && !isMobile && (
+                <>
+                    <Box component="span" sx={{ color: 'divider' }}>
+                        /
+                    </Box>
+                    <TenantName />
+                    <PublicationStatus />
+                </>
+            )}
+            <Stack
+                direction="row"
+                alignItems="center"
+                gap={1}
+                sx={{ ml: 'auto', minWidth: 0 }}
+            >
+                {isLoading && (
+                    <CircularProgress
+                        size={20}
+                        thickness={4}
+                        aria-label={translate('loading')}
+                    />
+                )}
+                {isAdmin && (
+                    <>
+                        <JobProgress />
+                        {hasInvalidFields && <ValidationButton />}
+                        {!isMobile && (
+                            <>
+                                {goToSite}
+                                <PublicationButton />
+                            </>
+                        )}
+                        <Menu />
+                    </>
+                )}
+            </Stack>
+            {isAdmin && isMobile && (
+                <MobileNavigation
+                    open={isNavigationOpen}
+                    onClose={() => setIsNavigationOpen(false)}
+                    header={
+                        <Stack gap={0.5} alignItems="flex-start">
+                            <Stack direction="row" gap={1} alignItems="center">
+                                <Logo />
+                                <TenantName />
+                            </Stack>
+                            <PublicationStatus />
+                        </Stack>
+                    }
+                    footer={
+                        <>
+                            {goToSite}
+                            <PublicationButton />
+                        </>
+                    }
+                />
+            )}
+        </Box>
     );
 };
 
-// @ts-expect-error TS7006
-const mapStateToProps = (state) => ({
-    isLoading: state.loading,
-    isAdmin: fromUser.isAdmin(state),
-    hasPublishedDataset: fromPublication.hasPublishedDataset(state),
-    invalidFields: fromFields.getInvalidFields(state),
-});
-
-export default connect(mapStateToProps)(AppbarComponent);
+export default AppBar;

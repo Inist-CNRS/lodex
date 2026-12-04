@@ -17,8 +17,20 @@ jest.mock('../upload/UploadPage', () => ({
 
 jest.mock('../parsing/ParsingResult', () => ({
     __esModule: true,
-    default: ({ precomputedId }: { precomputedId?: string }) => (
-        <div data-testid="parsing-result">{precomputedId}</div>
+    default: ({
+        precomputedId,
+        title,
+        notice,
+    }: {
+        precomputedId?: string;
+        title?: string;
+        notice?: React.ReactNode;
+    }) => (
+        <div data-testid="parsing-result">
+            {precomputedId}
+            <h1>{title}</h1>
+            {notice}
+        </div>
     ),
 }));
 
@@ -137,25 +149,19 @@ describe('DataRouteComponent', () => {
         expect(screen.getByTestId('parsing-result')).toHaveTextContent('pc1');
     });
 
-    it('should disable the precomputed tab until a precomputation is finished', () => {
+    it('should title the results with the precomputation and link back to the dataset', () => {
         mockPrecomputations = [
-            { id: 'pc1', name: 'Not run', status: '' },
-            { id: 'pc2', name: 'Running', status: TaskStatus.IN_PROGRESS },
+            { id: 'pc1', name: 'Statistics', status: TaskStatus.FINISHED },
         ];
-        const { rerender } = renderPrecomputationTab();
+        renderPrecomputationTab();
 
+        expect(screen.getByRole('heading')).toHaveTextContent('Statistics');
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            /precomputed_result_of/,
+        );
         expect(
-            screen.getByRole('tab', { name: /precomputed_data/ }),
-        ).toBeDisabled();
-
-        mockPrecomputations = [
-            { id: 'pc1', name: 'Not run', status: '' },
-            { id: 'pc2', name: 'Done', status: TaskStatus.FINISHED },
-        ];
-        rerender(precomputationTab);
-        expect(
-            screen.getByRole('tab', { name: /precomputed_data/ }),
-        ).toBeEnabled();
+            screen.getByRole('link', { name: 'back_to_dataset' }),
+        ).toHaveAttribute('href', '/data/dataset');
     });
 
     it('should not tell there is no precomputation while the list loads', () => {

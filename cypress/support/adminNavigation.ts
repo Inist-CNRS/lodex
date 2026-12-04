@@ -1,24 +1,27 @@
 import { goToPublishedResources } from './datasetImportPage';
 
 export const goToData = () => {
-    cy.get('.appbar').contains('Data').click({ force: true }); // avoid bug due of detached DOM element
+    cy.get('.sidebar').contains('Data').click({ force: true }); // avoid bug due of detached DOM element
 
     cy.location('hash').should('contains', '#/data/existing');
 };
 
 export const goToDisplay = () => {
-    cy.get('.appbar').contains('Display').click({ force: true }); // avoid bug due of detached DOM element
+    cy.get('.sidebar').contains('Layout').click({ force: true }); // avoid bug due of detached DOM element
 
     cy.location('hash').should('equal', '#/display/dataset');
 };
 export const goToPreComputation = () => {
-    cy.get('.sidebar').contains('Precomputed').click({ force: true }); // avoid bug due of detached DOM element
+    // not "Precomputed data"
+    cy.get('.sidebar')
+        .contains(/^Precomputed$/)
+        .click({ force: true }); // avoid bug due of detached DOM element
 
     cy.location('hash').should('equal', '#/data/precomputed');
 };
 
 export const goToResourcePage = () => {
-    cy.get('.appbar').contains('Display').click({ force: true }); // avoid bug due of detached DOM element
+    cy.get('.sidebar').contains('Layout').click({ force: true }); // avoid bug due of detached DOM element
 
     cy.location('hash').should('equal', '#/display/dataset');
     cy.get('.sidebar').contains('Main resource').click();

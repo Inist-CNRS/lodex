@@ -1,0 +1,95 @@
+import { act, fireEvent, screen } from '@testing-library/react';
+import { render } from '../test-utils';
+import { ActionDock } from './ActionDock';
+
+describe('ActionDock', () => {
+    it('offers cancel and save once something changed', () => {
+        const onCancel = jest.fn();
+        const onSave = jest.fn();
+        render(<ActionDock isDirty onCancel={onCancel} onSave={onSave} />);
+
+        expect(screen.getByText('unsaved_changes')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
+        fireEvent.click(screen.getByRole('button', { name: 'save' }));
+        expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(onSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('is the submit button of the surrounding form without onSave', () => {
+        const onSubmit = jest.fn((event) => event.preventDefault());
+        render(
+            <form onSubmit={onSubmit}>
+                <input aria-label="name" />
+                <input aria-label="url" />
+                <ActionDock isDirty onCancel={jest.fn()} />
+            </form>,
+        );
+
+        expect(screen.getByRole('button', { name: 'save' })).toHaveAttribute(
+            'type',
+            'submit',
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'save' }));
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+
+    it('disables save when asked', () => {
+        render(
+            <ActionDock
+                isDirty
+                isSaveDisabled
+                onCancel={jest.fn()}
+                onSave={jest.fn()}
+            />,
+        );
+        expect(screen.getByRole('button', { name: 'save' })).toBeDisabled();
+    });
+
+    it('shows the idle action while nothing changed', () => {
+        render(
+            <ActionDock
+                isDirty={false}
+                onCancel={jest.fn()}
+                onSave={jest.fn()}
+                idleAction={<button>Fermer</button>}
+            />,
+        );
+        expect(screen.getByText('no_changes')).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'Fermer' }),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'save' })).toBeNull();
+    });
+
+    it('opens and closes the preview, keeping its summary visible', async () => {
+        render(
+            <ActionDock
+                isDirty={false}
+                onCancel={jest.fn()}
+                onSave={jest.fn()}
+                preview={{
+                    title: 'Aperçu de la valeur*',
+                    summary: <span>{'"Rocky"'}</span>,
+                    content: <p>Toutes les valeurs</p>,
+                }}
+            />,
+        );
+        const toggle = screen.getByRole('button', {
+            name: 'Aperçu de la valeur*',
+        });
+        expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.getByText('"Rocky"')).toBeInTheDocument();
+
+        fireEvent.click(toggle);
+        expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByText('Toutes les valeurs')).toBeVisible();
+
+        // a click in the preview keeps it, a click on the page closes it
+        fireEvent.click(screen.getByText('Toutes les valeurs'));
+        expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        // the listener starts one tick after the mount
+        await act(() => new Promise((resolve) => setTimeout(resolve)));
+        fireEvent.click(document.body);
+        expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    });
+});

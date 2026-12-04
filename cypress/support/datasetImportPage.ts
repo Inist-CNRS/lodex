@@ -170,7 +170,6 @@ export const importModel = (
 ) => {
     adminNavigation.goToDisplay();
     cy.get('[aria-label="Open menu"]').click();
-    cy.contains('Model').trigger('mouseover');
     cy.contains('Import a model').click();
     fillInputWithFixture('input[name="file_model"]', filename, mimeType);
     cy.wait(300);

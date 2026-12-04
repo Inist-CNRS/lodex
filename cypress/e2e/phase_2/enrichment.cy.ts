@@ -102,7 +102,7 @@ describe('Enrichment', () => {
 
         enrichmentFormPage.openEnrichment();
 
-        cy.contains('Add more').click();
+        enrichmentFormPage.openNewEnrichmentForm();
         cy.waitForNetworkIdle(2500);
         cy.findByLabelText('Name *').type('enrichment');
 
@@ -158,7 +158,7 @@ describe('Enrichment', () => {
 
         enrichmentFormPage.openEnrichment();
 
-        cy.contains('Add more').click();
+        enrichmentFormPage.openNewEnrichmentForm();
         cy.waitForNetworkIdle(2500);
         cy.findByLabelText('Name *').type('enrichment');
 
@@ -191,8 +191,6 @@ describe('Enrichment', () => {
 
         cy.findByRole('link', { name: 'Data' }).click();
         cy.waitForNetworkIdle(2500);
-
-        cy.findByText('Precomputed data').click();
         precomputation.selectPrecomputedData('Statistics');
         cy.waitForNetworkIdle(2500);
 

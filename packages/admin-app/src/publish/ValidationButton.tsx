@@ -2,7 +2,7 @@ import { connect } from 'react-redux';
 import compose from 'recompose/compose';
 import withHandlers from 'recompose/withHandlers';
 import withState from 'recompose/withState';
-import { List, Popover, IconButton, Tooltip, Box } from '@mui/material';
+import { Box, Button, List, Popover } from '@mui/material';
 
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 import ValidationField from './ValidationField';
@@ -13,16 +13,8 @@ import { getEditFieldRedirectUrl } from '../fields/FieldGrid';
 import WarningIcon from '@mui/icons-material/Warning';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 
-const anchorOrigin = { horizontal: 'right', vertical: 'top' };
-const targetOrigin = { horizontal: 'right', vertical: 'bottom' };
-
-const styles = {
-    container: {
-        display: 'flex',
-        alignItems: 'center',
-        marginRight: '1rem',
-    },
-};
+const anchorOrigin = { horizontal: 'right', vertical: 'bottom' };
+const transformOrigin = { horizontal: 'right', vertical: 'top' };
 
 interface ValidationButtonComponentProps {
     popover: {
@@ -62,42 +54,24 @@ const ValidationButtonComponent = ({
     };
 
     return (
-        <Box sx={styles.container}>
-            <Tooltip title={translate(`show_publication_errors`)}>
-                {/*
-                 // @ts-expect-error TS2769 */}
-                <IconButton
-                    color="warning"
-                    variant="contained"
-                    onClick={handleShowErrorsClick}
-                    className={'validation-button'}
-                    sx={{
-                        '&::before': {
-                            content: '""',
-                            position: 'absolute',
-                            width: '10px',
-                            height: '10px',
-                            // @ts-expect-error TS2339
-                            background: ({ palette }) => palette.contrast.main,
-                            zIndex: -1,
-                            marginTop: '5px',
-                        },
-                    }}
-                >
-                    {/* Set a warningIcon with an after block white */}
-                    <WarningIcon
-                        sx={{
-                            fontSize: '30px',
-                        }}
-                    />
-                </IconButton>
-            </Tooltip>
+        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            <Button
+                color="warning"
+                variant="outlined"
+                startIcon={<WarningIcon />}
+                onClick={handleShowErrorsClick}
+                className="validation-button"
+                sx={{ whiteSpace: 'nowrap', flex: 'none' }}
+            >
+                {translate('show_publication_errors')}
+            </Button>
             <Popover
                 open={popover.show}
                 anchorEl={popover.anchorEl}
                 // @ts-expect-error TS2322
                 anchorOrigin={anchorOrigin}
-                targetOrigin={targetOrigin}
+                // @ts-expect-error TS2322
+                transformOrigin={transformOrigin}
                 onClose={handleHideErrors}
             >
                 <List className="validation">

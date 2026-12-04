@@ -1,169 +1,451 @@
-import { useContext } from 'react';
-import MenuList from '@mui/material/MenuList';
-import Drawer from '@mui/material/Drawer';
-import GridOnIcon from '@mui/icons-material/GridOn';
-import PostAddIcon from '@mui/icons-material/PostAdd';
-import MediationIcon from '@mui/icons-material/Mediation';
-import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
-import HomeIcon from '@mui/icons-material/Home';
-import EqualizerIcon from '@mui/icons-material/Equalizer';
 import ArticleIcon from '@mui/icons-material/Article';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
+import CloseIcon from '@mui/icons-material/Close';
+import DashboardIcon from '@mui/icons-material/Dashboard';
 import DocumentScannerIcon from '@mui/icons-material/DocumentScanner';
+import EqualizerIcon from '@mui/icons-material/Equalizer';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import FolderOpenIcon from '@mui/icons-material/FolderOpen';
+import HomeIcon from '@mui/icons-material/Home';
 import ManageSearchIcon from '@mui/icons-material/ManageSearch';
-import { compose } from 'recompose';
-import { connect } from 'react-redux';
-import { fromPublication } from '../selectors';
-import { SidebarContext } from './SidebarContext';
-import { useRouteMatch } from 'react-router-dom';
-import { SCOPE_DATASET, SCOPE_DOCUMENT, SCOPE_GRAPHIC } from '@lodex/common';
-import { MenuItemLink } from './MenuItemLink';
+import MemoryIcon from '@mui/icons-material/Memory';
+import TableChartIcon from '@mui/icons-material/TableChart';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
+import {
+    Box,
+    Collapse,
+    Divider,
+    Drawer,
+    IconButton,
+    List,
+    ListItemButton,
+    ListItemIcon,
+    ListItemText,
+    ListSubheader,
+    Stack,
+} from '@mui/material';
+import {
+    Fragment,
+    useEffect,
+    useState,
+    type ReactElement,
+    type ReactNode,
+} from 'react';
+import { useSelector } from 'react-redux';
+import { NavLink, useLocation, useRouteMatch } from 'react-router-dom';
+import {
+    SCOPE_DATASET,
+    SCOPE_DOCUMENT,
+    SCOPE_GRAPHIC,
+    TaskStatus,
+} from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { useFetchPrecomputations } from '../data/useFetchPrecomputations';
+import { fromPublication } from '../selectors';
 
-const DRAWER_CLOSED_WIDTH = 50;
-const DRAWER_OPEN_WIDTH = 205;
-const ACTIVE_BORDER_WIDTH = 3;
+export const SIDEBAR_WIDTH = 226;
 
-interface SidebarProps {
-    hasPublishedDataset: boolean;
-}
+type NavItem = {
+    to: string;
+    label: string;
+    icon: ReactElement;
+    // marks the item active, defaults to `to`
+    match?: string;
+};
 
-const Sidebar = ({ hasPublishedDataset }: SidebarProps) => {
+const navItemSx = {
+    borderRadius: 1.5,
+    py: 0.75,
+    px: 1.25,
+    gap: 1,
+    '&.Mui-selected': {
+        color: 'primary.dark',
+        fontWeight: 500,
+    },
+};
+
+const navTextProps = {
+    fontSize: 14,
+    fontWeight: 'inherit',
+    noWrap: true,
+};
+
+const NavItemLink = ({
+    item,
+    isActive,
+    onNavigate,
+    sx,
+}: {
+    item: Omit<NavItem, 'icon'> & { icon?: ReactElement };
+    isActive: boolean;
+    onNavigate?(): void;
+    sx?: object;
+}) => (
+    <ListItemButton
+        component={NavLink}
+        to={item.to}
+        // NavLink would mark every link of the path active, query aside
+        isActive={() => isActive}
+        onClick={onNavigate}
+        selected={isActive}
+        aria-current={isActive ? 'page' : undefined}
+        sx={{ ...navItemSx, ...sx }}
+    >
+        {item.icon && (
+            <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
+                {item.icon}
+            </ListItemIcon>
+        )}
+        <ListItemText
+            primary={item.label}
+            primaryTypographyProps={navTextProps}
+        />
+    </ListItemButton>
+);
+
+const PRECOMPUTATION_PATH = '/data/existing/precomputation';
+
+// Results of the finished precomputations, under the dataset
+const PrecomputedDataNav = ({ onNavigate }: { onNavigate?(): void }) => {
     const { translate } = useTranslate();
-    const matchDisplayRoute = useRouteMatch('/display');
-    const matchConfigRoute = useRouteMatch('/config');
-    const matchDataRoute = useRouteMatch('/data') || matchConfigRoute;
-
-    const { open } = useContext(SidebarContext);
-
-    if (!matchDisplayRoute && !matchDataRoute) {
-        return null;
-    }
-
-    const menuItems = [
-        matchDataRoute && (
-            <MenuItemLink
-                to="/data/existing"
-                primaryText={translate('data')}
-                leftIcon={<GridOnIcon />}
-                key="data-existing"
-            />
-        ),
-        matchDataRoute && (
-            <MenuItemLink
-                to="/data/enrichment"
-                primaryText={translate('enrichment')}
-                leftIcon={<PostAddIcon />}
-                key="data-enrichment"
-            />
-        ),
-        matchDataRoute && (
-            <MenuItemLink
-                to="/data/precomputed"
-                primaryText={translate('precomputed')}
-                leftIcon={<MediationIcon />}
-                key="data-precomputed"
-            />
-        ),
-        matchDataRoute && hasPublishedDataset && (
-            <MenuItemLink
-                to="/data/removed"
-                primaryText={translate('hidden_resources')}
-                leftIcon={<VisibilityOffIcon />}
-                key="data-removed"
-            />
-        ),
-        matchDisplayRoute && (
-            <MenuItemLink
-                to={`/display/${SCOPE_DATASET}`}
-                primaryText={translate('home')}
-                leftIcon={<HomeIcon />}
-                key="display-home"
-            />
-        ),
-        matchDisplayRoute && (
-            <MenuItemLink
-                to={`/display/${SCOPE_DOCUMENT}/main`}
-                primaryText={translate('main_resource')}
-                leftIcon={<ArticleIcon />}
-                key="display-main-resource"
-            />
-        ),
-        matchDisplayRoute && (
-            <MenuItemLink
-                to={`/display/${SCOPE_DOCUMENT}/subresource`}
-                primaryText={translate('subresources')}
-                leftIcon={<DocumentScannerIcon />}
-                key="display-subresources"
-            />
-        ),
-        matchDisplayRoute && (
-            <MenuItemLink
-                to={`/display/${SCOPE_GRAPHIC}`}
-                primaryText={translate('graph_pages')}
-                leftIcon={<EqualizerIcon />}
-                key="display-graph-pages"
-            />
-        ),
-
-        matchDisplayRoute && (
-            <MenuItemLink
-                to={`/display/search`}
-                primaryText={translate('search_page')}
-                leftIcon={<ManageSearchIcon />}
-                key="display-search-page"
-            />
-        ),
-    ].filter(Boolean);
+    const { precomputations, isPrecomputationsLoading, precomputationsError } =
+        useFetchPrecomputations();
+    const finished = precomputations.filter(
+        ({ status }) => status === TaskStatus.FINISHED,
+    );
+    const isShown = !!useRouteMatch(PRECOMPUTATION_PATH);
+    const { search } = useLocation();
+    const shownId = isShown
+        ? new URLSearchParams(search).get('precomputation')
+        : null;
+    const [isOpen, setIsOpen] = useState(isShown);
+    useEffect(() => {
+        if (isShown) setIsOpen(true);
+    }, [isShown]);
 
     return (
         <>
-            <Drawer
-                variant="permanent"
-                open={open}
-                className="sidebar"
-                sx={{
-                    width: open ? DRAWER_OPEN_WIDTH : DRAWER_CLOSED_WIDTH,
-                    zIndex: 0,
-                    transition: 'width 225ms cubic-bezier(0.4, 0, 0.6, 1) 0ms',
-                    '& .MuiDrawer-paper': {
-                        overflowX: 'hidden',
-                        paddingTop: '64px',
-                        backgroundColor: 'var(--neutral-dark-very-dark)',
-                        color: 'var(--contrast-main)',
-                        width: open ? DRAWER_OPEN_WIDTH : DRAWER_CLOSED_WIDTH,
-                        transition:
-                            'width 225ms cubic-bezier(0.4, 0, 0.6, 1) 0ms',
-                    },
-                    '& .MuiMenuItem-root': {
-                        fontSize: 'inherit',
-                        borderLeft: `${ACTIVE_BORDER_WIDTH}px solid transparent`,
-                        '&.active': {
-                            borderLeft: `${ACTIVE_BORDER_WIDTH}px solid var(--primary-main)`,
-                            backgroundColor: 'var(--neutral-dark-dark)',
-                        },
-                        '&:hover': {
-                            transition: 'background-color ease-in-out 400ms',
-                            color: 'var(--contrast-main)',
-                            backgroundColor: 'var(--neutral-dark-light)',
-                        },
-                        '& .MuiListItemIcon-root': {
-                            minWidth: DRAWER_CLOSED_WIDTH - ACTIVE_BORDER_WIDTH,
-                            justifyContent: 'center',
-                            color: 'var(--contrast-main)',
-                        },
-                    },
-                }}
+            <ListItemButton
+                onClick={() => setIsOpen(!isOpen)}
+                aria-expanded={isOpen}
+                // closed, it is the only mark of where we are
+                selected={isShown && !isOpen}
+                // tighter on the right, so that the label fits on one line
+                sx={{ ...navItemSx, pr: 0.75 }}
             >
-                <MenuList>{menuItems}</MenuList>
-            </Drawer>
+                <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
+                    <FolderOpenIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText
+                    primary={translate('precomputed_data')}
+                    primaryTypographyProps={navTextProps}
+                />
+                <Box
+                    component="span"
+                    sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}
+                >
+                    <Box
+                        component="span"
+                        sx={{
+                            fontSize: 11,
+                            px: 0.625,
+                            borderRadius: 2.5,
+                            bgcolor: 'action.hover',
+                        }}
+                    >
+                        {finished.length}
+                    </Box>
+                    {isOpen ? (
+                        <ExpandLessIcon fontSize="small" />
+                    ) : (
+                        <ExpandMoreIcon fontSize="small" />
+                    )}
+                </Box>
+            </ListItemButton>
+            <Collapse in={isOpen} unmountOnExit>
+                {finished.map(({ id, name }) => (
+                    <NavItemLink
+                        key={id}
+                        item={{
+                            to: `${PRECOMPUTATION_PATH}?precomputation=${id}`,
+                            label: name,
+                        }}
+                        isActive={id === shownId}
+                        onNavigate={onNavigate}
+                        sx={{ pl: 4.25 }}
+                    />
+                ))}
+                {finished.length === 0 && (
+                    <Box
+                        sx={{
+                            py: 0.75,
+                            pr: 1.25,
+                            pl: 4.25,
+                            fontSize: 12,
+                            color: precomputationsError
+                                ? 'error.main'
+                                : 'text.secondary',
+                        }}
+                    >
+                        {translate(
+                            precomputationsError
+                                ? 'precomputations_load_error'
+                                : isPrecomputationsLoading
+                                  ? 'loading'
+                                  : 'no_finished_precomputation',
+                        )}
+                    </Box>
+                )}
+            </Collapse>
         </>
     );
 };
 
-// @ts-expect-error TS7006
-const mapStateToProps = (state) => ({
-    hasPublishedDataset: fromPublication.hasPublishedDataset(state),
-});
+const NavGroup = ({
+    title,
+    children,
+}: {
+    title: string;
+    children: ReactNode;
+}) => (
+    <List
+        dense
+        disablePadding
+        subheader={
+            <ListSubheader
+                disableSticky
+                sx={{
+                    backgroundColor: 'transparent',
+                    lineHeight: '32px',
+                    fontSize: 11,
+                    px: 1.25,
+                }}
+            >
+                {title}
+            </ListSubheader>
+        }
+    >
+        {children}
+    </List>
+);
 
-// @ts-expect-error TS2345
-export default compose(connect(mapStateToProps))(Sidebar);
+// The sections, then the pages of the current section
+export const SidebarNavigation = ({ onNavigate }: { onNavigate?(): void }) => {
+    const { translate } = useTranslate();
+    const hasPublishedDataset = useSelector(
+        fromPublication.hasPublishedDataset,
+    );
+    const isData = !!useRouteMatch('/data');
+    const isDisplay = !!useRouteMatch('/display');
+    const isAnnotations = !!useRouteMatch('/annotations');
+
+    const sections = [
+        {
+            to: '/data/existing',
+            label: translate('data'),
+            icon: <TableChartIcon fontSize="small" />,
+            isActive: isData,
+        },
+        {
+            to: `/display/${SCOPE_DATASET}`,
+            label: translate('page_layout'),
+            icon: <DashboardIcon fontSize="small" />,
+            isActive: isDisplay,
+        },
+        {
+            to: '/annotations',
+            label: translate('annotations'),
+            icon: <ChatBubbleOutlineIcon fontSize="small" />,
+            isActive: isAnnotations,
+        },
+    ];
+
+    const dataPages: NavItem[] = [
+        {
+            to: '/data/existing',
+            label: translate('dataset'),
+            icon: <TableChartIcon fontSize="small" />,
+        },
+        {
+            to: '/data/enrichment',
+            label: translate('enrichment'),
+            icon: <AutoAwesomeIcon fontSize="small" />,
+        },
+        {
+            to: '/data/precomputed',
+            label: translate('precomputed'),
+            icon: <MemoryIcon fontSize="small" />,
+        },
+        ...(hasPublishedDataset
+            ? [
+                  {
+                      to: '/data/removed',
+                      label: translate('hidden_resources'),
+                      icon: <VisibilityOffIcon fontSize="small" />,
+                  },
+              ]
+            : []),
+    ];
+
+    const displayPages: NavItem[] = [
+        {
+            to: `/display/${SCOPE_DATASET}`,
+            label: translate('home'),
+            icon: <HomeIcon fontSize="small" />,
+        },
+        {
+            to: `/display/${SCOPE_DOCUMENT}/main`,
+            label: translate('main_resource'),
+            icon: <ArticleIcon fontSize="small" />,
+        },
+        {
+            to: `/display/${SCOPE_DOCUMENT}/subresource`,
+            label: translate('subresources'),
+            icon: <DocumentScannerIcon fontSize="small" />,
+        },
+        {
+            to: `/display/${SCOPE_GRAPHIC}`,
+            label: translate('graph_pages'),
+            icon: <EqualizerIcon fontSize="small" />,
+        },
+        {
+            to: '/display/search',
+            label: translate('search_page'),
+            icon: <ManageSearchIcon fontSize="small" />,
+        },
+    ];
+
+    const pages = isData ? dataPages : isDisplay ? displayPages : null;
+    const currentPath = useRouteMatch(pages?.map(({ to }) => to) ?? [])?.path;
+    // the precomputed results are under the dataset route
+    const isPrecomputation = !!useRouteMatch(PRECOMPUTATION_PATH);
+
+    return (
+        <Box
+            component="nav"
+            aria-label={translate('sections')}
+            className="sidebar"
+        >
+            <NavGroup title={translate('sections')}>
+                {sections.map(({ isActive, ...item }) => (
+                    <NavItemLink
+                        key={item.to}
+                        item={item}
+                        // the pages below already mark where we are
+                        isActive={isActive && !pages}
+                        onNavigate={onNavigate}
+                        // in green when we are in one of its pages
+                        sx={
+                            isActive && pages
+                                ? { color: 'primary.dark', fontWeight: 500 }
+                                : undefined
+                        }
+                    />
+                ))}
+            </NavGroup>
+            {pages && (
+                <>
+                    <Divider sx={{ my: 1 }} />
+                    <NavGroup
+                        title={translate(isData ? 'data' : 'page_layout')}
+                    >
+                        {pages.map((item) => (
+                            <Fragment key={item.to}>
+                                <NavItemLink
+                                    item={item}
+                                    isActive={
+                                        item.to === currentPath &&
+                                        !isPrecomputation
+                                    }
+                                    onNavigate={onNavigate}
+                                />
+                                {item.to === '/data/existing' && (
+                                    <PrecomputedDataNav
+                                        onNavigate={onNavigate}
+                                    />
+                                )}
+                            </Fragment>
+                        ))}
+                    </NavGroup>
+                </>
+            )}
+        </Box>
+    );
+};
+
+// Left column on desktop, sticking below the top bar
+export const Sidebar = ({ top }: { top: number }) => (
+    <Box
+        sx={{
+            width: SIDEBAR_WIDTH,
+            flex: 'none',
+            position: 'sticky',
+            top,
+            alignSelf: 'flex-start',
+            height: `calc(100vh - ${top}px)`,
+            overflowY: 'auto',
+            p: 0.75,
+            borderRight: 1,
+            borderColor: 'divider',
+            backgroundColor: 'background.default',
+        }}
+    >
+        <SidebarNavigation />
+    </Box>
+);
+
+type MobileNavigationProps = {
+    open: boolean;
+    onClose(): void;
+    header: ReactNode;
+    footer: ReactNode;
+};
+
+// Drawer opened from the top bar on small screens
+export const MobileNavigation = ({
+    open,
+    onClose,
+    header,
+    footer,
+}: MobileNavigationProps) => {
+    const { translate } = useTranslate();
+    return (
+        <Drawer
+            open={open}
+            onClose={onClose}
+            PaperProps={{
+                sx: { width: 280, maxWidth: '85vw', p: 0.75, gap: 0.5 },
+            }}
+        >
+            <Stack
+                direction="row"
+                alignItems="center"
+                gap={1}
+                sx={{ pl: 1.25 }}
+            >
+                <Box sx={{ flex: 1, minWidth: 0 }}>{header}</Box>
+                <IconButton
+                    onClick={onClose}
+                    aria-label={translate('close_menu')}
+                >
+                    <CloseIcon />
+                </IconButton>
+            </Stack>
+            <SidebarNavigation onNavigate={onClose} />
+            <Stack
+                gap={1}
+                sx={{
+                    mt: 'auto',
+                    pt: 1.5,
+                    px: 0.5,
+                    borderTop: 1,
+                    borderColor: 'divider',
+                }}
+            >
+                {footer}
+            </Stack>
+        </Drawer>
+    );
+};
