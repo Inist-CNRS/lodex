@@ -11,6 +11,7 @@ import {
     ROOT_ROLE,
     USER_ROLE,
 } from '@lodex/common';
+import { getAuthSecrets } from '../../services/authSecrets';
 
 const auth = config.get('auth');
 
@@ -80,13 +81,13 @@ export const postLogin = (date: any) => async (ctx: any) => {
     const tokenData = {
         username,
         role,
+        tenant: ctx.tenant,
         exp,
     };
 
-    // @ts-expect-error TS(18046): auth is of type unknown
-    const cookieToken = jwt.sign(tokenData, auth.cookieSecret);
-    // @ts-expect-error TS(18046): auth is of type unknown
-    const headerToken = jwt.sign(tokenData, auth.headerSecret);
+    const { cookieSecret, headerSecret } = await getAuthSecrets();
+    const cookieToken = jwt.sign(tokenData, cookieSecret);
+    const headerToken = jwt.sign(tokenData, headerSecret);
 
     ctx.status = 200;
     ctx.cookies.set(
