@@ -2,7 +2,6 @@ import CloseIcon from '@mui/icons-material/Close';
 import {
     Box,
     Button,
-    CircularProgress,
     Dialog,
     IconButton,
     Stack,
@@ -22,10 +21,6 @@ type FormDialogProps = {
     onConfirm(): void;
     confirmLabel?: string;
     isConfirmDisabled?: boolean;
-    // at the left of the footer, e.g. a deletion
-    secondaryAction?: ReactNode;
-    // the confirm is running: progress on it, and the dialog stays open
-    isConfirming?: boolean;
 };
 
 // A dialog of the redesigned admin: a title with its close button, the
@@ -38,23 +33,16 @@ export const FormDialog = ({
     onConfirm,
     confirmLabel,
     isConfirmDisabled = false,
-    secondaryAction,
-    isConfirming = false,
 }: FormDialogProps) => {
     const { translate } = useTranslate();
     const titleId = useId();
     const isPhone = useMediaQuery((theme: Theme) =>
         theme.breakpoints.down('sm'),
     );
-    const handleClose = () => {
-        if (!isConfirming) {
-            onClose();
-        }
-    };
     return (
         <Dialog
             open={open}
-            onClose={handleClose}
+            onClose={onClose}
             fullScreen={isPhone}
             maxWidth="md"
             fullWidth
@@ -75,8 +63,7 @@ export const FormDialog = ({
                     {title}
                 </Typography>
                 <IconButton
-                    onClick={handleClose}
-                    disabled={isConfirming}
+                    onClick={onClose}
                     aria-label={translate('close')}
                     size="small"
                     sx={{
@@ -105,25 +92,13 @@ export const FormDialog = ({
                 gap={1}
                 sx={{ px: 2, py: 1.25, borderTop: 1, borderColor: 'divider' }}
             >
-                {secondaryAction && (
-                    <Box sx={{ mr: 'auto' }}>{secondaryAction}</Box>
-                )}
-                <Button
-                    variant="outlined"
-                    onClick={handleClose}
-                    disabled={isConfirming}
-                >
+                <Button variant="outlined" onClick={onClose}>
                     {translate('cancel')}
                 </Button>
                 <Button
                     variant="contained"
                     onClick={onConfirm}
-                    disabled={isConfirmDisabled || isConfirming}
-                    startIcon={
-                        isConfirming ? (
-                            <CircularProgress size={16} color="inherit" />
-                        ) : undefined
-                    }
+                    disabled={isConfirmDisabled}
                 >
                     {confirmLabel ?? translate('confirm')}
                 </Button>
