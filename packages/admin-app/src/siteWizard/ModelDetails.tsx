@@ -5,6 +5,7 @@ import {
     type CatalogModel,
 } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { modelScreenshots } from './modelScreenshots';
 
 // the frame of the asides of the steps
 export const asideCardSx = (theme: Theme) => ({
@@ -21,6 +22,7 @@ export const asideCardSx = (theme: Theme) => ({
 // the aside of the model step: what the chosen model is and expects
 export const ModelDetails = ({ model }: { model: CatalogModel }) => {
     const { translate } = useTranslate();
+    const screenshot = modelScreenshots[model.id];
     return (
         <Box sx={asideCardSx}>
             <Typography variant="h2" fontSize={16} fontWeight={700}>
@@ -44,13 +46,19 @@ export const ModelDetails = ({ model }: { model: CatalogModel }) => {
                         .join(', ')}
                 </Typography>
             </Box>
-            {model.screenshot && (
+            {screenshot && (
                 <Box
                     component="img"
-                    src={model.screenshot}
+                    src={screenshot}
                     alt={translate('site_wizard_screenshot_alt')}
                     sx={{
+                        // a thumbnail of the top of the site, the same size
+                        // for every model
+                        display: 'block',
                         width: '100%',
+                        aspectRatio: '16 / 10',
+                        objectFit: 'cover',
+                        objectPosition: 'top',
                         border: 1,
                         borderColor: 'divider',
                         borderRadius: 1,
