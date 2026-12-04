@@ -71,7 +71,7 @@ const DeleteFieldsButtonComponent = ({
             {fieldsToDelete.length > 0 && (
                 <Button
                     variant="outlined"
-                    color="primary"
+                    color="error"
                     disabled={isLoading}
                     startIcon={
                         isLoading ? (
@@ -127,7 +127,7 @@ const DeleteFieldsButtonComponent = ({
                     <Button
                         onClick={handleDeleteFields}
                         variant="contained"
-                        color="primary"
+                        color="error"
                         autoFocus
                         aria-label={translate('delete')}
                     >

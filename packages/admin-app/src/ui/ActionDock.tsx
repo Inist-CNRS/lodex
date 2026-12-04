@@ -15,7 +15,16 @@ import {
 import { useId, useState, type ReactNode } from 'react';
 import { APPBAR_HEIGHT } from './layout';
 
-// A form page as tall as the window, so that its dock stays at the bottom
+// as tall as the window, so that the dock stays at the bottom
+const pageWithDockSx = {
+    display: 'flex',
+    flexDirection: 'column',
+    minHeight: {
+        xs: `calc(100vh - ${APPBAR_HEIGHT + 12}px)`,
+        md: `calc(100vh - ${APPBAR_HEIGHT + 20}px)`,
+    },
+};
+
 // A form whose action dock stays at the bottom of the page. Its errors are
 // shown by the fields, not by the browser (noValidate)
 export const FormPage = ({
@@ -23,19 +32,22 @@ export const FormPage = ({
     children,
     ...props
 }: BoxProps<'form'> & { dock: ReactNode }) => (
-    <Box
-        component="form"
-        noValidate
-        {...props}
-        sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            minHeight: {
-                xs: `calc(100vh - ${APPBAR_HEIGHT + 12}px)`,
-                md: `calc(100vh - ${APPBAR_HEIGHT + 20}px)`,
-            },
-        }}
-    >
+    <Box component="form" noValidate {...props} sx={pageWithDockSx}>
+        {children}
+        <Box sx={{ flex: 1, minHeight: 16 }} />
+        {dock}
+    </Box>
+);
+
+// A page, not a form, whose dock stays at the bottom
+export const DockPage = ({
+    dock,
+    children,
+}: {
+    dock: ReactNode;
+    children: ReactNode;
+}) => (
+    <Box sx={pageWithDockSx}>
         {children}
         <Box sx={{ flex: 1, minHeight: 16 }} />
         {dock}
@@ -51,8 +63,9 @@ type DockPreview = {
 };
 
 type ActionDockProps = {
-    isDirty: boolean;
-    onCancel(): void;
+    isDirty?: boolean;
+    // none: a dock without save actions, e.g. for a preview only
+    onCancel?(): void;
     // none: Save is the submit button of the form around the dock
     onSave?(): void;
     isSaveDisabled?: boolean;
@@ -66,7 +79,7 @@ type ActionDockProps = {
 // Bar sticking to the bottom of a form: an optional collapsible preview, and the
 // save actions
 export const ActionDock = ({
-    isDirty,
+    isDirty = false,
     onCancel,
     onSave,
     isSaveDisabled = false,
@@ -161,7 +174,7 @@ export const ActionDock = ({
                         </Box>
                     )}
                     <Box sx={{ flex: 1 }} />
-                    {isDirty ? (
+                    {!onCancel ? null : isDirty ? (
                         <>
                             <Stack
                                 direction="row"

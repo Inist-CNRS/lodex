@@ -138,7 +138,8 @@ describe('Subresource Page', () => {
 
         // Add subresource link using previously created field
 
-        cy.contains('button', 'Page').click();
+        // closes the published data
+        cy.contains('button', 'Published data').click();
         cy.contains('New field').click();
         cy.get('.wizard', { timeout: 10000 }).should('be.visible');
 

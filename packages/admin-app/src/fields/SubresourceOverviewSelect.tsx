@@ -47,7 +47,7 @@ export const SubresourceOverviewSelectComponent = ({
             value={subresourceTitle || ''}
             label={translate('overviewSubresourceTitle')}
             onChange={handleSubresourceTitleChange}
-            sx={{ minWidth: 220 }}
+            sx={{ flex: '1 1 220px', minWidth: 0 }}
             SelectProps={{
                 renderValue: (option) => (
                     <FieldRepresentation

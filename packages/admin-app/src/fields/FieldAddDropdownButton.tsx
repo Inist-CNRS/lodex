@@ -21,8 +21,12 @@ import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 
 const options = [
     { label: 'new_field', icon: <Add /> },
-    { label: 'blank_field', icon: <Add /> },
-    { label: 'from_original_dataset', icon: <AddFromDatasetIcon /> },
+    { label: 'blank_field', hint: 'blank_field_hint', icon: <Add /> },
+    {
+        label: 'from_original_dataset',
+        hint: 'from_column_hint',
+        icon: <AddFromDatasetIcon />,
+    },
 ];
 
 interface FieldAddDropdownButtonComponentProps {
@@ -105,6 +109,7 @@ export const FieldAddDropdownButtonComponent = ({
                 style={{
                     zIndex: 9999999,
                 }}
+                placement="bottom-end"
                 open={open}
                 anchorEl={anchorRef.current}
                 role={undefined}
@@ -139,11 +144,21 @@ export const FieldAddDropdownButtonComponent = ({
                                                     <ListItemIcon>
                                                         {option.icon}
                                                     </ListItemIcon>
-                                                    <ListItemText>
-                                                        {translate(
+                                                    <ListItemText
+                                                        primary={translate(
                                                             option.label,
                                                         )}
-                                                    </ListItemText>
+                                                        secondary={translate(
+                                                            option.hint ?? '',
+                                                        )}
+                                                        primaryTypographyProps={{
+                                                            fontSize: 13,
+                                                            fontWeight: 500,
+                                                        }}
+                                                        secondaryTypographyProps={{
+                                                            fontSize: 12,
+                                                        }}
+                                                    />
                                                 </MenuItem>
                                             );
                                         }
