@@ -1,7 +1,11 @@
 import http from 'http';
 
 import controller from './index';
-
+//
+//
+//WARNING: The tests require that the value of `forwardAuth.enable` be “true”
+//
+//
 jest.mock('../services/repositoryMiddleware', () => ({
     __esModule: true,
     default: async (ctx: any, next: any) => {
