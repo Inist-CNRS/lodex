@@ -5,11 +5,14 @@
 export const adminPalette = {
     mode: 'light',
     background: {
+        // as in the mockup: a light grey sidebar, white page, cards and dialogs
         default: '#fafafa',
-        paper: '#fafafa',
+        paper: '#ffffff',
     },
     primary: {
         main: '#7dbd42',
+        // text in green on white, readable unlike main
+        dark: '#4e8320',
         secondary: 'rgba(125, 189, 66, .7)',
         contrastText: '#fff',
     },
@@ -63,4 +66,37 @@ export const adminPalette = {
 
 export const adminTheme = {
     palette: adminPalette,
-};
+    typography: {
+        // buttons, tabs and toggles as written, not in capitals
+        button: { textTransform: 'none' },
+    },
+    components: {
+        // flat buttons, outlined and text ones in a readable green
+        MuiButton: {
+            defaultProps: { disableElevation: true },
+            styleOverrides: {
+                root: { borderRadius: 6, fontWeight: 500 },
+                // one height for small buttons, with text, icon or both
+                sizeSmall: { minHeight: 28, lineHeight: 1.5 },
+                containedPrimary: {
+                    '&:hover': { backgroundColor: '#6fae37' },
+                },
+                outlinedPrimary: {
+                    color: adminPalette.primary.dark,
+                    borderColor: adminPalette.primary.main,
+                    '&:hover': {
+                        borderColor: adminPalette.primary.main,
+                        backgroundColor: 'rgba(125, 189, 66, .08)',
+                    },
+                },
+                textPrimary: {
+                    color: adminPalette.primary.dark,
+                    '&:hover': { backgroundColor: 'rgba(125, 189, 66, .08)' },
+                },
+            },
+        },
+        MuiButtonGroup: {
+            defaultProps: { disableElevation: true },
+        },
+    },
+} as const;

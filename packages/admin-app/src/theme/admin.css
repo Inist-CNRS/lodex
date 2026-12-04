@@ -25,7 +25,9 @@ a {
     text-decoration: none;
 }
 
-a:hover {
+/* plain links only: buttons and menu items rendered as links keep their own look.
+   :where() keeps the specificity of a:hover, so component styles still win */
+a:where(:not(.MuiButtonBase-root)):hover {
     color: #23527c;
     text-decoration: underline;
 }
