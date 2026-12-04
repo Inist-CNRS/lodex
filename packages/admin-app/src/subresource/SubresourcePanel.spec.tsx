@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 
 import { render, userEvent } from '../test-utils';
-import { SubresourceDialogView } from './SubresourceDialog';
+import { SubresourcePanelView } from './SubresourcePanel';
 import type { CandidateColumn } from './subresourceSetup';
 
 const candidates: CandidateColumn[] = [
@@ -15,7 +15,7 @@ const renderView = (props = {}) => {
     const onClose = jest.fn();
     const onDelete = jest.fn();
     render(
-        <SubresourceDialogView
+        <SubresourcePanelView
             mode="create"
             open
             onClose={onClose}
@@ -43,7 +43,7 @@ const choose = async (label: string, option: RegExp | string) => {
 const nameInput = () =>
     screen.getByRole('textbox', { name: /subresource_name/ });
 
-describe('SubresourceDialogView', () => {
+describe('SubresourcePanelView', () => {
     it('offers only the given columns, and disables the used ones', async () => {
         const user = userEvent.setup();
         renderView();
@@ -139,6 +139,16 @@ describe('SubresourceDialogView', () => {
     it('says when no column can make a subresource', () => {
         renderView({ candidates: [] });
         expect(screen.getByText('subresource_no_column')).toBeInTheDocument();
+    });
+
+    it('cannot be closed while saving', async () => {
+        const user = userEvent.setup();
+        const { onClose } = renderView({ isSaving: true });
+        await user.click(screen.getByRole('button', { name: 'close' }));
+
+        expect(onClose).not.toHaveBeenCalled();
+        expect(screen.getByRole('button', { name: 'cancel' })).toBeDisabled();
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
     });
 
     it('shows the error', () => {

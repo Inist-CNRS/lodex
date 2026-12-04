@@ -40,9 +40,9 @@ The add form is plain, and setting up a subresource takes many clicks. With one 
 
 ## Design
 
-### Creation dialog (`subresource/SubresourceDialog.tsx`, new)
+### Creation panel (`subresource/SubresourcePanel.tsx`, new)
 
-Opened by the "+" of the sidebar and by the empty state. Built on `ui/FormDialog`, like `fields/AddFromColumnDialog.tsx`.
+Opened by "New subresource" in the sidebar accordion and by the empty state. A side panel on the right (`ui/SideDrawer`), like the enrichment and precomputed forms, so the field grid stays in view.
 
 ```
 New subresource
@@ -59,29 +59,30 @@ Page title   [ name ▾ ]
 -   **Identifier:** the keys of the column. Suggested: the first key named `id`, `_id`, `identifier`, `uri` or `key` (any case), otherwise empty. Optional, as today. Reset when the column changes, as today.
 -   **Fields:** one checkbox per key, all ticked. Each ticked key becomes a field of the subresource, exactly as "From a column" makes it today: label = the key, `transformers` = `COLUMN(path) → PARSE → GET(key)` (`getTransformers` in `FC/fields/reducer.ts`), `scope: document`, `subresourceId`, `display: true`, positions after the last field of the model, in key order (a taken position would shift every field).
 -   **Page title:** a select among the ticked keys, plus "None". Suggested: the first key whose name contains `name`, `title`, `label`, `nom` or `titre`, otherwise "None". Sets `overview: SUBRESOURCE_TITLE` on that field (`PATCH /api/field/overview`, as `fields/SubresourceOverviewSelect.tsx`).
--   **Create:** creates the subresource, then the fields one by one, then the page title; then `loadField` once and opens the subresource page. A spinner on the button meanwhile; the dialog cannot be closed.
--   **Errors:** if the subresource is not created, the error shows in the dialog and nothing else happens. If a later call fails, stop there, open the subresource page, and show which fields or title were not created. No rollback: the subresource and what was created are valid on their own.
+-   **Create:** creates the subresource, then the fields one by one, then the page title; then `loadField` once and opens the subresource page. A spinner on the button meanwhile; the panel cannot be closed.
+-   **Errors:** if the subresource is not created, the error shows in the panel and nothing else happens. If a later call fails, stop there, open the subresource page, and show which fields or title were not created. No rollback: the subresource and what was created are valid on their own.
 -   **Auto-publication:** the field calls go to the API directly, not through `SAVE_FIELD`, so they do not trigger one publication each. At the end, if the dataset is published and auto-publication is on, one `publish()` (as `handleRecomputePublication` in `preview/publication/sagas.ts`).
 
-### Settings dialog
+### Settings panel
 
-The same dialog in edit mode, opened by "Settings" on the subresource page: Column, Name, Identifier only (no Fields or Page title, which the page already manages). "Save" disabled while invalid, "Cancel", and "Delete" on the left in red with the current confirm (`DeleteSubresourceButton.tsx`). Saving keeps today's effect: reload of the subresources and a publication recompute (`subresource/sagas.ts`).
+The same panel in edit mode, opened by "Settings" on the subresource page: Column, Name, Identifier only (no Fields or Page title, which the page already manages). "Save" disabled while invalid, "Cancel", and "Delete" on the left in red with the current confirm (`DeleteSubresourceButton.tsx`). Saving keeps today's effect: reload of the subresources and a publication recompute (`subresource/sagas.ts`).
 
 ### Sidebar (`Sidebar/Sidebar.tsx`)
 
-Under "Layout", the "Subresources" entry becomes a group:
+Under "Layout", the "Subresources" entry becomes an accordion, like "Precomputed data":
 
 ```
 Main resource
-Subresources                +
+Subresources             2 ^
    authors
    publishers
+   + New subresource
 Graphs
 ```
 
 -   One entry per subresource, by name, indented, active on its page and on its field pages.
--   "+" opens the creation dialog. Its label for screen readers: "New subresource".
--   With no subresource, the group shows one entry "New subresource".
+-   The header toggles the accordion and shows the count; it opens by itself on a subresource page, and is marked active when closed on one.
+-   The last entry, "New subresource", opens the creation panel.
 -   The same in the mobile drawer.
 
 ### Subresource page (`subresource/EditSubresource.tsx`)
@@ -92,7 +93,7 @@ Graphs
 ### Routes (`DisplayRoute.tsx`)
 
 -   `/display/document/subresource`: redirects to the first subresource; with none, an empty state that says what a subresource is, with a "New subresource" button.
--   `/display/document/subresource/add`: removed (the dialog has no route); falls into the existing redirect.
+-   `/display/document/subresource/add`: removed (the panel has no route); falls into the existing redirect.
 -   `/display/document/subresource/:id` and `/:id/edit/:fieldName?`: unchanged.
 
 ### Deletion fix (`packages/api/src/models/field.ts`)
@@ -109,18 +110,18 @@ Graphs
 | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | Grid Name / Path / Identifier, row click opens                                                             | Sidebar entry by name; path and identifier in the page header |
 | Grid toolbar Columns / Filters / Density                                                                   | Dropped: a few rows, nothing to filter                        |
-| "Add more"                                                                                                 | "+" in the sidebar, empty state button                        |
-| Form Name (required), Path (duplicate rejected), Identifier (keys, disabled until a path, reset on change) | Same rules in the dialog                                      |
+| "Add more"                                                                                                 | "New subresource" in the sidebar, empty state                 |
+| Form Name (required), Path (duplicate rejected), Identifier (keys, disabled until a path, reset on change) | Same rules in the panel                                       |
 | Create redirects to the new subresource                                                                    | Same                                                          |
-| Edit form above the field page                                                                             | "Settings" dialog                                             |
-| Delete with confirm                                                                                        | In the Settings dialog, same confirm                          |
+| Edit form above the field page                                                                             | "Settings" panel                                              |
+| Delete with confirm                                                                                        | In the Settings panel, same confirm                           |
 
 `docs/admin-redesign/parity/layout.md`, section Subresources, is updated with this table.
 
 ## Tests
 
 -   Unit: the column filter, the identifier and title suggestions, the field payloads, the create sequence and its stop on error, the sidebar group, `removeBySubresource` removing every field.
--   E2E: `cypress/support/subresource.ts` `createSubresource` goes through the "+" and the dialog. The existing cases that add the `name` field by hand untick the fields, so they test what they tested before; one new case keeps the defaults and checks the fields and the title.
+-   E2E: `cypress/support/subresource.ts` `createSubresource` goes through the accordion and the panel. The existing cases that add the `name` field by hand untick the fields, so they test what they tested before; one new case keeps the defaults and checks the fields and the title.
 
 ## Left to the builder
 

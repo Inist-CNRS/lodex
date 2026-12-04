@@ -7,7 +7,7 @@ import { Redirect } from 'react-router-dom';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { fromSubresources } from '../selectors';
 import { EmptyState } from '../ui';
-import { SubresourceDialog } from './SubresourceDialog';
+import { SubresourcePanel } from './SubresourcePanel';
 
 // The subresources entry: the first subresource, or what they are for
 export const SubresourceIndex = () => {
@@ -43,7 +43,7 @@ export const SubresourceIndex = () => {
                     </Button>
                 }
             />
-            <SubresourceDialog
+            <SubresourcePanel
                 mode="create"
                 open={isDialogOpen}
                 onClose={() => setDialogOpen(false)}

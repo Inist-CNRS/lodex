@@ -7,7 +7,7 @@ import { Redirect, useParams } from 'react-router-dom';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { FieldsEdit } from '../fields/FieldsEdit';
 import { fromSubresources } from '../selectors';
-import { SubresourceDialog } from './SubresourceDialog';
+import { SubresourcePanel } from './SubresourcePanel';
 
 const code = {
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
@@ -68,7 +68,7 @@ export const EditSubresource = () => {
                     ),
                 }}
             />
-            <SubresourceDialog
+            <SubresourcePanel
                 // a new form for each subresource and each opening
                 key={`${subresource._id}-${isSettingsOpen}`}
                 mode="edit"

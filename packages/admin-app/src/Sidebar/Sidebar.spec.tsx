@@ -59,7 +59,6 @@ describe('SidebarNavigation', () => {
         expect(links().slice(3)).toEqual([
             'home',
             'main_resource',
-            'subresources',
             'graph_pages',
             'search_page',
         ]);
@@ -86,8 +85,10 @@ describe('SidebarNavigation', () => {
                 subresources,
             },
         });
+        const toggle = () =>
+            screen.getByRole('button', { name: /^subresources/ });
 
-        it('lists the subresources under their entry, by name', () => {
+        it('lists the subresources by name once opened, then the add action', async () => {
             renderAt(
                 '/display/document/main',
                 withSubresources([
@@ -96,10 +97,13 @@ describe('SidebarNavigation', () => {
                 ]),
             );
 
+            expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+            expect(toggle()).toHaveTextContent('2');
+            await userEvent.click(toggle());
+
             expect(links().slice(3)).toEqual([
                 'home',
                 'main_resource',
-                'subresources',
                 'Alpha',
                 'Zeta',
                 'graph_pages',
@@ -109,9 +113,12 @@ describe('SidebarNavigation', () => {
                 'href',
                 '/display/document/subresource/a1',
             );
+            expect(
+                screen.getByRole('button', { name: 'new_subresource' }),
+            ).toBeInTheDocument();
         });
 
-        it('marks the subresource active on its field pages', () => {
+        it('is open on a subresource page, which is marked', () => {
             renderAt(
                 '/display/document/subresource/a1/edit/new',
                 withSubresources([
@@ -119,28 +126,22 @@ describe('SidebarNavigation', () => {
                 ]),
             );
 
+            expect(toggle()).toHaveAttribute('aria-expanded', 'true');
             expect(
                 screen.getByRole('link', { current: 'page' }),
             ).toHaveTextContent('Alpha');
         });
 
-        it('opens the creation dialog from the plus', async () => {
+        it('opens the creation panel from the accordion', async () => {
             renderAt('/display/document/main', withSubresources([]));
+            await userEvent.click(toggle());
             await userEvent.click(
-                screen.getAllByRole('button', { name: 'new_subresource' })[0],
+                screen.getByRole('button', { name: 'new_subresource' }),
             );
 
             expect(
                 screen.getByRole('dialog', { name: 'new_subresource' }),
             ).toBeInTheDocument();
-        });
-
-        it('offers New subresource when there is none', () => {
-            renderAt('/display/document/main', withSubresources([]));
-
-            expect(
-                screen.getAllByRole('button', { name: 'new_subresource' }),
-            ).toHaveLength(2);
         });
     });
 
