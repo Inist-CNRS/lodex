@@ -1,10 +1,11 @@
 import ArticleIcon from '@mui/icons-material/Article';
 import DashboardCustomizeOutlinedIcon from '@mui/icons-material/DashboardCustomizeOutlined';
+import DocumentScannerIcon from '@mui/icons-material/DocumentScanner';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import EqualizerIcon from '@mui/icons-material/Equalizer';
 import HomeIcon from '@mui/icons-material/Home';
 import { Box, CircularProgress, Paper, Stack, Typography } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { connect, shallowEqual, useSelector } from 'react-redux';
 
 import { SCOPE_DATASET, SCOPE_DOCUMENT, SCOPE_GRAPHIC } from '@lodex/common';
@@ -46,6 +47,12 @@ interface FieldsEditComponentProps {
     hideAddColumns(...args: unknown[]): unknown;
     showAddFromColumn: boolean;
     subresourceId?: string;
+    // a subresource page: its name, column and settings button
+    subresourceHeader?: {
+        title: string;
+        meta: ReactNode;
+        settings: ReactNode;
+    };
 }
 
 // The fields of a page: their grid, and the published data in the dock
@@ -54,6 +61,7 @@ export const FieldsEditComponent = ({
     hideAddColumns,
     showAddFromColumn,
     subresourceId,
+    subresourceHeader,
 }: FieldsEditComponentProps) => {
     const { translate } = useTranslate();
     const [showAddFromColumnDialog, setAddFromColumnDialog] = useState(false);
@@ -92,6 +100,19 @@ export const FieldsEditComponent = ({
     const page = subresourceId
         ? undefined
         : PAGES[filter as keyof typeof PAGES];
+    const header = subresourceHeader
+        ? {
+              icon: <DocumentScannerIcon color="primary" />,
+              title: subresourceHeader.title,
+              meta: subresourceHeader.meta,
+              settings: subresourceHeader.settings,
+          }
+        : page && {
+              icon: page.icon,
+              title: translate(page.title),
+              meta: undefined,
+              settings: undefined,
+          };
     const shownCount = fields.filter((field) => field.display).length;
     const hiddenCount = fields.length - shownCount;
 
@@ -186,11 +207,17 @@ export const FieldsEditComponent = ({
                 />
             }
         >
-            {page && (
+            {header && (
                 <PageHeader
-                    icon={page.icon}
-                    title={translate(page.title)}
-                    actions={actions}
+                    icon={header.icon}
+                    title={header.title}
+                    meta={header.meta}
+                    actions={
+                        <>
+                            {header.settings}
+                            {actions}
+                        </>
+                    }
                 />
             )}
             {fields.length > 0 && (
@@ -199,7 +226,7 @@ export const FieldsEditComponent = ({
                     alignItems="center"
                     flexWrap="wrap"
                     gap={1}
-                    sx={{ mt: page ? -0.5 : 0, mb: 1.5 }}
+                    sx={{ mt: header ? -0.5 : 0, mb: 1.5 }}
                 >
                     <Typography
                         sx={{
@@ -213,7 +240,7 @@ export const FieldsEditComponent = ({
                         <DragIndicatorIcon sx={{ fontSize: 16 }} />
                         {translate('layout_hint')}
                     </Typography>
-                    {!page && (
+                    {!header && (
                         <Box sx={{ ml: 'auto', display: 'flex', gap: 1 }}>
                             {actions}
                         </Box>

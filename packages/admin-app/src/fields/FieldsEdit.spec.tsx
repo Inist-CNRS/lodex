@@ -101,4 +101,34 @@ describe('<FieldsEdit />', () => {
             screen.getByRole('button', { name: 'delete_selected_fields' }),
         ).toBeInTheDocument();
     });
+
+    it('shows the subresource header with its settings and field actions', () => {
+        render(
+            <FieldsEdit
+                filter={SCOPE_DOCUMENT}
+                subresourceId="s1"
+                subresourceHeader={{
+                    title: 'Authors',
+                    meta: 'column authors',
+                    settings: <button>subresource_settings</button>,
+                }}
+            />,
+            {
+                initialState: withFields({
+                    ...field('a', SCOPE_DOCUMENT),
+                    subresourceId: 's1',
+                } as ReturnType<typeof field>),
+            },
+        );
+
+        const heading = screen.getByRole('heading', { level: 1 });
+        expect(heading).toHaveTextContent('Authors');
+        expect(screen.getByText('column authors')).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'subresource_settings' }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getAllByRole('button', { name: /new_field|add_field/ }),
+        ).toHaveLength(1);
+    });
 });

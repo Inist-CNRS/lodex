@@ -1,3 +1,4 @@
+import AddIcon from '@mui/icons-material/Add';
 import ArticleIcon from '@mui/icons-material/Article';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
@@ -43,7 +44,8 @@ import {
 } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { useFetchPrecomputations } from '../data/useFetchPrecomputations';
-import { fromPublication } from '../selectors';
+import { fromPublication, fromSubresources } from '../selectors';
+import { SubresourceDialog } from '../subresource/SubresourceDialog';
 
 export const SIDEBAR_WIDTH = 226;
 
@@ -203,6 +205,75 @@ const PrecomputedDataNav = ({ onNavigate }: { onNavigate?(): void }) => {
     );
 };
 
+const SUBRESOURCES_PATH = `/display/${SCOPE_DOCUMENT}/subresource`;
+
+// The subresources entry, then one entry per subresource and its "+"
+const SubresourceNav = ({
+    item,
+    onNavigate,
+}: {
+    item: NavItem;
+    onNavigate?(): void;
+}) => {
+    const { translate } = useTranslate();
+    const subresources = useSelector(fromSubresources.getSubresources);
+    const [isDialogOpen, setDialogOpen] = useState(false);
+    const isActive = !!useRouteMatch({ path: SUBRESOURCES_PATH, exact: true });
+    const shownId = useRouteMatch<{ subresourceId: string }>(
+        `${SUBRESOURCES_PATH}/:subresourceId`,
+    )?.params.subresourceId;
+    const sorted = [...subresources].sort((a, b) =>
+        a.name.localeCompare(b.name),
+    );
+    const openDialog = () => setDialogOpen(true);
+
+    return (
+        <>
+            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                <NavItemLink
+                    item={item}
+                    isActive={isActive}
+                    onNavigate={onNavigate}
+                    sx={{ flex: 1, minWidth: 0 }}
+                />
+                <IconButton
+                    size="small"
+                    aria-label={translate('new_subresource')}
+                    onClick={openDialog}
+                    sx={{ ml: 0.25 }}
+                >
+                    <AddIcon fontSize="small" />
+                </IconButton>
+            </Box>
+            {sorted.map(({ _id, name }) => (
+                <NavItemLink
+                    key={_id}
+                    item={{ to: `${SUBRESOURCES_PATH}/${_id}`, label: name }}
+                    isActive={_id === shownId}
+                    onNavigate={onNavigate}
+                    sx={{ pl: 4.25 }}
+                />
+            ))}
+            {sorted.length === 0 && (
+                <ListItemButton
+                    onClick={openDialog}
+                    sx={{ ...navItemSx, pl: 4.25, color: 'text.secondary' }}
+                >
+                    <ListItemText
+                        primary={translate('new_subresource')}
+                        primaryTypographyProps={navTextProps}
+                    />
+                </ListItemButton>
+            )}
+            <SubresourceDialog
+                mode="create"
+                open={isDialogOpen}
+                onClose={() => setDialogOpen(false)}
+            />
+        </>
+    );
+};
+
 const NavGroup = ({
     title,
     children,
@@ -301,7 +372,7 @@ export const SidebarNavigation = ({ onNavigate }: { onNavigate?(): void }) => {
             icon: <ArticleIcon fontSize="small" />,
         },
         {
-            to: `/display/${SCOPE_DOCUMENT}/subresource`,
+            to: SUBRESOURCES_PATH,
             label: translate('subresources'),
             icon: <DocumentScannerIcon fontSize="small" />,
         },
@@ -353,14 +424,21 @@ export const SidebarNavigation = ({ onNavigate }: { onNavigate?(): void }) => {
                     >
                         {pages.map((item) => (
                             <Fragment key={item.to}>
-                                <NavItemLink
-                                    item={item}
-                                    isActive={
-                                        item.to === currentPath &&
-                                        !isPrecomputation
-                                    }
-                                    onNavigate={onNavigate}
-                                />
+                                {item.to === SUBRESOURCES_PATH ? (
+                                    <SubresourceNav
+                                        item={item}
+                                        onNavigate={onNavigate}
+                                    />
+                                ) : (
+                                    <NavItemLink
+                                        item={item}
+                                        isActive={
+                                            item.to === currentPath &&
+                                            !isPrecomputation
+                                        }
+                                        onNavigate={onNavigate}
+                                    />
+                                )}
                                 {item.to === '/data/existing' && (
                                     <PrecomputedDataNav
                                         onNavigate={onNavigate}
