@@ -1,4 +1,11 @@
-import { call, put, select, takeLatest, fork } from 'redux-saga/effects';
+import {
+    call,
+    put,
+    select,
+    takeEvery,
+    takeLatest,
+    fork,
+} from 'redux-saga/effects';
 
 import {
     LOAD_SUBRESOURCES,
@@ -14,7 +21,7 @@ import {
 } from './index';
 import { getSubresourceFieldBody } from './subresourceSetup';
 
-import { fromUser } from '@lodex/frontend-common/sharedSelectors';
+import { fromFields, fromUser } from '@lodex/frontend-common/sharedSelectors';
 import fetchSaga from '@lodex/frontend-common/fetch/fetchSaga';
 import { Overview } from '@lodex/common';
 import { loadField } from '@lodex/frontend-common/fields/reducer';
@@ -69,12 +76,20 @@ export function* handleCreateSubresource({
     }
     yield put(createSubresourceOptimistic(subresource));
 
+    // after the fields of the model: a field created at a taken position
+    // shifts every field from there
+    const modelFields: { position?: number }[] = yield select(
+        fromFields.getFields,
+    );
+    const firstPosition =
+        Math.max(-1, ...modelFields.map(({ position = 0 }) => position)) + 1;
+
     const createdIds: Record<string, string> = {};
     let missingFields: string[] = [];
     for (const [position, key] of fields.entries()) {
         const fieldRequest = yield select(
             fromUser.getCreateFieldRequest,
-            getSubresourceFieldBody(key, subresource, position),
+            getSubresourceFieldBody(key, subresource, firstPosition + position),
         );
         const { error, response } = yield call(fetchSaga, fieldRequest);
         if (error) {
@@ -158,8 +173,9 @@ export function* watchLoadSubresourcesRequest() {
 }
 
 export function* watchCreateSubresource() {
+    // a second creation must not cut the first one short
     // @ts-expect-error TS2769
-    yield takeLatest(CREATE_SUBRESOURCE, handleCreateSubresource);
+    yield takeEvery(CREATE_SUBRESOURCE, handleCreateSubresource);
 }
 
 export function* watchUpdateSubresource() {

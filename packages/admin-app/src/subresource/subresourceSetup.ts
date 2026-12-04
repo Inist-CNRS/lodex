@@ -36,8 +36,8 @@ export type CandidateColumn = {
     usedBy: string | null;
 };
 
-// The columns a subresource can be made from: those holding objects on the
-// first line of the excerpt
+// The columns a subresource can be made from: those holding objects on a
+// line of the excerpt, the first such line giving the count and the keys
 export const getCandidateColumns = (
     columns: string[],
     lines: Record<string, unknown>[],
@@ -45,11 +45,13 @@ export const getCandidateColumns = (
     currentId?: string,
 ): CandidateColumn[] =>
     columns.flatMap((column) => {
-        const value = lines[0]?.[column];
-        const keys = getKeys(value);
-        if (!keys.length) {
+        const value = lines
+            .map((line) => line[column])
+            .find((value) => getKeys(value).length);
+        if (value === undefined) {
             return [];
         }
+        const keys = getKeys(value);
         const parsed = parse(value);
         const usedBy = subresources.find(
             ({ _id, path }) => path === column && _id !== currentId,

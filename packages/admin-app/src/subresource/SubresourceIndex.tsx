@@ -18,7 +18,8 @@ export const SubresourceIndex = () => {
         a.name.localeCompare(b.name),
     );
 
-    if (first) {
+    // not while creating: the new subresource shows up before its fields
+    if (first && !isDialogOpen) {
         return <Redirect to={`/display/document/subresource/${first._id}`} />;
     }
 
