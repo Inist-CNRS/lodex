@@ -38,11 +38,16 @@ const pickPrecomputedAndRoutine = async () => {
         screen.getByRole('button', { name: 'precomputed_processing' }),
     );
     await pickOption('source-value-from-precomputed', 'myPrecomputed');
+    await userEvent.click(screen.getByTestId('open-routine-catalog'));
     await userEvent.click(
-        screen.getByRole('combobox', { name: 'enter_a_routine_value' }),
+        screen
+            .getByRole('dialog')
+            .querySelector(
+                '[data-value="/api/run/segments-precomputed/"]',
+            ) as Element,
     );
-    await userEvent.click(
-        await screen.findByText('r-segments-precomputed_title'),
+    await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
 };
 
@@ -148,9 +153,7 @@ describe('SourceValueToggle', () => {
         );
         await pickOption('source-value-from-precomputed', 'myPrecomputed');
 
-        expect(
-            screen.getByRole('combobox', { name: 'enter_a_routine_value' }),
-        ).toHaveValue('');
+        expect(screen.getByText('no_routine')).toBeInTheDocument();
         await waitFor(() =>
             expect(onChange).toHaveBeenLastCalledWith(
                 precomputedTransformer('myPrecomputed', '', null, null),

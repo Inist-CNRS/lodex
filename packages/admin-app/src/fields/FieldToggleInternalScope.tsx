@@ -6,13 +6,28 @@ import ArticleIcon from '@mui/icons-material/Article';
 import DocumentScannerIcon from '@mui/icons-material/DocumentScanner';
 import EqualizerIcon from '@mui/icons-material/Equalizer';
 import HomeIcon from '@mui/icons-material/Home';
-import { ToggleButton, ToggleButtonGroup, Tooltip } from '@mui/material';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { ToggleChip, ToggleChips } from '../ui';
+
+// the pages where the field is shown, as icons in the field lists
+const SCOPES = [
+    { value: 'home', label: 'home_tooltip', Icon: HomeIcon },
+    { value: 'document', label: 'document_tooltip', Icon: ArticleIcon },
+    {
+        value: 'subRessource',
+        label: 'subRessource_tooltip',
+        Icon: DocumentScannerIcon,
+    },
+    { value: 'facet', label: 'facet_tooltip', Icon: FilterAlt },
+    { value: 'chart', label: 'chart_tooltip', Icon: EqualizerIcon },
+];
 
 export const FieldToggleInternalScopeComponent = ({
     name,
+    labelId,
 }: {
     name: string;
+    labelId?: string;
 }) => {
     const { translate } = useTranslate();
     const matches = useRouteMatch<{
@@ -58,39 +73,25 @@ export const FieldToggleInternalScopeComponent = ({
         }
     }, [field, matches]);
 
+    const values: string[] = field.value ?? [];
     return (
-        <ToggleButtonGroup
-            value={field.value ?? []}
-            onChange={(_, newValues) => field.onChange(newValues)}
-            aria-label="text alignment"
-            color="primary"
-        >
-            <ToggleButton value="home" aria-label="left aligned">
-                <Tooltip title={translate('home_tooltip')}>
-                    <HomeIcon />
-                </Tooltip>
-            </ToggleButton>
-            <ToggleButton value="document" aria-label="centered">
-                <Tooltip title={translate('document_tooltip')}>
-                    <ArticleIcon />
-                </Tooltip>
-            </ToggleButton>
-            <ToggleButton value="subRessource" aria-label="centered">
-                <Tooltip title={translate('subRessource_tooltip')}>
-                    <DocumentScannerIcon />
-                </Tooltip>
-            </ToggleButton>
-            <ToggleButton value="facet" aria-label="centered">
-                <Tooltip title={translate('facet_tooltip')}>
-                    <FilterAlt />
-                </Tooltip>
-            </ToggleButton>
-            <ToggleButton value="chart" aria-label="right aligned">
-                <Tooltip title={translate('chart_tooltip')}>
-                    <EqualizerIcon />
-                </Tooltip>
-            </ToggleButton>
-        </ToggleButtonGroup>
+        <ToggleChips labelId={labelId}>
+            {SCOPES.map(({ value, label, Icon }) => (
+                <ToggleChip
+                    key={value}
+                    label={translate(label)}
+                    icon={<Icon />}
+                    isSelected={values.includes(value)}
+                    onToggle={() =>
+                        field.onChange(
+                            values.includes(value)
+                                ? values.filter((v) => v !== value)
+                                : [...values, value],
+                        )
+                    }
+                />
+            ))}
+        </ToggleChips>
     );
 };
 

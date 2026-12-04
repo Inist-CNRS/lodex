@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import ListAltIcon from '@mui/icons-material/ListAlt';
-import RoutineCatalog from '../wizard/RoutineCatalog';
-import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material';
+import {
+    Box,
+    Button,
+    IconButton,
+    Stack,
+    Tooltip,
+    Typography,
+} from '@mui/material';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 import { useSelector } from 'react-redux';
 import { getFieldForSpecificScope } from '@lodex/common';
 import SearchAutocomplete from '@lodex/frontend-common/fields/SearchAutocomplete';
-import RoutineCatalogAutocomplete from '../wizard/RoutineCatalogAutocomplete';
+import { RoutinePicker } from '../RoutinePicker';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import type { TransformerDraft } from '@lodex/frontend-common/fields/types';
@@ -26,7 +31,6 @@ const SourceValueRoutine = ({
             a.label.localeCompare(b.label),
         ),
     );
-    const [openRoutineCatalog, setOpenRoutineCatalog] = useState(false);
     const [routine, setRoutine] = useState('');
     const [routineArgs, setRoutineArgs] = useState([]);
     const [routineFields, setRoutineFields] = useState([null]);
@@ -125,42 +129,16 @@ const SourceValueRoutine = ({
     };
 
     return (
-        <Box mt={4} sx={{ flexGrow: 1, overflow: 'hidden', px: 3 }}>
-            <Box
-                sx={{ width: '100%' }}
-                mt={1}
-                display="flex"
-                alignItems="center"
-            >
-                <RoutineCatalogAutocomplete
-                    // @ts-expect-error TS2322
-                    onChange={handleRoutineChange}
-                    currentValue={routine}
-                    label={translate('enter_a_routine_value')}
-                />
+        <Stack gap={2}>
+            <RoutinePicker
+                value={routine}
+                onChange={(url) =>
+                    handleRoutineChange({ target: { value: url } })
+                }
+            />
 
-                <Box style={{ marginLeft: '10px', height: '56px' }}>
-                    <Button
-                        variant="contained"
-                        color="primary"
-                        onClick={() => setOpenRoutineCatalog(true)}
-                        sx={{ height: '100%' }}
-                    >
-                        <ListAltIcon fontSize="medium" />
-                    </Button>
-                </Box>
-
-                <RoutineCatalog
-                    // @ts-expect-error TS2322
-                    isOpen={openRoutineCatalog}
-                    handleClose={() => setOpenRoutineCatalog(false)}
-                    onChange={handleRoutineChange}
-                    currentValue={value}
-                />
-            </Box>
-
-            <Box mt={3} sx={{ flexGrow: 1 }}>
-                <Typography variant="subtitle2">
+            <Stack gap={1}>
+                <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
                     {translate('routine_args')}
                 </Typography>
 
@@ -169,9 +147,10 @@ const SourceValueRoutine = ({
                         // @ts-expect-error TS2339
                         key={`${field?.name ?? 'default'}_${index}`}
                         sx={{ width: '100%' }}
-                        mt={1}
                         display="flex"
-                        alignItems="center"
+                        // the label is above the input: line up with the input
+                        alignItems="flex-end"
+                        gap={1}
                     >
                         <SearchAutocomplete
                             testId={`autocomplete_routine_args_${index}`}
@@ -182,41 +161,41 @@ const SourceValueRoutine = ({
                             }}
                             value={field}
                             clearText={translate('clear')}
+                            // its fields are those of the routine
+                            disabled={!routine}
                         />
                         <Tooltip title={translate('routine_arg_delete')}>
-                            <IconButton
-                                color="warning"
-                                aria-label="delete field"
-                                sx={{ marginLeft: '10px' }}
-                                onClick={() => handleDeleteField(index)}
-                            >
-                                <DeleteIcon fontSize="medium" />
-                            </IconButton>
+                            {/* a disabled button gets no hover: the span does */}
+                            <span>
+                                <IconButton
+                                    aria-label="delete field"
+                                    onClick={() => handleDeleteField(index)}
+                                    disabled={!routine}
+                                >
+                                    <DeleteIcon
+                                        fontSize="small"
+                                        color={routine ? 'error' : 'disabled'}
+                                    />
+                                </IconButton>
+                            </span>
                         </Tooltip>
                     </Box>
                 ))}
 
-                <Box
-                    mt={1}
-                    sx={{
-                        width: 'fit-content',
-                        marginLeft: 'auto',
-                        marginRight: 'auto',
-                    }}
+                <Button
+                    color="inherit"
+                    variant="outlined"
+                    size="small"
+                    aria-label="add field"
+                    startIcon={<AddIcon />}
+                    onClick={handleAddField}
+                    disabled={!routine}
+                    sx={{ alignSelf: 'flex-start', borderColor: 'divider' }}
                 >
-                    <Tooltip title={translate('routine_arg_add')}>
-                        <IconButton
-                            color="primary"
-                            aria-label="add field"
-                            onClick={handleAddField}
-                            sx={{ marginRight: '50px' }}
-                        >
-                            <AddIcon fontSize="medium" />
-                        </IconButton>
-                    </Tooltip>
-                </Box>
-            </Box>
-        </Box>
+                    {translate('routine_arg_add')}
+                </Button>
+            </Stack>
+        </Stack>
     );
 };
 

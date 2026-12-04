@@ -158,7 +158,7 @@ const SourceValueFromSubResource = ({
     };
 
     return (
-        <Box mt={5} display="flex" flexDirection="column" gap="2rem">
+        <Box mt={1} display="flex" flexDirection="column" gap="2rem">
             <FormControl fullWidth>
                 <InputLabel id="select-subresource-label">
                     {translate('subRessource_tooltip')}
@@ -190,6 +190,8 @@ const SourceValueFromSubResource = ({
                 data-testid="autocomplete-subresource-label"
                 fullWidth
                 options={datasetFields}
+                // its columns are those of the subresource
+                disabled={!path}
                 value={autocompleteValue ?? ''}
                 renderInput={(params) => (
                     <TextField

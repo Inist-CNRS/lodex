@@ -45,7 +45,9 @@ import {
     FormPage,
     FormSection,
     FormSections,
+    PreviewSummary,
     ServiceCard,
+    ValuePreview,
 } from '../ui';
 import { DeleteEnrichmentButton } from './DeleteEnrichmentButton';
 import EnrichmentCatalogConnected, {
@@ -53,7 +55,6 @@ import EnrichmentCatalogConnected, {
 } from './EnrichmentCatalog';
 import { EnrichmentErrors } from './EnrichmentErrors';
 import EnrichmentLogsDialogComponent from './EnrichmentLogsDialog';
-import EnrichmentPreview, { PreviewSummary } from './EnrichmentPreview';
 import EnrichmentStatus from './EnrichmentStatus';
 import {
     launchEnrichment,
@@ -316,10 +317,13 @@ export const EnrichmentForm = ({
                                 />
                             ),
                             content: (
-                                <EnrichmentPreview
+                                <ValuePreview
                                     isPending={isPreviewPending}
                                     lines={previewLines}
                                     sourceColumn={selectedColumn?.name}
+                                    description={translate(
+                                        'enrichment_preview_description',
+                                    )}
                                 />
                             ),
                         }}

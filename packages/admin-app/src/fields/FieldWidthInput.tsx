@@ -8,10 +8,7 @@ const FieldWidthInput = () => {
         <TextField
             className="width"
             name="width"
-            sx={{
-                width: '30%',
-                marginTop: 2,
-            }}
+            fullWidth
             type="number"
             label={translate('field_width')}
             InputProps={{

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { styled } from '@mui/material/styles';
+import { alpha, styled } from '@mui/material/styles';
 import ArbitraryIcon from '@mui/icons-material/FormatQuote';
 import RoutineIcon from '@mui/icons-material/AccountTree';
 import FromColumnsIcon from '@mui/icons-material/ViewColumn';
@@ -11,7 +11,7 @@ import SourceValueFromColumns from './SourceValueFromColumns';
 import SourceValueFromColumnsForSubResource from './SourceValueFromColumnsForSubResource';
 
 import {
-    Box,
+    Stack,
     ToggleButtonGroup,
     ToggleButton as MuiToggleButton,
     Typography,
@@ -201,20 +201,32 @@ export const GET_SOURCE_VALUE_FROM_TRANSFORMERS = (
         : { source: null, value: null };
 };
 
-const ToggleButton = styled(MuiToggleButton)(() => ({
-    ...{
-        display: 'flex',
-        flexDirection: 'column',
-        width: '145px',
-        justifyContent: 'flex-start',
-        gap: '5px',
-        '&.Mui-selected, &.Mui-selected:hover': {
-            color: 'white',
-            backgroundColor: 'var(--primary-secondary)',
-        },
-        '&.Mui-disabled': {
-            backgroundColor: 'var(--neutral-dark-very-light)',
-        },
+// A choice of the source: an icon and its label, in a wrapping grid
+const ToggleButton = styled(MuiToggleButton)(({ theme }) => ({
+    justifyContent: 'flex-start',
+    gap: theme.spacing(1),
+    padding: theme.spacing(1.25),
+    textAlign: 'left',
+    textTransform: 'none',
+    color: theme.palette.text.primary,
+    // the group joins its buttons, and hides the left border of a disabled
+    // one with a rule of four classes: these stand apart
+    '&&&&&': {
+        margin: 0,
+        border: `1px solid ${theme.palette.divider}`,
+        borderRadius: 8,
+    },
+    '& .MuiSvgIcon-root': {
+        fontSize: 18,
+        color: theme.palette.text.secondary,
+    },
+    '&.Mui-selected, &.Mui-selected:hover': {
+        color: theme.palette.primary.dark,
+        backgroundColor: alpha(theme.palette.primary.main, 0.07),
+        borderColor: theme.palette.primary.main,
+    },
+    '&.Mui-selected .MuiSvgIcon-root': {
+        color: theme.palette.primary.dark,
     },
 }));
 
@@ -230,6 +242,7 @@ export const SourceValueToggle = ({
     selectedSubresourceUri?: string;
 }) => {
     const { translate } = useTranslate();
+    const labelId = React.useId();
     const subresources = useSelector(
         (state: any) => state.subresource.subresources,
     ) as SubResource[];
@@ -383,39 +396,25 @@ export const SourceValueToggle = ({
     );
 
     return (
-        <Box pt={5}>
-            <Typography variant="subtitle1" sx={{ marginBottom: 2 }}>
+        <Stack gap={1.5} sx={{ mt: 1 }}>
+            <Typography
+                id={labelId}
+                sx={{ fontSize: 12, color: 'text.secondary' }}
+            >
                 {translate('source_value')}
             </Typography>
             <ToggleButtonGroup
                 value={source}
                 exclusive
                 onChange={handleChange}
-                aria-label="Choix de la valeur"
+                aria-labelledby={labelId}
+                sx={{
+                    display: 'grid',
+                    gridTemplateColumns:
+                        'repeat(auto-fill, minmax(150px, 1fr))',
+                    gap: 1,
+                }}
             >
-                {/* Raw value */}
-                <ToggleButton value="arbitrary">
-                    <ArbitraryIcon style={{ fontSize: 50 }} />
-                    <Typography variant="caption">
-                        {translate('arbitrary_value')}
-                    </Typography>
-                </ToggleButton>
-
-                {/* Routine */}
-                <ToggleButton value="routine">
-                    <RoutineIcon style={{ fontSize: 50 }} />
-                    <Typography variant="caption">
-                        {translate('routine_value')}
-                    </Typography>
-                </ToggleButton>
-
-                <ToggleButton value="precomputed">
-                    <ProcessingIcon style={{ fontSize: 50 }} />
-                    <Typography variant="caption">
-                        {translate('precomputed_processing')}
-                    </Typography>
-                </ToggleButton>
-
                 <ToggleButton
                     disabled={arbitraryMode}
                     value={
@@ -424,23 +423,45 @@ export const SourceValueToggle = ({
                             : 'fromColumns'
                     }
                 >
-                    <FromColumnsIcon style={{ fontSize: 50 }} />
-                    <Typography variant="caption">
+                    <FromColumnsIcon />
+                    <Typography sx={{ fontSize: 12.5 }}>
                         {translate('from_columns')}
                     </Typography>
                 </ToggleButton>
+                {/* Raw value */}
+                <ToggleButton value="arbitrary">
+                    <ArbitraryIcon />
+                    <Typography sx={{ fontSize: 12.5 }}>
+                        {translate('arbitrary_value')}
+                    </Typography>
+                </ToggleButton>
+
                 {!selectedSubresourceUri && (
                     <ToggleButton
                         value="fromSubresource"
                         // @ts-expect-error TS2365
                         disabled={!subresources.length > 0 || arbitraryMode}
                     >
-                        <FromSubRessourceIcon style={{ fontSize: 50 }} />
-                        <Typography variant="caption">
+                        <FromSubRessourceIcon />
+                        <Typography sx={{ fontSize: 12.5 }}>
                             {translate('from_subresource')}
                         </Typography>
                     </ToggleButton>
                 )}
+                <ToggleButton value="precomputed">
+                    <ProcessingIcon />
+                    <Typography sx={{ fontSize: 12.5 }}>
+                        {translate('precomputed_processing')}
+                    </Typography>
+                </ToggleButton>
+
+                {/* Routine */}
+                <ToggleButton value="routine">
+                    <RoutineIcon />
+                    <Typography sx={{ fontSize: 12.5 }}>
+                        {translate('routine_value')}
+                    </Typography>
+                </ToggleButton>
             </ToggleButtonGroup>
 
             {source === 'arbitrary' && (
@@ -502,7 +523,7 @@ export const SourceValueToggle = ({
                     path={currentTransformers[0]?.args?.[0]?.value}
                 />
             )}
-        </Box>
+        </Stack>
     );
 };
 

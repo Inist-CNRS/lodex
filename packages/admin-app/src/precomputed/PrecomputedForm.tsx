@@ -48,13 +48,12 @@ import {
     FormPage,
     FormSection,
     FormSections,
+    PreviewSummary,
     ServiceCard,
     ServiceCatalogDialog,
     useServiceCatalog,
+    ValuePreview,
 } from '../ui';
-import EnrichmentPreview, {
-    PreviewSummary,
-} from '../enrichment/EnrichmentPreview';
 
 const Hint = ({ children }: { children: React.ReactNode }) => (
     <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
@@ -345,7 +344,7 @@ export const PrecomputedForm = ({
                             title: translate('value_preview_title'),
                             summary: <PreviewSummary lines={previewLines} />,
                             content: (
-                                <EnrichmentPreview
+                                <ValuePreview
                                     lines={previewLines}
                                     sourceColumn={sourceColumns?.join(' | ')}
                                     description={translate(

@@ -1,19 +1,41 @@
-import FieldLabelInput from '../FieldLabelInput.tsx';
-
-import FieldInternal from '../FieldInternal.tsx';
-import SourceValueToggle from '../sourceValue/SourceValueToggle.tsx';
-import type { Transformer } from '@lodex/frontend-common/fields/types.ts';
-import TransformerList from '../transformers/TransformerList.tsx';
+import { Box, Stack, Typography } from '@mui/material';
+import { useId, useMemo } from 'react';
 import { useFieldArray, useFormContext } from 'react-hook-form';
-import { useMemo } from 'react';
+
+import type {
+    Field,
+    Transformer,
+} from '@lodex/frontend-common/fields/types.ts';
+import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import FieldInternalName from '../FieldInternalName.tsx';
+import FieldLabelInput from '../FieldLabelInput.tsx';
+import FieldLanguageInput from '../FieldLanguageInput.tsx';
+import FieldToggleInternalScope from '../FieldToggleInternalScope.tsx';
+import SourceValueToggle from '../sourceValue/SourceValueToggle.tsx';
+import TransformerList from '../transformers/TransformerList.tsx';
+
+// two fields side by side, stacked on a phone
+export const twoColumnsSx = {
+    display: 'grid',
+    gridTemplateColumns: {
+        xs: 'minmax(0, 1fr)',
+        sm: 'repeat(2, minmax(0, 1fr))',
+    },
+    gap: 2,
+    alignItems: 'end',
+};
 
 export const TabGeneralComponent = ({
+    field,
     subresourceUri,
     arbitraryMode,
 }: {
+    field?: Field;
     subresourceUri?: string;
     arbitraryMode: boolean;
 }) => {
+    const { translate } = useTranslate();
+    const scopeLabelId = useId();
     const { control } = useFormContext();
     const transformersArray = useFieldArray({
         name: 'transformers',
@@ -27,8 +49,28 @@ export const TabGeneralComponent = ({
 
     return (
         <>
-            <FieldLabelInput />
-            <FieldInternal />
+            <Box sx={twoColumnsSx}>
+                <FieldLabelInput />
+                <FieldInternalName />
+            </Box>
+            <Box sx={{ ...twoColumnsSx, alignItems: 'start' }}>
+                <Stack gap={0.75}>
+                    <Typography
+                        id={scopeLabelId}
+                        sx={{ fontSize: 12, color: 'text.secondary' }}
+                    >
+                        {translate('internalScope')}
+                    </Typography>
+                    <FieldToggleInternalScope
+                        name="internalScopes"
+                        labelId={scopeLabelId}
+                    />
+                </Stack>
+                {/* a subresource field has no language */}
+                {!subresourceUri && field && (
+                    <FieldLanguageInput field={field} />
+                )}
+            </Box>
             <SourceValueToggle
                 transformers={transformers}
                 updateTransformers={updateTransformers}
