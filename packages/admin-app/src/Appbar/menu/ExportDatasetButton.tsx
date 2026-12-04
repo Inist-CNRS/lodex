@@ -1,34 +1,26 @@
+import SearchIcon from '@mui/icons-material/Search';
+import StorageIcon from '@mui/icons-material/Storage';
 import {
-    Autocomplete,
-    Button,
+    Box,
     Checkbox,
-    Chip,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    FormControl,
-    IconButton,
-    ListItem,
+    FormControlLabel,
+    InputAdornment,
+    Link,
     ListItemIcon,
     ListItemText,
     MenuItem,
+    Stack,
     TextField,
+    Typography,
 } from '@mui/material';
-// @ts-expect-error TS7016
-import CancelIcon from '@mui/material/internal/svg-icons/Cancel';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { connect } from 'react-redux';
 
-import ClearIcon from '@mui/icons-material/Clear';
-import DoneAllIcon from '@mui/icons-material/DoneAll';
-import StorageIcon from '@mui/icons-material/Storage';
+import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext.tsx';
+import datasetApi from '../../api/dataset.ts';
 import { dumpDataset } from '../../dump';
 import { fromDump } from '../../selectors.ts';
-import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext.tsx';
-import CancelButton from '@lodex/frontend-common/components/CancelButton.tsx';
-
-import datasetApi from '../../api/dataset.ts';
+import { FormDialog } from '../../ui';
 
 type ExportDatasetButtonComponentProps = {
     dumpDataset(...args: unknown[]): unknown;
@@ -38,6 +30,8 @@ type ExportDatasetButtonComponentProps = {
     choices: string[];
 };
 
+const linkSx = { fontSize: 13, verticalAlign: 'baseline' };
+
 export const ExportDatasetButtonComponent = ({
     dumpDataset,
     loading,
@@ -46,18 +40,29 @@ export const ExportDatasetButtonComponent = ({
     choices,
 }: ExportDatasetButtonComponentProps) => {
     const { translate } = useTranslate();
-    const [isOpen, setIsOpen] = React.useState(false);
-
+    const [isOpen, setIsOpen] = useState(false);
     const [selectedFields, setSelectedFields] = useState(choices);
+    const [search, setSearch] = useState('');
 
     const onClose = () => setIsOpen(false);
-    const onOpen = () => setIsOpen(true);
+    const shown = choices.filter((field) =>
+        field.toLowerCase().includes(search.trim().toLowerCase()),
+    );
+    // keeps the order of the columns, whatever the order of the clicks
+    const toggle = (field: string) =>
+        setSelectedFields(
+            choices.filter((choice) =>
+                choice === field
+                    ? !selectedFields.includes(choice)
+                    : selectedFields.includes(choice),
+            ),
+        );
 
     return (
         <>
             <MenuItem
                 key="export_raw_dataset"
-                onClick={onOpen}
+                onClick={() => setIsOpen(true)}
                 disabled={disabled}
             >
                 <ListItemIcon>
@@ -65,98 +70,111 @@ export const ExportDatasetButtonComponent = ({
                 </ListItemIcon>
                 <ListItemText primary={translate('export_raw_dataset')} />
             </MenuItem>
-            <Dialog maxWidth="lg" fullWidth open={isOpen} onClose={onClose}>
-                <DialogTitle>
-                    {translate('what_data_do_you_want_to_export')}
-                </DialogTitle>
-                <DialogContent sx={{ paddingTop: '1rem!important' }}>
-                    <FormControl fullWidth>
-                        <Autocomplete
-                            multiple
-                            options={choices}
-                            value={selectedFields}
-                            onChange={(_event, newValue) => {
-                                setSelectedFields(newValue);
-                            }}
-                            renderTags={(value, getTagProps) =>
-                                value.map((option, index) => (
-                                    <Chip
-                                        // @ts-expect-error TS2783
-                                        key={option}
-                                        label={option}
-                                        {...getTagProps({ index })}
-                                        deleteIcon={
-                                            <CancelIcon
-                                                aria-hidden={false}
-                                                aria-label={translate(
-                                                    'remove_field_from_export',
-                                                    {
-                                                        field: option,
-                                                    },
-                                                )}
-                                                focusable
-                                            />
-                                        }
-                                    />
-                                ))
-                            }
-                            renderInput={(params) => (
-                                <TextField
-                                    {...params}
-                                    label={translate('export_choose_fields')}
+            <FormDialog
+                open={isOpen}
+                onClose={onClose}
+                maxWidth="sm"
+                title={translate('what_data_do_you_want_to_export')}
+                confirmLabel={translate('export_selected_columns', {
+                    smart_count: selectedFields.length,
+                })}
+                isConfirmDisabled={!selectedFields.length || loading}
+                onConfirm={() => {
+                    dumpDataset(selectedFields);
+                    onClose();
+                    onDone();
+                }}
+            >
+                <TextField
+                    type="search"
+                    size="small"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder={translate('export_search_column')}
+                    inputProps={{
+                        'aria-label': translate('export_search_column'),
+                    }}
+                    InputProps={{
+                        startAdornment: (
+                            <InputAdornment position="start">
+                                <SearchIcon fontSize="small" />
+                            </InputAdornment>
+                        ),
+                    }}
+                />
+                <Stack
+                    direction="row"
+                    alignItems="center"
+                    justifyContent="space-between"
+                    gap={1}
+                    flexWrap="wrap"
+                >
+                    <Typography fontSize={13} color="text.secondary">
+                        {translate('export_columns_selected', {
+                            smart_count: selectedFields.length,
+                            total: choices.length,
+                        })}
+                    </Typography>
+                    <Stack direction="row" gap={2}>
+                        <Link
+                            component="button"
+                            type="button"
+                            onClick={() => setSelectedFields(choices)}
+                            sx={linkSx}
+                        >
+                            {translate('select_all')}
+                        </Link>
+                        <Link
+                            component="button"
+                            type="button"
+                            onClick={() => setSelectedFields([])}
+                            sx={linkSx}
+                        >
+                            {translate('clear_all')}
+                        </Link>
+                    </Stack>
+                </Stack>
+                <Box
+                    sx={{
+                        border: 1,
+                        borderColor: 'divider',
+                        borderRadius: 2,
+                        maxHeight: 320,
+                        overflowY: 'auto',
+                        py: 0.5,
+                    }}
+                >
+                    {shown.map((field) => (
+                        <FormControlLabel
+                            key={field}
+                            label={field}
+                            control={
+                                <Checkbox
+                                    size="small"
+                                    checked={selectedFields.includes(field)}
+                                    onChange={() => toggle(field)}
                                 />
-                            )}
-                            renderOption={(props, option, { selected }) => {
-                                return (
-                                    <ListItem
-                                        {...props}
-                                        key={option}
-                                        role="option"
-                                        aria-label={option}
-                                    >
-                                        <Checkbox checked={selected} />
-                                        <ListItemText primary={option} />
-                                    </ListItem>
-                                );
+                            }
+                            slotProps={{ typography: { fontSize: 14 } }}
+                            sx={{
+                                display: 'flex',
+                                m: 0,
+                                px: 1,
+                                '&:hover': { bgcolor: 'action.hover' },
                             }}
                         />
-                    </FormControl>
-                    <IconButton
-                        title={translate('clear_all')}
-                        onClick={() => setSelectedFields([])}
-                    >
-                        <ClearIcon />
-                    </IconButton>
-                    <IconButton
-                        title={translate('select_all')}
-                        onClick={() => setSelectedFields(choices)}
-                    >
-                        <DoneAllIcon />
-                    </IconButton>
-                </DialogContent>
-                <DialogActions>
-                    <CancelButton
-                        key="cancel"
-                        onClick={onClose}
-                        disabled={loading}
-                    >
-                        {translate('cancel')}
-                    </CancelButton>
-                    <Button
-                        variant="contained"
-                        color="primary"
-                        key="confirm"
-                        disabled={!selectedFields.length}
-                        onClick={() => {
-                            dumpDataset(selectedFields);
-                            onClose();
-                            onDone();
-                        }}
-                    >
-                        {translate('confirm')}
-                    </Button>
-                </DialogActions>
-            </Dialog>
+                    ))}
+                    {shown.length === 0 && (
+                        <Typography
+                            fontSize={13}
+                            color="text.secondary"
+                            sx={{ px: 1.5, py: 1 }}
+                        >
+                            {translate('export_no_column')}
+                        </Typography>
+                    )}
+                </Box>
+            </FormDialog>
         </>
     );
 };

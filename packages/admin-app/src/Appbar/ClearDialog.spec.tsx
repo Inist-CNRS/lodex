@@ -1,7 +1,8 @@
 import { QueryClient } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 
-import { getStore, Wrapper } from '../test-utils';
+import { DEFAULT_TENANT } from '@lodex/common';
+import { getStore, userEvent, Wrapper } from '../test-utils';
 import { ClearDialogComponent } from './ClearDialog';
 
 jest.mock('../api/field', () => ({}));
@@ -19,28 +20,34 @@ const renderDialog = ({
     hasModel = false,
     config = { theme: 'default', front: { theme: {} } },
     clearError,
+    type = 'dataset',
+    isLoading = false,
 }: {
     hasModel?: boolean;
     config?: object;
     clearError?: string;
+    type?: string;
+    isLoading?: boolean;
 } = {}) => {
     const client = new QueryClient();
     client.setQueryData(['get-config-tenant'], config);
     client.setQueryData(['get-available-themes'], themes);
     const noop = () => {};
+    const clearDataset = jest.fn();
+    const clearPublished = jest.fn();
     render(
         <Wrapper store={getStore()} client={client}>
             <ClearDialogComponent
-                type="dataset"
+                type={type}
                 succeeded={false}
-                isLoading={false}
+                isLoading={isLoading}
                 hasFailed={!!clearError}
                 clearError={clearError}
                 hasPublishedDataset={false}
                 hasModel={hasModel}
                 onClose={noop}
-                clearDataset={noop}
-                clearPublished={noop}
+                clearDataset={clearDataset}
+                clearPublished={clearPublished}
                 loadField={noop}
                 loadPublication={noop}
                 loadSubResources={noop}
@@ -48,7 +55,54 @@ const renderDialog = ({
             />
         </Wrapper>,
     );
+    return { clearDataset, clearPublished };
 };
+
+const nameInput = () => screen.getByPlaceholderText('instance_name');
+
+describe('ClearDialog', () => {
+    it('clears only once the site name is typed', async () => {
+        const { clearDataset } = renderDialog();
+        const confirm = screen.getByRole('button', { name: 'clear_dataset' });
+        expect(confirm).toBeDisabled();
+
+        await userEvent.type(nameInput(), 'other');
+        expect(confirm).toBeDisabled();
+
+        await userEvent.clear(nameInput());
+        await userEvent.type(nameInput(), DEFAULT_TENANT);
+        await userEvent.click(confirm);
+        expect(clearDataset).toHaveBeenCalledTimes(1);
+    });
+
+    it('clears with Enter once the site name is typed', async () => {
+        const { clearPublished } = renderDialog({ type: 'published' });
+
+        await userEvent.type(nameInput(), 'other{Enter}');
+        expect(clearPublished).not.toHaveBeenCalled();
+
+        await userEvent.clear(nameInput());
+        await userEvent.type(nameInput(), `${DEFAULT_TENANT}{Enter}`);
+        expect(clearPublished).toHaveBeenCalledTimes(1);
+    });
+
+    it('cannot clear twice while clearing', async () => {
+        const { clearDataset } = renderDialog({ isLoading: true });
+        await userEvent.type(nameInput(), `${DEFAULT_TENANT}{Enter}`);
+        expect(
+            screen.getByRole('button', { name: 'clear_dataset' }),
+        ).toBeDisabled();
+        expect(clearDataset).not.toHaveBeenCalled();
+    });
+
+    it('warns about what the model clear resets', () => {
+        renderDialog({ type: 'model' });
+        expect(screen.getByText('listen_up_model')).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'clear_model' }),
+        ).toBeInTheDocument();
+    });
+});
 
 describe('ClearDialog (dataset)', () => {
     // e.g. a job that does not stop: a retry later may work

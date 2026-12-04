@@ -1,17 +1,16 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 import { connect } from 'react-redux';
 import { useQueryClient } from '@tanstack/react-query';
 import DownloadIcon from '@mui/icons-material/Download';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import {
+    Alert,
+    Box,
     Button,
-    Dialog,
+    CircularProgress,
     TextField,
-    DialogContent,
-    DialogActions,
-    DialogTitle,
+    Typography,
 } from '@mui/material';
-
-import ButtonWithStatus from '@lodex/frontend-common/components/ButtonWithStatus';
 
 import {
     clearDataset as clearDatasetAction,
@@ -31,13 +30,13 @@ import fieldApi from '../api/field';
 import { toast, extractTenantFromUrl } from '@lodex/common';
 import { loadField } from '@lodex/frontend-common/fields/reducer';
 import { loadPublication } from '../publication';
-import CancelButton from '@lodex/frontend-common/components/CancelButton';
 import { loadSubresources } from '../subresource';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { exportFields as exportFieldsAction } from '@lodex/frontend-common/export-fields';
 import { useGetConfigTenant } from '../configTenant/useGetConfigTenant';
 import { useGetAvailableThemes } from '../configTenant/useGetAvailableThemes';
 import { isThemeCustomized } from '../configTenant/isThemeCustomized';
+import { FormDialog } from '../ui';
 
 const TRANSLATION_KEY = new Map([
     ['dataset', 'clear_dataset'],
@@ -67,6 +66,7 @@ export const ClearDialogComponent = (props: ClearDialogComponentProps) => {
     const { translate } = useTranslate();
     const queryClient = useQueryClient();
     const [validName, setValidName] = React.useState(false);
+    const nameId = useId();
     const {
         type,
         onClose,
@@ -143,104 +143,105 @@ export const ClearDialogComponent = (props: ClearDialogComponentProps) => {
         }
     };
 
-    // @ts-expect-error TS7006
-    const handleClear = (type) =>
+    const handleClear =
         (type === 'dataset' && handleClearDataset) ||
         (type === 'published' && handleClearPublished) ||
-        (type === 'model' && handleClearModel);
-
-    // @ts-expect-error TS7006
-    const handleKeyPress = (e, type) => {
-        if (e.key !== 'Enter' || !validName) {
-            return null;
-        }
-
-        switch (type) {
-            case 'dataset':
-                return handleClearDataset();
-            case 'published':
-                return handleClearPublished();
-            default:
-                return null;
-        }
-    };
-    const actions = [
-        <CancelButton key="cancel" className="btn-cancel" onClick={onClose}>
-            {translate('cancel')}
-        </CancelButton>,
-        <ButtonWithStatus
-            raised
-            key="submit"
-            className="btn-save"
-            // @ts-expect-error TS2322
-            onClick={handleClear(type)}
-            color="primary"
-            error={hasFailed}
-            disabled={!validName}
-            loading={isLoading}
-            success={undefined}
-            progress={undefined}
-            target={undefined}
-        >
-            {translate('confirm')}
-        </ButtonWithStatus>,
-    ];
+        handleClearModel;
+    const canClear = validName && !isLoading;
+    const title = TRANSLATION_KEY.get(type)
+        ? translate(TRANSLATION_KEY.get(type)!)
+        : '';
 
     return (
-        <Dialog open onClose={onClose}>
-            <DialogTitle>
-                {TRANSLATION_KEY.get(type)
-                    ? translate(TRANSLATION_KEY.get(type)!)
-                    : ''}
-            </DialogTitle>
-            <DialogContent>
+        <FormDialog
+            open
+            onClose={onClose}
+            maxWidth="sm"
+            icon={<WarningAmberIcon color="error" />}
+            title={title}
+            confirmLabel={title}
+            isConfirmDisabled={!canClear}
+            onConfirm={handleClear}
+            confirmProps={{
+                color: 'error',
+                className: 'btn-save',
+                startIcon: isLoading ? (
+                    <CircularProgress size={16} color="inherit" />
+                ) : undefined,
+            }}
+            cancelProps={{ className: 'btn-cancel' }}
+        >
+            <Alert severity="error" icon={false}>
                 {isDatasetClear ? (
                     <>
-                        <b>{translate('listen_up_dataset')}</b>
-                        <p>{translate('listen_up_dataset_details')}</p>
-                        {showExport && (
-                            <>
-                                <p>{translate('listen_up_dataset_export')}</p>
-                                <Button
-                                    variant="outlined"
-                                    startIcon={<DownloadIcon />}
-                                    onClick={() => exportFields()}
-                                >
-                                    {translate('export_fields')}
-                                </Button>
-                            </>
-                        )}
+                        <Typography fontWeight={600} fontSize="inherit">
+                            {translate('listen_up_dataset')}
+                        </Typography>
+                        {translate('listen_up_dataset_details')}
                     </>
                 ) : (
-                    <b>
-                        {type === 'model'
-                            ? translate('listen_up_model')
-                            : translate('listen_up')}
-                    </b>
+                    translate(
+                        type === 'model' ? 'listen_up_model' : 'listen_up',
+                    )
                 )}
-                <br />
-                <br />
-                <div>
-                    {translate('enter_name')} :<b> {instanceName}</b>
-                    <TextField
-                        name="field-name-instance"
-                        placeholder={translate('instance_name')}
-                        fullWidth
-                        onChange={handleChangeField}
-                        onKeyPress={(e) => handleKeyPress(e, type)}
-                        // @ts-expect-error TS2322
-                        error={hasFailed && translate('error')}
-                        helperText={
-                            hasFailed && clearError
-                                ? translate(clearError)
-                                : undefined
+            </Alert>
+            {isDatasetClear && showExport && (
+                <Box
+                    sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 1.5,
+                        p: 1.5,
+                        border: 1,
+                        borderColor: 'divider',
+                        borderRadius: 2,
+                    }}
+                >
+                    <Typography fontSize={14} sx={{ flex: '1 1 220px' }}>
+                        {translate('listen_up_dataset_export')}
+                    </Typography>
+                    <Button
+                        variant="outlined"
+                        startIcon={<DownloadIcon />}
+                        onClick={() => exportFields()}
+                    >
+                        {translate('export_fields')}
+                    </Button>
+                </Box>
+            )}
+            <Box display="flex" flexDirection="column" gap={0.75}>
+                <Typography
+                    component="label"
+                    htmlFor={nameId}
+                    fontSize={13}
+                    color="text.secondary"
+                >
+                    {translate('enter_name')} :{' '}
+                    <Box component="b" sx={{ color: 'text.primary' }}>
+                        {instanceName}
+                    </Box>
+                </Typography>
+                <TextField
+                    id={nameId}
+                    name="field-name-instance"
+                    placeholder={translate('instance_name')}
+                    size="small"
+                    fullWidth
+                    autoComplete="off"
+                    onChange={handleChangeField}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Enter' && canClear) {
+                            handleClear();
                         }
-                        variant="standard"
-                    />
-                </div>
-            </DialogContent>
-            <DialogActions>{actions}</DialogActions>
-        </Dialog>
+                    }}
+                    error={hasFailed}
+                    helperText={
+                        hasFailed ? translate(clearError || 'error') : undefined
+                    }
+                />
+            </Box>
+        </FormDialog>
     );
 };
 

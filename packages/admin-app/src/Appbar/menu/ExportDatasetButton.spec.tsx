@@ -1,59 +1,92 @@
-import { fireEvent, waitFor } from '@testing-library/dom';
+import { screen, waitFor } from '@testing-library/react';
 import datasetApi from '../../api/dataset.ts';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext.tsx';
 import {
     ExportDatasetButtonComponent,
     ExportDatasetButtonWithFetch,
 } from './ExportDatasetButton.tsx';
-import { render } from '../../test-utils.tsx';
+import { render, userEvent } from '../../test-utils.tsx';
 
 jest.mock('../../api/dataset.ts', () => ({
     getDatasetColumns: jest.fn(),
 }));
 
-// @ts-expect-error TS7006
-const TestExportDatasetButton = (props) => {
-    return (
+const exportButton = (count: number) =>
+    screen.getByRole('button', {
+        name: `export_selected_columns+{"smart_count":${count}}`,
+    });
+
+const renderOpenDialog = async () => {
+    const dumpDataset = jest.fn();
+    const onDone = jest.fn();
+    render(
         <TestI18N>
             <ExportDatasetButtonComponent
                 choices={['field1', 'field2', 'field3']}
-                {...props}
+                dumpDataset={dumpDataset}
+                onDone={onDone}
             />
-        </TestI18N>
+        </TestI18N>,
     );
+    await userEvent.click(screen.getByText('export_raw_dataset'));
+    return { dumpDataset, onDone };
 };
 
 describe('ExportDatasetButton', () => {
-    it('should render a export button, opening a model with all fields preselected, confirming call dumpDataset with them', async () => {
-        const dumpDataset = jest.fn();
-        const onDone = jest.fn();
-        const screen = render(
-            <TestExportDatasetButton
-                dumpDataset={dumpDataset}
-                onDone={onDone}
-            />,
-        );
-
-        expect(screen.getByText('export_raw_dataset')).toBeInTheDocument();
-        expect(screen.getByText('export_raw_dataset')).not.toBeDisabled();
-        await waitFor(() => {
-            fireEvent.click(screen.getByText('export_raw_dataset'));
-        });
+    it('exports every column by default', async () => {
+        const { dumpDataset, onDone } = await renderOpenDialog();
 
         expect(
             screen.getByText('what_data_do_you_want_to_export'),
         ).toBeInTheDocument();
-
         expect(
-            screen.getByLabelText('export_choose_fields'),
+            screen.getByText(
+                'export_columns_selected+{"smart_count":3,"total":3}',
+            ),
         ).toBeInTheDocument();
-        expect(screen.getByText('field1')).toBeInTheDocument();
-        expect(screen.getByText('field2')).toBeInTheDocument();
-        expect(screen.getByText('field3')).toBeInTheDocument();
+        ['field1', 'field2', 'field3'].forEach((field) =>
+            expect(screen.getByRole('checkbox', { name: field })).toBeChecked(),
+        );
 
-        await waitFor(() => {
-            fireEvent.click(screen.getByText('confirm'));
-        });
+        await userEvent.click(exportButton(3));
+
+        expect(dumpDataset).toHaveBeenCalledWith([
+            'field1',
+            'field2',
+            'field3',
+        ]);
+        expect(onDone).toHaveBeenCalled();
+    });
+
+    it('exports only the checked columns, in their order', async () => {
+        const { dumpDataset } = await renderOpenDialog();
+
+        await userEvent.click(screen.getByRole('checkbox', { name: 'field1' }));
+        await userEvent.click(screen.getByRole('checkbox', { name: 'field3' }));
+        await userEvent.click(screen.getByRole('checkbox', { name: 'field1' }));
+        await userEvent.click(exportButton(2));
+
+        expect(dumpDataset).toHaveBeenCalledWith(['field1', 'field2']);
+    });
+
+    it('cannot export once every column is cleared', async () => {
+        const { dumpDataset } = await renderOpenDialog();
+
+        await userEvent.click(screen.getByText('clear_all'));
+        expect(exportButton(0)).toBeDisabled();
+
+        await userEvent.click(screen.getByRole('checkbox', { name: 'field2' }));
+        await userEvent.click(exportButton(1));
+
+        expect(dumpDataset).toHaveBeenCalledWith(['field2']);
+    });
+
+    it('selects every column again', async () => {
+        const { dumpDataset } = await renderOpenDialog();
+
+        await userEvent.click(screen.getByText('clear_all'));
+        await userEvent.click(screen.getByText('select_all'));
+        await userEvent.click(exportButton(3));
 
         expect(dumpDataset).toHaveBeenCalledWith([
             'field1',
@@ -62,191 +95,50 @@ describe('ExportDatasetButton', () => {
         ]);
     });
 
-    it('should allow to unselect some field before export', async () => {
-        const dumpDataset = jest.fn();
-        const onDone = jest.fn();
-        const screen = render(
-            <TestExportDatasetButton
-                dumpDataset={dumpDataset}
-                onDone={onDone}
-            />,
-        );
-
-        await waitFor(() => {
-            fireEvent.click(screen.getByText('export_raw_dataset'));
+    it('filters the columns with the search', async () => {
+        await renderOpenDialog();
+        const search = screen.getByRole('searchbox', {
+            name: 'export_search_column',
         });
 
-        await waitFor(() => {
-            fireEvent.mouseDown(screen.getByLabelText('export_choose_fields'));
-        });
+        await userEvent.type(search, 'LD2');
+        expect(
+            screen.getByRole('checkbox', { name: 'field2' }),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', { name: 'field1' })).toBeNull();
 
-        await waitFor(() => {
-            fireEvent.click(screen.getByRole('option', { name: 'field1' }));
-        });
-
-        await waitFor(() => {
-            fireEvent.click(screen.getByText('confirm'));
-        });
-
-        expect(dumpDataset).toHaveBeenCalledWith(['field2', 'field3']);
-    });
-
-    it('should allow to unselect all field with the clear_all button, this disable the confirm button, until at least one is selected', async () => {
-        const dumpDataset = jest.fn();
-        const onDone = jest.fn();
-        const screen = render(
-            <TestExportDatasetButton
-                dumpDataset={dumpDataset}
-                onDone={onDone}
-            />,
-        );
-
-        await waitFor(() => {
-            fireEvent.click(screen.getByText('export_raw_dataset'));
-        });
-        expect(screen.getByText('confirm')).not.toBeDisabled();
-
-        await waitFor(() => {
-            fireEvent.click(screen.getByTitle('clear_all'));
-        });
-        expect(screen.getByText('confirm')).toBeDisabled();
-
-        await waitFor(() => {
-            fireEvent.mouseDown(screen.getByLabelText('export_choose_fields'));
-        });
-
-        await waitFor(() => {
-            fireEvent.click(screen.getByRole('option', { name: 'field1' }));
-        });
-
-        await waitFor(() => {
-            fireEvent.click(screen.getByText('confirm'));
-        });
-
-        expect(dumpDataset).toHaveBeenCalledWith(['field1']);
-    });
-
-    it('should allow to readd all field with the select_all button', async () => {
-        const dumpDataset = jest.fn();
-        const onDone = jest.fn();
-        const screen = render(
-            <TestExportDatasetButton
-                dumpDataset={dumpDataset}
-                onDone={onDone}
-            />,
-        );
-
-        await waitFor(() => {
-            fireEvent.click(screen.getByText('export_raw_dataset'));
-        });
-
-        await waitFor(() => {
-            fireEvent.click(screen.getByTitle('clear_all'));
-        });
-
-        expect(screen.getByText('confirm')).toBeDisabled();
-
-        await waitFor(() => {
-            fireEvent.click(screen.getByTitle('select_all'));
-        });
-        expect(screen.getByText('confirm')).not.toBeDisabled();
-
-        await waitFor(() => {
-            fireEvent.click(screen.getByText('confirm'));
-        });
-
-        expect(dumpDataset).toHaveBeenCalledWith([
-            'field1',
-            'field2',
-            'field3',
-        ]);
-    });
-
-    it('should allow to remove target field with their remove button', async () => {
-        const dumpDataset = jest.fn();
-        const onDone = jest.fn();
-        const screen = render(
-            <TestExportDatasetButton
-                dumpDataset={dumpDataset}
-                onDone={onDone}
-            />,
-        );
-
-        await waitFor(() => {
-            fireEvent.click(screen.getByText('export_raw_dataset'));
-        });
-
-        await waitFor(() => {
-            fireEvent.click(
-                screen.getByLabelText(
-                    'remove_field_from_export+{"field":"field2"}',
-                ),
-            );
-        });
-
-        await waitFor(() => {
-            fireEvent.click(screen.getByText('confirm'));
-        });
-
-        expect(dumpDataset).toHaveBeenCalledWith(['field1', 'field3']);
+        await userEvent.type(search, 'x');
+        expect(screen.getByText('export_no_column')).toBeInTheDocument();
+        // the hidden columns stay selected
+        expect(exportButton(3)).toBeEnabled();
     });
 
     describe('ExportDatasetButtonWithFetch', () => {
-        beforeEach(() => {
-            jest.clearAllMocks();
-        });
-        it('should fetch dataset columns and display them as choices except _id', async () => {
+        it('offers the dataset columns except _id', async () => {
             // @ts-expect-error TS2339
             datasetApi.getDatasetColumns.mockResolvedValue({
-                columns: [
-                    { key: '_id' },
-                    { key: 'field1' },
-                    { key: 'field2' },
-                    { key: 'field3' },
-                ],
+                columns: [{ key: '_id' }, { key: 'field1' }, { key: 'field2' }],
             });
             const dumpDataset = jest.fn();
-            const onDone = jest.fn();
-            const screen = render(
+            render(
                 <TestI18N>
                     <ExportDatasetButtonWithFetch
                         dumpDataset={dumpDataset}
-                        onDone={onDone}
+                        onDone={jest.fn()}
                     />
                 </TestI18N>,
             );
 
-            await waitFor(() => {
+            await waitFor(() =>
                 expect(
                     screen.getByText('export_raw_dataset'),
-                ).toBeInTheDocument();
-            });
-            expect(screen.getByText('export_raw_dataset')).not.toBeDisabled();
+                ).toBeInTheDocument(),
+            );
+            await userEvent.click(screen.getByText('export_raw_dataset'));
+            expect(screen.queryByRole('checkbox', { name: '_id' })).toBeNull();
+            await userEvent.click(exportButton(2));
 
-            await waitFor(() => {
-                fireEvent.click(screen.getByText('export_raw_dataset'));
-            });
-            expect(
-                screen.getByText('what_data_do_you_want_to_export'),
-            ).toBeInTheDocument();
-
-            expect(
-                screen.getByLabelText('export_choose_fields'),
-            ).toBeInTheDocument();
-            expect(screen.getByText('field1')).toBeInTheDocument();
-            expect(screen.getByText('field2')).toBeInTheDocument();
-            expect(screen.getByText('field3')).toBeInTheDocument();
-            expect(screen.queryByText('_id')).not.toBeInTheDocument();
-
-            await waitFor(() => {
-                fireEvent.click(screen.getByText('confirm'));
-            });
-
-            expect(dumpDataset).toHaveBeenCalledWith([
-                'field1',
-                'field2',
-                'field3',
-            ]);
+            expect(dumpDataset).toHaveBeenCalledWith(['field1', 'field2']);
         });
     });
 });
