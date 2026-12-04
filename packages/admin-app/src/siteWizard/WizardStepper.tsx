@@ -1,6 +1,7 @@
-import { Box, Link, Typography } from '@mui/material';
-import { alpha } from '@mui/material/styles';
 import CheckIcon from '@mui/icons-material/Check';
+import LogoutIcon from '@mui/icons-material/Logout';
+import { Box, ButtonBase, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 
 type WizardStepperProps = {
@@ -9,8 +10,19 @@ type WizardStepperProps = {
     onLeave: () => void;
 };
 
-const MARK_SIZE = 28;
+const MARK_SIZE = 20;
 
+// the rows of the admin sidebar (Sidebar/Sidebar.tsx)
+const rowSx = {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: 1,
+    py: 0.75,
+    px: 1.25,
+    borderRadius: 1.5,
+};
+
+// The steps of the wizard, in the look of the admin sidebar
 export const WizardStepper = ({
     steps,
     current,
@@ -18,7 +30,18 @@ export const WizardStepper = ({
 }: WizardStepperProps) => {
     const { translate } = useTranslate();
     return (
-        <Box display="flex" flexDirection="column" gap={2}>
+        <Box display="flex" flexDirection="column" gap={0.5}>
+            <Typography
+                sx={{
+                    px: 1.25,
+                    lineHeight: '32px',
+                    fontSize: 11,
+                    fontWeight: 500,
+                    color: 'text.secondary',
+                }}
+            >
+                {translate('site_wizard_steps')}
+            </Typography>
             <Box
                 component="ol"
                 sx={{
@@ -27,7 +50,7 @@ export const WizardStepper = ({
                     p: 0,
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 0.5,
+                    gap: 0.25,
                 }}
             >
                 {steps.map(({ label, summary, optional }, index) => {
@@ -39,93 +62,61 @@ export const WizardStepper = ({
                             key={label}
                             aria-current={isCurrent ? 'step' : undefined}
                             sx={(theme) => ({
-                                display: 'flex',
-                                gap: 1.5,
-                                py: 1.25,
-                                px: 1.5,
-                                borderRadius: `${theme.shape.borderRadius}px`,
+                                ...rowSx,
+                                color: isCurrent
+                                    ? 'primary.dark'
+                                    : isDone
+                                      ? 'text.primary'
+                                      : 'text.secondary',
                                 ...(isCurrent && {
                                     backgroundColor: alpha(
                                         theme.palette.primary.main,
-                                        0.1,
+                                        theme.palette.action.selectedOpacity,
                                     ),
                                 }),
                             })}
                         >
                             <Box
                                 aria-hidden
-                                display="flex"
-                                alignItems="center"
-                                justifyContent="center"
-                                flexShrink={0}
-                                boxSizing="border-box"
-                                width={MARK_SIZE}
-                                height={MARK_SIZE}
-                                borderRadius="50%"
-                                border={isCurrent ? 2 : 1}
-                                borderColor={
-                                    isDone || isCurrent
-                                        ? 'primary.main'
-                                        : 'divider'
-                                }
-                                bgcolor={
-                                    isDone
-                                        ? 'primary.main'
-                                        : isCurrent
-                                          ? 'background.paper'
-                                          : undefined
-                                }
-                                color={
-                                    isDone
-                                        ? 'primary.contrastText'
-                                        : isCurrent
-                                          ? 'text.primary'
-                                          : 'text.secondary'
-                                }
-                                fontSize={13}
-                                fontWeight={isCurrent ? 600 : 400}
                                 sx={{
-                                    opacity: isDone || isCurrent ? 1 : 0.75,
-                                    ...(!isDone &&
-                                        !isCurrent && {
-                                            borderColor: 'rgba(0,0,0,0.23)',
-                                        }),
+                                    mt: '1px',
+                                    width: MARK_SIZE,
+                                    height: MARK_SIZE,
+                                    flexShrink: 0,
+                                    boxSizing: 'border-box',
+                                    display: 'grid',
+                                    placeItems: 'center',
+                                    borderRadius: '50%',
+                                    fontSize: 11,
+                                    fontWeight: 600,
+                                    border: isDone ? 0 : 1.5,
+                                    borderColor: isCurrent
+                                        ? 'primary.main'
+                                        : 'divider',
+                                    backgroundColor: isDone
+                                        ? 'primary.main'
+                                        : 'common.white',
+                                    color: isDone
+                                        ? 'primary.contrastText'
+                                        : 'inherit',
                                 }}
                             >
                                 {isDone ? (
-                                    <CheckIcon fontSize="inherit" />
+                                    <CheckIcon sx={{ fontSize: 14 }} />
                                 ) : (
                                     index + 1
                                 )}
                             </Box>
-                            <Box
-                                minWidth={0}
-                                display="flex"
-                                flexDirection="column"
-                                gap={0.25}
-                                pt={isCurrent ? 0 : 0.5}
-                            >
+                            <Box minWidth={0}>
                                 <Typography
                                     fontSize={14}
-                                    fontWeight={
-                                        isCurrent ? 600 : isDone ? 500 : 400
-                                    }
-                                    sx={{
-                                        opacity: isCurrent || isDone ? 1 : 0.75,
-                                    }}
-                                    color={
-                                        isCurrent || isDone
-                                            ? 'text.primary'
-                                            : 'text.secondary'
-                                    }
+                                    fontWeight={isCurrent ? 500 : 400}
+                                    color="inherit"
                                 >
                                     {label}
                                 </Typography>
                                 {isCurrent && (
-                                    <Typography
-                                        fontSize={13}
-                                        color="text.primary"
-                                    >
+                                    <Typography fontSize={12} color="inherit">
                                         {translate('site_wizard_step_current') +
                                             (optional
                                                 ? ` · ${translate('site_wizard_optional')}`
@@ -134,12 +125,9 @@ export const WizardStepper = ({
                                 )}
                                 {isDone && summary && (
                                     <Typography
-                                        fontSize={13}
+                                        fontSize={12}
                                         color="text.secondary"
-                                        sx={{
-                                            overflowWrap: 'anywhere',
-                                            opacity: 0.75,
-                                        }}
+                                        sx={{ overflowWrap: 'anywhere' }}
                                     >
                                         {summary}
                                     </Typography>
@@ -149,19 +137,21 @@ export const WizardStepper = ({
                     );
                 })}
             </Box>
-            <Link
-                component="button"
-                type="button"
+            <ButtonBase
                 onClick={onLeave}
-                sx={{
-                    alignSelf: 'start',
-                    minHeight: 44,
-                    px: 1.5,
+                sx={(theme) => ({
+                    ...rowSx,
+                    alignItems: 'center',
+                    mt: 1,
+                    justifyContent: 'flex-start',
                     fontSize: 14,
-                }}
+                    color: 'text.secondary',
+                    '&:hover': { backgroundColor: theme.palette.action.hover },
+                })}
             >
+                <LogoutIcon sx={{ fontSize: MARK_SIZE }} />
                 {translate('site_wizard_leave')}
-            </Link>
+            </ButtonBase>
         </Box>
     );
 };
