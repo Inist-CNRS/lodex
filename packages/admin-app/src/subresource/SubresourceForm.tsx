@@ -13,26 +13,7 @@ import { AutoCompleteField } from '@lodex/frontend-common/form-fields/AutoComple
 import { FormProvider, useForm } from 'react-hook-form';
 import type { SubResource } from './index';
 import { usePrevious } from 'react-use';
-
-export const getKeys = (value: unknown): string[] => {
-    if (!value || (Array.isArray(value) && value.length === 0)) {
-        return [];
-    }
-    if (typeof value === 'string') {
-        try {
-            value = JSON.parse(value);
-        } catch (error) {
-            return [];
-        }
-    }
-    if (Array.isArray(value)) {
-        if (value[0] && typeof value[0] === 'object') {
-            return Object.keys(value[0]);
-        }
-        return [];
-    }
-    return Object.keys(value as object);
-};
+import { getKeys } from './subresourceSetup';
 
 export type SubresourceFormProps = {
     onSubmit: (values: SubResource) => void;
