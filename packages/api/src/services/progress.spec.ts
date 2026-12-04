@@ -19,6 +19,38 @@ describe('Progress', () => {
         expect(listener).not.toHaveBeenCalled();
     });
 
+    it('should send the last value of a burst at the end of the interval', () => {
+        jest.useFakeTimers();
+        const other = new Progress();
+        const listener = jest.fn();
+        other.addProgressListener(listener);
+        other.initialize('lodex_test');
+        other.start('lodex_test', {
+            status: ProgressStatus.ENRICHING,
+            target: 18,
+        });
+        jest.advanceTimersByTime(300);
+        listener.mockClear();
+
+        // a batch of 10 rows written at once
+        for (let i = 0; i < 10; i++) other.incrementProgress('lodex_test');
+        expect(listener).toHaveBeenCalledTimes(1);
+        expect(listener.mock.lastCall[0].data.progress).toBe(1);
+
+        jest.advanceTimersByTime(250);
+        expect(listener).toHaveBeenCalledTimes(2);
+        expect(listener.mock.lastCall[0].data.progress).toBe(10);
+
+        // finished before the end of the interval: no late update
+        other.incrementProgress('lodex_test');
+        other.incrementProgress('lodex_test');
+        other.finish('lodex_test');
+        const calls = listener.mock.calls.length;
+        jest.advanceTimersByTime(250);
+        expect(listener).toHaveBeenCalledTimes(calls);
+        jest.useRealTimers();
+    });
+
     it('should get default Progress', () => {
         expect(progress.getProgress('lodex_test')).toEqual({
             target: undefined,
