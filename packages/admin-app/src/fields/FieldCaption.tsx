@@ -18,8 +18,10 @@ const FieldCaption = ({
     const { translate } = useTranslate();
 
     return (
-        <Box mt={5}>
-            <Typography variant="subtitle1" sx={{ marginBottom: 2 }}>
+        <Box mt={1}>
+            <Typography
+                sx={{ fontSize: 12, color: 'text.secondary', mb: 0.75 }}
+            >
                 {translate('caption_field')}
             </Typography>
             <TextField

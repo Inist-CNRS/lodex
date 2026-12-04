@@ -372,14 +372,6 @@ describe('<HierarchicalTreeAdmin />', () => {
             />,
         );
 
-        const dataParamsButton = screen.getByRole('button', {
-            name: 'format_data_params',
-        });
-
-        await act(async () => {
-            fireEvent.click(dataParamsButton);
-        });
-
         expect(screen.getByText('order_by')).toBeInTheDocument();
         expect(screen.getAllByRole('radio')).toHaveLength(6);
     });

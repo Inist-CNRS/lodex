@@ -83,7 +83,7 @@ const SourceValueFromColumnsForSubResource = ({
     };
 
     return (
-        <Box mt={5} display="flex">
+        <Box mt={1} display="flex">
             <Autocomplete
                 data-testid="source-value-from-columns"
                 fullWidth

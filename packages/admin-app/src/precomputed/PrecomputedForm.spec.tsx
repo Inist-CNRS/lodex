@@ -3,7 +3,15 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { render } from '../test-utils';
 
+import { createPrecomputed } from '../api/precomputed';
 import { PrecomputedForm, type PrecomputedFormProps } from './PrecomputedForm';
+
+jest.mock('../api/precomputed', () => ({
+    createPrecomputed: jest.fn(),
+    deletePrecomputed: jest.fn(),
+    updatePrecomputed: jest.fn(),
+    getPreviewPrecomputed: jest.fn().mockResolvedValue({ response: [] }),
+}));
 
 jest.mock('../api/job', () => ({
     cancelJob: jest.fn(),
@@ -241,5 +249,73 @@ describe('<PrecomputedForm />', () => {
             const runButton = screen.getByRole('button', { name: 'run' });
             expect(runButton).toBeDisabled();
         });
+    });
+
+    const editedPrecomputed = (status: string) =>
+        ({
+            _id: '123',
+            status,
+            data: {},
+            name: 'test',
+            jobId: 'job_123',
+            webServiceUrl: 'http://example.com',
+            sourceColumns: ['field1'],
+            subPath: '',
+            startedAt: '2025-01-01',
+        }) as PrecomputedFormProps['initialValues'];
+
+    it('shows the missing fields on save, without saving', async () => {
+        render(<PrecomputedForm {...defaultProps} />);
+        // the dock shows the save button once the form changed
+        await userEvent.type(screen.getByLabelText('fieldName *'), 'Graph');
+
+        await userEvent.click(screen.getByRole('button', { name: 'save' }));
+
+        // the source columns and the web service URL
+        await waitFor(() =>
+            expect(screen.getAllByText('error_field_required')).toHaveLength(2),
+        );
+        expect(createPrecomputed).not.toHaveBeenCalled();
+    });
+
+    it('offers to cancel a running precomputation', () => {
+        render(
+            <PrecomputedForm
+                {...defaultProps}
+                initialValues={editedPrecomputed('IN_PROGRESS')}
+            />,
+        );
+        expect(
+            screen.getByRole('button', { name: 'cancel_precomputation' }),
+        ).toBeInTheDocument();
+    });
+
+    it('shows the results of a finished precomputation', () => {
+        render(
+            <PrecomputedForm
+                {...defaultProps}
+                initialValues={editedPrecomputed('FINISHED')}
+            />,
+        );
+        expect(screen.getByRole('link', { name: 'see_data' })).toHaveAttribute(
+            'href',
+            '/data/existing/precomputation?precomputation=123',
+        );
+        expect(
+            screen.queryByRole('button', { name: 'cancel_precomputation' }),
+        ).not.toBeInTheDocument();
+    });
+
+    it('says there is no result before the first run', () => {
+        render(
+            <PrecomputedForm
+                {...defaultProps}
+                initialValues={editedPrecomputed('')}
+            />,
+        );
+        expect(screen.getByText('precomputed_no_result')).toBeInTheDocument();
+        expect(
+            screen.queryByRole('link', { name: 'see_data' }),
+        ).not.toBeInTheDocument();
     });
 });

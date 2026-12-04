@@ -32,7 +32,7 @@ export const FieldSchemeInputComponent = ({
             className={className}
             name={name}
             disabled={disabled}
-            label={translate('scheme')}
+            label={translate('field_scheme_label')}
             fullWidth
             getFetchRequest={getSchemeSearchRequest}
             parseResponse={(response) =>

@@ -184,6 +184,8 @@ export const ActionDock = ({
                             </Button>
                             <Button
                                 variant="contained"
+                                // for the E2E tests
+                                className="btn-save"
                                 type={onSave ? 'button' : 'submit'}
                                 onClick={onSave}
                                 disabled={isSaveDisabled}

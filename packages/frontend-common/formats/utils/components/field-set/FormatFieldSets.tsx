@@ -2,11 +2,6 @@ import { type ReactNode } from 'react';
 import { formatAdminStyle } from '../../adminStyles';
 
 import Box from '@mui/material/Box';
-import Accordion from '@mui/material/Accordion';
-import AccordionSummary from '@mui/material/AccordionSummary';
-import AccordionDetails from '@mui/material/AccordionDetails';
-import Typography from '@mui/material/Typography';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useTranslate } from '../../../../i18n/I18NContext';
 
 type FormatFieldSetProps = {
@@ -16,34 +11,45 @@ type FormatFieldSetProps = {
     id: string;
 };
 
+// A group of settings, framed with its title. defaultExpanded is kept for the
+// callers: every group is open
 export const FormatFieldSet = ({
     children,
     title,
-    defaultExpanded = false,
     id,
 }: FormatFieldSetProps) => {
     const { translate } = useTranslate();
     return (
-        <Accordion defaultExpanded={defaultExpanded}>
-            <AccordionSummary
-                expandIcon={<ExpandMoreIcon />}
-                aria-controls={id}
+        <Box
+            component="fieldset"
+            aria-labelledby={id}
+            sx={{
+                m: 0,
+                p: 1.5,
+                pt: 1,
+                minWidth: 0,
+                border: 1,
+                borderColor: 'divider',
+                borderRadius: 2,
+            }}
+        >
+            <Box
+                component="legend"
                 id={id}
+                sx={{ px: 0.5, fontSize: 12, color: 'text.secondary' }}
             >
-                <Typography>{translate(title)}</Typography>
-            </AccordionSummary>
-            <AccordionDetails>
-                <Box
-                    display="flex"
-                    flexWrap="wrap"
-                    justifyContent="space-between"
-                    gap="2rem"
-                    style={formatAdminStyle.box}
-                >
-                    {children}
-                </Box>
-            </AccordionDetails>
-        </Accordion>
+                {translate(title)}
+            </Box>
+            <Box
+                display="flex"
+                flexWrap="wrap"
+                justifyContent="space-between"
+                gap={2}
+                style={formatAdminStyle.box}
+            >
+                {children}
+            </Box>
+        </Box>
     );
 };
 

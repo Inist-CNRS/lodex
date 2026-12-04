@@ -3,6 +3,8 @@ import FieldComposedOf from '../FieldComposedOf';
 import FieldDisplayInput from '../FieldDisplay';
 import FieldFormatInput from '../FieldFormatInput';
 import FieldWidthInput from '../FieldWidthInput';
+import { Box } from '@mui/material';
+import { twoColumnsSx } from './TabGeneral';
 
 interface TabDisplayComponentProps {
     keepMeta?: boolean;
@@ -18,9 +20,10 @@ export const TabDisplayComponent = ({
     subresourceId,
 }: TabDisplayComponentProps) => (
     <>
-        {keepMeta && <FieldDisplayInput />}
-        <FieldFormatInput />
-        <FieldWidthInput />
+        <Box sx={twoColumnsSx}>
+            {keepMeta ? <FieldDisplayInput /> : <span />}
+            <FieldWidthInput />
+        </Box>
         <FieldCaption
             // @ts-expect-error TS2322
             fields={fields}
@@ -33,6 +36,7 @@ export const TabDisplayComponent = ({
             scope={filter}
             subresourceId={subresourceId}
         />
+        <FieldFormatInput />
     </>
 );
 

@@ -1,7 +1,7 @@
-import { Chip } from '@mui/material';
-import { useEffect, useState } from 'react';
 import { getLocale, TaskStatus, type TaskStatusType } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { useEffect, useState } from 'react';
+import { StatusChip } from '../ui';
 
 function getDisplayTimeStartedAt(startedAt: string) {
     if (!startedAt) {
@@ -31,40 +31,42 @@ function getDisplayTimeStartedAt(startedAt: string) {
     return timeSinceStarted;
 }
 
-type StatusChipProps = {
-    label: string;
-    color?:
-        | 'default'
-        | 'primary'
-        | 'secondary'
-        | 'error'
-        | 'info'
-        | 'success'
-        | 'warning';
-    startedAt?: string | null;
-    sx?: object;
-};
-
-export const StatusChip = ({
-    label,
-    color,
-    startedAt,
-    sx,
-}: StatusChipProps) => {
-    const [spentTime, setSpentTime] = useState(
-        startedAt ? getDisplayTimeStartedAt(startedAt) : '',
+// Time since the task started, refreshed every 59 s
+const useElapsedTime = (startedAt?: string | null) => {
+    const [elapsed, setElapsed] = useState(
+        startedAt ? getDisplayTimeStartedAt(startedAt) : undefined,
     );
     useEffect(() => {
-        if (!startedAt) return;
-        setSpentTime(getDisplayTimeStartedAt(startedAt));
+        if (!startedAt) {
+            setElapsed(undefined);
+            return;
+        }
+        setElapsed(getDisplayTimeStartedAt(startedAt));
         const interval = setInterval(() => {
-            setSpentTime(getDisplayTimeStartedAt(startedAt));
+            setElapsed(getDisplayTimeStartedAt(startedAt));
         }, 59000);
         return () => clearInterval(interval);
     }, [startedAt]);
-    const finalLabel = `${label}${startedAt ? ` (${spentTime})` : ''}`;
-    return <Chip component="span" label={finalLabel} color={color} sx={sx} />;
+    return elapsed;
 };
+
+const labelByStatus: Record<TaskStatusType | '', string> = {
+    [TaskStatus.PENDING]: 'precomputed_status_pending',
+    [TaskStatus.IN_PROGRESS]: 'precomputed_status_running',
+    [TaskStatus.PAUSED]: 'precomputed_status_paused',
+    [TaskStatus.FINISHED]: 'precomputed_status_done',
+    [TaskStatus.ERROR]: 'precomputed_status_error',
+    [TaskStatus.CANCELED]: 'precomputed_status_canceled',
+    [TaskStatus.ON_HOLD]: 'precomputed_status_hold',
+    '': 'precomputed_status_not_started',
+};
+
+// the statuses whose elapsed time is shown
+const TIMED_STATUSES: (TaskStatusType | '' | undefined)[] = [
+    TaskStatus.PENDING,
+    TaskStatus.IN_PROGRESS,
+    TaskStatus.ON_HOLD,
+];
 
 type PrecomputedStatusProps = {
     status: TaskStatusType | undefined | '';
@@ -76,76 +78,14 @@ export const PrecomputedStatus = ({
     startedAt = null,
 }: PrecomputedStatusProps) => {
     const { translate } = useTranslate();
-
-    if (status === TaskStatus.PENDING) {
-        return (
-            <StatusChip
-                label={translate('precomputed_status_pending')}
-                color="warning"
-                startedAt={startedAt}
-            />
-        );
-    }
-    if (status === TaskStatus.IN_PROGRESS) {
-        return (
-            <StatusChip
-                label={translate('precomputed_status_running')}
-                color="info"
-                startedAt={startedAt}
-            />
-        );
-    }
-
-    if (status === TaskStatus.PAUSED) {
-        return (
-            <StatusChip
-                label={translate('precomputed_status_paused')}
-                color="info"
-            />
-        );
-    }
-
-    if (status === TaskStatus.FINISHED) {
-        return (
-            <StatusChip
-                label={translate('precomputed_status_done')}
-                color="success"
-            />
-        );
-    }
-
-    if (status === TaskStatus.ERROR) {
-        return (
-            <StatusChip
-                label={translate('precomputed_status_error')}
-                color="error"
-            />
-        );
-    }
-
-    if (status === TaskStatus.CANCELED) {
-        return (
-            <StatusChip
-                label={translate('precomputed_status_canceled')}
-                color="warning"
-            />
-        );
-    }
-
-    if (status === TaskStatus.ON_HOLD) {
-        return (
-            <StatusChip
-                label={translate('precomputed_status_hold')}
-                sx={{ backgroundColor: '#539CE1', color: '#fff' }}
-                startedAt={startedAt}
-            />
-        );
-    }
-
+    const elapsed = useElapsedTime(
+        TIMED_STATUSES.includes(status) ? startedAt : null,
+    );
     return (
         <StatusChip
-            label={translate('precomputed_status_not_started')}
-            sx={{ backgroundColor: 'neutral' }}
+            status={status}
+            label={translate(labelByStatus[status ?? ''])}
+            detail={elapsed}
         />
     );
 };

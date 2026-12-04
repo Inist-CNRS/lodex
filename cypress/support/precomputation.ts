@@ -41,9 +41,10 @@ export const checkPrecomputationFormValues = ({
 }) => {
     cy.findByLabelText('Name *').should('have.value', name);
     cy.findByLabelText('Web service URL *').should('have.value', url);
-    cy.contains('Status : ')
-        .parent()
-        .should('contain', status, { timeout: 10000 });
+    // the status chip of the page header
+    cy.contains('.MuiChip-root', status, { timeout: 10000 }).should(
+        'be.visible',
+    );
     sourceColumns.forEach((column) => {
         cy.findByLabelText('Source column(s) *')
             .parent()
@@ -60,7 +61,8 @@ export const createPrecomputation = ({
     url: string;
     sourceColumns: string[];
 }) => {
-    cy.findByLabelText('Add more precomputed data').click();
+    // the add button of the list, or the create button of its empty state
+    cy.get('a[href$="/data/precomputed/add"]').first().click();
     fillPrecomputationForm({ name, url, sourceColumns });
     cy.findByRole('button', { name: 'Save' }).click();
     cy.contains('Precomputed data added successfully').should('be.visible');

@@ -1,5 +1,6 @@
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { Button, type ButtonProps } from '@mui/material';
+import DownloadIcon from '@mui/icons-material/Download';
+import { Button } from '@mui/material';
 import { exportPrecomputedData } from '../api/precomputed';
 
 export const DownloadPrecomputedResultButton = ({
@@ -23,12 +24,11 @@ export const DownloadPrecomputedResultButton = ({
     return (
         <Button
             onClick={handleDownloadData}
-            variant={'link' as ButtonProps['variant']}
-            sx={{
-                paddingRight: 0,
-                paddingLeft: 0,
-                textDecoration: 'underline',
-            }}
+            variant="outlined"
+            color="inherit"
+            size="small"
+            startIcon={<DownloadIcon />}
+            sx={{ borderColor: 'divider', color: 'text.primary' }}
         >
             {translate('download_data')}
         </Button>

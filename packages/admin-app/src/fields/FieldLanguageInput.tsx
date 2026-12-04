@@ -32,9 +32,7 @@ export const FieldLanguageInputComponent = ({
             name="language"
             label={translate('language')}
             fullWidth
-            sx={{
-                marginTop: 3,
-            }}
+            sx={{}}
         >
             {/* @ts-expect-error TS2769 */}
             <MenuItem

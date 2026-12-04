@@ -53,12 +53,7 @@ const TransformerArgs = ({
     };
 
     return (
-        <Box
-            display="flex"
-            flexDirection="column"
-            gap="2rem"
-            sx={{ paddingY: '2rem' }}
-        >
+        <Box display="flex" flexDirection="column" gap={1.5}>
             {availableArgs.map((arg) => {
                 const value =
                     transformerArgs?.find(
@@ -72,6 +67,8 @@ const TransformerArgs = ({
                         defaultValue={value === null ? '' : value}
                         onChange={(e) => handleChange(arg.name, e.target.value)}
                         multiline={arg.type === 'text'}
+                        size="small"
+                        fullWidth
                     />
                 );
             })}

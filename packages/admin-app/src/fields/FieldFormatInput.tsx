@@ -1,15 +1,17 @@
 import { Box, Typography } from '@mui/material';
 
-import FormatEdition from '@lodex/frontend-common/formats/FormatEdition';
+import FormatEdition from './FormatEdition';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 
 const FieldFormatInput = () => {
     const { translate } = useTranslate();
 
     return (
-        <Box mt={5} id="step-value-format">
-            <Typography variant="subtitle1" sx={{ marginBottom: 2 }}>
-                {translate('display_with_format')}
+        <Box id="step-value-format">
+            <Typography
+                sx={{ fontSize: 12, color: 'text.secondary', mb: 0.75 }}
+            >
+                {translate('field_format')}
             </Typography>
             <FormatEdition />
         </Box>

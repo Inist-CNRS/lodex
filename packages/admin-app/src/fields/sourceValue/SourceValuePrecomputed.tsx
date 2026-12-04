@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import ListAltIcon from '@mui/icons-material/ListAlt';
-import RoutineCatalog from '../wizard/RoutineCatalog';
 import { useSelector } from 'react-redux';
 import { fromPrecomputed } from '../../selectors';
-import { Autocomplete, Box, Button, TextField } from '@mui/material';
+import { Autocomplete, Box, TextField } from '@mui/material';
 import { toast } from 'react-toastify';
-import RoutineCatalogAutocomplete from '../wizard/RoutineCatalogAutocomplete';
+import { RoutinePicker } from '../RoutinePicker';
 import type { State } from '../../reducers';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import type { TransformerDraft } from '@lodex/frontend-common/fields/types';
@@ -37,7 +35,6 @@ const SourceValuePrecomputed = ({
         useState<string | null | undefined>(labelColumn);
     const [selectedPrecomputedValueColumn, setSelectedPrecomputedValueColumn] =
         useState<string | null | undefined>(valueColumn);
-    const [openRoutineCatalog, setOpenRoutineCatalog] = useState(false);
     const [routineValue, setRoutineValue] = useState(initialRoutine || '');
     // the transformers can change from outside (another source, a reset):
     // the next edit must not write back stale values
@@ -147,7 +144,7 @@ const SourceValuePrecomputed = ({
     };
 
     return (
-        <Box mt={5} display="flex" flexDirection="column" gap="2rem">
+        <Box display="flex" flexDirection="column" gap={2}>
             <Autocomplete
                 data-testid="source-value-from-precomputed"
                 fullWidth
@@ -163,35 +160,13 @@ const SourceValuePrecomputed = ({
                 onChange={handleChangePrecomputed}
             />
 
-            <Box display="flex" alignItems="center">
-                <RoutineCatalogAutocomplete
-                    // @ts-expect-error TS2322
-                    onChange={handleChangeRoutine}
-                    currentValue={routineValue}
-                    label={translate('enter_a_routine_value')}
-                    precomputed
-                />
-
-                <Box style={{ marginLeft: '10px', height: '56px' }}>
-                    <Button
-                        variant="contained"
-                        color="primary"
-                        onClick={() => setOpenRoutineCatalog(true)}
-                        sx={{ height: '100%' }}
-                    >
-                        <ListAltIcon fontSize="medium" />
-                    </Button>
-                </Box>
-
-                <RoutineCatalog
-                    // @ts-expect-error TS2322
-                    isOpen={openRoutineCatalog}
-                    handleClose={() => setOpenRoutineCatalog(false)}
-                    onChange={handleChangeRoutine}
-                    currentValue={routineValue}
-                    precomputed
-                />
-            </Box>
+            <RoutinePicker
+                value={routineValue}
+                onChange={(url) =>
+                    handleChangeRoutine({ target: { value: url } })
+                }
+                precomputed
+            />
             <Autocomplete
                 data-testid="source-value-from-precomputed-label-column"
                 fullWidth

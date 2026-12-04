@@ -25,7 +25,7 @@ describe('Precomputation', () => {
     beforeEach(loadPrecomputedDataset);
 
     it('should allow to create a new preComputation, launch it and see its results', () => {
-        cy.contains('No rows').should('be.visible');
+        cy.contains('Compute on the whole dataset').should('be.visible');
         precomputation.createPrecomputation({
             name: 'Statistics',
             url: 'http://workers:31976/precomputed/statistics',
@@ -40,7 +40,7 @@ describe('Precomputation', () => {
             .should('be.visible');
         adminNavigation.goToPreComputation();
         cy.waitForNetworkIdle(500);
-        cy.contains('1–1 of 1').should('be.visible');
+        cy.get('.MuiDataGrid-row').should('have.length', 1);
         cy.contains('Statistics').click();
         precomputation.checkPrecomputationFormValues({
             name: 'Statistics',
@@ -71,7 +71,7 @@ describe('Precomputation', () => {
     });
 
     it('should allow to edit precomputed data cells', () => {
-        cy.contains('No rows').should('be.visible');
+        cy.contains('Compute on the whole dataset').should('be.visible');
         precomputation.createPrecomputation({
             name: 'Statistics',
             url: 'http://workers:31976/precomputed/statistics',
@@ -101,7 +101,7 @@ describe('Precomputation', () => {
     });
 
     it('should allow to import precomputed results from a file', () => {
-        cy.contains('No rows').should('be.visible');
+        cy.contains('Compute on the whole dataset').should('be.visible');
         precomputation.createPrecomputation({
             name: 'Statistics',
             url: 'http://workers:31976/precomputed/statistics',
@@ -129,7 +129,7 @@ describe('Precomputation', () => {
     });
 
     it('should overwrite existing precomputed results when importing from a file on a run precomputation', () => {
-        cy.contains('No rows').should('be.visible');
+        cy.contains('Compute on the whole dataset').should('be.visible');
         precomputation.createPrecomputation({
             name: 'Statistics',
             url: 'http://workers:31976/precomputed/statistics',
@@ -155,7 +155,7 @@ describe('Precomputation', () => {
 
         adminNavigation.goToPreComputation();
         cy.waitForNetworkIdle(500);
-        cy.contains('1–1 of 1').should('be.visible');
+        cy.get('.MuiDataGrid-row').should('have.length', 1);
         cy.findByRole('grid').within(() => cy.contains('Statistics').click());
         cy.waitForNetworkIdle(500);
         precomputation.checkPrecomputationFormValues({
@@ -178,7 +178,7 @@ describe('Precomputation', () => {
     });
 
     it.skip('should allow to export precomputed results to a file', () => {
-        cy.contains('No rows').should('be.visible');
+        cy.contains('Compute on the whole dataset').should('be.visible');
         precomputation.createPrecomputation({
             name: 'Statistics',
             url: 'http://workers:31976/precomputed/statistics',

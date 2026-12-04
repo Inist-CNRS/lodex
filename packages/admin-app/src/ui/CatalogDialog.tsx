@@ -93,6 +93,7 @@ const CatalogCard = ({
                 <ButtonBase
                     onClick={onSelect}
                     aria-pressed={isSelected}
+                    data-value={item.id}
                     // its overlay covers the card: the full description of a
                     // clamped text shows anywhere on it
                     title={item.description}
@@ -263,6 +264,8 @@ export const CatalogDialog = ({
             : items.filter((item) => item.category === category);
     }, [items, query, category, suggestedIds]);
 
+    // a lone "All" tab says nothing: no side column then
+    const hasCategories = categories.length > 0;
     const tabs = [
         ...(suggestedIds.length
             ? [
@@ -341,82 +344,91 @@ export const CatalogDialog = ({
                     // minmax(0, …): long URLs must not widen the dialog
                     gridTemplateColumns: {
                         xs: 'minmax(0, 1fr)',
-                        sm: '200px minmax(0, 1fr)',
+                        sm: hasCategories
+                            ? '200px minmax(0, 1fr)'
+                            : 'minmax(0, 1fr)',
                     },
-                    gridTemplateRows: { xs: 'auto 1fr', sm: '1fr' },
+                    gridTemplateRows: {
+                        xs: hasCategories ? 'auto 1fr' : '1fr',
+                        sm: '1fr',
+                    },
                     minHeight: 0,
                     flex: 1,
                 }}
             >
-                <Box
-                    component="nav"
-                    aria-label={translate('catalog_categories')}
-                    sx={{
-                        display: 'flex',
-                        flexDirection: { xs: 'row', sm: 'column' },
-                        overflow: 'auto',
-                        gap: 0.25,
-                        p: 1,
-                        borderRight: { sm: 1 },
-                        borderBottom: { xs: 1, sm: 0 },
-                        borderColor: 'divider',
-                        backgroundColor: 'background.default',
-                    }}
-                >
-                    {tabs.map((tab) => {
-                        const isCurrent = !query.trim() && category === tab.id;
-                        return (
-                            <ButtonBase
-                                key={tab.id}
-                                onClick={() => {
-                                    setCategory(tab.id);
-                                    setQuery('');
-                                }}
-                                aria-current={isCurrent}
-                                sx={{
-                                    flex: 'none',
-                                    justifyContent: 'flex-start',
-                                    textAlign: 'left',
-                                    gap: 1,
-                                    px: 1.25,
-                                    py: 0.75,
-                                    borderRadius: 1,
-                                    fontSize: 13,
-                                    color: isCurrent
-                                        ? 'primary.dark'
-                                        : 'text.primary',
-                                    fontWeight: isCurrent ? 500 : 400,
-                                    backgroundColor: (theme) =>
-                                        isCurrent
-                                            ? alpha(
-                                                  theme.palette.primary.main,
-                                                  0.14,
-                                              )
-                                            : 'transparent',
-                                    '&:hover': {
-                                        backgroundColor: isCurrent
-                                            ? undefined
-                                            : 'action.hover',
-                                    },
-                                }}
-                            >
-                                {tab.icon}
-                                <Box component="span" sx={{ flex: 1 }}>
-                                    {tab.label}
-                                </Box>
-                                <Box
-                                    component="span"
+                {hasCategories && (
+                    <Box
+                        component="nav"
+                        aria-label={translate('catalog_categories')}
+                        sx={{
+                            display: 'flex',
+                            flexDirection: { xs: 'row', sm: 'column' },
+                            overflow: 'auto',
+                            gap: 0.25,
+                            p: 1,
+                            borderRight: { sm: 1 },
+                            borderBottom: { xs: 1, sm: 0 },
+                            borderColor: 'divider',
+                            backgroundColor: 'background.default',
+                        }}
+                    >
+                        {tabs.map((tab) => {
+                            const isCurrent =
+                                !query.trim() && category === tab.id;
+                            return (
+                                <ButtonBase
+                                    key={tab.id}
+                                    onClick={() => {
+                                        setCategory(tab.id);
+                                        setQuery('');
+                                    }}
+                                    aria-current={isCurrent}
                                     sx={{
-                                        fontSize: 11,
-                                        color: 'text.secondary',
+                                        flex: 'none',
+                                        justifyContent: 'flex-start',
+                                        textAlign: 'left',
+                                        gap: 1,
+                                        px: 1.25,
+                                        py: 0.75,
+                                        borderRadius: 1,
+                                        fontSize: 13,
+                                        color: isCurrent
+                                            ? 'primary.dark'
+                                            : 'text.primary',
+                                        fontWeight: isCurrent ? 500 : 400,
+                                        backgroundColor: (theme) =>
+                                            isCurrent
+                                                ? alpha(
+                                                      theme.palette.primary
+                                                          .main,
+                                                      0.14,
+                                                  )
+                                                : 'transparent',
+                                        '&:hover': {
+                                            backgroundColor: isCurrent
+                                                ? undefined
+                                                : 'action.hover',
+                                        },
                                     }}
                                 >
-                                    {tab.count}
-                                </Box>
-                            </ButtonBase>
-                        );
-                    })}
-                </Box>
+                                    {tab.icon}
+                                    <Box component="span" sx={{ flex: 1 }}>
+                                        {tab.label}
+                                    </Box>
+                                    <Box
+                                        component="span"
+                                        sx={{
+                                            fontSize: 11,
+                                            color: 'text.secondary',
+                                        }}
+                                    >
+                                        {tab.count}
+                                    </Box>
+                                </ButtonBase>
+                            );
+                        })}
+                    </Box>
+                )}
                 <Stack gap={1.5} sx={{ p: 1.5, minHeight: 0 }}>
                     <TextField
                         size="small"
