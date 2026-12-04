@@ -28,6 +28,7 @@ export const SideDrawer = ({
             open={open}
             onClose={onClose}
             PaperProps={{
+                role: 'dialog',
                 'aria-labelledby': titleId,
                 sx: {
                     width: { xs: '100%', md: '45%' },

@@ -36,8 +36,8 @@ const chooseOption = (label: string, option: string) => {
         .click();
 };
 
-// From the "+" of the sidebar. Unless keepDefaults, untick the fields the
-// dialog would create, so that the test adds its own
+// From the sidebar accordion, opened by the caller. Unless keepDefaults,
+// untick the fields the panel would create, so that the test adds its own
 export const createSubresource = (
     subresource = defaultSubresource,
     { keepDefaults = false } = {},

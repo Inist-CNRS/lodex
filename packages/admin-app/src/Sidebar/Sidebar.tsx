@@ -45,7 +45,7 @@ import {
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { useFetchPrecomputations } from '../data/useFetchPrecomputations';
 import { fromPublication, fromSubresources } from '../selectors';
-import { SubresourceDialog } from '../subresource/SubresourceDialog';
+import { SubresourcePanel } from '../subresource/SubresourcePanel';
 
 export const SIDEBAR_WIDTH = 226;
 
@@ -109,19 +109,21 @@ const NavItemLink = ({
 
 const PRECOMPUTATION_PATH = '/data/existing/precomputation';
 
-// Results of the finished precomputations, under the dataset
-const PrecomputedDataNav = ({ onNavigate }: { onNavigate?(): void }) => {
-    const { translate } = useTranslate();
-    const { precomputations, isPrecomputationsLoading, precomputationsError } =
-        useFetchPrecomputations();
-    const finished = precomputations.filter(
-        ({ status }) => status === TaskStatus.FINISHED,
-    );
-    const isShown = !!useRouteMatch(PRECOMPUTATION_PATH);
-    const { search } = useLocation();
-    const shownId = isShown
-        ? new URLSearchParams(search).get('precomputation')
-        : null;
+// A sidebar entry that opens on its own entries, with their count
+const NavAccordion = ({
+    icon,
+    label,
+    count,
+    isShown,
+    children,
+}: {
+    icon: ReactElement;
+    label: string;
+    count: number;
+    // one of its entries is the current page
+    isShown: boolean;
+    children: ReactNode;
+}) => {
     const [isOpen, setIsOpen] = useState(isShown);
     useEffect(() => {
         if (isShown) setIsOpen(true);
@@ -138,10 +140,10 @@ const PrecomputedDataNav = ({ onNavigate }: { onNavigate?(): void }) => {
                 sx={{ ...navItemSx, pr: 0.75 }}
             >
                 <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
-                    <FolderOpenIcon fontSize="small" />
+                    {icon}
                 </ListItemIcon>
                 <ListItemText
-                    primary={translate('precomputed_data')}
+                    primary={label}
                     primaryTypographyProps={navTextProps}
                 />
                 <Box
@@ -157,7 +159,7 @@ const PrecomputedDataNav = ({ onNavigate }: { onNavigate?(): void }) => {
                             bgcolor: 'action.hover',
                         }}
                     >
-                        {finished.length}
+                        {count}
                     </Box>
                     {isOpen ? (
                         <ExpandLessIcon fontSize="small" />
@@ -167,110 +169,120 @@ const PrecomputedDataNav = ({ onNavigate }: { onNavigate?(): void }) => {
                 </Box>
             </ListItemButton>
             <Collapse in={isOpen} unmountOnExit>
-                {finished.map(({ id, name }) => (
-                    <NavItemLink
-                        key={id}
-                        item={{
-                            to: `${PRECOMPUTATION_PATH}?precomputation=${id}`,
-                            label: name,
-                        }}
-                        isActive={id === shownId}
-                        onNavigate={onNavigate}
-                        sx={{ pl: 4.25 }}
-                    />
-                ))}
-                {finished.length === 0 && (
-                    <Box
-                        sx={{
-                            py: 0.75,
-                            pr: 1.25,
-                            pl: 4.25,
-                            fontSize: 12,
-                            color: precomputationsError
-                                ? 'error.main'
-                                : 'text.secondary',
-                        }}
-                    >
-                        {translate(
-                            precomputationsError
-                                ? 'precomputations_load_error'
-                                : isPrecomputationsLoading
-                                  ? 'loading'
-                                  : 'no_finished_precomputation',
-                        )}
-                    </Box>
-                )}
+                {children}
             </Collapse>
         </>
     );
 };
 
+const nestedSx = { pl: 4.25 };
+
+// Results of the finished precomputations, under the dataset
+const PrecomputedDataNav = ({ onNavigate }: { onNavigate?(): void }) => {
+    const { translate } = useTranslate();
+    const { precomputations, isPrecomputationsLoading, precomputationsError } =
+        useFetchPrecomputations();
+    const finished = precomputations.filter(
+        ({ status }) => status === TaskStatus.FINISHED,
+    );
+    const isShown = !!useRouteMatch(PRECOMPUTATION_PATH);
+    const { search } = useLocation();
+    const shownId = isShown
+        ? new URLSearchParams(search).get('precomputation')
+        : null;
+
+    return (
+        <NavAccordion
+            icon={<FolderOpenIcon fontSize="small" />}
+            label={translate('precomputed_data')}
+            count={finished.length}
+            isShown={isShown}
+        >
+            {finished.map(({ id, name }) => (
+                <NavItemLink
+                    key={id}
+                    item={{
+                        to: `${PRECOMPUTATION_PATH}?precomputation=${id}`,
+                        label: name,
+                    }}
+                    isActive={id === shownId}
+                    onNavigate={onNavigate}
+                    sx={nestedSx}
+                />
+            ))}
+            {finished.length === 0 && (
+                <Box
+                    sx={{
+                        py: 0.75,
+                        pr: 1.25,
+                        pl: 4.25,
+                        fontSize: 12,
+                        color: precomputationsError
+                            ? 'error.main'
+                            : 'text.secondary',
+                    }}
+                >
+                    {translate(
+                        precomputationsError
+                            ? 'precomputations_load_error'
+                            : isPrecomputationsLoading
+                              ? 'loading'
+                              : 'no_finished_precomputation',
+                    )}
+                </Box>
+            )}
+        </NavAccordion>
+    );
+};
+
 const SUBRESOURCES_PATH = `/display/${SCOPE_DOCUMENT}/subresource`;
 
-// The subresources entry, then one entry per subresource and its "+"
-const SubresourceNav = ({
-    item,
-    onNavigate,
-}: {
-    item: NavItem;
-    onNavigate?(): void;
-}) => {
+// One entry per subresource, then the action to add one
+const SubresourceNav = ({ onNavigate }: { onNavigate?(): void }) => {
     const { translate } = useTranslate();
     const subresources = useSelector(fromSubresources.getSubresources);
-    const [isDialogOpen, setDialogOpen] = useState(false);
-    const isActive = !!useRouteMatch({ path: SUBRESOURCES_PATH, exact: true });
+    const [isPanelOpen, setPanelOpen] = useState(false);
     const shownId = useRouteMatch<{ subresourceId: string }>(
         `${SUBRESOURCES_PATH}/:subresourceId`,
     )?.params.subresourceId;
     const sorted = [...subresources].sort((a, b) =>
         a.name.localeCompare(b.name),
     );
-    const openDialog = () => setDialogOpen(true);
 
     return (
-        <>
-            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <NavItemLink
-                    item={item}
-                    isActive={isActive}
-                    onNavigate={onNavigate}
-                    sx={{ flex: 1, minWidth: 0 }}
-                />
-                <IconButton
-                    size="small"
-                    aria-label={translate('new_subresource')}
-                    onClick={openDialog}
-                    sx={{ ml: 0.25 }}
-                >
-                    <AddIcon fontSize="small" />
-                </IconButton>
-            </Box>
+        <NavAccordion
+            icon={<DocumentScannerIcon fontSize="small" />}
+            label={translate('subresources')}
+            count={sorted.length}
+            isShown={!!useRouteMatch(SUBRESOURCES_PATH)}
+        >
             {sorted.map(({ _id, name }) => (
                 <NavItemLink
                     key={_id}
                     item={{ to: `${SUBRESOURCES_PATH}/${_id}`, label: name }}
                     isActive={_id === shownId}
                     onNavigate={onNavigate}
-                    sx={{ pl: 4.25 }}
+                    sx={nestedSx}
                 />
             ))}
-            {sorted.length === 0 && (
-                <ListItemButton
-                    onClick={openDialog}
-                    sx={{ ...navItemSx, pl: 4.25, color: 'text.secondary' }}
-                >
-                    <ListItemText
-                        primary={translate('new_subresource')}
-                        primaryTypographyProps={navTextProps}
-                    />
-                </ListItemButton>
-            )}
-            <SubresourceDialog
+            <ListItemButton
+                onClick={() => setPanelOpen(true)}
+                sx={{ ...navItemSx, ...nestedSx, color: 'primary.dark' }}
+            >
+                <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
+                    <AddIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText
+                    primary={translate('new_subresource')}
+                    primaryTypographyProps={navTextProps}
+                />
+            </ListItemButton>
+            <SubresourcePanel
                 mode="create"
-                open={isDialogOpen}
-                onClose={() => setDialogOpen(false)}
+                open={isPanelOpen}
+                onClose={() => setPanelOpen(false)}
             />
-        </>
+        </NavAccordion>
     );
 };
 
@@ -425,10 +437,7 @@ export const SidebarNavigation = ({ onNavigate }: { onNavigate?(): void }) => {
                         {pages.map((item) => (
                             <Fragment key={item.to}>
                                 {item.to === SUBRESOURCES_PATH ? (
-                                    <SubresourceNav
-                                        item={item}
-                                        onNavigate={onNavigate}
-                                    />
+                                    <SubresourceNav onNavigate={onNavigate} />
                                 ) : (
                                     <NavItemLink
                                         item={item}
