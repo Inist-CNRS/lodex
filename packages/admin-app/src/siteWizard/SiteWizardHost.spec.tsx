@@ -37,7 +37,7 @@ const emptyInstance = {
         allowUpload: true,
         totalLoadedLines: 0,
     },
-    loaders: { loaders: [{ name: 'csv' }] },
+    loaders: { loaders: [{ name: 'csv' }], loaded: true },
     publication: { initialized: true, loading: false },
     // the default field of an empty instance
     fields: { byName: { uri: { name: 'uri' } }, list: ['uri'] },
@@ -156,6 +156,67 @@ describe('SiteWizardHost', () => {
     it('does not redirect before the loaders are loaded', () => {
         renderHost(true, { ...emptyInstance, loaders: { loaders: [] } });
         expect(history.location.pathname).toBe('/data/existing');
+    });
+
+    describe('until it is known whether the data screen goes to the wizard', () => {
+        const isScreenShown = () =>
+            !!screen.queryByRole('button', { name: 'open wizard' });
+
+        it('hides the data screen before the data is known', () => {
+            renderHost(true, {
+                ...emptyInstance,
+                parsing: { initialized: false, loading: true },
+            });
+            expect(isScreenShown()).toBe(false);
+            expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        });
+
+        it('hides the data screen of an empty instance before the generation is known', () => {
+            mockGeneration = undefined;
+            const { changeGeneration } = renderHost();
+            expect(isScreenShown()).toBe(false);
+            // a generation is running: it stays on the data screen
+            changeGeneration({ status: 'running', phase: 'data' });
+            expect(isScreenShown()).toBe(true);
+        });
+
+        it('hides the data screen of an empty instance before the loaders are settled', () => {
+            renderHost(true, {
+                ...emptyInstance,
+                loaders: { loaders: [], loaded: false },
+            });
+            expect(isScreenShown()).toBe(false);
+        });
+
+        it('shows the data screen once the loaders failed', () => {
+            renderHost(true, {
+                ...emptyInstance,
+                loaders: { loaders: [], error: 'down' },
+            });
+            expect(isScreenShown()).toBe(true);
+        });
+
+        it('shows the data screen of an instance with data at once', () => {
+            mockGeneration = undefined;
+            renderHost(true, {
+                ...emptyInstance,
+                parsing: { initialized: true, loading: false },
+            });
+            expect(isScreenShown()).toBe(true);
+        });
+
+        it('shows the data screen once the wizard was dismissed', () => {
+            localStorage.setItem('lodex-site-wizard-dismissed-default', 'true');
+            mockGeneration = undefined;
+            renderHost();
+            expect(isScreenShown()).toBe(true);
+        });
+
+        it('shows the other data screens at once', () => {
+            mockGeneration = undefined;
+            renderHost(false);
+            expect(isScreenShown()).toBe(true);
+        });
     });
 
     it('openWizard goes to the wizard page and forgets a close for this load', async () => {
