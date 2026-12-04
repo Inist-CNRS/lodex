@@ -1,19 +1,10 @@
-import {
-    Alert,
-    Box,
-    CircularProgress,
-    Select,
-    Typography,
-} from '@mui/material';
+import { Alert, Box, CircularProgress, Typography } from '@mui/material';
 import { type CatalogModel } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { StepTitle } from './StepTitle';
 import { type AvailableTheme } from '../configTenant/useGetAvailableThemes';
-import {
-    getRecommendedTheme,
-    renderThemeOptions,
-    renderThemeValue,
-} from '../configTenant/recommendedTheme';
+import { getRecommendedTheme } from '../configTenant/recommendedTheme';
+import { ThemeRadioCards } from '../configTenant/ThemeRadioCards';
 
 // the theme of a new instance, always installed
 const DEFAULT_THEME = 'default';
@@ -46,10 +37,7 @@ export const ThemeStep = ({
     theme,
     onThemeChange,
 }: ThemeStepProps) => {
-    const { translate, locale } = useTranslate();
-    const recommended = getRecommendedTheme(model?.theme, themes);
-    const findTheme = (value: string) =>
-        themes.find((available) => available.value === value);
+    const { translate } = useTranslate();
 
     return (
         <Box
@@ -60,7 +48,9 @@ export const ThemeStep = ({
             alignItems="flex-start"
         >
             <Box display="flex" flexDirection="column" gap={0.5}>
-                <StepTitle>{translate('site_wizard_theme_title')}</StepTitle>
+                <StepTitle id="site-wizard-theme-title">
+                    {translate('site_wizard_theme_title')}
+                </StepTitle>
                 <Typography
                     fontSize={13}
                     lineHeight={1.5}
@@ -77,21 +67,15 @@ export const ThemeStep = ({
                     {translate('site_wizard_themes_error')}
                 </Alert>
             ) : (
-                <Select
-                    value={findTheme(theme) ? theme : ''}
-                    onChange={(event) => onThemeChange(event.target.value)}
-                    renderValue={renderThemeValue(themes, locale)}
-                    inputProps={{
-                        'aria-label': translate('site_wizard_theme_title'),
-                    }}
-                    sx={{
-                        // as wide as the fields above it
-                        width: 'min(600px, 100%)',
-                        backgroundColor: 'background.paper',
-                    }}
-                >
-                    {renderThemeOptions(themes, locale, recommended)}
-                </Select>
+                <Box sx={{ width: '100%' }}>
+                    <ThemeRadioCards
+                        themes={themes}
+                        value={theme}
+                        onChange={onThemeChange}
+                        recommended={getRecommendedTheme(model?.theme, themes)}
+                        labelledBy="site-wizard-theme-title"
+                    />
+                </Box>
             )}
         </Box>
     );
