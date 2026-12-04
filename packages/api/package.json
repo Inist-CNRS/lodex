@@ -10,7 +10,8 @@
         "start": "NODE_CONFIG_DIR=../../config node --enable-source-maps --max-http-header-size=32768 dist/index.js"
     },
     "dependencies": {
-        "@ezs/transformers": "file:../transformers"
+        "@ezs/transformers": "file:../transformers",
+        "ioredis": "^5.3.2"
     },
     "devDependencies": {
         "tsx": "^4.20.6",
