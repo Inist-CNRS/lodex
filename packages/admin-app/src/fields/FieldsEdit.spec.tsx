@@ -1,7 +1,16 @@
 import { screen, within } from '@testing-library/react';
 import { SCOPE_DATASET, SCOPE_DOCUMENT, SCOPE_GRAPHIC } from '@lodex/common';
 import { render, userEvent } from '../test-utils';
+import { importFields } from '../import';
 import { FieldsEdit } from './FieldsEdit';
+
+jest.mock('../import', () => ({
+    ...jest.requireActual('../import'),
+    importFields: jest.fn((file: File) => ({
+        type: 'TEST_IMPORT_FIELDS',
+        payload: file,
+    })),
+}));
 
 jest.mock('../api/field', () => ({
     duplicateField: jest.fn(),
@@ -65,6 +74,53 @@ describe('<FieldsEdit />', () => {
         expect(screen.getByText('no_field_title')).toBeInTheDocument();
         expect(screen.queryByRole('grid')).not.toBeInTheDocument();
         expect(screen.getByTestId('add-field-dropdown')).toBeInTheDocument();
+    });
+
+    describe('import of a model from the empty state', () => {
+        const loadedData = { parsing: { totalLoadedLines: 10 } };
+
+        it('offers to import a model when the model has no field', async () => {
+            render(<FieldsEdit filter={SCOPE_DATASET} />, {
+                initialState: { ...withFields(), ...loadedData },
+            });
+
+            const file = new File(['[]'], 'model.json', {
+                type: 'application/json',
+            });
+            await userEvent.upload(
+                screen.getByLabelText('import_fields'),
+                file,
+            );
+            expect(importFields).toHaveBeenCalledWith(file);
+        });
+
+        it('does not offer it when the model has fields on another page', () => {
+            render(<FieldsEdit filter={SCOPE_DATASET} />, {
+                initialState: {
+                    ...withFields(field('a', SCOPE_GRAPHIC)),
+                    ...loadedData,
+                },
+            });
+            expect(screen.queryByText('import_fields')).not.toBeInTheDocument();
+        });
+
+        it('does not offer it before the data is loaded', () => {
+            render(<FieldsEdit filter={SCOPE_DATASET} />, {
+                initialState: withFields(),
+            });
+            expect(screen.queryByText('import_fields')).not.toBeInTheDocument();
+        });
+
+        it('does not offer it once the data is published', () => {
+            render(<FieldsEdit filter={SCOPE_DATASET} />, {
+                initialState: {
+                    ...withFields(),
+                    ...loadedData,
+                    publication: { published: true },
+                },
+            });
+            expect(screen.queryByText('import_fields')).not.toBeInTheDocument();
+        });
     });
 
     it('shows the site title and description card on the home page only', () => {

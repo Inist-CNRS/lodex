@@ -6,6 +6,7 @@ import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import EqualizerIcon from '@mui/icons-material/Equalizer';
 import HomeIcon from '@mui/icons-material/Home';
 import { Box, CircularProgress, Paper, Stack, Typography } from '@mui/material';
+import { ImportModelButton } from './ImportModelButton';
 import { useEffect, useState, type ReactNode } from 'react';
 import { connect, shallowEqual, useSelector } from 'react-redux';
 
@@ -314,7 +315,17 @@ export const FieldsEditComponent = ({
                     }
                     title={translate('no_field_title')}
                     description={translate('no_field_description')}
-                    action={addButton}
+                    action={
+                        <Stack
+                            direction="row"
+                            gap={1}
+                            flexWrap="wrap"
+                            justifyContent="center"
+                        >
+                            {addButton}
+                            <ImportModelButton />
+                        </Stack>
+                    }
                 />
             )}
             {showAddFromColumnDialog && (
