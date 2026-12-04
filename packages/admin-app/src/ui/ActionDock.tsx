@@ -16,12 +16,16 @@ import { useId, useState, type ReactNode } from 'react';
 import { APPBAR_HEIGHT } from './layout';
 
 // A form page as tall as the window, so that its dock stays at the bottom
+// A form whose action dock stays at the bottom of the page. Its errors are
+// shown by the fields, not by the browser (noValidate)
 export const FormPage = ({
     dock,
     children,
     ...props
-}: BoxProps & { dock: ReactNode }) => (
+}: BoxProps<'form'> & { dock: ReactNode }) => (
     <Box
+        component="form"
+        noValidate
         {...props}
         sx={{
             display: 'flex',

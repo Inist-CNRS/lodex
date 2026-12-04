@@ -362,9 +362,6 @@ export const EnrichmentForm = ({
     return (
         <FormProvider {...formMethods}>
             <FormPage
-                component="form"
-                // the errors are shown by the fields, not by the browser
-                noValidate
                 onSubmit={handleSubmit(onSubmit)}
                 dock={
                     <ActionDock
