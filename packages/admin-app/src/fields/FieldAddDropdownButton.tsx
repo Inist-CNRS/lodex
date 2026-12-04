@@ -126,7 +126,8 @@ export const FieldAddDropdownButtonComponent = ({
                                     : 'center bottom',
                         }}
                     >
-                        <Paper>
+                        {/* rendered in place: not centered by the empty state */}
+                        <Paper sx={{ textAlign: 'left' }}>
                             <ClickAwayListener onClickAway={handleClose}>
                                 <MenuList autoFocusItem>
                                     {options.map((option, index) => {
