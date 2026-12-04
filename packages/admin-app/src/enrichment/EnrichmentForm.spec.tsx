@@ -131,9 +131,9 @@ describe('<EnrichmentFormComponent />', () => {
         expect(subPathField).toBeInTheDocument();
         expect(subPathField).toHaveValue('');
 
-        const submitButton = screen.getByText('save');
-        expect(submitButton).toBeInTheDocument();
-        expect(submitButton).toBeDisabled();
+        // nothing to save until a value changes
+        expect(screen.queryByText('save')).not.toBeInTheDocument();
+        expect(screen.getByText('no_changes')).toBeInTheDocument();
     });
 
     it('should render form with valid initial values', async () => {
@@ -162,9 +162,9 @@ describe('<EnrichmentFormComponent />', () => {
         expect(nameField).toBeInTheDocument();
         expect(nameField).toHaveValue('Test Enrichment');
 
-        const advancedModeCheckbox = screen.getByLabelText('advancedMode');
-        expect(advancedModeCheckbox).toBeInTheDocument();
-        expect(advancedModeCheckbox).not.toBeChecked();
+        expect(
+            screen.getByRole('button', { name: 'advancedMode' }),
+        ).toHaveAttribute('aria-pressed', 'false');
 
         const webServiceUrlField = screen.getByLabelText('webServiceUrl *');
         expect(webServiceUrlField).toBeInTheDocument();
@@ -182,10 +182,11 @@ describe('<EnrichmentFormComponent />', () => {
         expect(subPathField).toBeInTheDocument();
         expect(subPathField).toHaveValue('/test');
 
-        const submitButton = screen.getByText('save');
-        expect(submitButton).toBeInTheDocument();
+        await act(async () => {
+            fireEvent.change(nameField, { target: { value: 'Renamed' } });
+        });
         await waitFor(() => {
-            expect(submitButton).not.toBeDisabled();
+            expect(screen.getByText('save')).not.toBeDisabled();
         });
     });
 
@@ -300,9 +301,7 @@ describe('<EnrichmentFormComponent />', () => {
         await act(async () => {
             fireEvent.click(
                 within(
-                    screen.getByRole('group', {
-                        name: 'aria-group-sourceColumn',
-                    }),
+                    field.closest('.MuiAutocomplete-root') as HTMLElement,
                 ).getByLabelText('Clear'),
             );
         });

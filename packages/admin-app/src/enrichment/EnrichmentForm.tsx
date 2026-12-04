@@ -1,34 +1,60 @@
 import { labelByStatus, TaskStatus, toast } from '@lodex/common';
-import CancelButton from '@lodex/frontend-common/components/CancelButton';
 import FormSourceCodeField from '@lodex/frontend-common/components/FormSourceCodeField';
 import { AutoCompleteField } from '@lodex/frontend-common/form-fields/AutoCompleteField.tsx';
-import { SwitchField } from '@lodex/frontend-common/form-fields/SwitchField';
 import { TextField } from '@lodex/frontend-common/form-fields/TextField';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { ListAlt as ListAltIcon } from '@mui/icons-material';
+import CodeIcon from '@mui/icons-material/Code';
+import DescriptionIcon from '@mui/icons-material/Description';
+import HubIcon from '@mui/icons-material/Hub';
+import ListAltIcon from '@mui/icons-material/ListAlt';
+import NavigateNextIcon from '@mui/icons-material/NavigateNext';
+import TableRowsIcon from '@mui/icons-material/TableRows';
+import TuneIcon from '@mui/icons-material/Tune';
 import {
+    alpha,
     Box,
+    Breadcrumbs,
     Button,
-    FormGroup,
     LinearProgress,
+    Link,
     ListItem,
     Stack,
+    ToggleButton,
+    ToggleButtonGroup,
     Typography,
 } from '@mui/material';
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
-import React, { useCallback, useEffect, useMemo } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
+import React, {
+    useCallback,
+    useEffect,
+    useId,
+    useMemo,
+    type ReactNode,
+} from 'react';
+import { FormProvider, useController, useForm } from 'react-hook-form';
 import { connect } from 'react-redux';
 import { withRouter } from 'react-router';
+import { Link as RouterLink } from 'react-router-dom';
 import { compose } from 'recompose';
 import { createEnrichment, updateEnrichment } from '../api/enrichment';
 import { getJobLogs } from '../api/job';
 import type { State } from '../reducers';
 import { fromEnrichments } from '../selectors';
+import {
+    ActionDock,
+    ColumnAutocomplete,
+    FormPage,
+    FormSection,
+    FormSections,
+} from '../ui';
 import { DeleteEnrichmentButton } from './DeleteEnrichmentButton';
-import EnrichmentCatalogConnected from './EnrichmentCatalog';
+import EnrichmentCatalogConnected, {
+    ServiceIcon,
+    useEnrichmentCatalog,
+} from './EnrichmentCatalog';
+import { EnrichmentErrors } from './EnrichmentErrors';
 import EnrichmentLogsDialogComponent from './EnrichmentLogsDialog';
-import EnrichmentPreview from './EnrichmentPreview';
+import EnrichmentPreview, { PreviewSummary } from './EnrichmentPreview';
 import EnrichmentStatus from './EnrichmentStatus';
 import {
     launchEnrichment,
@@ -42,6 +68,121 @@ import {
     usePreviewDataSource,
     type UsePreviewDataSourceParams,
 } from './usePreviewDataSource.tsx';
+
+const Hint = ({ children }: { children: ReactNode }) => (
+    <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+        {children}
+    </Typography>
+);
+
+// A column of the data source, searchable among hundreds
+const ColumnField = ({
+    name,
+    label,
+    options,
+    required = false,
+    disabled = false,
+    onChange,
+}: {
+    name: 'sourceColumn' | 'subPath';
+    label: string;
+    options: string[];
+    required?: boolean;
+    disabled?: boolean;
+    onChange?(): void;
+}) => {
+    const { translate } = useTranslate();
+    const { field, fieldState } = useController({
+        name,
+        rules: {
+            required: required ? translate('error_field_required') : false,
+        },
+    });
+    return (
+        <ColumnAutocomplete
+            label={label}
+            options={options}
+            required={required}
+            disabled={disabled}
+            value={field.value || null}
+            onChange={(value) => {
+                onChange?.();
+                field.onChange(value ?? '');
+            }}
+            error={
+                (fieldState.isDirty && fieldState.error?.message) || undefined
+            }
+        />
+    );
+};
+
+// The chosen web service, from the catalog or typed by hand
+const ServiceCard = ({ url, onBrowse }: { url?: string; onBrowse(): void }) => {
+    const { translate } = useTranslate();
+    const { items, categories } = useEnrichmentCatalog();
+    const service = url ? items.find((item) => item.id === url) : undefined;
+    const [title, description] = service
+        ? [service.title, service.description]
+        : url
+          ? [
+                translate('service_off_catalog'),
+                translate('service_off_catalog_hint'),
+            ]
+          : [
+                translate('no_service_chosen'),
+                translate('no_service_chosen_hint'),
+            ];
+    return (
+        <Stack
+            direction="row"
+            alignItems="center"
+            flexWrap="wrap"
+            gap={1.5}
+            sx={{
+                p: 1.25,
+                border: 1,
+                borderColor: 'divider',
+                borderRadius: 2,
+                backgroundColor: 'common.white',
+            }}
+        >
+            <ServiceIcon isMuted={!service} />
+            <Stack gap={0.25} sx={{ flex: '1 1 200px', minWidth: 0 }}>
+                <Typography sx={{ fontWeight: 500, fontSize: 13 }}>
+                    {title}
+                </Typography>
+                <Typography
+                    sx={{
+                        fontSize: 12,
+                        color: 'text.secondary',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                    }}
+                >
+                    {description}
+                </Typography>
+                {service && (
+                    <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
+                        {
+                            categories.find(({ id }) => id === service.category)
+                                ?.label
+                        }
+                    </Typography>
+                )}
+            </Stack>
+            <Button
+                size="small"
+                variant={service ? 'outlined' : 'contained'}
+                startIcon={<ListAltIcon />}
+                onClick={onBrowse}
+            >
+                {translate(service ? 'change' : 'browse_catalog')}
+            </Button>
+        </Stack>
+    );
+};
 
 type NewEnrichment = Omit<Partial<Enrichment>, '_id'>;
 
@@ -72,7 +213,7 @@ export const EnrichmentForm = ({
         mode: 'onChange',
     });
 
-    const { handleSubmit, watch, setValue, formState } = formMethods;
+    const { handleSubmit, watch, setValue, reset, formState } = formMethods;
     const formValues = watch();
 
     const {
@@ -133,12 +274,8 @@ export const EnrichmentForm = ({
         setValue('dataSource', value);
     };
 
-    const handleSourceColumnChange = (value: string) => {
-        setValue('subPath', '');
-        setValue('sourceColumn', value);
-    };
-
     const [openCatalog, setOpenCatalog] = React.useState(false);
+    const modeLabelId = useId();
     const [openEnrichmentLogs, setOpenEnrichmentLogs] = React.useState(false);
     const [isLoading, setIsLoading] = React.useState(false);
 
@@ -167,6 +304,8 @@ export const EnrichmentForm = ({
             toast(translate('enrichment_updated_success'), {
                 type: 'success',
             });
+            // the saved values are the new reference of the form
+            reset(enrichment);
             onLoadEnrichments();
         } else {
             toast(`${res.error}`, {
@@ -212,265 +351,360 @@ export const EnrichmentForm = ({
         handleGetLogs();
     }, [handleGetLogs, initialValues?.status]);
 
+    const isRunning =
+        initialValues?.status === TaskStatus.IN_PROGRESS ||
+        initialValues?.status === TaskStatus.PENDING;
+    const isAdvancedMode = !!formValues?.advancedMode;
+    const previewLines = previewData.map((line: unknown) =>
+        // undefined is sent as a string, only used for the preview
+        line === 'undefined' ? line : JSON.stringify(line),
+    );
+
     return (
         <FormProvider {...formMethods}>
-            <form onSubmit={handleSubmit(onSubmit)}>
-                <Box mt={3} display="flex" gap="3rem">
-                    <Stack sx={{ flex: 2 }} gap={2}>
-                        <Box
-                            display="flex"
-                            justifyContent="space-between"
-                            alignItems="center"
-                            gap="1rem"
-                            mb="1rem"
+            <FormPage
+                component="form"
+                onSubmit={handleSubmit(onSubmit)}
+                dock={
+                    <ActionDock
+                        isDirty={formState.isDirty}
+                        onCancel={() => reset()}
+                        onSave={handleSubmit(onSubmit)}
+                        isSaveDisabled={
+                            isLoading ||
+                            isRunning ||
+                            formState.isValid === false
+                        }
+                        idleAction={
+                            <Button variant="outlined" onClick={handleBack}>
+                                {translate('back')}
+                            </Button>
+                        }
+                        preview={{
+                            title: translate('value_preview_title'),
+                            summary: (
+                                <PreviewSummary
+                                    isPending={isPreviewPending}
+                                    lines={previewLines}
+                                />
+                            ),
+                            content: (
+                                <EnrichmentPreview
+                                    isPending={isPreviewPending}
+                                    lines={previewLines}
+                                    sourceColumn={selectedColumn?.name}
+                                />
+                            ),
+                        }}
+                    />
+                }
+            >
+                <Stack
+                    direction="row"
+                    alignItems="center"
+                    flexWrap="wrap"
+                    gap={1.5}
+                    sx={{ mb: 1.5 }}
+                >
+                    <Breadcrumbs
+                        separator={<NavigateNextIcon fontSize="small" />}
+                        sx={{
+                            flex: '1 1 240px',
+                            minWidth: 0,
+                            fontSize: 13,
+                            color: 'text.secondary',
+                        }}
+                    >
+                        <Link
+                            component={RouterLink}
+                            to="/data/enrichment"
+                            underline="hover"
+                            color="primary.dark"
                         >
-                            <TextField
-                                name="name"
-                                label={translate('fieldName')}
-                                required
-                                fullWidth
-                                validate={(value) => {
-                                    if (!value) {
-                                        return translate(
-                                            'This field is required',
-                                        );
-                                    }
-                                }}
-                            />
-                            {enrichmentId && <RunButton id={enrichmentId} />}
-                        </Box>
-                        {enrichmentId && (
-                            <Box
-                                display="flex"
-                                justifyContent="space-between"
-                                alignItems="center"
-                                gap="1rem"
-                            >
-                                {translate('enrichment_error_count', {
-                                    errorCount: initialValues.errorCount ?? 0,
-                                })}
-                                <Button
-                                    color="primary"
-                                    onClick={(event) => {
-                                        onRetryEnrichment({
-                                            id: enrichmentId,
-                                        });
-                                        event.preventDefault();
-                                        event.stopPropagation();
-                                    }}
-                                    disabled={
-                                        (initialValues.errorCount ?? 0) === 0
-                                    }
-                                >
-                                    {translate('retry')}
-                                </Button>
-                            </Box>
-                        )}
-                        {enrichmentId && (
-                            <Box
-                                display="flex"
-                                justifyContent="space-between"
-                                alignItems="center"
-                                gap="1rem"
-                            >
-                                <Typography>
-                                    {translate('enrichment_status')} : &nbsp;
-                                    <EnrichmentStatus id={enrichmentId} />
-                                </Typography>
-                                <Button
-                                    sx={{
-                                        paddingRight: 0,
-                                        paddingLeft: 0,
-                                        textDecoration: 'underline',
-                                    }}
-                                    onClick={() => setOpenEnrichmentLogs(true)}
-                                >
-                                    {translate('see_logs')}
-                                </Button>
-                                <EnrichmentLogsDialogComponent
-                                    isOpen={openEnrichmentLogs}
-                                    logs={enrichmentLogs}
-                                    handleClose={() =>
-                                        setOpenEnrichmentLogs(false)
+                            {translate('enrichment')}
+                        </Link>
+                        <Typography
+                            component="h1"
+                            sx={{
+                                fontSize: 'inherit',
+                                fontWeight: 500,
+                                color: 'text.primary',
+                                overflowWrap: 'anywhere',
+                            }}
+                        >
+                            {initialValues?.name || translate('new_enrichment')}
+                        </Typography>
+                    </Breadcrumbs>
+                    {enrichmentId && (
+                        <Stack
+                            direction="row"
+                            alignItems="center"
+                            flexWrap="wrap"
+                            gap={1}
+                        >
+                            <EnrichmentStatus id={enrichmentId} />
+                            {!!initialValues.errorCount && (
+                                <EnrichmentErrors
+                                    errorCount={initialValues.errorCount}
+                                    onRetry={() =>
+                                        onRetryEnrichment({ id: enrichmentId })
                                     }
                                 />
-                            </Box>
-                        )}
-
-                        <Box>
-                            <AutoCompleteField
-                                clearIdentifier={() => {
-                                    handleDataSourceChange('');
+                            )}
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                color="inherit"
+                                startIcon={<DescriptionIcon />}
+                                onClick={() => setOpenEnrichmentLogs(true)}
+                                sx={{
+                                    borderColor: 'divider',
+                                    color: 'text.primary',
                                 }}
-                                options={dataSources}
-                                name="dataSource"
-                                label={translate('dataSource')}
-                                required
-                                disabled={isDataSourceListPending}
-                                value={formValues?.dataSource ?? ''}
-                                onChange={(_, newValue) => {
-                                    handleDataSourceChange(newValue);
-                                }}
-                                getOptionLabel={getDataSourceLabel}
-                                renderOption={(props, option) => {
-                                    const dataSource =
-                                        getDataSourceById(option);
-                                    if (!dataSource) {
-                                        return null;
-                                    }
-
-                                    const statusLabel = dataSource.isEmpty
-                                        ? 'enrichment_status_empty'
-                                        : dataSource.status &&
-                                            dataSource.status !==
-                                                TaskStatus.FINISHED
-                                          ? labelByStatus[
-                                                dataSource.status ?? ''
-                                            ]
-                                          : null;
-                                    return (
-                                        <ListItem
-                                            {...props}
-                                            key={dataSource.id}
-                                            disabled={dataSource.isEmpty}
-                                        >
-                                            <Typography>
-                                                {dataSource.name}{' '}
-                                                {statusLabel &&
-                                                    `(${translate(statusLabel)})`}
-                                            </Typography>
-                                        </ListItem>
-                                    );
-                                }}
-                            />
-                        </Box>
-
-                        <FormGroup>
-                            <SwitchField
-                                name="advancedMode"
-                                label={translate('advancedMode')}
-                            />
-                        </FormGroup>
-
-                        {formValues?.advancedMode && (
-                            <FormSourceCodeField
-                                name="rule"
-                                label={translate('expand_rules')}
-                                width="100%"
-                            />
-                        )}
-
-                        {!formValues?.advancedMode && (
-                            <Box
-                                display="flex"
-                                justifyContent="space-between"
-                                alignItems="center"
-                                gap="1rem"
                             >
+                                {translate('see_logs')}
+                            </Button>
+                            <RunButton id={enrichmentId} variant="contained" />
+                            <DeleteEnrichmentButton
+                                disabled={isRunning || isLoading}
+                                id={enrichmentId}
+                                onDeleteStart={() => setIsLoading(true)}
+                                onDeleteEnd={() => setIsLoading(false)}
+                                history={history}
+                            />
+                            <EnrichmentLogsDialogComponent
+                                isOpen={openEnrichmentLogs}
+                                logs={enrichmentLogs}
+                                handleClose={() => setOpenEnrichmentLogs(false)}
+                            />
+                        </Stack>
+                    )}
+                </Stack>
+
+                <FormSections>
+                    <FormSection
+                        title={translate('general')}
+                        icon={<TuneIcon />}
+                    >
+                        <TextField
+                            name="name"
+                            label={translate('fieldName')}
+                            required
+                            fullWidth
+                            validate={(value) => {
+                                if (!value) {
+                                    return translate('This field is required');
+                                }
+                            }}
+                        />
+                        <AutoCompleteField
+                            clearIdentifier={() => {
+                                handleDataSourceChange('');
+                            }}
+                            options={dataSources}
+                            name="dataSource"
+                            label={translate('dataSource')}
+                            required
+                            disabled={isDataSourceListPending}
+                            value={formValues?.dataSource ?? ''}
+                            onChange={(_, newValue) => {
+                                handleDataSourceChange(newValue);
+                            }}
+                            getOptionLabel={getDataSourceLabel}
+                            renderOption={(props, option) => {
+                                const dataSource = getDataSourceById(option);
+                                if (!dataSource) {
+                                    return null;
+                                }
+
+                                const statusLabel = dataSource.isEmpty
+                                    ? 'enrichment_status_empty'
+                                    : dataSource.status &&
+                                        dataSource.status !==
+                                            TaskStatus.FINISHED
+                                      ? labelByStatus[dataSource.status ?? '']
+                                      : null;
+                                return (
+                                    <ListItem
+                                        {...props}
+                                        key={dataSource.id}
+                                        disabled={dataSource.isEmpty}
+                                    >
+                                        <Typography>
+                                            {dataSource.name}{' '}
+                                            {statusLabel &&
+                                                `(${translate(statusLabel)})`}
+                                        </Typography>
+                                    </ListItem>
+                                );
+                            }}
+                        />
+                        {/* here and not in the sections it changes, so
+                            that it stays in place when the mode changes */}
+                        <Stack gap={0.625}>
+                            <Typography
+                                id={modeLabelId}
+                                sx={{ fontSize: 12, color: 'text.secondary' }}
+                            >
+                                {translate('enrichment_mode')}
+                            </Typography>
+                            <ToggleButtonGroup
+                                aria-labelledby={modeLabelId}
+                                exclusive
+                                size="small"
+                                value={isAdvancedMode}
+                                onChange={(_, value: boolean | null) => {
+                                    if (value !== null) {
+                                        setValue('advancedMode', value, {
+                                            shouldDirty: true,
+                                            shouldValidate: true,
+                                        });
+                                    }
+                                }}
+                                sx={{
+                                    alignSelf: 'flex-start',
+                                    '& .MuiToggleButton-root': {
+                                        fontSize: 12.5,
+                                        py: 0.625,
+                                        px: 1.5,
+                                    },
+                                    '& .Mui-selected.Mui-selected': {
+                                        fontWeight: 500,
+                                        color: 'primary.dark',
+                                        backgroundColor: (theme) =>
+                                            alpha(
+                                                theme.palette.primary.main,
+                                                0.14,
+                                            ),
+                                    },
+                                }}
+                            >
+                                <ToggleButton value={false} sx={{ gap: 0.75 }}>
+                                    <HubIcon fontSize="small" />
+                                    {translate('catalog')}
+                                </ToggleButton>
+                                <ToggleButton value={true} sx={{ gap: 0.75 }}>
+                                    <CodeIcon fontSize="small" />
+                                    {translate('advancedMode')}
+                                </ToggleButton>
+                            </ToggleButtonGroup>
+                        </Stack>
+                    </FormSection>
+
+                    <FormSection
+                        title={translate('enrichment_sent_data')}
+                        icon={<TableRowsIcon />}
+                    >
+                        {isAdvancedMode ? (
+                            <Typography
+                                sx={{
+                                    p: 1.5,
+                                    border: '1px dashed',
+                                    borderColor: 'divider',
+                                    borderRadius: 1.5,
+                                    textAlign: 'center',
+                                    fontSize: 12,
+                                    color: 'text.secondary',
+                                }}
+                            >
+                                <CodeIcon
+                                    sx={{
+                                        fontSize: 16,
+                                        verticalAlign: -3,
+                                        mr: 0.5,
+                                    }}
+                                />
+                                {translate('enrichment_sent_data_advanced')}
+                            </Typography>
+                        ) : (
+                            <>
+                                <Box
+                                    sx={{
+                                        display: 'grid',
+                                        gridTemplateColumns: {
+                                            xs: '1fr',
+                                            sm: '2fr 1fr',
+                                        },
+                                        gap: 1.5,
+                                    }}
+                                >
+                                    <ColumnField
+                                        name="sourceColumn"
+                                        label={translate('sourceColumn')}
+                                        options={datasetFields}
+                                        required
+                                        disabled={!selectedDataSource}
+                                        onChange={() =>
+                                            // another column has other sub-paths
+                                            setValue('subPath', '', {
+                                                shouldDirty: true,
+                                            })
+                                        }
+                                    />
+                                    <ColumnField
+                                        name="subPath"
+                                        label={translate('subPath')}
+                                        options={subPathOptions}
+                                        disabled={!selectedColumn}
+                                    />
+                                </Box>
+                                <Hint>
+                                    {translate('enrichment_sent_data_hint')}
+                                </Hint>
+                            </>
+                        )}
+                    </FormSection>
+
+                    <FormSection
+                        title={translate('web_service')}
+                        icon={<HubIcon />}
+                    >
+                        {isAdvancedMode ? (
+                            <>
+                                {/* light, in a field border, as the other fields */}
+                                <Box
+                                    sx={{
+                                        border: 1,
+                                        borderColor: 'divider',
+                                        borderRadius: 1.5,
+                                        overflow: 'hidden',
+                                        '& .ace_gutter': {
+                                            backgroundColor:
+                                                'background.default',
+                                        },
+                                    }}
+                                >
+                                    <FormSourceCodeField
+                                        name="rule"
+                                        label={translate('expand_rules')}
+                                        width="100%"
+                                        height="260px"
+                                        theme="textmate"
+                                    />
+                                </Box>
+                                <Hint>{translate('enrichment_rule_hint')}</Hint>
+                            </>
+                        ) : (
+                            <>
+                                <ServiceCard
+                                    url={formValues?.webServiceUrl}
+                                    onBrowse={() => setOpenCatalog(true)}
+                                />
                                 <TextField
                                     name="webServiceUrl"
                                     label={translate('webServiceUrl')}
                                     required
                                     fullWidth
                                 />
-                                <Button
-                                    variant="contained"
-                                    color="primary"
-                                    onClick={() => setOpenCatalog(true)}
-                                    style={{ height: '100%' }}
-                                >
-                                    <ListAltIcon fontSize="medium" />
-                                </Button>
                                 <EnrichmentCatalogConnected
                                     isOpen={openCatalog}
                                     handleClose={() => setOpenCatalog(false)}
                                 />
-                            </Box>
+                            </>
                         )}
-
-                        {!formValues?.advancedMode && (
-                            <Box display="flex" gap="1rem" mb="1rem">
-                                <AutoCompleteField
-                                    clearIdentifier={() => {
-                                        handleSourceColumnChange('');
-                                    }}
-                                    options={datasetFields}
-                                    name="sourceColumn"
-                                    label={translate('sourceColumn')}
-                                    required
-                                    disabled={!selectedDataSource}
-                                    value={formValues?.sourceColumn ?? ''}
-                                    onChange={(_, newValue) => {
-                                        handleSourceColumnChange(newValue);
-                                    }}
-                                />
-                                <AutoCompleteField
-                                    name="subPath"
-                                    label={translate('subPath')}
-                                    options={subPathOptions}
-                                    disabled={!selectedColumn}
-                                />
-                            </Box>
-                        )}
-
-                        <Box
-                            display="flex"
-                            justifyContent={
-                                enrichmentId ? 'space-between' : 'flex-end'
-                            }
-                        >
-                            {enrichmentId && (
-                                <DeleteEnrichmentButton
-                                    disabled={
-                                        initialValues?.status ===
-                                            TaskStatus.IN_PROGRESS ||
-                                        initialValues?.status ===
-                                            TaskStatus.PENDING ||
-                                        isLoading
-                                    }
-                                    id={enrichmentId}
-                                    onDeleteStart={() => setIsLoading(true)}
-                                    onDeleteEnd={() => {
-                                        setIsLoading(false);
-                                    }}
-                                    history={history}
-                                />
-                            )}
-                            <Box>
-                                <CancelButton
-                                    sx={{ height: '100%' }}
-                                    onClick={handleBack}
-                                >
-                                    {translate('back')}
-                                </CancelButton>
-                                <Button
-                                    variant="contained"
-                                    color="primary"
-                                    sx={{ height: '100%' }}
-                                    type="submit"
-                                    disabled={
-                                        isLoading ||
-                                        initialValues?.status ===
-                                            TaskStatus.IN_PROGRESS ||
-                                        initialValues?.status ===
-                                            TaskStatus.PENDING ||
-                                        formState.isValid === false
-                                    }
-                                >
-                                    {translate('save')}
-                                </Button>
-                            </Box>
-                        </Box>
-                    </Stack>
-                    <Box width="25rem">
-                        <EnrichmentPreview
-                            isPending={isPreviewPending}
-                            lines={previewData}
-                            sourceColumn={selectedColumn?.name}
-                        />
-                    </Box>
-                </Box>
-            </form>
+                    </FormSection>
+                </FormSections>
+            </FormPage>
         </FormProvider>
     );
 };
