@@ -1,3 +1,4 @@
+import DocumentScannerIcon from '@mui/icons-material/DocumentScanner';
 import {
     Alert,
     Box,
@@ -136,6 +137,7 @@ export const SubresourcePanelView = ({
             open={open}
             // stays open while saving
             onClose={() => !isSaving && onClose()}
+            icon={<DocumentScannerIcon fontSize="small" />}
             title={translate(
                 isCreation ? 'new_subresource' : 'subresource_settings',
             )}
