@@ -58,6 +58,22 @@ describe('subresourceSetup', () => {
             ).toBeNull();
         });
 
+        it('looks past the lines where the column is empty', () => {
+            expect(
+                getCandidateColumns(
+                    ['authors'],
+                    [
+                        { authors: '[]' },
+                        { authors: '' },
+                        { authors: '[{"id":1}]' },
+                    ],
+                    [],
+                ),
+            ).toEqual([
+                { column: 'authors', count: 1, keys: ['id'], usedBy: null },
+            ]);
+        });
+
         it('returns nothing without lines', () => {
             expect(getCandidateColumns(columns, [], [])).toEqual([]);
         });

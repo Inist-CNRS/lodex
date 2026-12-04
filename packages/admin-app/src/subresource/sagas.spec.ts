@@ -7,8 +7,10 @@ import { PUBLISH } from '../publish';
 import {
     handleCreateSubresource,
     type CreateSubresourcePayload,
+    watchCreateSubresource,
 } from './sagas';
-import { LOAD_SUBRESOURCES } from './index';
+import { takeEvery } from 'redux-saga/effects';
+import { CREATE_SUBRESOURCE, LOAD_SUBRESOURCES } from './index';
 
 jest.mock('@lodex/frontend-common/fetch/fetchSaga', () => jest.fn());
 
@@ -48,6 +50,7 @@ const run = async (
                 user: { token: 'token' },
                 publication: { published: false },
                 configTenant: { configTenant: {} },
+                fields: { byName: {}, list: [] },
                 ...state,
             }),
         },
@@ -233,6 +236,42 @@ describe('handleCreateSubresource', () => {
 
         expect(dispatched.filter(({ type }) => type === PUBLISH)).toHaveLength(
             1,
+        );
+    });
+
+    it('appends the fields after the existing ones', async () => {
+        mockedFetch.mockImplementation(answer());
+
+        await run(
+            {
+                resource,
+                fields: ['id', 'name'],
+                titleField: null,
+                onDone: jest.fn(),
+                onError: jest.fn(),
+            },
+            {
+                fields: {
+                    byName: {
+                        uri: { name: 'uri', position: 0 },
+                        a: { name: 'a', position: 4 },
+                    },
+                    list: ['uri', 'a'],
+                },
+            },
+        );
+
+        expect(
+            calls()
+                .filter(({ url }) => url === '/api/field')
+                .map(({ body }) => body.position),
+        ).toEqual([5, 6]);
+    });
+
+    it('lets two creations run to their end', () => {
+        expect(watchCreateSubresource().next().value).toEqual(
+            // @ts-expect-error TS2769
+            takeEvery(CREATE_SUBRESOURCE, handleCreateSubresource),
         );
     });
 });

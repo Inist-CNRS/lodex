@@ -1,7 +1,8 @@
-import { screen } from '@testing-library/react';
+import { act, render as rtlRender, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Switch } from 'react-router-dom';
 
-import { render, userEvent } from '../test-utils';
+import { Wrapper, getStore, render, userEvent } from '../test-utils';
+import { createSubresourceOptimistic } from './index';
 import { SubresourceIndex } from './SubresourceIndex';
 
 const renderIndex = (subresources: object[]) =>
@@ -51,5 +52,54 @@ describe('SubresourceIndex', () => {
         expect(
             screen.getByRole('dialog', { name: 'new_subresource' }),
         ).toBeInTheDocument();
+    });
+
+    it('stays on the dialog while the first subresource is being created', async () => {
+        const store = getStore({
+            subresource: {
+                error: null,
+                initialized: true,
+                loading: false,
+                subresources: [],
+            },
+        });
+        rtlRender(
+            <Wrapper store={store}>
+                <MemoryRouter
+                    initialEntries={['/display/document/subresource']}
+                >
+                    <Switch>
+                        <Route exact path="/display/document/subresource">
+                            <SubresourceIndex />
+                        </Route>
+                        <Route
+                            path="*"
+                            render={({ location }) => (
+                                <p>shown: {location.pathname}</p>
+                            )}
+                        />
+                    </Switch>
+                </MemoryRouter>
+            </Wrapper>,
+        );
+        await userEvent.click(
+            screen.getByRole('button', { name: 'new_subresource' }),
+        );
+
+        act(() => {
+            store.dispatch(
+                createSubresourceOptimistic({
+                    _id: 'a1',
+                    name: 'Alpha',
+                    path: 'a',
+                    identifier: null,
+                }),
+            );
+        });
+
+        expect(
+            screen.getByRole('dialog', { name: 'new_subresource' }),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/^shown:/)).not.toBeInTheDocument();
     });
 });
