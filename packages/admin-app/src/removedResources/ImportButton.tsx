@@ -52,7 +52,7 @@ const ImportButton = () => {
     return (
         <Button
             component="label"
-            variant="text"
+            variant="outlined"
             className="export"
             startIcon={
                 uploading ? <CircularProgress size="1em" /> : <UploadIcon />
