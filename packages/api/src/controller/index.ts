@@ -15,7 +15,11 @@ import webhook from './webhook';
 import fs from 'fs';
 import { cloneDeep } from 'lodash';
 import configTenantDefault from '../../../../configTenant.json';
-import { DEFAULT_TENANT } from '@lodex/common';
+import {
+    AI_SEARCH_MENU_ROLE,
+    DEFAULT_TENANT,
+    isAiSearchAvailable,
+} from '@lodex/common';
 import repositoryMiddleware, {
     mongoRootAdminClient,
 } from '../services/repositoryMiddleware';
@@ -86,7 +90,7 @@ app.use(async (ctx: any, next: any) => {
 // # CURRENT CONFIG MIDDLEWARE
 // ###########################
 app.use(repositoryMiddleware);
-const configTenantInstanceMiddleware = async (ctx: any, next: any) => {
+export const configTenantInstanceMiddleware = async (ctx: any, next: any) => {
     const configTenant = await ctx.configTenantCollection.findLast();
 
     ctx.configTenant = merge(
@@ -94,19 +98,22 @@ const configTenantInstanceMiddleware = async (ctx: any, next: any) => {
         configTenant || {},
     );
 
-    ctx.configTenant.leftMenu = []
+    const menu = []
         .concat(configTenant?.front?.menu)
         .filter(Boolean)
+        .filter(
+            (item: any) =>
+                isAiSearchAvailable(ctx.configTenant.aiSearch) ||
+                item.role !== AI_SEARCH_MENU_ROLE,
+        );
+
+    ctx.configTenant.leftMenu = menu
         .filter((item: any) => item.position)
         .filter(({ position }: any) => position === 'left');
-    ctx.configTenant.rightMenu = []
-        .concat(configTenant?.front?.menu)
-        .filter(Boolean)
+    ctx.configTenant.rightMenu = menu
         .filter((item: any) => item.position)
         .filter(({ position }: any) => position === 'right');
-    ctx.configTenant.advancedMenu = []
-        .concat(configTenant?.front?.menu)
-        .filter(Boolean)
+    ctx.configTenant.advancedMenu = menu
         .filter((item: any) => item.position)
         .filter(
             ({ position }: any) =>
