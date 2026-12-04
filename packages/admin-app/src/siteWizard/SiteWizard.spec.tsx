@@ -143,8 +143,8 @@ const generateSite = async () => {
     await userEvent.click(button('site_wizard_generate'));
 };
 
-const themeSelect = () =>
-    screen.getByRole('combobox', { name: 'site_wizard_theme_title' });
+const themeRadio = (name: RegExp) =>
+    screen.getByRole('radio', { name, hidden: true });
 
 describe('SiteWizard', () => {
     let generate: jest.Mock;
@@ -502,15 +502,16 @@ describe('SiteWizard', () => {
     it('lists every theme and preselects the default one for a model without theme', async () => {
         await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToPersonalizationStep();
-        expect(themeSelect()).toHaveTextContent('System - System theme');
-        await userEvent.click(themeSelect());
-        const options = within(screen.getByRole('listbox')).getAllByRole(
-            'option',
-        );
-        expect(options.map((o) => o.textContent)).toEqual([
-            'System - System theme',
-            'Nougat - Nougat theme',
-        ]);
+        const group = screen.getByRole('radiogroup', {
+            name: 'site_wizard_theme_title',
+            hidden: true,
+        });
+        expect(
+            within(group)
+                .getAllByRole('radio', { hidden: true })
+                .map((radio) => (radio as HTMLInputElement).value),
+        ).toEqual(['default', 'nougat']);
+        expect(themeRadio(/^System/)).toBeChecked();
         expect(
             screen.queryByText('site_wizard_theme_recommended'),
         ).not.toBeInTheDocument();
@@ -519,24 +520,19 @@ describe('SiteWizard', () => {
     it('preselects the theme recommended by the model and tags it', async () => {
         await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToPersonalizationStep('mc_c_title');
-        expect(themeSelect()).toHaveTextContent('Nougat - Nougat theme');
-        // the tag is for the list only
-        expect(themeSelect()).not.toHaveTextContent(
+        expect(themeRadio(/^Nougat/)).toBeChecked();
+        expect(themeRadio(/^Nougat/).closest('label')).toHaveTextContent(
             'site_wizard_theme_recommended',
         );
-        await userEvent.click(themeSelect());
-        const recommended = within(screen.getByRole('listbox')).getByRole(
-            'option',
-            { name: /Nougat/ },
+        expect(themeRadio(/^System/).closest('label')).not.toHaveTextContent(
+            'site_wizard_theme_recommended',
         );
-        expect(recommended).toHaveTextContent('site_wizard_theme_recommended');
     });
 
     it('preselects the default theme when the recommended one is not available', async () => {
         await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToPersonalizationStep('mc_d_title');
-        expect(themeSelect()).toHaveTextContent('System - System theme');
-        await userEvent.click(themeSelect());
+        expect(themeRadio(/^System/)).toBeChecked();
         expect(
             screen.queryByText('site_wizard_theme_recommended'),
         ).not.toBeInTheDocument();
@@ -585,7 +581,7 @@ describe('SiteWizard', () => {
         });
         await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToPersonalizationStep();
-        expect(themeSelect()).toHaveTextContent('System - System theme');
+        expect(themeRadio(/^System/)).toBeChecked();
         expect(
             screen.queryByText('site_wizard_themes_error'),
         ).not.toBeInTheDocument();
@@ -615,13 +611,10 @@ describe('SiteWizard', () => {
     it('keeps the chosen theme when going back and forth', async () => {
         await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToPersonalizationStep();
-        await userEvent.click(themeSelect());
-        await userEvent.click(
-            within(screen.getByRole('listbox')).getByText(/Nougat/),
-        );
+        await userEvent.click(themeRadio(/^Nougat/));
         await userEvent.click(button('site_wizard_previous'));
         await userEvent.click(button('site_wizard_next'));
-        expect(themeSelect()).toHaveTextContent('Nougat - Nougat theme');
+        expect(themeRadio(/^Nougat/)).toBeChecked();
     });
 
     it('preselects the theme of the new model when the model changes', async () => {
@@ -634,17 +627,14 @@ describe('SiteWizard', () => {
         // the inputs of the previous model are reset
         await typeUrl('https://x');
         await userEvent.click(button('site_wizard_next'));
-        expect(themeSelect()).toHaveTextContent('Nougat - Nougat theme');
+        expect(themeRadio(/^Nougat/)).toBeChecked();
     });
 
     it('keeps the error while choosing the theme', async () => {
         await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToPersonalizationStep();
         clearError.mockClear();
-        await userEvent.click(themeSelect());
-        await userEvent.click(
-            within(screen.getByRole('listbox')).getByText(/Nougat/),
-        );
+        await userEvent.click(themeRadio(/^Nougat/));
         expect(clearError).not.toHaveBeenCalled();
     });
 
@@ -671,10 +661,7 @@ describe('SiteWizard', () => {
             screen.getByLabelText('site_wizard_site_description'),
             'About my site',
         );
-        await userEvent.click(themeSelect());
-        await userEvent.click(
-            within(screen.getByRole('listbox')).getByText(/Nougat/),
-        );
+        await userEvent.click(themeRadio(/^Nougat/));
         await generateSite();
         expect(generate).toHaveBeenCalledWith(
             models[0],
