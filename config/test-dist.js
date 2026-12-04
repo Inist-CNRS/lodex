@@ -36,4 +36,7 @@ module.exports = {
     cpuLagProfiler: {
         enabled: false,
     },
+    forwardAuth: {
+        enabled: true,
+    },
 };
