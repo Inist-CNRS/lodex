@@ -26,8 +26,8 @@ const Field = ({
             <Typography
                 component="label"
                 htmlFor={id}
-                fontSize={14}
-                fontWeight={500}
+                fontSize={12}
+                color="text.secondary"
             >
                 {label}
             </Typography>
@@ -50,10 +50,9 @@ export const PersonalizationStep = ({
         <Box display="flex" flexDirection="column" gap={3}>
             <Typography
                 color="text.secondary"
-                fontSize={16}
+                fontSize={14}
                 lineHeight={1.55}
                 maxWidth={600}
-                sx={{ opacity: 0.75 }}
             >
                 {translate('site_wizard_personalization_intro')}
             </Typography>
@@ -80,7 +79,7 @@ export const PersonalizationStep = ({
                                 onChange={(e) =>
                                     onSiteNameChange(e.target.value)
                                 }
-                                sx={{ ...inputSx, height: 48 }}
+                                sx={inputSx}
                             />
                         )}
                     </Field>

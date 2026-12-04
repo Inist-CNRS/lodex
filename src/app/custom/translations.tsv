@@ -1911,3 +1911,4 @@ Ex : https://api.openalex.org/works?filter=authorships.institutions.id:I12953458
 "hidden_resources_empty_title"	"No hidden resource"	"Aucune ressource cachée"
 "hidden_resources_empty_description"	"A resource hidden from its page on the published site shows here, and can be restored."	"Une ressource cachée depuis sa page sur le site publié apparaît ici, et peut être restaurée."
 "hidden_at"	"Hidden on"	"Cachée le"
+"site_wizard_steps"	"Steps"	"Étapes"

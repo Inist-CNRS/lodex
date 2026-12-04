@@ -29,7 +29,7 @@ export const PublishStep = ({
             <Typography
                 id={questionId}
                 color="text.secondary"
-                fontSize={16}
+                fontSize={14}
                 lineHeight={1.55}
                 maxWidth={600}
             >
@@ -68,15 +68,15 @@ export const PublishStep = ({
                                 label={translate(`site_wizard_publish_${key}`)}
                                 slotProps={{
                                     typography: {
-                                        fontSize: 16,
-                                        fontWeight: 700,
+                                        fontSize: 14,
+                                        fontWeight: 600,
                                     },
                                 }}
                                 sx={{ m: 0, ml: -0.75 }}
                             />
                             <Typography
                                 color="text.secondary"
-                                fontSize={14}
+                                fontSize={13}
                                 lineHeight={1.55}
                             >
                                 {translate(`site_wizard_publish_${key}_desc`)}
