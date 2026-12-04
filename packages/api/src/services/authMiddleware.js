@@ -106,6 +106,11 @@ const getSessionCookies = (header) =>
 
 // Middleware Koa
 const authMiddleware = async (ctx, next) => {
+    // seule une désactivation explicite ouvre l'accès
+    if (config.get('forwardAuth.enabled') === false) {
+        return next();
+    }
+
     const logger = getLogger(ctx.tenant);
     try {
         const cookie = getSessionCookies(ctx.headers.cookie || '');
