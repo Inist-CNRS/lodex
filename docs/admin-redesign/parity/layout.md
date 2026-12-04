@@ -12,34 +12,37 @@ E2E: `publication.cy.ts`, `home_page.cy.ts`, `search.cy.ts`, `subresource.cy.ts`
 
 ## Field page
 
--   [ ] Tabs "Page" and "Données publiées" — fields/FieldsEdit.tsx
--   [ ] Home only: selects "DATASET - Titre" and "DATASET - Description" ("Aucun" option, saves the overview, reloads) — fields/DatasetOverviewSelect.tsx
--   [ ] Subresource only: select "SOUS-RESSOURCE - Titre" — fields/SubresourceOverviewSelect.tsx
--   [ ] "Nouveau champ" (home and graphs), disabled while loading, goes to `edit/new` — fields/AddFieldButton.tsx
--   [ ] Resource pages: split button "Nouveau champ" with "Champ vierge" and "Depuis une colonne" (`data-testid=add-field-dropdown`), disabled while loading, closes on click-away — fields/FieldAddDropdownButton.tsx
--   [ ] "Depuis une colonne" dialog "Une valeur en provenance d'une colonne existante" with the column excerpt in add mode and "Annuler" — fields/AddFromColumnDialog.tsx
--   [ ] "Supprimer le(s) champ(s) sélectionné(s)" when fields are selected, spinner while deleting; pluralized confirm listing the fields, "Annuler" / "Supprimer" (autofocus); reloads — fields/DeleteFieldsButton.tsx
--   [ ] "%{smart_count} champ(s) ajouté(s)" counter and preview spinner — Statistics.tsx
--   [ ] Empty state "Configurez votre affichage en cliquant sur…", one variant for the main resource and one for the other pages — fields/NoField.tsx
+-   [x] Tabs "Page" and "Données publiées" → one page: the grid, and the published data in the bottom dock ("Données publiées", closed by default) — fields/FieldsEdit.tsx
+-   [x] Page title with its icon ("Page d'accueil", "Ressource principale", "Graphiques"); none on a subresource page, under its form; hint "Glissez un champ pour le déplacer…"
+-   [x] Home only: "Titre" and "Description" selects in the card "Titre et description du site", with what they are used for ("Aucun" option, saves the overview, reloads) — fields/DatasetOverviewSelect.tsx
+-   [x] Subresource only: "Titre" select in the card "Titre des pages" — fields/SubresourceOverviewSelect.tsx
+-   [x] "Nouveau champ" (home and graphs), disabled while loading, goes to `edit/new` — fields/AddFieldButton.tsx
+-   [x] Resource pages: split button "Nouveau champ" with "Champ vierge" and "Depuis une colonne", now with a one-line description each (`data-testid=add-field-dropdown`), disabled while loading, closes on click-away — fields/FieldAddDropdownButton.tsx
+-   [x] "Depuis une colonne": the excerpt with one button per column → a dialog with a column autocomplete (`#add-field-column`; the keys of the subresource value on a subresource page), "Annuler" / "Ajouter"; opens the field form prefilled with that column, as before — fields/AddFromColumnDialog.tsx
+-   [x] "Supprimer le(s) champ(s) sélectionné(s)" when fields are selected, now red, spinner while deleting; pluralized confirm listing the fields, "Annuler" / "Supprimer" (autofocus); reloads — fields/DeleteFieldsButton.tsx
+-   [x] "%{smart_count} champ(s) ajouté(s)" counter → "N champs affichés · M masqués" next to "Données publiées" in the dock, with the preview spinner (`.publication-preview-is-computing`)
+-   [x] Empty state "Configurez votre affichage…" → "Aucun champ pour l'instant" with the "Nouveau champ" button in it (`ui/EmptyState.tsx`)
 
 ## Field grid
 
--   [ ] 10 columns; drag to reorder (saves positions) — fields/FieldGrid.tsx
--   [ ] Resize in 10% steps, saved silently
--   [ ] Click opens the field form; clicks blocked 200 ms after a drag or resize and while loading
--   [ ] Clicking the field name copies the identifier, toast "L'identifiant de champ a été copié dans le presse papier"
--   [ ] Selection checkbox "Sélectionner le champ"; selected cell bordered — FC/fields/FieldRepresentation.tsx
--   [ ] Annotation-disabled icon "Les annotations sont désactivées sur ce champ"
--   [ ] "légende %{field}" line with tooltip when the field captions another
--   [ ] Internal-scope icons and internal name
--   [ ] Hover icons: drag handle, "Dupliquer le champ", "Configurer le champ" (disabled while loading); toasts "Champ dupliqué" / "Erreur lors de la duplication du champ"
--   [ ] Hidden field: dashed border, 0.7 opacity
--   [ ] A new field is scrolled into view
+-   [x] 10 columns; drag to reorder (saves positions) — fields/FieldGrid.tsx
+-   [x] Resize in 10% steps, saved silently; the width is shown on the card ("50 %")
+-   [x] Click opens the field form; clicks blocked 200 ms after a drag or resize and while loading
+-   [x] Clicking `[name]` copies the identifier (tooltip "Copier l'identifiant du champ"), toast "L'identifiant de champ a été copié dans le presse papier"
+-   [x] Selection checkbox "Sélectionner le champ"; selected card bordered blue
+-   [x] Annotation-disabled icon "Les annotations sont désactivées sur ce champ"
+-   [x] "légende %{field}" line with tooltip when the field captions another
+-   [x] Internal-scope icons and internal name
+-   [x] Drag handle, "Dupliquer le champ", "Configurer le champ" (disabled while loading), now always visible instead of on hover; toasts "Champ dupliqué" / "Erreur lors de la duplication du champ"
+-   [x] Hidden field: dashed border, 0.7 opacity
+-   [x] A new field is scrolled into view
+-   [x] Row height: that of the tallest card, instead of a fixed 120 px
+-   [ ] Not done: the mockup's up/down arrows to reorder on phones (the current grid has none either)
 
-## "Données publiées" tab
+## "Données publiées" (dock)
 
--   [ ] Read-only table of published lines; headers with label, `(name)`, hidden icon, "légende…", "Composé de %{fields}", internal icons and name; long text truncated — preview/publication/PublicationPreview.tsx, preview/Excerpt.tsx
--   [ ] Refreshed after a field save or delete — preview/publication/sagas.ts, preview/field/sagas.ts
+-   [x] Read-only table of published lines; headers with label, `(name)`, hidden icon, "légende…", "Composé de %{fields}", internal icons and name; long text truncated — preview/publication/PublicationPreview.tsx, preview/Excerpt.tsx
+-   [x] Refreshed after a field save or delete — preview/publication/sagas.ts, preview/field/sagas.ts
 
 ## Search and facets
 

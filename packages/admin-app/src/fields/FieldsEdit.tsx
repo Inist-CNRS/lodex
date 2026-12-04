@@ -1,45 +1,70 @@
-import React, { useEffect, useState } from 'react';
-import { Tab, Tabs, Box } from '@mui/material';
-import { connect } from 'react-redux';
+import ArticleIcon from '@mui/icons-material/Article';
+import DashboardCustomizeOutlinedIcon from '@mui/icons-material/DashboardCustomizeOutlined';
+import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
+import EqualizerIcon from '@mui/icons-material/Equalizer';
+import HomeIcon from '@mui/icons-material/Home';
+import { Box, CircularProgress, Paper, Stack, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { connect, shallowEqual, useSelector } from 'react-redux';
 
-import AddFromColumnDialog from './AddFromColumnDialog';
-import PublicationPreview from '../preview/publication/PublicationPreview';
-import Statistics from '../Statistics';
-import { fromParsing } from '../selectors';
-import { FieldGrid } from './FieldGrid';
-import { hideAddColumns } from '../parsing';
-import { SCOPE_DATASET, SCOPE_DOCUMENT } from '@lodex/common';
-import DatasetOverviewSelect from './DatasetOverviewSelect';
-import SubresourceOverviewSelect from './SubresourceOverviewSelect';
-import FieldAddDropdownButtonConnected from './FieldAddDropdownButton';
-import { AddFieldButton } from './AddFieldButton';
-import { DeleteFieldsButton } from './DeleteFieldsButton';
+import { SCOPE_DATASET, SCOPE_DOCUMENT, SCOPE_GRAPHIC } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { fromFields } from '@lodex/frontend-common/sharedSelectors';
+import { hideAddColumns } from '../parsing';
+import PublicationPreview from '../preview/publication/PublicationPreview';
+import type { State } from '../reducers';
+import { fromParsing, fromPublicationPreview } from '../selectors';
+import {
+    ActionDock,
+    DockPage,
+    EmptyState,
+    PageHeader,
+    stackedFieldsSx,
+} from '../ui';
+import AddFromColumnDialog from './AddFromColumnDialog';
+import { AddFieldButton } from './AddFieldButton';
+import DatasetOverviewSelect from './DatasetOverviewSelect';
+import { DeleteFieldsButton } from './DeleteFieldsButton';
+import FieldAddDropdownButtonConnected from './FieldAddDropdownButton';
+import { FieldGrid } from './FieldGrid';
+import SubresourceOverviewSelect from './SubresourceOverviewSelect';
+
+const PAGES = {
+    [SCOPE_DATASET]: { title: 'home', icon: <HomeIcon color="primary" /> },
+    [SCOPE_DOCUMENT]: {
+        title: 'main_resource',
+        icon: <ArticleIcon color="primary" />,
+    },
+    [SCOPE_GRAPHIC]: {
+        title: 'graph_pages',
+        icon: <EqualizerIcon color="primary" />,
+    },
+};
 
 interface FieldsEditComponentProps {
-    addFieldButton?: React.ReactElement;
-    defaultTab?: 'page' | 'published';
     filter?: string;
     hideAddColumns(...args: unknown[]): unknown;
     showAddFromColumn: boolean;
     subresourceId?: string;
 }
 
+// The fields of a page: their grid, and the published data in the dock
 export const FieldsEditComponent = ({
-    defaultTab = 'page',
-
     filter,
-
     hideAddColumns,
-
     showAddFromColumn,
-
     subresourceId,
 }: FieldsEditComponentProps) => {
     const { translate } = useTranslate();
-    const [tab, setTab] = useState(defaultTab);
     const [showAddFromColumnDialog, setAddFromColumnDialog] = useState(false);
-    const [selectedFields, setSelectedFields] = useState([]);
+    const [selectedFields, setSelectedFields] = useState<string[]>([]);
+    const fields = useSelector(
+        (state: State) =>
+            fromFields.getEditingFields(state, { filter, subresourceId }),
+        // a new array on every call
+        shallowEqual,
+    ) as { display?: boolean }[];
+    const isComputing = useSelector(fromPublicationPreview.isComputing);
 
     useEffect(() => {
         if (showAddFromColumn) {
@@ -47,124 +72,203 @@ export const FieldsEditComponent = ({
         }
     }, [showAddFromColumn]);
 
-    // @ts-expect-error TS7006
-    const handleChangeTab = (_, newValue) => setTab(newValue);
     const handleCloseAddFromColumnDialog = () => {
         hideAddColumns();
         setAddFromColumnDialog(false);
     };
 
-    // @ts-expect-error TS7006
-    const handleToggleSelectedField = (fieldName) => {
-        // @ts-expect-error TS2345
+    const handleToggleSelectedField = (fieldName: string) => {
         setSelectedFields((prev) =>
-            // @ts-expect-error TS2345
             prev.includes(fieldName)
                 ? prev.filter((item) => item !== fieldName)
                 : [...prev, fieldName],
         );
     };
 
+    const page = subresourceId
+        ? undefined
+        : PAGES[filter as keyof typeof PAGES];
+    const shownCount = fields.filter((field) => field.display).length;
+    const hiddenCount = fields.length - shownCount;
+
+    const addButton =
+        filter === SCOPE_DOCUMENT ? (
+            <FieldAddDropdownButtonConnected subresourceId={subresourceId} />
+        ) : (
+            <AddFieldButton />
+        );
+    const actions = fields.length > 0 && (
+        <>
+            <DeleteFieldsButton
+                // @ts-expect-error TS2322
+                selectedFields={selectedFields}
+                filter={filter}
+                subresourceId={subresourceId}
+            />
+            {addButton}
+        </>
+    );
+
+    const overview =
+        filter === SCOPE_DATASET ? (
+            <DatasetOverviewSelect />
+        ) : filter === SCOPE_DOCUMENT && subresourceId ? (
+            <SubresourceOverviewSelect
+                // @ts-expect-error TS2322
+                subresourceId={subresourceId}
+            />
+        ) : null;
+
     return (
-        <div>
-            <Box
-                sx={{
-                    borderBottom: 1,
-                    borderColor: 'divider',
-                    marginBottom: 4,
-                }}
-            >
-                <Tabs
-                    value={tab}
-                    onChange={handleChangeTab}
-                    indicatorColor="primary"
-                    textColor="primary"
-                    variant="fullWidth"
-                    sx={{
-                        '& button:hover': {
-                            color: 'primary.main',
-                        },
-                    }}
-                >
-                    <Tab value="page" label="Page" />
-                    <Tab
-                        value="published"
-                        label={translate('published_data')}
-                    />
-                </Tabs>
-            </Box>
-
-            {tab === 'page' && (
-                <Box mb={2}>
-                    <Box
-                        mb={4}
-                        display="flex"
-                        justifyContent={
-                            filter === SCOPE_DATASET ||
-                            (filter === SCOPE_DOCUMENT && subresourceId)
-                                ? 'space-between'
-                                : 'flex-end'
-                        }
-                        alignItems="center"
-                    >
-                        {filter === SCOPE_DATASET && <DatasetOverviewSelect />}
-                        {filter === SCOPE_DOCUMENT && subresourceId && (
-                            <SubresourceOverviewSelect
+        <DockPage
+            dock={
+                <ActionDock
+                    // closed again on another page
+                    key={`${filter}-${subresourceId}`}
+                    preview={{
+                        title: translate('published_data'),
+                        summary: (
+                            <Stack
+                                direction="row"
+                                alignItems="center"
+                                gap={1}
+                                sx={{ fontSize: 12, color: 'text.secondary' }}
+                            >
+                                <Box
+                                    component="span"
+                                    sx={{
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                    }}
+                                >
+                                    {translate('layout_fields_shown', {
+                                        smart_count: shownCount,
+                                    })}
+                                    {hiddenCount > 0 &&
+                                        ` · ${translate(
+                                            'layout_fields_hidden',
+                                            {
+                                                smart_count: hiddenCount,
+                                            },
+                                        )}`}
+                                </Box>
+                                {isComputing && (
+                                    <CircularProgress
+                                        className="publication-preview-is-computing"
+                                        size={14}
+                                    />
+                                )}
+                            </Stack>
+                        ),
+                        content: (
+                            <PublicationPreview
                                 // @ts-expect-error TS2322
-                                subresourceId={subresourceId}
-                            />
-                        )}
-
-                        <Box sx={{ display: 'flex', gap: 2 }}>
-                            <DeleteFieldsButton
-                                // @ts-expect-error TS2322
-                                selectedFields={selectedFields}
                                 filter={filter}
                                 subresourceId={subresourceId}
                             />
-
-                            {filter === SCOPE_DOCUMENT && (
-                                <FieldAddDropdownButtonConnected
-                                    subresourceId={subresourceId}
-                                />
-                            )}
-
-                            {filter !== SCOPE_DOCUMENT && !subresourceId && (
-                                <AddFieldButton />
-                            )}
-
-                            {showAddFromColumnDialog && (
-                                <AddFromColumnDialog
-                                    onClose={handleCloseAddFromColumnDialog}
-                                />
-                            )}
+                        ),
+                    }}
+                />
+            }
+        >
+            {page && (
+                <PageHeader
+                    icon={page.icon}
+                    title={translate(page.title)}
+                    actions={actions}
+                />
+            )}
+            {fields.length > 0 && (
+                <Stack
+                    direction="row"
+                    alignItems="center"
+                    flexWrap="wrap"
+                    gap={1}
+                    sx={{ mt: page ? -0.5 : 0, mb: 1.5 }}
+                >
+                    <Typography
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 0.75,
+                            fontSize: 12,
+                            color: 'text.secondary',
+                        }}
+                    >
+                        <DragIndicatorIcon sx={{ fontSize: 16 }} />
+                        {translate('layout_hint')}
+                    </Typography>
+                    {!page && (
+                        <Box sx={{ ml: 'auto', display: 'flex', gap: 1 }}>
+                            {actions}
                         </Box>
+                    )}
+                </Stack>
+            )}
+            {overview && (
+                <Paper
+                    variant="outlined"
+                    sx={{
+                        mb: 2,
+                        px: { xs: 1.5, sm: 2.5 },
+                        py: 2,
+                        borderRadius: 2.5,
+                        ...stackedFieldsSx,
+                    }}
+                >
+                    <Typography
+                        component="h2"
+                        sx={{ fontSize: 14, fontWeight: 600 }}
+                    >
+                        {translate(
+                            subresourceId
+                                ? 'overview_subresource_card'
+                                : 'overview_dataset_card',
+                        )}
+                    </Typography>
+                    <Typography
+                        sx={{ mb: 1.5, fontSize: 12, color: 'text.secondary' }}
+                    >
+                        {translate(
+                            subresourceId
+                                ? 'overview_subresource_hint'
+                                : 'overview_dataset_hint',
+                        )}
+                    </Typography>
+                    <Box sx={{ display: 'flex', '& > *': { flex: 1 } }}>
+                        {overview}
                     </Box>
-                    <FieldGrid
-                        filter={filter}
-                        subresourceId={subresourceId}
-                        selectedFields={selectedFields}
-                        toggleSelectedField={handleToggleSelectedField}
-                    />
-                    <Statistics filter={filter} subresourceId={subresourceId} />
-                </Box>
+                </Paper>
             )}
-            {tab === 'published' && (
-                <>
-                    <PublicationPreview
-                        // @ts-expect-error TS2322
-                        filter={filter}
-                        subresourceId={subresourceId}
-                    />
-                    <Statistics filter={filter} subresourceId={subresourceId} />
-                </>
+            {fields.length > 0 ? (
+                <FieldGrid
+                    filter={filter}
+                    subresourceId={subresourceId}
+                    selectedFields={selectedFields}
+                    toggleSelectedField={handleToggleSelectedField}
+                />
+            ) : (
+                <EmptyState
+                    illustration={
+                        <DashboardCustomizeOutlinedIcon
+                            color="primary"
+                            sx={{ fontSize: 48 }}
+                        />
+                    }
+                    title={translate('no_field_title')}
+                    description={translate('no_field_description')}
+                    action={addButton}
+                />
             )}
-        </div>
+            {showAddFromColumnDialog && (
+                <AddFromColumnDialog onClose={handleCloseAddFromColumnDialog} />
+            )}
+        </DockPage>
     );
 };
 
-// @ts-expect-error TS7006
-const mapStateToProps = (state) => ({
+const mapStateToProps = (state: State) => ({
     showAddFromColumn: fromParsing.showAddFromColumn(state),
 });
 
