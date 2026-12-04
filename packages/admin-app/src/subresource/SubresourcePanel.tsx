@@ -19,7 +19,7 @@ import { useHistory } from 'react-router-dom';
 import { toast } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { fromParsing, fromSubresources } from '../selectors';
-import { SideDrawer } from '../ui';
+import { SideDrawer, stackedFieldsSx } from '../ui';
 import { DeleteSubresourceButton } from './DeleteSubresourceButton';
 import {
     createSubresource,
@@ -178,7 +178,7 @@ export const SubresourcePanelView = ({
                 </>
             }
         >
-            <Stack gap={2} sx={{ pt: 1 }}>
+            <Stack gap={1.5} sx={{ pt: 1, ...stackedFieldsSx }}>
                 {error && <Alert severity="error">{error}</Alert>}
                 {options.length === 0 ? (
                     <Alert severity="info">
@@ -187,6 +187,7 @@ export const SubresourcePanelView = ({
                 ) : (
                     <TextField
                         select
+                        required
                         label={translate('subresource_column')}
                         value={path}
                         onChange={(event) =>
@@ -243,7 +244,6 @@ export const SubresourcePanelView = ({
                         setIdentifier(event.target.value || null)
                     }
                     disabled={!path}
-                    InputLabelProps={{ shrink: true }}
                     SelectProps={{ displayEmpty: true }}
                 >
                     <MenuItem value="">{translate('none')}</MenuItem>
@@ -256,7 +256,7 @@ export const SubresourcePanelView = ({
                 {isCreation && keys.length > 0 && (
                     <>
                         <Box>
-                            <FormLabel component="legend" sx={{ fontSize: 13 }}>
+                            <FormLabel component="legend">
                                 {translate('subresource_fields')}
                             </FormLabel>
                             <FormGroup row>
@@ -284,7 +284,6 @@ export const SubresourcePanelView = ({
                             onChange={(event) =>
                                 setTitleField(event.target.value || null)
                             }
-                            InputLabelProps={{ shrink: true }}
                             SelectProps={{ displayEmpty: true }}
                         >
                             <MenuItem value="">{translate('none')}</MenuItem>
