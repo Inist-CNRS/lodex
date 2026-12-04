@@ -37,7 +37,7 @@ E2E: `publication.cy.ts`, `home_page.cy.ts`, `search.cy.ts`, `subresource.cy.ts`
 -   [x] Hidden field: dashed border, 0.7 opacity
 -   [x] A new field is scrolled into view
 -   [x] Card on one line when wide enough (360 px of content), actions below the label otherwise; every row one line tall unless a card is too narrow, instead of a fixed 120 px
--   [ ] Not done: the mockup's up/down arrows to reorder on phones (the current grid has none either)
+-   [x] New: on phones, up/down arrows instead of the drag handle (the drag is off there, it fights the scroll); saved as a drag; the hint says so — fields/FieldGrid.tsx (`moveItem`), fields/FieldsEdit.tsx
 
 ## "Aperçu" (dock)
 

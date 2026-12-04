@@ -5,6 +5,7 @@ import {
     Stack,
     Tooltip,
     Typography,
+    useMediaQuery,
     useTheme,
 } from '@mui/material';
 import copy from 'copy-to-clipboard';
@@ -17,6 +18,8 @@ import { connect } from 'react-redux';
 import { useMeasure } from 'react-use';
 
 import {
+    ArrowDownward as ArrowDownwardIcon,
+    ArrowUpward as ArrowUpwardIcon,
     FileCopy as FileCopyIcon,
     Settings as SettingsIcon,
 } from '@mui/icons-material';
@@ -162,6 +165,21 @@ const itemsFromLayout = (layout) =>
             position: index + 1,
         }));
 
+type GridItem = { id: string; width: number; position: number };
+
+// The arrows of the phones: a field swapped with the one shown before or
+// after it, positions renumbered as after a drag
+export const moveItem = (items: GridItem[], id: string, step: -1 | 1) => {
+    const sorted = [...items].sort((a, b) => a.position - b.position);
+    const index = sorted.findIndex((item) => item.id === id);
+    const target = index + step;
+    if (index === -1 || target < 0 || target >= sorted.length) {
+        return items;
+    }
+    [sorted[index], sorted[target]] = [sorted[target], sorted[index]];
+    return sorted.map((item, i) => ({ ...item, position: i + 1 }));
+};
+
 type FieldGridItemProps = {
     field: {
         name: string;
@@ -176,6 +194,8 @@ type FieldGridItemProps = {
     isFieldSelected: boolean;
     handleToggleSelectedField(...args: unknown[]): unknown;
     handleDuplicateField(...args: unknown[]): unknown;
+    // on phones, instead of the drag handle; none for the first or last field
+    move?: { up?(): void; down?(): void };
 };
 
 const FieldGridItem = connect(
@@ -196,6 +216,7 @@ const FieldGridItem = connect(
     isFieldSelected,
     handleToggleSelectedField,
     handleDuplicateField,
+    move,
 }: FieldGridItemProps) => {
     const { translate } = useTranslate();
     const theme = useTheme();
@@ -351,10 +372,44 @@ const FieldGridItem = connect(
                 gap={0.25}
                 sx={{ flexShrink: 0 }}
             >
-                <DragIndicatorIcon
-                    fontSize="small"
-                    sx={{ color: 'primary.dark', cursor: 'grab', mr: 0.25 }}
-                />
+                {move ? (
+                    <>
+                        <IconButton
+                            onClick={(event) => {
+                                // a move, not the opening of the field
+                                event.stopPropagation();
+                                move.up?.();
+                            }}
+                            aria-label={translate('move_field_up', {
+                                field: field.label,
+                            })}
+                            disabled={!move.up || isFieldsLoading}
+                            size="small"
+                            sx={actionSx}
+                        >
+                            <ArrowUpwardIcon />
+                        </IconButton>
+                        <IconButton
+                            onClick={(event) => {
+                                event.stopPropagation();
+                                move.down?.();
+                            }}
+                            aria-label={translate('move_field_down', {
+                                field: field.label,
+                            })}
+                            disabled={!move.down || isFieldsLoading}
+                            size="small"
+                            sx={actionSx}
+                        >
+                            <ArrowDownwardIcon />
+                        </IconButton>
+                    </>
+                ) : (
+                    <DragIndicatorIcon
+                        fontSize="small"
+                        sx={{ color: 'primary.dark', cursor: 'grab', mr: 0.25 }}
+                    />
+                )}
                 <Tooltip title={translate('duplicate_field_tooltip')}>
                     <span>
                         <IconButton
@@ -478,8 +533,14 @@ const DraggableItemGrid = compose(
 }: DraggableItemGridProps) => {
     const { translate } = useTranslate();
     const history = useHistory();
+    // arrows instead of a drag, which fights the scroll on a touch screen
+    const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'));
 
     const [items, setItems] = useState(buildFieldsDefinitionsArray(fields));
+    // the order shown, for the arrows
+    const order = [...items]
+        .sort((a, b) => a.position - b.position)
+        .map((item) => item.id);
     const [isEditable, setIsEditable] = useState(true);
 
     const layout = useMemo(
@@ -572,6 +633,7 @@ const DraggableItemGrid = compose(
                 onDragStop={handleLayoutChange}
                 onResizeStop={handleResize}
                 isResizable={allowResize}
+                isDraggable={!isPhone}
             >
                 {fields.map((field) => (
                     <Box
@@ -604,6 +666,34 @@ const DraggableItemGrid = compose(
                             }
                             handleDuplicateField={(e) =>
                                 handleDuplicateField(e, field)
+                            }
+                            move={
+                                isPhone
+                                    ? {
+                                          up:
+                                              order[0] === field.name
+                                                  ? undefined
+                                                  : () =>
+                                                        setItems(
+                                                            moveItem(
+                                                                items,
+                                                                field.name,
+                                                                -1,
+                                                            ),
+                                                        ),
+                                          down:
+                                              order.at(-1) === field.name
+                                                  ? undefined
+                                                  : () =>
+                                                        setItems(
+                                                            moveItem(
+                                                                items,
+                                                                field.name,
+                                                                1,
+                                                            ),
+                                                        ),
+                                      }
+                                    : undefined
                             }
                         />
                     </Box>
