@@ -15,8 +15,7 @@ import { bindActionCreators } from 'redux';
 import { toast } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { signOut } from '@lodex/frontend-common/user/reducer';
-import ImportModelDialog from '../ImportModelDialog';
-import { fromImport, fromPublication } from '../selectors';
+import { fromImport } from '../selectors';
 import ClearDialog from './ClearDialog';
 import { getTenantName } from './GoToPublicationButton';
 import ImportHasRelaunchDialog from './ImportHasRelaunchDialog';
@@ -39,7 +38,6 @@ const MenuGroupTitle = ({ children }: { children: ReactNode }) => (
 );
 
 interface MenuComponentProps {
-    hasPublishedDataset: boolean;
     onSignOut(...args: unknown[]): unknown;
     importSucceeded: boolean;
     importHasEnrichments: boolean;
@@ -50,8 +48,6 @@ interface MenuComponentProps {
 }
 
 const MenuComponent = ({
-    hasPublishedDataset,
-
     onSignOut,
 
     importSucceeded,
@@ -72,8 +68,6 @@ const MenuComponent = ({
 
     const [showClearDialog, setShowClearDialog] = useState(false);
     const [clearDialogType, setClearDialogType] = useState(null);
-    const [showImportFieldsConfirmation, setShowImportFieldsConfirmation] =
-        useState(false);
     const [showRelaunchDialog, setShowRelaunchDialog] = useState(false);
     const [dataRelaunchDialog, setDataRelaunchDialog] = useState(null);
 
@@ -237,12 +231,6 @@ const MenuComponent = ({
                 />
             )}
 
-            {!hasPublishedDataset && showImportFieldsConfirmation && (
-                <ImportModelDialog
-                    onClose={() => setShowImportFieldsConfirmation(false)}
-                />
-            )}
-
             {showRelaunchDialog && (
                 <ImportHasRelaunchDialog
                     onClose={() => setShowRelaunchDialog(false)}
@@ -264,7 +252,6 @@ const mapDispatchToProps = (dispatch) =>
     );
 // @ts-expect-error TS7006
 const mapStateToProps = (state) => ({
-    hasPublishedDataset: fromPublication.hasPublishedDataset(state),
     importSucceeded: fromImport.hasImportSucceeded(state),
     importHasEnrichments: fromImport.hasEnrichments(state),
     importHasPrecomputed: fromImport.hasPrecomputed(state),
