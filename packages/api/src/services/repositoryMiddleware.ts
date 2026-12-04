@@ -1,6 +1,7 @@
 import type Koa from 'koa';
 import type { Db } from 'mongodb';
 import type { DefaultContext, DefaultState, ParameterizedContext } from 'koa';
+import aiSearchDiscussion from '../models/aiSearchDiscussion';
 import annotation from '../models/annotation';
 import configTenant from '../models/configTenant';
 import dataset from '../models/dataset';
@@ -57,6 +58,7 @@ const createRepositories = async (db: Db, tenantName: string) => {
         hiddenResourceRepository,
         siteGenerationRepository,
         siteModelRepository,
+        aiSearchDiscussionRepository,
     ] = await Promise.all([
         annotation(db),
         dataset(db),
@@ -71,6 +73,7 @@ const createRepositories = async (db: Db, tenantName: string) => {
         hiddenResource(db),
         siteGeneration(db),
         siteModel(db),
+        aiSearchDiscussion(db),
     ]);
 
     const repositories = {
@@ -87,6 +90,7 @@ const createRepositories = async (db: Db, tenantName: string) => {
         hiddenResource: hiddenResourceRepository,
         siteGeneration: siteGenerationRepository,
         siteModel: siteModelRepository,
+        aiSearchDiscussion: aiSearchDiscussionRepository,
         dataSource: dataSource(datasetRepository, precomputedRepository),
     };
     // the admins see every change of the generation at once
