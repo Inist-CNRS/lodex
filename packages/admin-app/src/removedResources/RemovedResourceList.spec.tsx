@@ -1,181 +1,83 @@
-import { shallow } from 'enzyme';
 import moment from 'moment';
-import { TableCell, TableBody } from '@mui/material';
 
+import { screen } from '@testing-library/react';
+
+import { render, userEvent } from '../test-utils';
 import { RemovedResourceListComponent as RemovedResourceList } from './RemovedResourceList';
-import Pagination from '@lodex/frontend-common/components/Pagination';
-import ButtonWithStatus from '@lodex/frontend-common/components/ButtonWithStatus';
-import { render } from '../test-utils';
+
+const columns = [
+    { name: 'uri', label: 'Uri' },
+    { name: 'col2', label: 'Col 2' },
+];
+const resources = [
+    {
+        uri: 'value11',
+        col2: 'value12',
+        reason: 'reason1',
+        removedAt: moment().add(-1, 'd').toISOString(),
+    },
+    {
+        uri: 'value21',
+        col2: 'value22',
+        reason: 'reason2',
+        removedAt: moment().add(-2, 'd').toISOString(),
+    },
+];
+
+const renderList = (props = {}) =>
+    render(
+        <RemovedResourceList
+            columns={columns}
+            currentPage={0}
+            resources={resources}
+            loading={false}
+            loadRemovedResourcePage={() => {}}
+            restoreRessource={() => {}}
+            total={2}
+            {...props}
+        />,
+    );
 
 describe('<RemovedResourceList />', () => {
-    const columns = [
-        { name: 'uri', label: 'Uri' },
-        { name: 'col2', label: 'Col 2' },
-    ];
-    const resources = [
-        {
-            uri: 'value11',
-            col2: 'value12',
-            reason: 'reason1',
-            removedAt: moment().add(-1, 'd').toDate(),
-        },
-        {
-            uri: 'value21',
-            col2: 'value22',
-            reason: 'reason2',
-            removedAt: moment().add(-2, 'd').toDate(),
-        },
-        {
-            uri: 'value31',
-            col2: 'value32',
-            reason: 'reason3',
-            removedAt: moment().add(-3, 'd').toDate(),
-        },
-    ];
-
-    it('should call loadRemovedResourcePage on mount', () => {
+    it('loads the first page of 10 on mount', () => {
         const loadRemovedResourcePage = jest.fn();
-
-        render(
-            <RemovedResourceList
-                currentPage={1}
-                loadRemovedResourcePage={loadRemovedResourcePage}
-                loading
-                total={0}
-                columns={[]}
-                resources={[]}
-                restoreRessource={() => {}}
-            />,
-        );
+        renderList({ loadRemovedResourcePage });
 
         expect(loadRemovedResourcePage).toHaveBeenCalledWith({
-            page: 1,
+            page: 0,
             perPage: 10,
         });
     });
 
-    it('should render the TableCell for each column', () => {
-        const screen = render(
-            <RemovedResourceList
-                currentPage={1}
-                columns={columns}
-                // @ts-expect-error TS7006
-                resources={resources}
-                loadRemovedResourcePage={() => {}}
-                loading={false}
-                // @ts-expect-error TS7006
-                p={{ t: (key) => key }}
-                total={3}
-            />,
-        );
+    it('explains the page when no resource is hidden', () => {
+        renderList({ resources: [], total: 0 });
 
-        expect(screen.getByText('removed_at')).toBeInTheDocument();
+        expect(
+            screen.getByText('hidden_resources_empty_title'),
+        ).toBeInTheDocument();
+    });
+
+    it('shows the date, the reason and the model columns', () => {
+        renderList();
+
+        expect(screen.getByText('hidden_at')).toBeInTheDocument();
         expect(screen.getByText('removed_reason')).toBeInTheDocument();
         expect(screen.getByText('Uri')).toBeInTheDocument();
         expect(screen.getByText('Col 2')).toBeInTheDocument();
+        expect(
+            screen.getByText(moment().add(-1, 'd').format('L')),
+        ).toBeInTheDocument();
+        expect(screen.getByText('reason1')).toBeInTheDocument();
+        expect(screen.getByText('value12')).toBeInTheDocument();
     });
 
-    it('should render the TableCell for each value for each column', () => {
-        const wrapper = shallow(
-            <RemovedResourceList
-                currentPage={1}
-                columns={columns}
-                // @ts-expect-error TS7006
-                resources={resources}
-                loadRemovedResourcePage={() => {}}
-                loading={false}
-                // @ts-expect-error TS7006
-                p={{ t: (key) => key }}
-                total={3}
-            />,
-        );
-        const cells = wrapper.find(TableBody).find(TableCell);
-        expect(cells.at(0).children().text()).toEqual(
-            moment().add(-1, 'd').format('L'),
-        );
-        expect(cells.at(1).children().text()).toBe('reason1');
-        expect(cells.at(2).children().text()).toBe('<ButtonWithStatus />');
-        expect(cells.at(3).children().text()).toBe('value11');
-        expect(cells.at(4).children().text()).toBe('value12');
-
-        expect(cells.at(5).children().text()).toEqual(
-            moment().add(-2, 'd').format('L'),
-        );
-        expect(cells.at(6).children().text()).toBe('reason2');
-        expect(cells.at(7).children().text()).toBe('<ButtonWithStatus />');
-        expect(cells.at(8).children().text()).toBe('value21');
-        expect(cells.at(9).children().text()).toBe('value22');
-
-        expect(cells.at(10).children().text()).toEqual(
-            moment().add(-3, 'd').format('L'),
-        );
-        expect(cells.at(11).children().text()).toBe('reason3');
-        expect(cells.at(12).children().text()).toBe('<ButtonWithStatus />');
-        expect(cells.at(13).children().text()).toBe('value31');
-        expect(cells.at(14).children().text()).toBe('value32');
-    });
-
-    it('should render the Pagination', () => {
-        const wrapper = shallow(
-            <RemovedResourceList
-                // @ts-expect-error TS2769
-                p={{ t: (key) => key }}
-                columns={columns}
-                currentPage={1}
-                // @ts-expect-error TS7006
-                resources={resources}
-                loadRemovedResourcePage={() => {}}
-                loading={false}
-                total={3}
-            />,
-        );
-
-        const pagination = wrapper.find(Pagination).at(0);
-        expect(pagination.prop('total')).toBe(3);
-        expect(pagination.prop('perPage')).toBe(10);
-    });
-
-    it('should call loadRemovedResourcePage on pagination change', () => {
-        const loadRemovedResourcePage = jest.fn();
-        const wrapper = shallow(
-            <RemovedResourceList
-                // @ts-expect-error TS2769
-                p={{ t: (key) => key }}
-                columns={columns}
-                currentPage={1}
-                loadRemovedResourcePage={loadRemovedResourcePage}
-                loading={false}
-                // @ts-expect-error TS7006
-                resources={resources}
-                total={3}
-            />,
-        );
-
-        wrapper.find(Pagination).simulate('change', 5, 40);
-        expect(loadRemovedResourcePage).toHaveBeenCalledWith({
-            page: 5,
-            perPage: 40,
-        });
-    });
-
-    it('should call restoreRessource on restore button click', () => {
+    it('restores a resource by its uri', async () => {
         const restoreRessource = jest.fn();
-        const wrapper = shallow(
-            <RemovedResourceList
-                // @ts-expect-error TS2769
-                p={{ t: (key) => key }}
-                columns={columns}
-                currentPage={1}
-                loadRemovedResourcePage={() => {}}
-                restoreRessource={restoreRessource}
-                loading={false}
-                // @ts-expect-error TS7006
-                resources={resources}
-                total={3}
-            />,
-        );
+        renderList({ restoreRessource });
 
-        wrapper.find(ButtonWithStatus).at(0).simulate('click');
+        await userEvent.click(
+            screen.getAllByRole('button', { name: 'restore' })[0],
+        );
         expect(restoreRessource).toHaveBeenCalledWith('value11');
     });
 });

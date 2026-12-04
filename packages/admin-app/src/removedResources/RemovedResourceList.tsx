@@ -1,52 +1,34 @@
-import { useEffect } from 'react';
-import { connect } from 'react-redux';
-import compose from 'recompose/compose';
+import RestoreIcon from '@mui/icons-material/Restore';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
+import { Box, Button, LinearProgress } from '@mui/material';
+import { DataGrid, type GridColDef } from '@mui/x-data-grid';
 import moment from 'moment';
+import { useEffect, useState } from 'react';
+import { connect } from 'react-redux';
 
-import {
-    CardContent,
-    Table,
-    TableBody,
-    TableHead,
-    TableCell,
-    TableRow,
-} from '@mui/material';
-
-import ButtonWithStatus from '@lodex/frontend-common/components/ButtonWithStatus';
-import Loading from '@lodex/frontend-common/components/Loading';
-import Pagination from '@lodex/frontend-common/components/Pagination';
+import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { fromFields } from '@lodex/frontend-common/sharedSelectors';
+import { fromRemovedResources } from '../selectors';
+import { DataGridToolbar, EmptyState } from '../ui';
 import {
     loadRemovedResourcePage as loadRemovedResourcePageAction,
     restoreRessource as restoreRessourceAction,
 } from './index';
 
-import { fromRemovedResources } from '../selectors';
-import { fromFields } from '@lodex/frontend-common/sharedSelectors';
-import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-
-const styles = {
-    table: {
-        width: 'auto',
-        minWidth: '100%',
-        overflowX: 'auto',
-        display: 'block',
-    },
+type Resource = {
+    uri: string;
+    removedAt: string;
+    reason: string;
+    [key: string]: unknown;
 };
 
 interface RemovedResourceListComponentProps {
-    columns: {
-        name: string;
-    }[];
+    columns: { name: string; label: string }[];
     currentPage: number;
-    resources: {
-        uri: string;
-        removedAt: string;
-        reason: string;
-        [key: string]: unknown;
-    }[];
+    resources: Resource[];
     loading: boolean;
-    loadRemovedResourcePage(...args: unknown[]): unknown;
-    restoreRessource(...args: unknown[]): unknown;
+    loadRemovedResourcePage(payload: { page: number; perPage: number }): void;
+    restoreRessource(uri: string): void;
     total: number;
 }
 
@@ -60,88 +42,103 @@ export const RemovedResourceListComponent = ({
     total,
 }: RemovedResourceListComponentProps) => {
     const { translate } = useTranslate();
+    const [perPage, setPerPage] = useState(10);
+
     useEffect(() => {
-        loadRemovedResourcePage({ page: currentPage, perPage: 10 });
-    }, [loadRemovedResourcePage, currentPage]);
-
-    // @ts-expect-error TS7006
-    const handlePageChange = (currentPage, perPage) => {
         loadRemovedResourcePage({ page: currentPage, perPage });
-    };
+        // the page and its size then change through the grid
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [loadRemovedResourcePage]);
 
-    // @ts-expect-error TS7006
-    const handleRestoreResourceClick = (id) => () => {
-        restoreRessource(id);
-    };
+    if (!total && !currentPage) {
+        return loading ? (
+            <LinearProgress />
+        ) : (
+            <EmptyState
+                illustration={
+                    <VisibilityOffIcon color="primary" sx={{ fontSize: 48 }} />
+                }
+                title={translate('hidden_resources_empty_title')}
+                description={translate('hidden_resources_empty_description')}
+            />
+        );
+    }
 
-    if (loading) return <Loading>{translate('loading')}</Loading>;
+    const gridColumns: GridColDef[] = [
+        {
+            field: 'removedAt',
+            headerName: translate('hidden_at'),
+            width: 120,
+            valueFormatter: ({ value }) => moment(value).format('L'),
+        },
+        {
+            field: 'reason',
+            headerName: translate('removed_reason'),
+            flex: 1,
+            minWidth: 220,
+        },
+        {
+            field: 'restore',
+            headerName: '',
+            width: 130,
+            sortable: false,
+            filterable: false,
+            disableColumnMenu: true,
+            renderCell: ({ row }) => (
+                <Button
+                    size="small"
+                    variant="outlined"
+                    className="btn-restore-resource"
+                    startIcon={<RestoreIcon />}
+                    onClick={() => restoreRessource(row.uri)}
+                >
+                    {translate('restore')}
+                </Button>
+            ),
+        },
+        ...columns.map(({ name, label }) => ({
+            field: name,
+            headerName: label,
+            minWidth: 140,
+            flex: 1,
+            sortable: false,
+        })),
+    ];
 
     return (
-        <CardContent className="hidden_resources">
-            <Table sx={styles.table}>
-                <TableHead>
-                    <TableRow>
-                        <TableCell>{translate('removed_at')}</TableCell>
-                        <TableCell>{translate('removed_reason')}</TableCell>
-                        <TableCell />
-                        {/*
-                             // @ts-expect-error TS7031 */}
-                        {columns.map(({ name, label }) => (
-                            <TableCell key={name}>{label}</TableCell>
-                        ))}
-                    </TableRow>
-                </TableHead>
-                <TableBody>
-                    {resources.map((data) => (
-                        <TableRow key={data.uri}>
-                            <TableCell>
-                                {moment(data.removedAt).format('L')}
-                            </TableCell>
-                            <TableCell>{data.reason}</TableCell>
-                            <TableCell>
-                                <ButtonWithStatus
-                                    raised
-                                    className="btn-restore-resource"
-                                    loading={loading}
-                                    onClick={handleRestoreResourceClick(
-                                        data.uri,
-                                    )}
-                                    color="primary"
-                                    data={data.uri}
-                                >
-                                    {translate('restore')}
-                                </ButtonWithStatus>
-                            </TableCell>
-                            {columns.map(({ name }) => (
-                                <TableCell
-                                    key={data[name] as string}
-                                    sx={{
-                                        maxHeight: '1rem',
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap',
-                                        maxWidth: '200px',
-                                    }}
-                                >
-                                    {data[name] as string}
-                                </TableCell>
-                            ))}
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-            <Pagination
-                onChange={handlePageChange}
-                total={total}
-                perPage={10}
-                currentPage={currentPage}
-                texts={{
-                    page: translate('page'),
-                    perPage: translate('perPage'),
-                    showing: translate('showing'),
+        <Box
+            className="hidden_resources"
+            sx={{
+                border: 1,
+                borderColor: 'divider',
+                borderRadius: 1.5,
+                backgroundColor: 'common.white',
+            }}
+        >
+            <DataGrid
+                autoHeight
+                columnBuffer={gridColumns.length}
+                columns={gridColumns}
+                rows={resources}
+                getRowId={({ uri }) => uri}
+                loading={loading}
+                rowCount={total}
+                page={currentPage}
+                pageSize={perPage}
+                paginationMode="server"
+                onPageChange={(page) =>
+                    loadRemovedResourcePage({ page, perPage })
+                }
+                onPageSizeChange={(size) => {
+                    setPerPage(size);
+                    loadRemovedResourcePage({ page: 0, perPage: size });
                 }}
+                rowsPerPageOptions={[10, 25, 50]}
+                disableSelectionOnClick
+                components={{ Toolbar: DataGridToolbar }}
+                sx={{ border: 0 }}
             />
-        </CardContent>
+        </Box>
     );
 };
 
@@ -159,7 +156,7 @@ const mapDispatchToProps = {
     restoreRessource: restoreRessourceAction,
 };
 
-export default compose(
-    connect(mapStateToProps, mapDispatchToProps),
-    // @ts-expect-error TS2345
+export default connect(
+    mapStateToProps,
+    mapDispatchToProps,
 )(RemovedResourceListComponent);
