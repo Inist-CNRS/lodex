@@ -1,15 +1,23 @@
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import Grid from '@mui/material/Grid';
-import Stack from '@mui/material/Stack';
+import EditNoteIcon from '@mui/icons-material/EditNote';
+import NavigateNextIcon from '@mui/icons-material/NavigateNext';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import TableChartIcon from '@mui/icons-material/TableChart';
+import {
+    Box,
+    Breadcrumbs,
+    Button,
+    Link as MuiLink,
+    Stack,
+    Tooltip,
+    Typography,
+} from '@mui/material';
 import { useForm, useStore } from '@tanstack/react-form';
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 
-import { Tooltip } from '@mui/material';
 import { DEFAULT_TENANT, annotationUpdateSchema } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { SaveButton } from '@lodex/frontend-common/components/SaveButton';
+import { ActionDock, FormPage, FormSection, FormSections } from '../../ui';
 import { getRedirectFieldHash } from '../helpers/field';
 import { getResourceType } from '@lodex/frontend-common/annotations/resourceType';
 import { useUpdateAnnotation } from '../hooks/useUpdateAnnotation';
@@ -98,139 +106,114 @@ export const AnnotationForm = ({ annotation }: AnnotationFormProps) => {
     const isFormModified = useStore(form.store, (state) => state.isDirty);
 
     return (
-        <Stack
-            gap="4rem"
-            sx={{
-                height: '100%',
-                paddingBlockStart: '12px',
-                paddingBlockEnd: '96px',
-            }}
-            component="form"
+        <FormPage
             onSubmit={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
 
                 form.handleSubmit();
             }}
-        >
-            <AnnotationHeader annotation={annotation} />
-            <Grid
-                container
-                spacing="2rem"
-                sx={{
-                    flexGrow: 1,
-                }}
-            >
-                <Grid
-                    item
-                    xs={12}
-                    lg={6}
-                    sx={{
-                        flexGrow: 1,
-                        paddingInlineEnd: 2,
-                    }}
-                >
-                    {/*
-                     // @ts-expect-error TS2740 */}
-                    <AnnotationItems annotation={annotation} />
-                </Grid>
-
-                <Grid
-                    item
-                    xs={12}
-                    lg={6}
-                    sx={{
-                        flexGrow: 1,
-                        borderLeftStyle: 'solid',
-                        borderLeftWidth: '1px',
-                        borderLeftColor: 'text.secondary',
-                    }}
-                >
-                    <Stack gap="4rem">
-                        <Stack direction="row" gap="2rem">
-                            <Tooltip
-                                title={translate(
-                                    'annotation_resource_not_found',
-                                )}
-                                open={frontUrl ? false : undefined}
-                            >
-                                <span>
-                                    <Button
-                                        variant="outlined"
-                                        // @ts-expect-error TS2769
-                                        href={frontUrl}
-                                        target="_blank"
-                                        disabled={!frontUrl}
-                                        sx={{
-                                            '&:hover': {
-                                                color: 'primary.main',
-                                            },
-                                        }}
-                                    >
-                                        {translate(
-                                            `annotation_see_${resourceType}`,
-                                        )}
-                                    </Button>
-                                </span>
-                            </Tooltip>
-
-                            {adminUrl && (
-                                <Button
-                                    variant="outlined"
-                                    href={adminUrl}
-                                    target="_blank"
-                                    sx={{
-                                        '&:hover': {
-                                            color: 'primary.main',
-                                        },
-                                    }}
-                                >
-                                    {translate('annotation_update_resource')}
-                                </Button>
-                            )}
-                        </Stack>
-                        <AnnotationInputs form={form} />
-                    </Stack>
-                </Grid>
-            </Grid>
-            <Box
-                sx={{
-                    position: 'fixed',
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    background: 'white',
-                    boxShadow: '-3px -12px 15px -3px rgba(0,0,0,0.1)',
-                    padding: '1rem',
-                    zIndex: 999,
-                }}
-                className="mui-fixed"
-            >
-                <Stack direction="row" justifyContent="space-between">
-                    <AnnotationDeleteButton
-                        // @ts-expect-error TS2339
-                        id={annotation._id}
-                        isSubmitting={isSubmitting}
-                    />
-                    <Stack direction="row" gap="1rem">
+            dock={
+                <ActionDock
+                    isDirty={isFormModified}
+                    onCancel={() => form.reset()}
+                    isSaveDisabled={isSubmitting}
+                    start={
+                        <AnnotationDeleteButton
+                            // @ts-expect-error TS2339
+                            id={annotation._id}
+                            isSubmitting={isSubmitting}
+                        />
+                    }
+                    idleAction={
                         <Button
-                            type="button"
                             variant="outlined"
-                            color="inherit"
-                            disabled={isSubmitting}
                             component={Link}
                             to="/annotations"
                         >
-                            {translate('cancel')}
+                            {translate('back')}
                         </Button>
-                        <SaveButton
-                            type="submit"
-                            disabled={isSubmitting}
-                            isFormModified={isFormModified}
-                        />
+                    }
+                />
+            }
+        >
+            <Breadcrumbs
+                separator={<NavigateNextIcon fontSize="small" />}
+                sx={{ mb: 1.5, fontSize: 13, color: 'text.secondary' }}
+            >
+                <MuiLink
+                    component={Link}
+                    to="/annotations"
+                    underline="hover"
+                    color="primary.dark"
+                >
+                    {translate('annotations')}
+                </MuiLink>
+                <Typography sx={{ fontSize: 13 }}>
+                    {/* the kind, as in the Type column of the list
+                     // @ts-expect-error TS2339 */}
+                    {translate(annotation.kind)}
+                </Typography>
+            </Breadcrumbs>
+            <AnnotationHeader annotation={annotation} />
+            <Box
+                sx={{
+                    display: 'grid',
+                    gap: 2,
+                    alignItems: 'start',
+                    gridTemplateColumns: {
+                        xs: '1fr',
+                        md: 'minmax(0, 1fr) 340px',
+                    },
+                }}
+            >
+                {/*
+                 // @ts-expect-error TS2740 */}
+                <AnnotationItems annotation={annotation} />
+                <Stack gap={1.5}>
+                    <Stack gap={1}>
+                        <Tooltip
+                            title={translate('annotation_resource_not_found')}
+                            open={frontUrl ? false : undefined}
+                        >
+                            <span>
+                                <Button
+                                    variant="outlined"
+                                    fullWidth
+                                    // @ts-expect-error TS2769
+                                    href={frontUrl}
+                                    target="_blank"
+                                    disabled={!frontUrl}
+                                    startIcon={<OpenInNewIcon />}
+                                >
+                                    {translate(
+                                        `annotation_see_${resourceType}`,
+                                    )}
+                                </Button>
+                            </span>
+                        </Tooltip>
+                        {adminUrl && (
+                            <Button
+                                variant="outlined"
+                                fullWidth
+                                href={adminUrl}
+                                target="_blank"
+                                startIcon={<TableChartIcon />}
+                            >
+                                {translate('annotation_update_resource')}
+                            </Button>
+                        )}
                     </Stack>
+                    <FormSections>
+                        <FormSection
+                            title={translate('annotation_form_title')}
+                            icon={<EditNoteIcon />}
+                        >
+                            <AnnotationInputs form={form} />
+                        </FormSection>
+                    </FormSections>
                 </Stack>
             </Box>
-        </Stack>
+        </FormPage>
     );
 };

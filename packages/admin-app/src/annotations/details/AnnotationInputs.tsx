@@ -8,7 +8,7 @@ import TextField from '@mui/material/TextField';
 import { useStore } from '@tanstack/react-form';
 
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { AnnotationStatusChip } from '@lodex/frontend-common/annotations/AnnotationStatus';
+import { AnnotationStatusChip } from '../AnnotationStatusChip';
 import { FormHelperText } from '@mui/material';
 import { statuses } from '@lodex/common';
 
@@ -24,7 +24,7 @@ export function AnnotationInputs({ form }: AnnotationInputsProps) {
     });
     return (
         <Stack
-            gap="5rem"
+            gap={1.5}
             role="group"
             aria-label={translate('annotation_form_title')}
         >
@@ -76,8 +76,8 @@ export function AnnotationInputs({ form }: AnnotationInputsProps) {
                             value={field.state.value}
                             onBlur={field.handleBlur}
                             onChange={(e) => field.handleChange(e.target.value)}
-                            minRows={5}
-                            maxRows={10}
+                            minRows={3}
+                            maxRows={8}
                             multiline
                             error={hasErrors}
                             required={isInternalCommentRequired}
@@ -100,8 +100,8 @@ export function AnnotationInputs({ form }: AnnotationInputsProps) {
                             value={field.state.value}
                             onBlur={field.handleBlur}
                             onChange={(e) => field.handleChange(e.target.value)}
-                            minRows={5}
-                            maxRows={10}
+                            minRows={3}
+                            maxRows={8}
                             multiline
                             error={hasErrors}
                         />

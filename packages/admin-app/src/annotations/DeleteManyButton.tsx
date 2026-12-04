@@ -45,7 +45,7 @@ export function DeleteManyButton({ selectedRowIds }: DeleteManyButtonProps) {
             <Button
                 onClick={handleButtonClick}
                 variant="outlined"
-                color="primary"
+                color="error"
                 size="small"
                 startIcon={<DeleteIcon />}
             >
