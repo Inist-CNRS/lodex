@@ -65,6 +65,10 @@ export const FieldsEditComponent = ({
         shallowEqual,
     ) as { display?: boolean }[];
     const isComputing = useSelector(fromPublicationPreview.isComputing);
+    const previewLineCount = useSelector(
+        (state: State) =>
+            fromPublicationPreview.getPublicationPreview(state).length,
+    );
 
     useEffect(() => {
         if (showAddFromColumn) {
@@ -126,7 +130,7 @@ export const FieldsEditComponent = ({
                     // closed again on another page
                     key={`${filter}-${subresourceId}`}
                     preview={{
-                        title: translate('published_data'),
+                        title: translate('publication_preview'),
                         summary: (
                             <Stack
                                 direction="row"
@@ -152,6 +156,16 @@ export const FieldsEditComponent = ({
                                                 smart_count: hiddenCount,
                                             },
                                         )}`}
+                                    {previewLineCount > 0 &&
+                                        ` · ${
+                                            // the home fields are computed once
+                                            filter === SCOPE_DATASET
+                                                ? translate('preview_one_line')
+                                                : translate('preview_lines', {
+                                                      smart_count:
+                                                          previewLineCount,
+                                                  })
+                                        }`}
                                 </Box>
                                 {isComputing && (
                                     <CircularProgress

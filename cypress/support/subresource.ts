@@ -22,7 +22,7 @@ export const addField = (name, label, save = true) => {
 
         cy.get('.wizard').should('not.exist');
 
-        cy.contains('button', 'Published data').click();
+        cy.contains('button', 'Preview').click();
         cy.contains('.publication-excerpt-column', label).should('exist');
     }
 };

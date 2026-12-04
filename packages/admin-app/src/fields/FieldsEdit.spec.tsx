@@ -49,7 +49,9 @@ describe('<FieldsEdit />', () => {
             initialState: withFields(field('a', SCOPE_GRAPHIC)),
         });
 
-        const toggle = screen.getByRole('button', { name: 'published_data' });
+        const toggle = screen.getByRole('button', {
+            name: 'publication_preview',
+        });
         expect(toggle).toHaveAttribute('aria-expanded', 'false');
         await userEvent.click(toggle);
         expect(toggle).toHaveAttribute('aria-expanded', 'true');
