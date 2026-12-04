@@ -1,11 +1,11 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 // @ts-expect-error TS7016
 import { StyleSheetTestUtils } from 'aphrodite';
 import { render } from '../test-utils';
 
 import MenuItem, { type ConfigRole } from './MenuItem';
 import { ADMIN_ROLE, DEFAULT_TENANT } from '@lodex/common';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route } from 'react-router';
 import { I18NContext } from '@lodex/frontend-common/i18n/I18NContext';
 
 describe('MenuItem', () => {
@@ -379,4 +379,64 @@ describe('MenuItem', () => {
     });
 
     afterEach(() => StyleSheetTestUtils.clearBufferAndResumeStyleInjection());
+
+    it('renders the ai-search menu item as a link to /ai-search', () => {
+        render(
+            <MemoryRouter>
+                <MenuItem
+                    {...defaultProps}
+                    config={{
+                        role: 'ai-search',
+                        label: { fr: 'Recherche IA', en: 'AI Search' },
+                        icon: 'AutoAwesome',
+                    }}
+                />
+            </MemoryRouter>,
+        );
+
+        expect(screen.getByRole('link', { name: /AI Search/ })).toHaveAttribute(
+            'href',
+            '/ai-search',
+        );
+        // the same icon as in the admin
+        expect(screen.getByTestId('AutoAwesomeIcon')).toBeInTheDocument();
+    });
+
+    it('navigates to /ai-search when the ai-search menu item is clicked', () => {
+        const menuClick = jest.fn();
+        const handleClick = jest.fn(
+            (_role: ConfigRole, suppressEvent = false) =>
+                (event: { preventDefault(): void }) => {
+                    menuClick();
+                    if (suppressEvent) {
+                        event.preventDefault();
+                    }
+                },
+        );
+        render(
+            <MemoryRouter initialEntries={['/']}>
+                <MenuItem
+                    {...defaultProps}
+                    onClick={handleClick}
+                    config={{
+                        role: 'ai-search',
+                        label: { fr: 'Recherche IA', en: 'AI Search' },
+                        icon: 'AutoAwesome',
+                    }}
+                />
+                <Route
+                    path="*"
+                    render={({ location }) => (
+                        <div data-testid="location">{location.pathname}</div>
+                    )}
+                />
+            </MemoryRouter>,
+        );
+
+        fireEvent.click(screen.getByRole('link', { name: /AI Search/ }));
+
+        expect(menuClick).toHaveBeenCalled();
+        expect(handleClick).toHaveBeenCalledWith('ai-search');
+        expect(screen.getByTestId('location')).toHaveTextContent('/ai-search');
+    });
 });
