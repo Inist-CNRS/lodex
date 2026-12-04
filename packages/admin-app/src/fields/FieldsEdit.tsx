@@ -1,6 +1,7 @@
 import ArticleIcon from '@mui/icons-material/Article';
 import DashboardCustomizeOutlinedIcon from '@mui/icons-material/DashboardCustomizeOutlined';
 import DocumentScannerIcon from '@mui/icons-material/DocumentScanner';
+import SwapVertIcon from '@mui/icons-material/SwapVert';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import EqualizerIcon from '@mui/icons-material/Equalizer';
 import HomeIcon from '@mui/icons-material/Home';
@@ -56,6 +57,9 @@ interface FieldsEditComponentProps {
 }
 
 // The fields of a page: their grid, and the published data in the dock
+const phoneHidden = { xs: 'none', sm: 'block' };
+const phoneOnly = { xs: 'block', sm: 'none' };
+
 export const FieldsEditComponent = ({
     filter,
     hideAddColumns,
@@ -237,8 +241,19 @@ export const FieldsEditComponent = ({
                             color: 'text.secondary',
                         }}
                     >
-                        <DragIndicatorIcon sx={{ fontSize: 16 }} />
-                        {translate('layout_hint')}
+                        {/* phones move a field with its arrows (FieldGrid) */}
+                        <DragIndicatorIcon
+                            sx={{ fontSize: 16, display: phoneHidden }}
+                        />
+                        <SwapVertIcon
+                            sx={{ fontSize: 16, display: phoneOnly }}
+                        />
+                        <Box component="span" sx={{ display: phoneHidden }}>
+                            {translate('layout_hint')}
+                        </Box>
+                        <Box component="span" sx={{ display: phoneOnly }}>
+                            {translate('layout_hint_phone')}
+                        </Box>
                     </Typography>
                     {!header && (
                         <Box sx={{ ml: 'auto', display: 'flex', gap: 1 }}>
