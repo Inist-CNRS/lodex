@@ -27,6 +27,7 @@ import {
     ListSubheader,
     Stack,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import {
     Fragment,
     useEffect,
@@ -169,13 +170,14 @@ const NavAccordion = ({
                 </Box>
             </ListItemButton>
             <Collapse in={isOpen} unmountOnExit>
-                {/* a line under the header icon ties the entries to it */}
+                {/* a line from the left of the header icon ties the entries to it */}
                 <Box
                     sx={{
-                        ml: 2.5,
-                        pl: 0.75,
+                        ml: 1.25,
+                        pl: 2.25,
                         borderLeft: 1,
-                        borderColor: 'divider',
+                        borderColor: (theme) =>
+                            alpha(theme.palette.primary.main, 0.35),
                     }}
                 >
                     {children}
