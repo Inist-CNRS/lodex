@@ -119,6 +119,8 @@ const DeleteFieldsButtonComponent = ({
                 </DialogContent>
                 <DialogActions>
                     <Button
+                        variant="outlined"
+                        color="inherit"
                         onClick={handleCloseModal}
                         aria-label={translate('cancel')}
                     >

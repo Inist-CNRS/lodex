@@ -295,7 +295,11 @@ export const SiteGenerationDialog = ({
             <DialogActions sx={{ px: 0, pb: 0 }}>
                 {isSuccess ? (
                     <>
-                        <Button color="inherit" onClick={handleSuccessClose}>
+                        <Button
+                            variant="outlined"
+                            color="inherit"
+                            onClick={handleSuccessClose}
+                        >
                             {translate('close')}
                         </Button>
                         {isPublished && (
@@ -314,6 +318,7 @@ export const SiteGenerationDialog = ({
                     </>
                 ) : (
                     <Button
+                        variant="outlined"
                         color="inherit"
                         onClick={() => setIsStopConfirmOpen(true)}
                         disabled={isActing || isGenerationStopping}

@@ -64,6 +64,25 @@ export const adminPalette = {
     },
 } as const;
 
+const hoverGrey = 'rgba(0, 0, 0, .05)';
+
+// keyboard focus, on every button
+const focusRing = {
+    outline: `2px solid ${adminPalette.primary.dark}`,
+    outlineOffset: 2,
+};
+
+// a secondary action: white, grey border, text color
+const neutralOutline = {
+    color: adminPalette.text.primary,
+    borderColor: 'rgba(0, 0, 0, .16)',
+    backgroundColor: adminPalette.background.paper,
+    '&:hover': {
+        borderColor: 'rgba(0, 0, 0, .28)',
+        backgroundColor: '#f5f5f5',
+    },
+};
+
 export const adminTheme = {
     palette: adminPalette,
     typography: {
@@ -71,32 +90,77 @@ export const adminTheme = {
         button: { textTransform: 'none' },
     },
     components: {
-        // flat buttons, outlined and text ones in a readable green
+        // One family of buttons, as in the mockup: the main action in solid
+        // green, the other actions in grey outline, a deletion in red, a
+        // toolbar action in green text. Same corners, heights and focus ring
         MuiButton: {
             defaultProps: { disableElevation: true },
             styleOverrides: {
-                root: { borderRadius: 6, fontWeight: 500 },
+                root: {
+                    borderRadius: 6,
+                    fontWeight: 500,
+                    lineHeight: 1.5,
+                    transition:
+                        'background-color .15s, border-color .15s, color .15s',
+                    '&.Mui-focusVisible': focusRing,
+                    // the CancelButton shared with the public site: a grey
+                    // outline here too
+                    '&.cancel-button': {
+                        ...neutralOutline,
+                        padding: '5px 15px',
+                        border: '1px solid rgba(0, 0, 0, .16)',
+                        '&:hover': {
+                            ...neutralOutline['&:hover'],
+                            textDecoration: 'none',
+                        },
+                    },
+                },
+                sizeMedium: { minHeight: 36, fontSize: 14 },
                 // one height for small buttons, with text, icon or both
-                sizeSmall: { minHeight: 28, lineHeight: 1.5 },
+                sizeSmall: { minHeight: 28, fontSize: 13 },
+                // a page's call to action, e.g. the upload
+                sizeLarge: { minHeight: 42, fontSize: 14 },
                 containedPrimary: {
                     '&:hover': { backgroundColor: '#6fae37' },
                 },
-                outlinedPrimary: {
-                    color: adminPalette.primary.dark,
-                    borderColor: adminPalette.primary.main,
+                outlinedPrimary: neutralOutline,
+                outlinedInherit: neutralOutline,
+                outlinedError: {
+                    color: '#c62828',
+                    borderColor: 'rgba(244, 67, 54, .5)',
                     '&:hover': {
-                        borderColor: adminPalette.primary.main,
-                        backgroundColor: 'rgba(125, 189, 66, .08)',
+                        borderColor: adminPalette.error.main,
+                        backgroundColor: 'rgba(244, 67, 54, .06)',
                     },
                 },
                 textPrimary: {
                     color: adminPalette.primary.dark,
                     '&:hover': { backgroundColor: 'rgba(125, 189, 66, .08)' },
                 },
+                textInherit: {
+                    '&:hover': { backgroundColor: hoverGrey },
+                },
             },
         },
         MuiButtonGroup: {
             defaultProps: { disableElevation: true },
+        },
+        // rounded squares, not circles, as the buttons
+        MuiIconButton: {
+            styleOverrides: {
+                root: {
+                    borderRadius: 6,
+                    '&:hover': { backgroundColor: hoverGrey },
+                    '&.Mui-focusVisible': focusRing,
+                },
+                sizeSmall: { padding: 5 },
+                sizeMedium: { padding: 6 },
+            },
+        },
+        MuiToggleButton: {
+            styleOverrides: {
+                root: { '&.Mui-focusVisible': focusRing },
+            },
         },
     },
 } as const;

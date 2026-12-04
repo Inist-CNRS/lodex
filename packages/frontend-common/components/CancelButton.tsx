@@ -1,5 +1,5 @@
 import { styled } from '@mui/material/styles';
-import MuiButton from '@mui/material/Button';
+import MuiButton, { type ButtonProps } from '@mui/material/Button';
 
 const Button = styled(MuiButton)(({ theme }) => {
     return {
@@ -12,9 +12,15 @@ const Button = styled(MuiButton)(({ theme }) => {
     };
 });
 
-// @ts-expect-error TS7006
-const CancelButton = (props) => {
-    return <Button disableRipple {...props} />;
+const CancelButton = ({ className, ...props }: ButtonProps) => {
+    return (
+        <Button
+            disableRipple
+            // lets the admin theme give it the admin look
+            className={['cancel-button', className].filter(Boolean).join(' ')}
+            {...props}
+        />
+    );
 };
 
 export default CancelButton;
