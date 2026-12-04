@@ -77,6 +77,73 @@ describe('SidebarNavigation', () => {
         expect(within(current).queryByText('data')).toBeNull();
     });
 
+    describe('subresources', () => {
+        const withSubresources = (subresources: object[]) => ({
+            subresource: {
+                error: null,
+                initialized: true,
+                loading: false,
+                subresources,
+            },
+        });
+
+        it('lists the subresources under their entry, by name', () => {
+            renderAt(
+                '/display/document/main',
+                withSubresources([
+                    { _id: 'z1', name: 'Zeta', path: 'z', identifier: null },
+                    { _id: 'a1', name: 'Alpha', path: 'a', identifier: null },
+                ]),
+            );
+
+            expect(links().slice(3)).toEqual([
+                'home',
+                'main_resource',
+                'subresources',
+                'Alpha',
+                'Zeta',
+                'graph_pages',
+                'search_page',
+            ]);
+            expect(screen.getByRole('link', { name: 'Alpha' })).toHaveAttribute(
+                'href',
+                '/display/document/subresource/a1',
+            );
+        });
+
+        it('marks the subresource active on its field pages', () => {
+            renderAt(
+                '/display/document/subresource/a1/edit/new',
+                withSubresources([
+                    { _id: 'a1', name: 'Alpha', path: 'a', identifier: null },
+                ]),
+            );
+
+            expect(
+                screen.getByRole('link', { current: 'page' }),
+            ).toHaveTextContent('Alpha');
+        });
+
+        it('opens the creation dialog from the plus', async () => {
+            renderAt('/display/document/main', withSubresources([]));
+            await userEvent.click(
+                screen.getAllByRole('button', { name: 'new_subresource' })[0],
+            );
+
+            expect(
+                screen.getByRole('dialog', { name: 'new_subresource' }),
+            ).toBeInTheDocument();
+        });
+
+        it('offers New subresource when there is none', () => {
+            renderAt('/display/document/main', withSubresources([]));
+
+            expect(
+                screen.getAllByRole('button', { name: 'new_subresource' }),
+            ).toHaveLength(2);
+        });
+    });
+
     describe('precomputed data', () => {
         const toggle = () =>
             screen.getByRole('button', { name: /precomputed_data/ });
