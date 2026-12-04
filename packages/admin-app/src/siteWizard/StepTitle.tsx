@@ -12,8 +12,8 @@ export const StepTitle = ({
     <Typography
         id={id}
         variant="h2"
-        fontSize={16}
-        fontWeight={500}
+        fontSize={14}
+        fontWeight={600}
         color="text.primary"
     >
         {children}

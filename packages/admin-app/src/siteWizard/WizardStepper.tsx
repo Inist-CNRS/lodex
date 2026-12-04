@@ -83,7 +83,7 @@ export const WizardStepper = ({
                                           : 'text.secondary'
                                 }
                                 fontSize={13}
-                                fontWeight={isCurrent ? 700 : 400}
+                                fontWeight={isCurrent ? 600 : 400}
                                 sx={{
                                     opacity: isDone || isCurrent ? 1 : 0.75,
                                     ...(!isDone &&
@@ -106,9 +106,9 @@ export const WizardStepper = ({
                                 pt={isCurrent ? 0 : 0.5}
                             >
                                 <Typography
-                                    fontSize={15}
+                                    fontSize={14}
                                     fontWeight={
-                                        isCurrent ? 700 : isDone ? 500 : 400
+                                        isCurrent ? 600 : isDone ? 500 : 400
                                     }
                                     sx={{
                                         opacity: isCurrent || isDone ? 1 : 0.75,

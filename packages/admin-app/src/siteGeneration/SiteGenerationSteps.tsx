@@ -566,6 +566,8 @@ const Step = ({
             ref={ref}
             sx={(theme) => ({
                 display: 'flex',
+                // on phones, the retry button goes under the message
+                flexWrap: { xs: 'wrap', sm: 'nowrap' },
                 gap: 1.5,
                 ...(cards && {
                     gap: 1.75,
@@ -643,7 +645,7 @@ const Step = ({
                               ? 400
                               : 500
                     }
-                    fontSize={cards ? 15 : undefined}
+                    fontSize={cards ? 14 : undefined}
                 >
                     {title}
                 </Typography>
@@ -674,7 +676,18 @@ const Step = ({
                 ))}
             </Box>
             {isRetryShown && (
-                <Box sx={{ alignSelf: 'center', flexShrink: 0 }}>
+                <Box
+                    sx={{
+                        alignSelf: 'center',
+                        flexShrink: 0,
+                        // under the text, past the icon
+                        width: { xs: '100%', sm: 'auto' },
+                        pl: {
+                            xs: `calc(${CARD_ICON_SIZE}px + 14px)`,
+                            sm: 0,
+                        },
+                    }}
+                >
                     <Button
                         variant="contained"
                         color="primary"

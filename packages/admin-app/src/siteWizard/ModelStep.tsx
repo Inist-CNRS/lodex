@@ -46,7 +46,12 @@ export const ModelStep = ({
 
     return (
         <Box display="flex" flexDirection="column" gap={3}>
-            <Typography color="text.secondary" lineHeight={1.55} maxWidth={600}>
+            <Typography
+                color="text.secondary"
+                fontSize={14}
+                lineHeight={1.55}
+                maxWidth={600}
+            >
                 {translate('site_wizard_model_intro')}
             </Typography>
             {models.length === 0 ? (
@@ -64,8 +69,8 @@ export const ModelStep = ({
                         <Typography
                             component="label"
                             htmlFor={searchId}
-                            fontSize={14}
-                            fontWeight={500}
+                            fontSize={12}
+                            color="text.secondary"
                         >
                             {translate('site_wizard_model_search')}
                         </Typography>
@@ -76,7 +81,6 @@ export const ModelStep = ({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             sx={{
-                                height: 44,
                                 backgroundColor: 'background.paper',
                             }}
                         />
@@ -108,8 +112,8 @@ export const ModelStep = ({
                                 control={<Radio size="small" />}
                                 slotProps={{
                                     typography: {
-                                        fontSize: 15,
-                                        fontWeight: 700,
+                                        fontSize: 14,
+                                        fontWeight: 600,
                                     },
                                 }}
                                 sx={(theme) => ({

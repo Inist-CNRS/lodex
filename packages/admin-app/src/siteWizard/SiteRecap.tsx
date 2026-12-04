@@ -58,7 +58,7 @@ export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
     ];
     return (
         <Box sx={(theme) => ({ ...asideCardSx(theme), gap: 2.5 })}>
-            <Typography variant="h2" fontSize={16} fontWeight={700}>
+            <Typography variant="h2" fontSize={13} fontWeight={600}>
                 {translate('site_wizard_recap_title')}
             </Typography>
             <Box
@@ -87,7 +87,7 @@ export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
                         </Typography>
                         <Typography
                             component="dd"
-                            fontSize={15}
+                            fontSize={13}
                             sx={{ m: 0, wordBreak: 'break-word' }}
                         >
                             {value}
@@ -113,7 +113,7 @@ export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
             </Box>
             <Typography
                 color="text.secondary"
-                fontSize={14}
+                fontSize={13}
                 lineHeight={1.6}
                 sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}
             >
