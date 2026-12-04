@@ -54,9 +54,14 @@ E2E: `publication.cy.ts`, `home_page.cy.ts`, `search.cy.ts`, `subresource.cy.ts`
 
 ## Subresources
 
--   [ ] Grid "Nom", "Chemin", "Identifiant" (`-` when empty); row click opens the edit page; toolbar "Colonnes", "Filtres", "Densité", "Ajouter" ("Ajouter plus de sous-ressources") — subresource/SubresourceList.tsx
--   [ ] Form "Nom" (required, autofocus), "Chemin" (column autocomplete; duplicate rejected "Une sous-ressource avec ce chemin existe déjà"), "Identifiant" (keys of the first excerpt value, disabled until a path is set, reset when it changes) — subresource/SubresourceForm.tsx
--   [ ] "Annuler"; "Sauvegarder" disabled while invalid
--   [ ] Create redirects to the new subresource — subresource/AddSubresource.tsx
--   [ ] Edit page: form and the full field page of the subresource; redirect when not found; update triggers a publication recompute — subresource/EditSubresource.tsx, sagas.ts
--   [ ] "Supprimer" with confirm "Cette sous-ressource… va être supprimée…" and "Annuler" / "Supprimer" — subresource/DeleteSubresourceButton.tsx
+Redesigned (see [subresources.md](../subresources.md)): one sidebar entry per subresource, creation and settings in one dialog.
+
+-   [x] Grid "Nom", "Chemin", "Identifiant", row click opens → one sidebar entry per subresource, by name; column and identifier in the page header — Sidebar/Sidebar.tsx, subresource/EditSubresource.tsx
+-   [x] Grid toolbar "Colonnes", "Filtres", "Densité" → dropped: a few rows, nothing to filter
+-   [x] "Ajouter" → "+" next to "Sous-ressources" in the sidebar, "Nouvelle sous-ressource" when there is none, and the button of the empty state — Sidebar/Sidebar.tsx, subresource/SubresourceIndex.tsx
+-   [x] Form "Nom" (required), "Chemin" → "Colonne" (only the columns holding objects; one already used is disabled "Déjà une sous-ressource", the duplicate rule), "Identifiant" (keys of the column, reset when it changes, now suggested) — subresource/SubresourceDialog.tsx
+-   [x] New: on creation, one field per key of the column (ticked by default) and the page title (suggested), created with the subresource — subresource/sagas.ts
+-   [x] "Annuler"; "Sauvegarder" → "Créer" / "Enregistrer", disabled while invalid
+-   [x] Create redirects to the new subresource
+-   [x] Edit form above the field page → "Réglages" button in the page header, same dialog without the fields; update still recomputes the publication; redirect when not found
+-   [x] "Supprimer" with confirm "Cette sous-ressource… va être supprimée…" → in the settings dialog, same confirm; now removes every field of the subresource (API, `removeBySubresource`)
