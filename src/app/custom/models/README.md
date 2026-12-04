@@ -39,7 +39,7 @@ Each model is a JSON object in the `models-catalog.json` array.
 
 ### Screenshot
 
-The wizard shows a picture of the demonstration site of a model: the file `screenshots/<id>.png` (or `.webp`, `.jpg`) of this folder, bundled with the admin. Add it to `packages/admin-app/src/siteWizard/modelScreenshots.ts`. No file: no picture.
+The wizard shows a picture of the demonstration site of a model: the file `screenshots/<id>.png` (or `.webp`) of this folder, bundled with the admin. Add it to `packages/admin-app/src/siteWizard/modelScreenshots.ts`. No file: no picture.
 
 ## Name and description
 
