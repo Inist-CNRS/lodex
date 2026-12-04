@@ -149,15 +149,19 @@ export const AutoCompleteField = ({
     onChange,
 }: AutoCompleteProps) => {
     const { translate } = useTranslate();
-    const { field, fieldState } = useController({
+    const { field, fieldState, formState } = useController({
         name,
         rules: {
             required: required ? translate('error_field_required') : false,
             validate,
         },
     });
+    // once the field changed or a save was tried: a save that fails on an
+    // untouched field must say why
     const error: string | undefined =
-        (fieldState.isDirty && fieldState.error?.message) || undefined;
+        ((fieldState.isDirty || formState.isSubmitted) &&
+            fieldState.error?.message) ||
+        undefined;
 
     const label = required ? `${labelProp} *` : labelProp;
 

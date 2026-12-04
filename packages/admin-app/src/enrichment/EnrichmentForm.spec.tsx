@@ -251,6 +251,30 @@ describe('<EnrichmentFormComponent />', () => {
         expect(createEnrichment).not.toHaveBeenCalled();
     });
 
+    it('should show the missing data source on save, even untouched', async () => {
+        const screen = render(<EnrichmentForm {...defaultProps} />);
+
+        await act(async () => {
+            fireEvent.change(screen.getByLabelText('fieldName *'), {
+                target: { value: 'New' },
+            });
+        });
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'save' }));
+        });
+
+        await waitFor(() => {
+            expect(
+                within(
+                    screen.getByRole('group', {
+                        name: 'aria-group-dataSource',
+                    }),
+                ).getByText('error_field_required'),
+            ).toBeInTheDocument();
+        });
+        expect(createEnrichment).not.toHaveBeenCalled();
+    });
+
     it('should require the webServiceUrl field', async () => {
         const screen = render(
             <EnrichmentForm
