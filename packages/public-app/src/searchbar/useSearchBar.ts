@@ -19,12 +19,14 @@ const useSearchBar = (
         [],
     );
 
+    // Only react to a new defaultQuery: re-running when the user empties the
+    // field would restore the stale store value before the debounced search lands.
     useEffect(() => {
-        if (query || !defaultQuery) {
+        if (!defaultQuery) {
             return;
         }
-        setQuery(defaultQuery);
-    }, [defaultQuery, query]);
+        setQuery((current) => current || defaultQuery);
+    }, [defaultQuery]);
 
     // @ts-expect-error TS7006
     const search = (value) => {
