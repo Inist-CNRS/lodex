@@ -113,6 +113,18 @@ process.on('SIGTERM', () => {
 // @ts-expect-error The third argument of koaQs is not defined in the type definition, but it is supported.
 const app = koaQs(new Koa(), 'extended', { arrayLimit: 1000 });
 
+// Lodex is expected to run behind reverse proxies (ezmaster): ctx.ip is the
+// client address they appended to X-Forwarded-For, not a proxy's (the AI
+// search rate limit counts per ip). Only the last `proxyHops` addresses are
+// trusted (one per proxy, default 1): the ones before are sent by the client
+// and could be forged. With no proxy in front, set it to 0: X-Forwarded-For
+// is then ignored, since the client could write anything in it.
+const proxyHops = Number(config.get('proxyHops'));
+app.proxy = proxyHops > 0;
+if (app.proxy) {
+    app.maxIpsCount = proxyHops;
+}
+
 // names the request in the blocked event loop reports (no query string: it
 // can hold tokens)
 app.use((ctx, next) => {

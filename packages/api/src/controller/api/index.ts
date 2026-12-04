@@ -7,6 +7,7 @@ import get from 'lodash/get';
 
 import { ADMIN_ROLE, CONTRIBUTOR_ROLE, USER_ROLE } from '@lodex/common';
 import { bumpAfterAdminWrite } from '../../services/dataVersion';
+import aiSearch from './aiSearch';
 import annotation from './annotation';
 import breadcrumbs from './breadcrumb';
 import characteristic from './characteristic';
@@ -113,6 +114,7 @@ app.use(async (ctx: any, next: any) => {
 app.use(bumpAfterAdminWrite);
 
 app.use(mount('/annotation', annotation));
+app.use(mount('/ai-search', aiSearch));
 app.use(mount('/export', exportPublishedDataset));
 app.use(mount('/pdf', exportPDFPublishedDataset));
 app.use(mount('/facet', facet));

@@ -17,6 +17,10 @@
     },
     "notification_email": null,
     "enrichmentBatchSize": 10,
+    "aiSearch": {
+        "enabled": false,
+        "precomputedName": null
+    },
     "front": {
         "theme": {},
         "breadcrumb": [],
@@ -47,6 +51,15 @@
                 "icon": "faSearch",
                 "position": "left",
                 "role": "search"
+            },
+            {
+                "label": {
+                    "en": "AI Search",
+                    "fr": "Recherche IA"
+                },
+                "icon": "AutoAwesome",
+                "position": "right",
+                "role": "ai-search"
             },
             {
                 "label": {

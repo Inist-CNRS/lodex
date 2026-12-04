@@ -103,6 +103,38 @@ module.exports = {
             url: 'https://rag-tool.tdmservices.intra.inist.fr/v1/rag',
             timeout: 5000,
         },
+        classificationSession: {
+            url: 'https://rag-tool-2.tdmservices.intra.inist.fr/v1/classification-session',
+            timeout: 20000,
+        },
+        reformulateSession: {
+            url: 'https://rag-tool-2.tdmservices.intra.inist.fr/v1/reformulate-session',
+            timeout: 20000,
+        },
+        ragSession: {
+            url: 'https://rag-tool-2.tdmservices.intra.inist.fr/v1/rag-session',
+            // la génération varie beaucoup selon la charge du LLM (7 à 45 s mesurées
+            // pour la même question avec historique) : 60 s ne suffisaient pas toujours
+            timeout: 120000,
+        },
+    },
+    // Nombre de reverse proxies devant Lodex (ezmaster…) : ctx.ip est l'adresse
+    // ajoutée par le plus lointain d'entre eux dans X-Forwarded-For (app.maxIpsCount).
+    // 0 sans proxy devant : X-Forwarded-For est alors ignoré (le client peut le forger).
+    // Réglable par déploiement avec PROXY_HOPS.
+    proxyHops: Number(process.env.PROXY_HOPS ?? 1),
+    aiSearch: {
+        documentationUrl: '',
+        // au-delà de la durée maximale de la routine (getAiSearchRoutineTimeout, ~4 min)
+        pendingTimeoutMs: 300000,
+        maxQuestionLength: 2000,
+        maxMessages: 100,
+        pollIntervalMs: 2000,
+        rateLimit: {
+            perIpPerMinute: 10,
+            perIpPerDay: 100,
+            perTenantPerDay: 2000,
+        },
     },
     timeout: 90000, // 1 minute 30 pour essayer de se connecter à un webservices
     // URLConnect coupe tout l'échange (réponse comprise) au bout de son timeout : un flux du

@@ -39,6 +39,7 @@ describe('mongoClient middleware', () => {
             'hiddenResource',
             'siteGeneration',
             'siteModel',
+            'aiSearchDiscussion',
             'dataSource',
         ]);
     });

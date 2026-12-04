@@ -120,6 +120,7 @@ describe('bumpAfterAdminWrite', () => {
         expect(await bumps({ path: '/enrichment/preview' })).toBe(false);
         expect(await bumps({ path: '/dataSource/preview' })).toBe(false);
         expect(await bumps({ path: '/export/resources/csv' })).toBe(false);
+        expect(await bumps({ path: '/ai-search/messages' })).toBe(false);
     });
 });
 

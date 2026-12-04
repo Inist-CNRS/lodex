@@ -1,0 +1,278 @@
+import config from 'config';
+import Koa from 'koa';
+import koaBodyParser from 'koa-bodyparser';
+import route from 'koa-route';
+import { getAiSearchPrecomputedName, isAiSearchAvailable } from '@lodex/common';
+import type {
+    AiSearchDiscussion,
+    AiSearchDiscussionRepository,
+} from '../../models/aiSearchDiscussion';
+import {
+    checkAiSearchRateLimit,
+    getAiSearchRedis,
+} from '../../services/aiSearch/rateLimit';
+import { runAiSearchRoutine } from '../../services/aiSearch/runAiSearchRoutine';
+import getLogger from '../../services/logger';
+import { verifyReCaptchaToken } from './recaptcha';
+
+type AiSearchSettings = {
+    documentationUrl: string;
+    pendingTimeoutMs: number;
+    maxQuestionLength: number;
+    maxMessages: number;
+    pollIntervalMs: number;
+};
+
+const ANSWER_ERROR = 'ai_search_answer_error';
+const RECAPTCHA_MIN_SCORE = 0.5;
+
+const getSettings = () => config.get<AiSearchSettings>('aiSearch');
+
+const errorMessage = (error: unknown) =>
+    error instanceof Error ? error.message : String(error);
+
+const getPrecomputedName = (ctx: any): string | null =>
+    getAiSearchPrecomputedName(ctx.configTenant?.aiSearch);
+
+const refuse = (ctx: any, status: number, error: string) => {
+    ctx.status = status;
+    ctx.body = { error };
+};
+
+const isHuman = async (ctx: any, reCaptchaToken: unknown) => {
+    if (!ctx.configTenant?.antispamFilter?.active) {
+        return true;
+    }
+    try {
+        const verification = await verifyReCaptchaToken(ctx, {
+            reCaptchaToken:
+                typeof reCaptchaToken === 'string' ? reCaptchaToken : '',
+        });
+        return (
+            !!verification?.success &&
+            (verification.score ?? 1) >= RECAPTCHA_MIN_SCORE
+        );
+    } catch (error) {
+        getLogger(ctx.tenant).error(
+            `AI search reCAPTCHA verification failed: ${errorMessage(error)}`,
+        );
+        return false;
+    }
+};
+
+export const getConfig = async (ctx: any) => {
+    const { documentationUrl, pollIntervalMs } = getSettings();
+    ctx.status = 200;
+    ctx.body = {
+        enabled: isAiSearchAvailable(ctx.configTenant?.aiSearch),
+        documentationUrl: documentationUrl || null,
+        pollIntervalMs,
+    };
+};
+
+type ProcessQuestionInput = {
+    repository: AiSearchDiscussionRepository;
+    tenant: string;
+    precomputedName: string;
+    discussionId: string;
+    messageId: string;
+    question: string;
+    token: string | null;
+};
+
+/**
+ * The background part of a question: asks the routine, then stores the
+ * answer, or an error. Never rejects: failures are logged and stored.
+ */
+export const processQuestion = async ({
+    repository,
+    tenant,
+    precomputedName,
+    discussionId,
+    messageId,
+    question,
+    token,
+}: ProcessQuestionInput): Promise<void> => {
+    // the discussion id is its access secret: only the message id is logged
+    const logger = getLogger(tenant);
+    try {
+        const result = await runAiSearchRoutine({
+            tenant,
+            precomputedName,
+            question,
+            token,
+        });
+        await repository.completeAnswer(discussionId, messageId, {
+            content: result.answer,
+            documents: result.documents,
+            // keep the session of the discussion if the RAG sent no token
+            token: result.token ?? token,
+        });
+    } catch (error) {
+        logger.error(
+            `AI search answer ${messageId} failed: ${errorMessage(error)}`,
+        );
+        try {
+            await repository.failAnswer(discussionId, messageId, ANSWER_ERROR);
+        } catch (failError) {
+            logger.error(
+                `AI search answer ${messageId} could not be marked as failed: ${errorMessage(failError)}`,
+            );
+        }
+    }
+};
+
+const getPendingCutoff = () =>
+    new Date(Date.now() - getSettings().pendingTimeoutMs);
+
+const hasStalePending = (discussion: AiSearchDiscussion, cutoff: Date) =>
+    discussion.messages.some(
+        ({ status, createdAt }) =>
+            status === 'pending' && new Date(createdAt) < cutoff,
+    );
+
+// Why the discussion cannot take a question now (an answer older than the
+// cutoff does not count: it is expired), or null. Same rule as addQuestion.
+const getRefusal = (
+    discussion: AiSearchDiscussion,
+    maxMessages: number,
+    cutoff: Date,
+) => {
+    const pending = discussion.messages.some(
+        ({ status, createdAt }) =>
+            status === 'pending' && new Date(createdAt) >= cutoff,
+    );
+    if (pending) {
+        return 'ai_search_answer_pending';
+    }
+    return discussion.messages.length > maxMessages - 2
+        ? 'ai_search_discussion_full'
+        : null;
+};
+
+export const postMessage = async (ctx: any) => {
+    const { maxQuestionLength, maxMessages } = getSettings();
+    const repository: AiSearchDiscussionRepository = ctx.aiSearchDiscussion;
+    const { discussionId, question, reCaptchaToken } = ctx.request.body ?? {};
+
+    const precomputedName = getPrecomputedName(ctx);
+    if (!precomputedName) {
+        return refuse(ctx, 400, 'ai_search_disabled');
+    }
+
+    const trimmedQuestion = typeof question === 'string' ? question.trim() : '';
+    if (!trimmedQuestion || trimmedQuestion.length > maxQuestionLength) {
+        return refuse(ctx, 400, 'ai_search_invalid_question');
+    }
+
+    if (!(await isHuman(ctx, reCaptchaToken))) {
+        return refuse(ctx, 403, 'error_recaptcha_verification_failed');
+    }
+
+    // only a string: an object would be a MongoDB query matching any discussion
+    const existing =
+        typeof discussionId === 'string' && discussionId
+            ? await repository.findById(discussionId)
+            : null;
+
+    // refused before the rate limit: a question that is not asked does not
+    // count against the visitor's quota
+    const cutoff = getPendingCutoff();
+    const refusal = existing && getRefusal(existing, maxMessages, cutoff);
+    if (refusal) {
+        return refuse(ctx, 409, refusal);
+    }
+
+    const rateLimit = await checkAiSearchRateLimit(
+        getAiSearchRedis(),
+        ctx.tenant,
+        ctx.ip,
+    );
+    if (!rateLimit.allowed) {
+        ctx.set('Retry-After', String(rateLimit.retryAfterSeconds));
+        return refuse(ctx, 429, 'ai_search_too_many_questions');
+    }
+
+    const discussion = existing ?? (await repository.create());
+
+    // an answer lost by a restarted process must not block the discussion
+    if (hasStalePending(discussion, cutoff)) {
+        await repository.expirePending(discussion._id, cutoff, ANSWER_ERROR);
+    }
+    // still guarded: another request may have added a question meanwhile
+    const added = await repository.addQuestion(
+        discussion._id,
+        trimmedQuestion,
+        maxMessages,
+    );
+    if (!added) {
+        const current = await repository.findById(discussion._id);
+        return refuse(
+            ctx,
+            409,
+            (current && getRefusal(current, maxMessages, cutoff)) ||
+                'ai_search_discussion_full',
+        );
+    }
+
+    ctx.status = 202;
+    ctx.body = {
+        discussionId: discussion._id,
+        messages: [added.user, added.assistant],
+    };
+
+    void processQuestion({
+        repository,
+        tenant: ctx.tenant,
+        precomputedName,
+        discussionId: discussion._id,
+        messageId: added.assistant.id,
+        question: trimmedQuestion,
+        token: added.token,
+    });
+};
+
+export const getDiscussion = async (ctx: any, discussionId: string) => {
+    const repository: AiSearchDiscussionRepository = ctx.aiSearchDiscussion;
+    let discussion = await repository.findById(discussionId);
+    if (!discussion) {
+        ctx.status = 404;
+        return;
+    }
+    // polled every few seconds: write only when an answer has expired
+    const cutoff = getPendingCutoff();
+    if (hasStalePending(discussion, cutoff)) {
+        await repository.expirePending(discussionId, cutoff, ANSWER_ERROR);
+        discussion = (await repository.findById(discussionId)) ?? discussion;
+    }
+    // never the token: it is the RAG session, not the visitor's business
+    ctx.status = 200;
+    ctx.body = { discussionId: discussion._id, messages: discussion.messages };
+};
+
+const handleErrors = async (ctx: any, next: any) => {
+    try {
+        await next();
+    } catch (error) {
+        // a body that is not JSON or too large (koa-bodyparser)
+        const status = (error as { status?: number })?.status;
+        if (status && status >= 400 && status < 500) {
+            return refuse(ctx, status, 'ai_search_invalid_question');
+        }
+        getLogger(ctx.tenant).error(
+            `AI search request failed: ${errorMessage(error)}`,
+        );
+        // no detail: this API is public
+        refuse(ctx, 500, ANSWER_ERROR);
+    }
+};
+
+const app = new Koa();
+
+app.use(handleErrors);
+app.use(route.get('/config', getConfig));
+app.use(route.get('/:discussionId', getDiscussion));
+app.use(koaBodyParser({ enableTypes: ['json'], jsonLimit: '32kb' }));
+app.use(route.post('/messages', postMessage));
+
+export default app;
