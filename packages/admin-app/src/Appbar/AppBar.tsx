@@ -22,8 +22,9 @@ import { MobileNavigation } from '../Sidebar/Sidebar';
 import GoToPublicationButton, { getTenantName } from './GoToPublicationButton';
 import JobProgress from './JobProgress';
 import Menu from './Menu';
+import { APPBAR_HEIGHT } from '../ui/layout';
 
-export const APPBAR_HEIGHT = 56;
+export { APPBAR_HEIGHT };
 
 export const useIsMobile = () =>
     useMediaQuery((theme: Theme) => theme.breakpoints.down('md'));

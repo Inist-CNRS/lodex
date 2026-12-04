@@ -7,6 +7,7 @@ type SourceCodeFieldProps = {
     mode?: 'ini' | 'json';
     width?: string;
     height?: string;
+    theme?: 'monokai' | 'textmate';
 };
 
 export const FormSourceCodeField = ({
@@ -15,6 +16,7 @@ export const FormSourceCodeField = ({
     mode = 'ini',
     width,
     height,
+    theme,
 }: SourceCodeFieldProps) => {
     const { field } = useController({
         name,
@@ -30,6 +32,7 @@ export const FormSourceCodeField = ({
             mode={mode}
             width={width}
             height={height}
+            theme={theme}
         />
     );
 };

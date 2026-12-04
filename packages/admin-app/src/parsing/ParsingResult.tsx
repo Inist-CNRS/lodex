@@ -31,7 +31,6 @@ import {
     Stack,
     TablePagination,
     Tooltip,
-    Typography,
 } from '@mui/material';
 import { useLocation } from 'react-router-dom';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
@@ -39,7 +38,7 @@ import datasetApi from '../api/dataset';
 import { fromEnrichments, fromParsing } from '../selectors';
 import { DeleteFilteredButton } from './DeleteFilteredButton';
 import { DeleteManyButton } from './DeleteManyButton';
-import { DataGridToolbar } from '../ui';
+import { DataGridToolbar, PageHeader } from '../ui';
 import ParsingEditCell from './ParsingEditCell';
 
 const COLUMN_TYPE = {
@@ -152,7 +151,6 @@ const ColumnsToggle = ({
             sx={{
                 borderRadius: 3,
                 px: 1.25,
-                textTransform: 'none',
                 fontWeight: 400,
                 opacity: isShown ? 1 : 0.55,
                 ...(isEnrichment && {
@@ -629,43 +627,17 @@ export const ParsingResultComponent = ({
     return (
         <Box sx={styles.container}>
             {title !== undefined && (
-                <Stack
-                    direction="row"
-                    alignItems="baseline"
-                    flexWrap="wrap"
-                    columnGap={1}
-                    sx={{ mb: 1.5 }}
-                >
-                    <Typography
-                        component="h1"
-                        sx={{
-                            fontSize: { xs: 17, md: 20 },
-                            fontWeight: 600,
-                            color: 'text.primary',
-                            overflowWrap: 'anywhere',
-                        }}
-                    >
-                        <TitleIcon
-                            color="primary"
-                            sx={{ verticalAlign: '-0.2em', mr: 0.75 }}
-                        />
-                        {title}
-                    </Typography>
-                    {total !== undefined && (
-                        <Typography
-                            sx={{
-                                fontSize: 12,
-                                color: 'text.secondary',
-                                display: { xs: 'none', sm: 'block' },
-                            }}
-                        >
-                            {translate('dataset_size', {
-                                smart_count: total,
-                                columns: loadedColumns + enrichedColumns,
-                            })}
-                        </Typography>
-                    )}
-                </Stack>
+                <PageHeader
+                    icon={<TitleIcon color="primary" />}
+                    title={title}
+                    meta={
+                        total !== undefined &&
+                        translate('dataset_size', {
+                            smart_count: total,
+                            columns: loadedColumns + enrichedColumns,
+                        })
+                    }
+                />
             )}
             {notice}
             <Box sx={styles.grid}>

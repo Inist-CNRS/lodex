@@ -1,11 +1,12 @@
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
 import {
+    alpha,
     Box,
     ButtonBase,
-    Chip,
     Dialog,
     IconButton,
     InputAdornment,
@@ -17,7 +18,7 @@ import {
     useMediaQuery,
     type Theme,
 } from '@mui/material';
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useId, useMemo, useState, type ReactNode } from 'react';
 import { normalize } from './ColumnAutocomplete';
 
 export type CatalogLink = { href: string; label: string; icon: ReactNode };
@@ -28,6 +29,8 @@ export type CatalogItem = {
     description?: string;
     category: string;
     icon?: ReactNode;
+    // a technical detail at the bottom of the card, e.g. the URL of a service
+    code?: string;
     links?: CatalogLink[];
 };
 
@@ -47,32 +50,58 @@ const CatalogCard = ({
     onSelect,
 }: CatalogCardProps) => {
     const { translate } = useTranslate();
+    // the dialog opens on the current item
+    const scrollIntoView = useCallback(
+        (node: HTMLElement | null) => {
+            const list = node?.parentElement;
+            if (!node || !list || !isSelected) return;
+            // only the list: scrollIntoView would also shift the dialog
+            list.scrollTop +=
+                node.getBoundingClientRect().top -
+                list.getBoundingClientRect().top -
+                (list.clientHeight - node.clientHeight) / 2;
+        },
+        [isSelected],
+    );
     return (
         <Box
+            ref={scrollIntoView}
             role="listitem"
             sx={{
                 position: 'relative',
                 display: 'flex',
                 gap: 1.25,
-                p: 1.25,
+                px: 1.5,
+                py: 1.25,
                 border: 1,
                 borderRadius: 2,
                 borderColor: isSelected ? 'primary.main' : 'divider',
-                backgroundColor: isSelected ? 'action.selected' : 'transparent',
-                '&:hover': { borderColor: 'text.disabled' },
+                backgroundColor: (theme) =>
+                    isSelected
+                        ? alpha(theme.palette.primary.main, 0.07)
+                        : theme.palette.common.white,
+                '&:hover': {
+                    borderColor: isSelected ? 'primary.main' : 'text.disabled',
+                    backgroundColor: isSelected
+                        ? undefined
+                        : 'background.default',
+                },
             }}
         >
             {item.icon}
-            <Stack gap={0.5} sx={{ minWidth: 0, flex: 1 }}>
+            <Stack gap={0.75} sx={{ minWidth: 0, flex: 1 }}>
                 <ButtonBase
                     onClick={onSelect}
                     aria-pressed={isSelected}
                     sx={{
-                        justifyContent: 'flex-start',
+                        // not relative, so that the overlay below covers the card
+                        position: 'static',
+                        justifyContent: 'space-between',
                         textAlign: 'left',
                         fontWeight: 500,
                         fontSize: 13,
-                        gap: 0.5,
+                        color: 'text.primary',
+                        gap: 1,
                         // the whole card is clickable
                         '&::after': {
                             content: '""',
@@ -83,10 +112,10 @@ const CatalogCard = ({
                 >
                     {item.title}
                     {isSelected && (
-                        <Chip
-                            size="small"
+                        <CheckCircleIcon
                             color="primary"
-                            label={translate('catalog_current')}
+                            fontSize="small"
+                            titleAccess={translate('catalog_current')}
                         />
                     )}
                 </ButtonBase>
@@ -104,13 +133,43 @@ const CatalogCard = ({
                         {item.description}
                     </Typography>
                 )}
-                <Stack direction="row" alignItems="center" gap={1}>
+                <Stack
+                    direction="row"
+                    alignItems="center"
+                    gap={1}
+                    sx={{ minWidth: 0 }}
+                >
                     {category && (
-                        <Typography
-                            sx={{ fontSize: 11, color: 'text.secondary' }}
+                        <Box
+                            component="span"
+                            sx={{
+                                flex: 'none',
+                                fontSize: 12,
+                                px: 1.25,
+                                py: 0.25,
+                                borderRadius: 2.5,
+                                backgroundColor: 'action.hover',
+                            }}
                         >
                             {category}
-                        </Typography>
+                        </Box>
+                    )}
+                    {item.code && (
+                        <Box
+                            component="code"
+                            sx={{
+                                minWidth: 0,
+                                fontFamily:
+                                    'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                fontSize: 11,
+                                color: 'text.secondary',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                            }}
+                        >
+                            {item.code}
+                        </Box>
                     )}
                     <Box sx={{ flex: 1 }} />
                     {item.links?.map((link) => (
@@ -124,6 +183,8 @@ const CatalogCard = ({
                                     position: 'relative',
                                     zIndex: 1,
                                     display: 'flex',
+                                    color: 'text.secondary',
+                                    '&:hover': { color: 'primary.dark' },
                                 }}
                             >
                                 {link.icon}
@@ -146,6 +207,11 @@ type CatalogDialogProps = {
     onSelect(id: string): void;
     // ids shown first, in a "Suggérés" category opened by default
     suggestedIds?: string[];
+    // next to the title, e.g. "61 services"
+    subtitle?: string;
+    searchPlaceholder?: string;
+    // one card per row, for long descriptions; a grid otherwise
+    isList?: boolean;
 };
 
 const ALL = 'all';
@@ -161,6 +227,9 @@ export const CatalogDialog = ({
     selectedId,
     onSelect,
     suggestedIds = [],
+    subtitle,
+    searchPlaceholder,
+    isList = false,
 }: CatalogDialogProps) => {
     const { translate } = useTranslate();
     const isPhone = useMediaQuery((theme: Theme) =>
@@ -217,10 +286,16 @@ export const CatalogDialog = ({
             open={open}
             onClose={onClose}
             fullScreen={isPhone}
-            maxWidth="md"
+            maxWidth="lg"
             fullWidth
             aria-labelledby={titleId}
-            PaperProps={{ sx: { height: { sm: 560 } } }}
+            PaperProps={{
+                sx: {
+                    height: { sm: 'min(760px, calc(100vh - 64px))' },
+                    maxWidth: { sm: 1040 },
+                    borderRadius: { sm: 3 },
+                },
+            }}
         >
             <Stack
                 direction="row"
@@ -228,17 +303,32 @@ export const CatalogDialog = ({
                 gap={1}
                 sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider' }}
             >
-                <Typography
-                    id={titleId}
-                    component="h2"
-                    sx={{ fontSize: 15, fontWeight: 500, flex: 1 }}
-                >
-                    {title}
-                </Typography>
+                <Stack direction="row" alignItems="baseline" gap={1}>
+                    <Typography
+                        id={titleId}
+                        component="h2"
+                        sx={{ fontSize: 15, fontWeight: 600 }}
+                    >
+                        {title}
+                    </Typography>
+                    {subtitle && (
+                        <Typography
+                            sx={{ fontSize: 12, color: 'text.secondary' }}
+                        >
+                            {subtitle}
+                        </Typography>
+                    )}
+                </Stack>
+                <Box sx={{ flex: 1 }} />
                 <IconButton
                     onClick={onClose}
                     aria-label={translate('close')}
                     size="small"
+                    sx={{
+                        border: 1,
+                        borderColor: 'divider',
+                        borderRadius: 1.5,
+                    }}
                 >
                     <CloseIcon />
                 </IconButton>
@@ -246,7 +336,11 @@ export const CatalogDialog = ({
             <Box
                 sx={{
                     display: 'grid',
-                    gridTemplateColumns: { xs: '1fr', sm: '200px 1fr' },
+                    // minmax(0, …): long URLs must not widen the dialog
+                    gridTemplateColumns: {
+                        xs: 'minmax(0, 1fr)',
+                        sm: '200px minmax(0, 1fr)',
+                    },
                     gridTemplateRows: { xs: 'auto 1fr', sm: '1fr' },
                     minHeight: 0,
                     flex: 1,
@@ -264,6 +358,7 @@ export const CatalogDialog = ({
                         borderRight: { sm: 1 },
                         borderBottom: { xs: 1, sm: 0 },
                         borderColor: 'divider',
+                        backgroundColor: 'background.default',
                     }}
                 >
                     {tabs.map((tab) => {
@@ -279,6 +374,7 @@ export const CatalogDialog = ({
                                 sx={{
                                     flex: 'none',
                                     justifyContent: 'flex-start',
+                                    textAlign: 'left',
                                     gap: 1,
                                     px: 1.25,
                                     py: 0.75,
@@ -288,9 +384,18 @@ export const CatalogDialog = ({
                                         ? 'primary.dark'
                                         : 'text.primary',
                                     fontWeight: isCurrent ? 500 : 400,
-                                    backgroundColor: isCurrent
-                                        ? 'action.selected'
-                                        : 'transparent',
+                                    backgroundColor: (theme) =>
+                                        isCurrent
+                                            ? alpha(
+                                                  theme.palette.primary.main,
+                                                  0.14,
+                                              )
+                                            : 'transparent',
+                                    '&:hover': {
+                                        backgroundColor: isCurrent
+                                            ? undefined
+                                            : 'action.hover',
+                                    },
                                 }}
                             >
                                 {tab.icon}
@@ -315,7 +420,9 @@ export const CatalogDialog = ({
                         size="small"
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
-                        placeholder={translate('catalog_search')}
+                        placeholder={
+                            searchPlaceholder ?? translate('catalog_search')
+                        }
                         inputProps={{
                             'aria-label': translate('catalog_search'),
                         }}
@@ -327,6 +434,15 @@ export const CatalogDialog = ({
                             ),
                         }}
                         autoFocus
+                        sx={{
+                            '& .MuiOutlinedInput-root': {
+                                fontSize: 13,
+                                borderRadius: 1.5,
+                            },
+                            '& .Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                borderWidth: 1,
+                            },
+                        }}
                     />
                     <Box
                         role="list"
@@ -334,8 +450,10 @@ export const CatalogDialog = ({
                             overflow: 'auto',
                             display: 'grid',
                             gridTemplateColumns: {
-                                xs: '1fr',
-                                sm: 'repeat(auto-fill, minmax(230px, 1fr))',
+                                xs: 'minmax(0, 1fr)',
+                                sm: isList
+                                    ? 'minmax(0, 1fr)'
+                                    : 'repeat(auto-fill, minmax(230px, 1fr))',
                             },
                             alignContent: 'start',
                             gap: 1,

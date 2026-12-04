@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { render } from '../test-utils';
 import { ActionDock } from './ActionDock';
 
@@ -43,7 +43,7 @@ describe('ActionDock', () => {
         expect(screen.queryByRole('button', { name: 'save' })).toBeNull();
     });
 
-    it('opens and closes the preview, keeping its summary visible', () => {
+    it('opens and closes the preview, keeping its summary visible', async () => {
         render(
             <ActionDock
                 isDirty={false}
@@ -65,5 +65,13 @@ describe('ActionDock', () => {
         fireEvent.click(toggle);
         expect(toggle).toHaveAttribute('aria-expanded', 'true');
         expect(screen.getByText('Toutes les valeurs')).toBeVisible();
+
+        // a click in the preview keeps it, a click on the page closes it
+        fireEvent.click(screen.getByText('Toutes les valeurs'));
+        expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        // the listener starts one tick after the mount
+        await act(() => new Promise((resolve) => setTimeout(resolve)));
+        fireEvent.click(document.body);
+        expect(toggle).toHaveAttribute('aria-expanded', 'false');
     });
 });

@@ -15,16 +15,6 @@ describe('FormSection', () => {
         );
         const section = screen.getByRole('region', { name: 'Service web' });
         expect(section).toContainElement(screen.getByLabelText('URL'));
-        expect(screen.queryByText('to_fill_in')).toBeNull();
-    });
-
-    it('flags a section with a required value still empty', () => {
-        render(
-            <FormSection title="Colonnes sources" incomplete>
-                <span />
-            </FormSection>,
-        );
-        expect(screen.getByText('to_fill_in')).toBeInTheDocument();
     });
 });
 

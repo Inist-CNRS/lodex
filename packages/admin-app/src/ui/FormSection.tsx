@@ -1,6 +1,38 @@
-import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { Box, Chip, Paper, Stack, Typography } from '@mui/material';
+import { Box, Paper, Stack, Typography } from '@mui/material';
 import { useId, type ReactNode } from 'react';
+
+// Fields of the redesign: the label above a compact input, not inside its border
+const stackedFieldsSx = {
+    '& .MuiInputLabel-root': {
+        position: 'static',
+        transform: 'none',
+        maxWidth: 'none',
+        mb: 0.625,
+        fontSize: 12,
+        lineHeight: 1.4,
+        color: 'text.secondary',
+    },
+    '& .MuiInputLabel-root.Mui-focused': { color: 'text.secondary' },
+    '& .MuiInputLabel-root.Mui-error': { color: 'error.main' },
+    '& .MuiOutlinedInput-root': {
+        fontSize: 13,
+        borderRadius: 1.5,
+        backgroundColor: 'common.white',
+    },
+    '& .MuiOutlinedInput-notchedOutline': { top: 0, borderColor: 'divider' },
+    '& .MuiOutlinedInput-notchedOutline legend': { display: 'none' },
+    '& .Mui-focused .MuiOutlinedInput-notchedOutline': { borderWidth: 1 },
+    '& .MuiOutlinedInput-input': { height: 'auto', py: '7px', px: '9px' },
+    '& .MuiAutocomplete-root .MuiOutlinedInput-root': {
+        py: '2px',
+        pl: '3px',
+    },
+    '& .MuiAutocomplete-root .MuiOutlinedInput-root .MuiAutocomplete-input': {
+        py: '5px',
+        px: '6px',
+    },
+    '& .MuiFormHelperText-root': { mx: 0, fontSize: 11.5 },
+};
 
 // A card holding the stacked sections of a form (enrichment, precomputed, config…)
 export const FormSections = ({ children }: { children: ReactNode }) => (
@@ -8,11 +40,12 @@ export const FormSections = ({ children }: { children: ReactNode }) => (
         variant="outlined"
         sx={{
             borderRadius: 2.5,
-            backgroundColor: 'background.default',
+            backgroundColor: 'common.white',
             '& > section + section': {
                 borderTop: 1,
                 borderColor: 'divider',
             },
+            ...stackedFieldsSx,
         }}
     >
         {children}
@@ -23,17 +56,10 @@ type FormSectionProps = {
     title: string;
     icon?: ReactNode;
     // a required value of the section is still empty
-    incomplete?: boolean;
     children: ReactNode;
 };
 
-export const FormSection = ({
-    title,
-    icon,
-    incomplete = false,
-    children,
-}: FormSectionProps) => {
-    const { translate } = useTranslate();
+export const FormSection = ({ title, icon, children }: FormSectionProps) => {
     const titleId = useId();
     return (
         <Box
@@ -53,18 +79,14 @@ export const FormSection = ({
                 <Typography
                     id={titleId}
                     component="h3"
-                    sx={{ fontSize: 14, fontWeight: 500 }}
+                    sx={{
+                        fontSize: 14,
+                        fontWeight: 600,
+                        color: 'text.primary',
+                    }}
                 >
                     {title}
                 </Typography>
-                {incomplete && (
-                    <Chip
-                        size="small"
-                        color="warning"
-                        variant="outlined"
-                        label={translate('to_fill_in')}
-                    />
-                )}
             </Stack>
             <Stack gap={1.5}>{children}</Stack>
         </Box>

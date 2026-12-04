@@ -11,6 +11,11 @@ import { createContext, useContext, useMemo, useState } from 'react';
 // A dataset can have hundreds of columns: the list shows the first ones only
 export const MAX_SHOWN_OPTIONS = 50;
 
+const monospace = {
+    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+    fontSize: 12.5,
+};
+
 export const normalize = (value: string) =>
     value
         .normalize('NFD')
@@ -145,8 +150,9 @@ export const ColumnAutocomplete = (props: SingleProps | MultipleProps) => {
                 disableCloseOnSelect={props.multiple}
                 disabled={disabled}
                 PaperComponent={OptionsPaper}
+                sx={{ '& .MuiAutocomplete-input': monospace }}
                 renderOption={(optionProps, option) => (
-                    <li {...optionProps} key={option}>
+                    <li {...optionProps} key={option} style={monospace}>
                         <Highlighted text={option} query={query.trim()} />
                     </li>
                 )}
