@@ -1,51 +1,53 @@
-import { useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import {
-    Box,
-    Button,
-    Chip,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    LinearProgress,
-    Typography,
-} from '@mui/material';
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type ComponentType,
+} from 'react';
+import { Box, Button, Divider, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import type { FileObject } from 'mui-file-dropzone';
-import {
-    getModelTitleKey,
-    isSiteGenerationActive,
-    type CatalogModel,
-} from '@lodex/common';
+import { getModelNameKey, type CatalogModel } from '@lodex/common';
 import { ConfirmPopup } from '@lodex/frontend-common/components/ConfirmPopup';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import {
     getDatasetSource,
     type DatasetSourceTab,
 } from '../upload/DatasetSourceInput';
-import { DataStep } from './DataStep';
+import { DataHelp, DataStep } from './DataStep';
 import { GenerationError } from './GenerationError';
+import { ModelDetails } from './ModelDetails';
 import { ModelStep } from './ModelStep';
 import { PublishStep } from './PublishStep';
-import { SiteInfoStep } from './SiteInfoStep';
-import { getPreselectedTheme, ThemeStep } from './ThemeStep';
+import { SiteRecap, type SiteRecapChoices } from './SiteRecap';
+import { PersonalizationStep } from './PersonalizationStep';
+import { getPreselectedTheme } from './ThemeStep';
 import { useGetAvailableThemes } from '../configTenant/useGetAvailableThemes';
 import { useDisplayableModels } from './useDisplayableModels';
 import { useGenerateSite } from './useGenerateSite';
 import { getUploadView } from './uploadSteps';
+import { WizardLayout } from './WizardLayout';
+import { WizardWelcome } from './WizardWelcome';
+import { WizardStepper } from './WizardStepper';
+import { getDataSummary } from './wizardSummary';
 import {
-    GENERATION_DIALOG_PAPER_PROPS,
-    WIZARD_DIALOG_PAPER_PROPS,
-} from './wizardDialogPaper';
-import { getDisplayedSteps } from '../siteGeneration/displayedSteps';
+    getDisplayedSteps,
+    getStepsProgress,
+} from '../siteGeneration/displayedSteps';
+import { SiteGenerationContent } from '../siteGeneration/SiteGenerationContent';
 import { SiteGenerationHeader } from '../siteGeneration/SiteGenerationHeader';
 import { SiteGenerationSteps } from '../siteGeneration/SiteGenerationSteps';
+import { useGenerationDisplay } from '../siteGeneration/useGenerationDisplay';
 import { useSiteGeneration } from '../siteGeneration/useSiteGeneration';
 import {
     forgetWizardChoices,
+    forgetWizardDraft,
     recallWizardChoices,
+    recallWizardDraft,
     rememberWizardChoices,
+    rememberWizardDraft,
     type RememberedWizardChoices,
 } from './wizardMemory';
 
@@ -73,10 +75,23 @@ type StepProps = {
     // the only observer of the themes: another one would refetch a failed
     // query with its own options
     themesQuery: ReturnType<typeof useGetAvailableThemes>;
+    // the link to the manual mode of the first step
+    onManual: () => void;
+    // what the recap of the last step shows, and where it sends back
+    recap: SiteRecapChoices;
+    onEdit: (step: 'model' | 'data' | 'personalization') => void;
 };
 
 type WizardStep = {
+    // the label in the column of steps, and the title of the page
+    labelKey: string;
+    titleKey: string;
+    optional?: boolean;
     Component: ComponentType<StepProps>;
+    // a column on the right of the step
+    Aside?: ComponentType<StepProps>;
+    // no column at all while there is nothing to show in it
+    hasAside?: (props: StepProps) => boolean;
     canContinue: (state: WizardState) => boolean;
 };
 
@@ -97,7 +112,7 @@ const INITIAL_STATE: WizardState = {
     siteName: '',
     siteDescription: '',
     theme: '',
-    autoPublish: false,
+    autoPublish: true,
     lostFileNames: [],
 };
 
@@ -120,44 +135,47 @@ const fromRemembered = ({
     lostFileNames: fileNames,
 });
 
-const ModelStepContent = ({ state, onChange, models }: StepProps) => (
+const chooseModel = (
+    models: CatalogModel[],
+    modelId: string,
+): Partial<WizardState> => ({
+    modelId,
+    // open the first import type allowed by the model
+    tab:
+        models.find((model) => model.id === modelId)?.importTypes[0] ??
+        INITIAL_STATE.tab,
+    // the inputs of the previous model may not be offered anymore
+    files: INITIAL_STATE.files,
+    lostFileNames: INITIAL_STATE.lostFileNames,
+    url: INITIAL_STATE.url,
+    text: INITIAL_STATE.text,
+    // forgets the theme picked for the previous model
+    theme: INITIAL_STATE.theme,
+});
+
+const ModelStepContent = ({ state, onChange, models, onManual }: StepProps) => (
     <ModelStep
         models={models}
         selectedId={state.modelId}
-        onSelect={(modelId) =>
-            onChange(
-                // the catalog dialog also selects the model already selected:
-                // its inputs and theme are kept
-                modelId === state.modelId
-                    ? { modelId }
-                    : {
-                          modelId,
-                          // open the first import type allowed by the model
-                          tab:
-                              models.find((model) => model.id === modelId)
-                                  ?.importTypes[0] ?? INITIAL_STATE.tab,
-                          // the inputs of the previous model may not be
-                          // offered anymore
-                          files: INITIAL_STATE.files,
-                          lostFileNames: INITIAL_STATE.lostFileNames,
-                          url: INITIAL_STATE.url,
-                          text: INITIAL_STATE.text,
-                          // forgets the theme picked for the previous model
-                          theme: INITIAL_STATE.theme,
-                      },
-            )
-        }
+        onManual={onManual}
+        onSelect={(modelId) => onChange(chooseModel(models, modelId))}
     />
 );
 
+const ModelStepAside = ({ model }: StepProps) =>
+    model ? <ModelDetails model={model} /> : null;
+
 const modelStep: WizardStep = {
+    labelKey: 'site_wizard_step_model',
+    titleKey: 'site_wizard_model_title',
     Component: ModelStepContent,
+    Aside: ModelStepAside,
+    hasAside: ({ model }) => !!model,
     canContinue: (state) => !!state.modelId,
 };
 
 const DataStepContent = ({ state, onChange, model }: StepProps) => (
     <DataStep
-        model={model}
         tabs={model?.importTypes}
         tab={state.tab}
         onTabChange={(tab) => onChange({ tab })}
@@ -171,47 +189,48 @@ const DataStepContent = ({ state, onChange, model }: StepProps) => (
     />
 );
 
+const DataStepAside = ({ model }: StepProps) =>
+    model ? <DataHelp model={model} /> : null;
+
 const dataStep: WizardStep = {
+    labelKey: 'site_wizard_step_data',
+    titleKey: 'site_wizard_data_title',
     Component: DataStepContent,
+    Aside: DataStepAside,
+    hasAside: ({ model }) => !!model,
     canContinue: (state) => getDatasetSource(state) !== null,
 };
 
-const SiteInfoStepContent = ({ state, onChange }: StepProps) => (
-    <SiteInfoStep
+const PersonalizationStepContent = ({
+    state,
+    onChange,
+    model,
+    themesQuery,
+}: StepProps) => (
+    <PersonalizationStep
         siteName={state.siteName}
         onSiteNameChange={(siteName) => onChange({ siteName })}
         siteDescription={state.siteDescription}
         onSiteDescriptionChange={(siteDescription) =>
             onChange({ siteDescription })
         }
+        themeStepProps={{
+            model,
+            themes: themesQuery.data,
+            isLoading: themesQuery.isLoading,
+            // a failed refetch keeps the list loaded before
+            hasError: !!themesQuery.error && !themesQuery.data,
+            theme: state.theme,
+            onThemeChange: (theme) => onChange({ theme }),
+        }}
     />
 );
 
-const siteInfoStep: WizardStep = {
-    Component: SiteInfoStepContent,
-    // both fields are optional
-    canContinue: () => true,
-};
-
-const ThemeStepContent = ({
-    state,
-    onChange,
-    model,
-    themesQuery,
-}: StepProps) => (
-    <ThemeStep
-        model={model}
-        themes={themesQuery.data}
-        isLoading={themesQuery.isLoading}
-        // a failed refetch keeps the list loaded before
-        hasError={!!themesQuery.error && !themesQuery.data}
-        theme={state.theme}
-        onThemeChange={(theme) => onChange({ theme })}
-    />
-);
-
-const themeStep: WizardStep = {
-    Component: ThemeStepContent,
+const personalizationStep: WizardStep = {
+    labelKey: 'site_wizard_step_personalization',
+    titleKey: 'site_wizard_personalization_title',
+    optional: true,
+    Component: PersonalizationStepContent,
     // once the themes are loaded, or failed to
     canContinue: (state) => !!state.theme,
 };
@@ -223,40 +242,71 @@ const PublishStepContent = ({ state, onChange }: StepProps) => (
     />
 );
 
+const PublishStepAside = ({ recap, models, onEdit }: StepProps) => (
+    <SiteRecap choices={recap} models={models} onEdit={onEdit} />
+);
+
 const publishStep: WizardStep = {
+    labelKey: 'site_wizard_publish_title',
+    titleKey: 'site_wizard_publish_title',
     Component: PublishStepContent,
+    Aside: PublishStepAside,
     canContinue: () => true,
 };
 
 const STEPS: WizardStep[] = [
     modelStep,
     dataStep,
-    siteInfoStep,
-    themeStep,
+    personalizationStep,
     publishStep,
 ];
+// a reload loses the files: back to the data step to select them again
+const restoreDraft = (): { index: number; state: WizardState } | null => {
+    const draft = recallWizardDraft();
+    if (!draft) {
+        return null;
+    }
+    const state = fromRemembered(draft.choices);
+    const dataIndex = STEPS.indexOf(dataStep);
+    return {
+        state,
+        index:
+            draft.index > dataIndex && !getDatasetSource(state)
+                ? dataIndex
+                : Math.min(Math.max(draft.index, 0), STEPS.length - 1),
+    };
+};
+
 // a generation error is mostly about the data: show it from the data step on
 const FIRST_STEP_WITH_ERROR = STEPS.indexOf(dataStep);
 
-// dismissed: the user chose to configure the site manually (first step);
-// cancelled: the user left a later step;
-// handedOver: the upload is queued, the progress dialog follows the
-// generation. The wizard keeps its choices, for a retry of the data import.
-export type SiteWizardCloseReason = 'handedOver' | 'dismissed' | 'cancelled';
+// dismissed: the user took the link to the manual mode of the first step (the
+// dismissal is remembered); cancelled: the user left with "Quitter
+// l'assistant". Once the upload is queued, the wizard does not leave by
+// itself: it keeps its choices, for a retry of the data import.
+export type SiteWizardLeaveReason = 'dismissed' | 'cancelled';
 
 // why the progress dialog reopens the wizard after a failed data import:
 // send the same data again, or change them (the loader read no line)
 export type SiteWizardReopen = 'retryImport' | 'changeData';
 
 type SiteWizardProps = {
-    open: boolean;
-    onClose: (reason: SiteWizardCloseReason) => void;
+    onLeave: (reason: SiteWizardLeaveReason) => void;
     // a new count for each reopen
     reopen?: { action: SiteWizardReopen; count: number };
+    // the generated site is closed, published or not
+    onSuccessClose?: () => void;
+    // opened to generate from a model: no welcome, the first model chosen
+    startsOnFirstStep?: boolean;
 };
 
-export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
-    const { translate } = useTranslate();
+export const SiteWizard = ({
+    onLeave,
+    reopen,
+    onSuccessClose,
+    startsOnFirstStep = false,
+}: SiteWizardProps) => {
+    const { translate, locale } = useTranslate();
     const models = useDisplayableModels();
     const {
         generate,
@@ -268,25 +318,45 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
         error,
         clearError,
     } = useGenerateSite();
-    // fetched once opened, before the theme step that needs it: the host
-    // keeps the wizard mounted while closed
+    // fetched from the start, before the theme step that needs it
     const themesQuery = useGetAvailableThemes({
-        enabled: open,
         // the step falls back to a theme without the list: no need to wait
         retry: false,
     });
-    const [index, setIndex] = useState(0);
-    const [userState, setState] = useState<WizardState>(INITIAL_STATE);
+    // the welcome comes before the first step; a reopen skips it. Generating
+    // from a model starts over: a draft left in the tab (by the logo or the
+    // back button) is dropped.
+    const [draft] = useState(() => {
+        if (startsOnFirstStep) {
+            forgetWizardDraft();
+            return null;
+        }
+        return restoreDraft();
+    });
+    const [hasStarted, setHasStarted] = useState(!!draft || startsOnFirstStep);
+    const [index, setIndex] = useState(draft?.index ?? 0);
+    const [userState, setState] = useState<WizardState>(() =>
+        draft
+            ? draft.state
+            : startsOnFirstStep && models[0]
+              ? { ...INITIAL_STATE, ...chooseModel(models, models[0].id) }
+              : INITIAL_STATE,
+    );
     const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
+    // what the open confirmation leaves with
+    const [leaveReason, setLeaveReason] =
+        useState<SiteWizardLeaveReason>('cancelled');
     const [isStopConfirmOpen, setIsStopConfirmOpen] = useState(false);
-    // handed over to the progress dialog: a fade out would show the last
-    // step again (the upload is over) above the progress dialog
-    const [isHandedOver, setIsHandedOver] = useState(false);
     const isSubmittingRef = useRef(false);
+    // the generation sent last: the upload stays on screen until the
+    // generation shows, without the last step in between
+    const [sentRunId, setSentRunId] = useState<string>();
+    // the choices of the generation running before a reload, for its recap
+    const [recalledAtMount] = useState(recallWizardChoices);
 
     const step = STEPS[index];
     const isLastStep = index === STEPS.length - 1;
-    const { Component } = step;
+    const { Component, Aside } = step;
     const model = models.find(({ id }) => id === userState.modelId);
     const state = {
         ...userState,
@@ -299,15 +369,12 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
 
     const uploadView = model ? getUploadView(model, state) : undefined;
     const uploadSteps = uploadView ? getDisplayedSteps(uploadView) : [];
-    // the upload is shown as the progress dialog that follows it
-    const isUploadShown = isGenerating && !!model;
-    // The server pushes the generation before the upload request ends: the
-    // progress dialog then opens, and the wizard leaves in the same render.
-    // Left open until the request ends, both backdrops would stack and
-    // darken the page for a moment.
     const { generation } = useSiteGeneration();
-    const isTakenOver =
-        isGenerating && isSiteGenerationActive(generation?.status);
+    const generationDisplay = useGenerationDisplay('wizard');
+    // the upload is shown as the generation that follows it
+    const isUploadShown =
+        !!model &&
+        (isGenerating || (!!sentRunId && generation?.runId !== sentRunId));
     // the upload ended (queued, failed or cancelled): nothing to stop
     const isStopConfirmShown = isStopConfirmOpen && canCancel;
 
@@ -327,17 +394,16 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
         setState((current) => ({ ...current, ...patch }));
     };
 
-    const close = (reason: SiteWizardCloseReason) => {
-        if (reason !== 'handedOver') {
-            setIndex(0);
-            setState(INITIAL_STATE);
-            forgetWizardChoices();
-        }
+    const close = (reason: SiteWizardLeaveReason) => {
+        setHasStarted(false);
+        setIndex(0);
+        setState(INITIAL_STATE);
+        forgetWizardChoices();
+        forgetWizardDraft();
         setIsCancelConfirmOpen(false);
-        setIsHandedOver(reason === 'handedOver');
-        // the dialog stays open while an error is displayed
+        // the page stays while an error is displayed
         clearError();
-        onClose(reason);
+        onLeave(reason);
     };
 
     // from the given state: a reopen restores it in the same render
@@ -351,6 +417,7 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
         // a confirmation left open by the previous upload must not show
         // again over this one
         setIsStopConfirmOpen(false);
+        setSentRunId(undefined);
         try {
             const runId = await generate(fromModel, source, {
                 siteName: fromState.siteName,
@@ -359,7 +426,9 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
                 autoPublish: fromState.autoPublish,
             });
             rememberWizardChoices(toRemembered(fromState, runId));
-            close('handedOver');
+            // the generation takes over: a reload shows it, not the steps
+            forgetWizardDraft();
+            setSentRunId(runId);
         } catch {
             // the error is displayed from useGenerateSite
         } finally {
@@ -368,6 +437,8 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
     };
 
     const handleReopen = (action: SiteWizardReopen) => {
+        // even when there is nothing to reopen: it starts over on the first step
+        setHasStarted(true);
         // a reload (or a page outside the data screens) emptied the wizard:
         // the choices come back from the tab, only those of the generation
         // that failed (one stopped elsewhere leaves its choices behind)
@@ -415,6 +486,19 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
         handleReopenRef.current(reopenAction);
     }, [reopenAction, reopenCount, hasModels]);
 
+    // the steps survive a reload, until the generation is sent. Not the
+    // pasted text, written on each keystroke: a large one would slow the
+    // typing, and could exceed the storage quota. A reload loses it, as the
+    // files.
+    useEffect(() => {
+        if (hasStarted && !sentRunId && !isGenerating) {
+            rememberWizardDraft({
+                index,
+                choices: { ...toRemembered(userState), text: '' },
+            });
+        }
+    }, [hasStarted, index, userState, sentRunId, isGenerating]);
+
     const handleNext = () => {
         if (isLastStep) {
             handleGenerate();
@@ -423,181 +507,71 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
         setIndex(index + 1);
     };
 
-    return (
-        <Dialog
-            // the host keeps it open until it is closed
-            open={open && !isTakenOver}
-            fullWidth
-            maxWidth="md"
-            // only the cancel buttons close it, after a confirmation
-            disableEscapeKeyDown
-            transitionDuration={
-                isHandedOver || isTakenOver
-                    ? // a reopen takes over from the progress dialog
-                      { exit: 0, enter: reopen ? 0 : undefined }
-                    : undefined
-            }
-            PaperProps={
-                isUploadShown
-                    ? GENERATION_DIALOG_PAPER_PROPS
-                    : WIZARD_DIALOG_PAPER_PROPS
-            }
-        >
-            {isUploadShown ? (
-                <SiteGenerationHeader />
-            ) : (
-                <DialogTitle
-                    component="div"
-                    display="flex"
-                    justifyContent="space-between"
-                    alignItems="flex-start"
-                    gap={4}
-                    sx={{ p: 0, mb: 2 }}
-                >
-                    {/* the same header on every step */}
-                    <Box>
-                        {/* same heading style as AnnotationHeader */}
-                        <Typography
-                            variant="h1"
-                            fontSize={24}
-                            fontWeight={700}
-                            color="text.primary"
-                        >
-                            {translate('site_wizard_title')}
-                        </Typography>
-                        <Box
-                            display="flex"
-                            flexWrap="wrap"
-                            alignItems="center"
-                            columnGap={1.5}
-                        >
-                            <Typography color="text.secondary">
-                                {translate('site_wizard_subtitle')}
-                            </Typography>
-                            {/* the chosen model, once past its step */}
-                            {model && index > 0 && (
-                                <Chip
-                                    size="small"
-                                    color="primary"
-                                    variant="outlined"
-                                    label={translate(
-                                        getModelTitleKey(model.id),
-                                    )}
-                                />
-                            )}
-                        </Box>
-                    </Box>
-                    <Box
-                        display="flex"
-                        flexDirection="column"
-                        alignItems="flex-end"
-                        gap={1}
-                        pt={1}
-                        flexShrink={0}
-                    >
-                        <LinearProgress
-                            variant="determinate"
-                            value={((index + 1) / STEPS.length) * 100}
-                            sx={{ width: 240, height: 8, borderRadius: 4 }}
-                        />
-                        <Typography variant="body1">
-                            {`${index + 1}/${STEPS.length}`}
-                        </Typography>
-                    </Box>
-                </DialogTitle>
-            )}
-            {/* room for the halo of the running step, which the content clips */}
-            <DialogContent sx={{ px: 1.5, mx: -1.5 }}>
-                {isUploadShown ? (
-                    <SiteGenerationSteps
-                        steps={uploadSteps}
-                        appear
-                        view={uploadView}
-                        uploadProgress={uploadProgress}
-                    />
-                ) : (
-                    <>
-                        {error && index >= FIRST_STEP_WITH_ERROR && (
-                            <GenerationError error={error} />
-                        )}
-                        <Component
-                            state={state}
-                            onChange={handleChange}
-                            models={models}
-                            model={model}
-                            themesQuery={themesQuery}
-                        />
-                    </>
-                )}
-            </DialogContent>
-            {isUploadShown ? (
-                <DialogActions sx={{ px: 0, pb: 0 }}>
-                    {canCancel && (
-                        <Button
-                            color="inherit"
-                            onClick={() => setIsStopConfirmOpen(true)}
-                            // the cancel waits for the server (5 s at most)
-                            disabled={isCancelling}
-                        >
-                            {translate(
-                                isCancelling
-                                    ? 'site_wizard_cancelling'
-                                    : 'site_generation_stop',
-                            )}
-                        </Button>
-                    )}
-                </DialogActions>
-            ) : (
-                <DialogActions
-                    sx={{ justifyContent: 'space-between', px: 0, pb: 0 }}
-                >
-                    <Box>
-                        {index > 0 && (
-                            <Button
-                                color="inherit"
-                                startIcon={<ArrowBackIcon />}
-                                onClick={() => setIndex(index - 1)}
-                                disabled={isGenerating}
-                            >
-                                {translate('site_wizard_previous')}
-                            </Button>
-                        )}
-                    </Box>
-                    <Box display="flex" gap={1}>
-                        <Button
-                            color="inherit"
-                            onClick={() =>
-                                // nothing chosen yet: nothing to lose
-                                userState.modelId
-                                    ? setIsCancelConfirmOpen(true)
-                                    : close('dismissed')
-                            }
-                            disabled={isGenerating}
-                        >
-                            {translate(
-                                index === 0
-                                    ? 'site_wizard_manual'
-                                    : 'site_wizard_cancel',
-                            )}
-                        </Button>
-                        <Button
-                            variant="contained"
-                            color="primary"
-                            endIcon={
-                                isLastStep ? undefined : <ArrowForwardIcon />
-                            }
-                            onClick={handleNext}
-                            disabled={!step.canContinue(state) || isGenerating}
-                        >
-                            {translate(
-                                isLastStep
-                                    ? 'site_wizard_generate'
-                                    : 'site_wizard_next',
-                            )}
-                        </Button>
-                    </Box>
-                </DialogActions>
-            )}
+    // nothing chosen yet: nothing to lose
+    const handleLeave = (reason: SiteWizardLeaveReason) => {
+        // on the first step, the model is chosen by default: nothing to lose
+        if (index === 0 || !userState.modelId) {
+            close(reason);
+            return;
+        }
+        setLeaveReason(reason);
+        setIsCancelConfirmOpen(true);
+    };
+
+    const getRecap = (
+        from: WizardState,
+        fileNames: string[],
+    ): SiteRecapChoices => {
+        const theme = themesQuery.data?.find(
+            ({ value }) => value === from.theme,
+        );
+        return {
+            modelId: from.modelId,
+            dataSummary: getDataSummary(
+                { tab: from.tab, fileNames, url: from.url },
+                translate,
+            ),
+            siteName: from.siteName,
+            theme: theme ? theme.name[locale] : '',
+            autoPublish: from.autoPublish,
+        };
+    };
+    const recap = getRecap(
+        state,
+        state.files.map(({ file }) => file.name),
+    );
+    const dataSummary = recap.dataSummary;
+
+    const stepProps: StepProps = {
+        state,
+        onChange: handleChange,
+        models,
+        model,
+        themesQuery,
+        onManual: () => handleLeave('dismissed'),
+        recap,
+        onEdit: (target) =>
+            setIndex(
+                STEPS.indexOf(
+                    {
+                        model: modelStep,
+                        data: dataStep,
+                        personalization: personalizationStep,
+                    }[target],
+                ),
+            ),
+    };
+
+    const getSummary = (stepIndex: number) => {
+        const summarized = STEPS[stepIndex];
+        if (summarized === modelStep && model) {
+            return translate(getModelNameKey(model.id));
+        }
+        return summarized === dataStep ? dataSummary : undefined;
+    };
+
+    const popups = (
+        <>
             <ConfirmPopup
                 isOpen={isStopConfirmShown}
                 title={translate('site_generation_stop_title')}
@@ -614,8 +588,208 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
                 cancelLabel={translate('cancel')}
                 confirmLabel={translate('confirm')}
                 onCancel={() => setIsCancelConfirmOpen(false)}
-                onConfirm={() => close(index === 0 ? 'dismissed' : 'cancelled')}
+                onConfirm={() => close(leaveReason)}
             />
-        </Dialog>
+        </>
+    );
+
+    if (isUploadShown) {
+        return (
+            <>
+                <WizardLayout
+                    maxWidth={1120}
+                    aside={<SiteRecap choices={recap} models={models} />}
+                >
+                    <SiteGenerationHeader
+                        progress={getStepsProgress(uploadSteps)}
+                    />
+                    <SiteGenerationSteps
+                        steps={uploadSteps}
+                        cards
+                        appear
+                        view={uploadView}
+                        uploadProgress={uploadProgress}
+                    />
+                    <Box display="flex" mt={3.5}>
+                        {canCancel && (
+                            <Button
+                                variant="outlined"
+                                sx={{ minHeight: 44 }}
+                                onClick={() => setIsStopConfirmOpen(true)}
+                                // the cancel waits for the server (5 s at most)
+                                disabled={isCancelling}
+                            >
+                                {translate(
+                                    isCancelling
+                                        ? 'site_wizard_cancelling'
+                                        : 'site_generation_stop',
+                                )}
+                            </Button>
+                        )}
+                    </Box>
+                </WizardLayout>
+                {popups}
+            </>
+        );
+    }
+
+    if (
+        generationDisplay.generation &&
+        (generationDisplay.isOpen || generationDisplay.isSuccess)
+    ) {
+        // after a reload, the choices come back from the tab, only those of
+        // this generation
+        const generationRecap = userState.modelId
+            ? recap
+            : recalledAtMount &&
+                recalledAtMount.runId === generationDisplay.generation.runId
+              ? getRecap(
+                    fromRemembered(recalledAtMount),
+                    recalledAtMount.fileNames,
+                )
+              : null;
+        return (
+            <WizardLayout
+                maxWidth={1120}
+                aside={
+                    generationRecap && (
+                        <SiteRecap choices={generationRecap} models={models} />
+                    )
+                }
+            >
+                <SiteGenerationContent
+                    generation={generationDisplay.generation}
+                    isSuccess={generationDisplay.isSuccess}
+                    onSuccessClose={() => {
+                        generationDisplay.closeSuccess();
+                        onSuccessClose?.();
+                    }}
+                    onHold={generationDisplay.hold}
+                    isPage
+                />
+            </WizardLayout>
+        );
+    }
+
+    if (!hasStarted) {
+        return (
+            <WizardLayout maxWidth={1040}>
+                <WizardWelcome
+                    models={models}
+                    onStart={() => {
+                        // the first model is chosen by default
+                        if (!userState.modelId && models[0]) {
+                            setState((current) => ({
+                                ...current,
+                                ...chooseModel(models, models[0].id),
+                            }));
+                        }
+                        setHasStarted(true);
+                    }}
+                    // no model chosen yet: nothing to confirm
+                    onManual={() => onLeave('dismissed')}
+                />
+            </WizardLayout>
+        );
+    }
+
+    return (
+        <>
+            <WizardLayout
+                stepper={
+                    <WizardStepper
+                        steps={STEPS.map(
+                            ({ labelKey, optional }, stepIndex) => ({
+                                label: translate(labelKey),
+                                optional,
+                                summary: getSummary(stepIndex),
+                            }),
+                        )}
+                        current={index}
+                        onLeave={() => handleLeave('cancelled')}
+                    />
+                }
+                aside={
+                    Aside &&
+                    (!step.hasAside || step.hasAside(stepProps)) && (
+                        <Aside {...stepProps} />
+                    )
+                }
+                reservesAside
+            >
+                {/* the same header on every step */}
+                <Box mb={3}>
+                    <Typography
+                        color="primary"
+                        fontSize={13}
+                        fontWeight={500}
+                        letterSpacing="0.08em"
+                        textTransform="uppercase"
+                    >
+                        {translate('site_wizard_step_of', {
+                            index: index + 1,
+                            total: STEPS.length,
+                        })}
+                    </Typography>
+                    <Typography
+                        variant="h1"
+                        fontSize={24}
+                        fontWeight={400}
+                        lineHeight={1.334}
+                        mt={1}
+                    >
+                        {translate(step.titleKey)}
+                    </Typography>
+                </Box>
+                {error && index >= FIRST_STEP_WITH_ERROR && (
+                    <GenerationError error={error} />
+                )}
+                <Component {...stepProps} />
+                <Divider sx={{ my: 3 }} />
+                <Box
+                    display="flex"
+                    justifyContent="space-between"
+                    alignItems="center"
+                >
+                    <Box>
+                        {index > 0 && (
+                            <Button
+                                color="inherit"
+                                startIcon={<ArrowBackIcon />}
+                                onClick={() => setIndex(index - 1)}
+                                disabled={isGenerating}
+                                // its icon on the edge of the content above
+                                sx={{ ml: -1 }}
+                            >
+                                {translate('site_wizard_previous')}
+                            </Button>
+                        )}
+                    </Box>
+                    <Box display="flex" gap={1}>
+                        <Button
+                            variant="contained"
+                            color="primary"
+                            endIcon={
+                                isLastStep ? undefined : <ArrowForwardIcon />
+                            }
+                            onClick={handleNext}
+                            disabled={!step.canContinue(state) || isGenerating}
+                            sx={
+                                isLastStep
+                                    ? { minHeight: 48, px: 3.5, fontSize: 16 }
+                                    : undefined
+                            }
+                        >
+                            {translate(
+                                isLastStep
+                                    ? 'site_wizard_generate'
+                                    : 'site_wizard_next',
+                            )}
+                        </Button>
+                    </Box>
+                </Box>
+            </WizardLayout>
+            {popups}
+        </>
     );
 };

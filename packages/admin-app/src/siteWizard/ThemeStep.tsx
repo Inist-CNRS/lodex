@@ -52,15 +52,28 @@ export const ThemeStep = ({
         themes.find((available) => available.value === value);
 
     return (
-        <Box>
-            <StepTitle>{translate('site_wizard_theme_title')}</StepTitle>
-            <Typography color="text.secondary" sx={{ mt: 2 }}>
-                {translate('site_wizard_theme_hint')}
-            </Typography>
+        <Box
+            component="section"
+            display="flex"
+            flexDirection="column"
+            gap={2}
+            alignItems="flex-start"
+        >
+            <Box display="flex" flexDirection="column" gap={0.5}>
+                <StepTitle>{translate('site_wizard_theme_title')}</StepTitle>
+                <Typography
+                    fontSize={13}
+                    lineHeight={1.5}
+                    color="text.secondary"
+                    sx={{ opacity: 0.75 }}
+                >
+                    {translate('site_wizard_theme_hint')}
+                </Typography>
+            </Box>
             {isLoading ? (
-                <CircularProgress size={24} sx={{ mt: 3 }} />
+                <CircularProgress size={24} />
             ) : hasError ? (
-                <Alert severity="warning" sx={{ mt: 3 }}>
+                <Alert severity="warning">
                     {translate('site_wizard_themes_error')}
                 </Alert>
             ) : (
@@ -71,7 +84,11 @@ export const ThemeStep = ({
                     inputProps={{
                         'aria-label': translate('site_wizard_theme_title'),
                     }}
-                    sx={{ mt: 3, width: 'min(505px, 100%)' }}
+                    sx={{
+                        // as wide as the fields above it
+                        width: 'min(600px, 100%)',
+                        backgroundColor: 'background.paper',
+                    }}
                 >
                     {renderThemeOptions(themes, locale, recommended)}
                 </Select>
