@@ -30,6 +30,8 @@ export function* handleComputePublicationPreview() {
         // @ts-expect-error TS7057
         const lines = yield select(fromParsing.getExcerptLines);
         if (!fields.length || !lines.length) {
+            // nothing to compute: an empty preview, which stops the loader
+            yield put(computePublicationPreviewSuccess([]));
             return;
         }
         // @ts-expect-error TS7057
