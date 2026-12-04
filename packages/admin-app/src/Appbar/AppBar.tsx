@@ -93,11 +93,16 @@ const TenantName = () => (
 interface AppBarProps {
     // points at the site just generated
     isPublishedSiteHighlighted?: boolean;
+    // only the logo: the site wizard page is a focused flow
+    minimal?: boolean;
 }
 
 // Top bar: logo, instance, job progress, publication and the "⋮" menu. On small
 // screens, the sections and the publication move to a drawer
-const AppBar = ({ isPublishedSiteHighlighted = false }: AppBarProps) => {
+const AppBar = ({
+    isPublishedSiteHighlighted = false,
+    minimal = false,
+}: AppBarProps) => {
     const { translate } = useTranslate();
     const isMobile = useIsMobile();
     const [isNavigationOpen, setIsNavigationOpen] = useState(false);
@@ -114,6 +119,9 @@ const AppBar = ({ isPublishedSiteHighlighted = false }: AppBarProps) => {
     const goToSite = hasPublishedDataset && (
         <GoToPublicationButton isHighlighted={isPublishedSiteHighlighted} />
     );
+
+    // the site wizard page only shows the logo
+    const showControls = isAdmin && !minimal;
 
     return (
         <Box
@@ -134,7 +142,7 @@ const AppBar = ({ isPublishedSiteHighlighted = false }: AppBarProps) => {
                 borderColor: 'divider',
             }}
         >
-            {isAdmin && isMobile && (
+            {showControls && isMobile && (
                 <IconButton
                     onClick={() => setIsNavigationOpen(true)}
                     aria-label={translate('open_navigation')}
@@ -144,7 +152,7 @@ const AppBar = ({ isPublishedSiteHighlighted = false }: AppBarProps) => {
                 </IconButton>
             )}
             <Logo />
-            {isAdmin && !isMobile && (
+            {showControls && !isMobile && (
                 <>
                     <Box component="span" sx={{ color: 'divider' }}>
                         /
@@ -166,7 +174,7 @@ const AppBar = ({ isPublishedSiteHighlighted = false }: AppBarProps) => {
                         aria-label={translate('loading')}
                     />
                 )}
-                {isAdmin && (
+                {showControls && (
                     <>
                         <JobProgress />
                         {hasInvalidFields && <ValidationButton />}
@@ -180,7 +188,7 @@ const AppBar = ({ isPublishedSiteHighlighted = false }: AppBarProps) => {
                     </>
                 )}
             </Stack>
-            {isAdmin && isMobile && (
+            {showControls && isMobile && (
                 <MobileNavigation
                     open={isNavigationOpen}
                     onClose={() => setIsNavigationOpen(false)}

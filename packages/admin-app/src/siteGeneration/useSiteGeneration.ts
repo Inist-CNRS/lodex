@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
 import { io } from 'socket.io-client';
@@ -41,19 +41,36 @@ export const getRefetchInterval = (
         : false;
 };
 
-// The server pushes the generation on every change: the dialog does not wait
-// for its next poll, which a task blocking the server would delay (the app
-// bar, pushed as well, would then be ahead of it). To use once.
-// Returns the import in progress, as in the app bar, null otherwise.
+// Client state shared by every view through the query cache: never fetched,
+// set with setQueryData. Not under SITE_GENERATION_QUERY_KEY, whose
+// invalidations must not reach it.
+const HELD_GENERATION_QUERY_KEY = ['held-site-generation'];
+const IMPORT_PROGRESS_QUERY_KEY = ['site-generation-import-progress'];
+
+const useClientState = <T>(queryKey: string[]) =>
+    useQuery<T | null>({
+        queryKey,
+        queryFn: () => null,
+        initialData: null,
+        staleTime: Infinity,
+    }).data;
+
+// the import in progress, as in the app bar, null otherwise
 export type ImportProgress = { status: string; lines: number };
 
+export const useImportProgress = () =>
+    useClientState<ImportProgress>(IMPORT_PROGRESS_QUERY_KEY);
+
+// The server pushes the generation on every change: the dialog does not wait
+// for its next poll, which a task blocking the server would delay (the app
+// bar, pushed as well, would then be ahead of it). Mounted once in the app:
+// the views read the import in progress with useImportProgress.
 export const useSiteGenerationPush = () => {
     const queryClient = useQueryClient();
     const isAdmin: boolean = useSelector(fromUser.isAdmin);
-    const [importProgress, setImportProgress] = useState<ImportProgress | null>(
-        null,
-    );
     useEffect(() => {
+        const setImportProgress = (progress: ImportProgress | null) =>
+            queryClient.setQueryData(IMPORT_PROGRESS_QUERY_KEY, progress);
         if (!isAdmin) {
             return;
         }
@@ -88,7 +105,6 @@ export const useSiteGenerationPush = () => {
             socket.disconnect();
         };
     }, [isAdmin, queryClient]);
-    return importProgress;
 };
 
 export const useSiteGeneration = () => {
@@ -115,11 +131,29 @@ export const useSiteGeneration = () => {
         mutationFn: stopSiteGeneration,
         onSettled,
     });
+    // A retried data import is stopped (pushed at once) long before the
+    // relaunch answers, once the failed import is dropped: every view (the
+    // wizard page, the app's dialog) keeps the generation held until then,
+    // or the instance would look done with the failed rows still there.
+    const heldGeneration = useClientState<SiteGenerationView>(
+        HELD_GENERATION_QUERY_KEY,
+    );
+    const hold = useCallback(
+        (generation?: SiteGenerationView) =>
+            queryClient.setQueryData(
+                HELD_GENERATION_QUERY_KEY,
+                generation ?? null,
+            ),
+        [queryClient],
+    );
 
     return {
         // an expired session must not leave a frozen progress on screen
         generation:
-            isAdmin && !isUnauthorized(error) ? data?.generation : undefined,
+            isAdmin && !isUnauthorized(error)
+                ? heldGeneration ?? data?.generation
+                : undefined,
+        hold,
         relaunch: () => relaunchMutation.mutateAsync(),
         stop: () => stopMutation.mutateAsync(),
         isActing: relaunchMutation.isLoading || stopMutation.isLoading,

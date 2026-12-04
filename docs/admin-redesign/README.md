@@ -78,6 +78,6 @@ After each merge of the integration branch into the redesign branch:
 3. Add the new feature to the area's checklist in [`parity/`](./parity), so it is not lost when that area is redesigned.
 4. Note the merge in the table below.
 
-| Date | Integration commit | Admin changes ported |
-| ---- | ------------------ | -------------------- |
-|      |                    |                      |
+| Date       | Integration commit | Admin changes ported                                                                                                                                                               |
+| ---------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-04 | 5fbab4cf8          | Wizard page (#4018): minimal app bar and no sidebar on `/site-wizard`, outlined buttons kept. Not redesigned yet: the wizard page (step 8), the theme radio cards (#4020, step 9). |

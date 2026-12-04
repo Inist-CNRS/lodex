@@ -11,6 +11,9 @@ on:
 jobs:
     to-test:
         runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            issues: write # "Comment tester" comments, posted with GITHUB_TOKEN
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@v4
@@ -22,5 +25,6 @@ jobs:
               env:
                   # PAT with the "project" scope: the default GITHUB_TOKEN cannot write to an organization Project
                   GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+                  COMMENT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                   TAG: ${{ github.event.release.tag_name || inputs.tag }}
               run: bash .github/workflows/release-to-test.sh

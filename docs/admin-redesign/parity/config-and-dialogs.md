@@ -11,7 +11,7 @@ E2E: `search.cy.ts` (settings page), `model.cy.ts`. Not covered: clear dataset, 
 -   [ ] "Authentification utilisateur": "Utilisateur" with help tooltip, "Nom d'utilisateur" / "Mot de passe" (disabled when unchecked, required when checked); same for "Contributeur"
 -   [ ] Summary "Le site est privé / public." and the annotation rights sentence
 -   [ ] "Notifications": "Email pour être notifié des annotations" (email validation) and the SMTP help
--   [ ] "Thème de l'application" select with a "Recommandé" chip; changing it rewrites `front.theme` in the JSON
+-   [ ] "Thème de l'application": radio cards, one per theme, with its preview and a "Recommandé" chip (since #4020, was a select); changing it rewrites `front.theme` in the JSON — configTenant/ThemeRadioCards.tsx
 -   [ ] "Filtre antispam": "Clé client ReCaptcha (publique)", "Clé secrète ReCaptcha" (password), required when active, test help
 -   [ ] "Autre": "Taille du lot d’enrichissement"
 -   [ ] "Configuration" JSON editor, error "Le json est invalide"

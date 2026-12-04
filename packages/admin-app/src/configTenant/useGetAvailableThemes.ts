@@ -9,10 +9,14 @@ export type AvailableTheme = {
     name: { en: string; fr: string };
     description: { en: string; fr: string };
     defaultVariables: Record<string, unknown>;
+    // the main colors of the theme, a neutral preview without them
+    palette?: {
+        primary?: string;
+        secondary?: string;
+        info?: string;
+        background?: string;
+    };
 };
-
-export const getThemeLabel = (theme: AvailableTheme, locale: 'en' | 'fr') =>
-    `${theme.name[locale]} - ${theme.description[locale]}`;
 
 export function useGetAvailableThemes({
     enabled = true,

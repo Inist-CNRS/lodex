@@ -44,3 +44,36 @@ export const forgetWizardChoices = () => {
         // nothing was remembered
     }
 };
+
+// the wizard in progress, before any generation: a reload reopens it on the
+// same step. Files are lost, only their names are kept
+export type WizardDraft = {
+    index: number;
+    choices: RememberedWizardChoices;
+};
+
+const getDraftKey = () => getTenantKey('lodex-site-wizard-draft');
+
+export const rememberWizardDraft = (draft: WizardDraft) => {
+    try {
+        sessionStorage.setItem(getDraftKey(), JSON.stringify(draft));
+    } catch {
+        // without storage, a reload starts over
+    }
+};
+
+export const recallWizardDraft = (): WizardDraft | null => {
+    try {
+        return JSON.parse(sessionStorage.getItem(getDraftKey()) ?? 'null');
+    } catch {
+        return null;
+    }
+};
+
+export const forgetWizardDraft = () => {
+    try {
+        sessionStorage.removeItem(getDraftKey());
+    } catch {
+        // nothing was remembered
+    }
+};
