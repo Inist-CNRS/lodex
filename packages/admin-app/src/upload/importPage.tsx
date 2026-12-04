@@ -36,7 +36,7 @@ export const importPageStyles = {
         paddingX: 4,
         '&.Mui-disabled': {
             color: 'common.white',
-            bgcolor: (theme: Theme) => alpha(theme.palette.primary.main, 0.4),
+            bgcolor: (theme: Theme) => alpha(theme.palette.primary.dark, 0.45),
         },
     },
 };
