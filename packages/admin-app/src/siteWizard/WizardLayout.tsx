@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Box } from '@mui/material';
 
+import { stackedFieldsSx } from '../ui';
+
 type WizardLayoutProps = {
     stepper?: ReactNode;
     aside?: ReactNode;
@@ -46,7 +48,8 @@ export const WizardLayout = ({
         }}
     >
         {stepper && <Box component="nav">{stepper}</Box>}
-        <Box>{children}</Box>
+        {/* the fields of the admin forms: label above a compact input */}
+        <Box sx={stackedFieldsSx}>{children}</Box>
         {aside ? (
             <Box component="aside">{aside}</Box>
         ) : (

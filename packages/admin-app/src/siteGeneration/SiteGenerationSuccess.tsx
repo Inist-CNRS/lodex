@@ -47,7 +47,7 @@ export const SiteGenerationSuccess = ({
                     variant="h1"
                     fontSize={32}
                     lineHeight={1.2}
-                    fontWeight={700}
+                    fontWeight={600}
                     color="text.primary"
                 >
                     {translate(
@@ -69,7 +69,7 @@ export const SiteGenerationSuccess = ({
                 </Typography>
             </Box>
             <Box component="section" sx={asideCardSx}>
-                <Typography variant="h2" fontSize={16} fontWeight={700}>
+                <Typography variant="h2" fontSize={14} fontWeight={600}>
                     {translate('site_wizard_success_next_title')}
                 </Typography>
                 <Box
@@ -106,7 +106,7 @@ export const SiteGenerationSuccess = ({
                             >
                                 {icon}
                             </Box>
-                            <Typography fontSize={15} lineHeight={1.5}>
+                            <Typography fontSize={13} lineHeight={1.5}>
                                 {translate(key)}
                             </Typography>
                         </Box>

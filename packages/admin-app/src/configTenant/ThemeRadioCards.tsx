@@ -91,16 +91,17 @@ export const ThemeRadioCards = ({
                         borderColor:
                             theme.value === value ? 'primary.main' : 'divider',
                         cursor: 'pointer',
+                        backgroundColor: 'common.white',
                     }}
                 >
                     <ThemePreview palette={theme.palette} />
                     <Box sx={{ display: 'flex', alignItems: 'center' }}>
                         <Radio value={theme.value} sx={{ ml: -1 }} />
-                        <Typography fontWeight="bold">
+                        <Typography fontSize={14} fontWeight={600}>
                             {theme.name[locale]}
                         </Typography>
                     </Box>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography fontSize={13} color="text.secondary">
                         {theme.description[locale]}
                     </Typography>
                     {theme.value === recommended && (

@@ -53,14 +53,14 @@ export const DataHelp = ({ model }: { model: CatalogModel }) => {
     const importHelpKey = getModelImportHelpKey(model.id);
     return (
         <Box sx={asideCardSx}>
-            <Typography variant="h2" fontSize={16} fontWeight={700}>
+            <Typography variant="h2" fontSize={14} fontWeight={600}>
                 {translate('site_wizard_expected_data_by', {
                     name: translate(getModelTitleKey(model.id)),
                 })}
             </Typography>
             {hasTranslation(importHelpKey) && (
                 <ImportHelp
-                    fontSize={14}
+                    fontSize={13}
                     lineHeight={1.6}
                     color="text.secondary"
                 >
@@ -124,7 +124,7 @@ export const DataStep = ({
         >
             <Typography
                 color="text.secondary"
-                fontSize={16}
+                fontSize={14}
                 lineHeight={1.55}
                 maxWidth={600}
                 sx={{ mb: 3 }}

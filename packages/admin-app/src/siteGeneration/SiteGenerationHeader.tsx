@@ -26,17 +26,14 @@ export const SiteGenerationHeader = ({
             <Typography
                 id="site-generation-title"
                 variant="h1"
-                fontSize={24}
+                fontSize={isPage ? { xs: 17, md: 20 } : 18}
                 lineHeight={isPage ? 1.334 : undefined}
-                fontWeight={isPage ? 400 : 700}
+                fontWeight={600}
                 color="text.primary"
             >
                 {translate(title)}
             </Typography>
-            <Typography
-                color="text.secondary"
-                fontSize={isPage ? 16 : undefined}
-            >
+            <Typography color="text.secondary" fontSize={14}>
                 {translate(subtitle)}
             </Typography>
             {isPage && (
