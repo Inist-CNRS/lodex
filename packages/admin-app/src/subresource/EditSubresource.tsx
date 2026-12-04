@@ -39,7 +39,8 @@ export const EditSubresource = () => {
                 subresourceId={subresourceId}
                 subresourceHeader={{
                     title: subresource.name,
-                    meta: (
+                    // only what is set: older subresources may have no column
+                    meta: subresource.path ? (
                         <>
                             {translate('subresource_column')}{' '}
                             <Box component="span" sx={code}>
@@ -55,7 +56,7 @@ export const EditSubresource = () => {
                                 </>
                             )}
                         </>
-                    ),
+                    ) : undefined,
                     settings: (
                         <Button
                             variant="outlined"
