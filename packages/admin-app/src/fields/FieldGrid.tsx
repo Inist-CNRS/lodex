@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import GridLayout from 'react-grid-layout';
 // @ts-expect-error TS7016
 import 'react-grid-layout/css/styles.css';
-import { connect, useSelector } from 'react-redux';
+import { connect } from 'react-redux';
 import { useMeasure } from 'react-use';
 
 import {
@@ -22,6 +22,7 @@ import {
 } from '@mui/icons-material';
 
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
+import SubdirectoryArrowRightIcon from '@mui/icons-material/SubdirectoryArrowRight';
 
 import { useDidUpdateEffect } from '@lodex/frontend-common/utils/useDidUpdateEffect';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
@@ -42,27 +43,25 @@ import type { State } from '../reducers';
 
 const ROOT_PADDING = 16;
 
-// a card: its first line, the action line, then one line per extra
-// (caption, internal scopes or name)
-const BASE_ROW_HEIGHT = 72;
-const EXTRA_LINE_HEIGHT = 20;
+// a card is on one line when its content is at least this wide
+const ONE_LINE_MIN_WIDTH = 360;
+const ONE_LINE_ROW_HEIGHT = 46;
+const TWO_LINES_ROW_HEIGHT = 72;
+const GRID_MARGIN = 8;
+// horizontal padding and border of a card
+const CARD_CHROME = 22;
 
-// one height for every row: that of the tallest card
-// @ts-expect-error TS7006
-const getRowHeight = (fields, getCompletedField) =>
-    BASE_ROW_HEIGHT +
-    EXTRA_LINE_HEIGHT *
-        Math.max(
-            0,
-            ...fields.map(
-                // @ts-expect-error TS7006
-                (field) =>
-                    (getCompletedField(field) ? 1 : 0) +
-                    (field.internalScopes?.length > 0 || field.internalName
-                        ? 1
-                        : 0),
-            ),
-        );
+// one height for every row: two lines as soon as one card is too narrow
+// for one
+export const getRowHeight = (gridWidth: number, widths: number[]) => {
+    const columnWidth = (gridWidth - GRID_MARGIN * 11) / 10;
+    const isOneLine = widths.every(
+        (w) =>
+            columnWidth * w + GRID_MARGIN * (w - 1) - CARD_CHROME >=
+            ONE_LINE_MIN_WIDTH,
+    );
+    return isOneLine ? ONE_LINE_ROW_HEIGHT : TWO_LINES_ROW_HEIGHT;
+};
 
 const styles = {
     root: {
@@ -87,6 +86,8 @@ const styles = {
         borderRadius: 2,
         backgroundColor: 'common.white',
         transition: 'border-color .15s, box-shadow .15s',
+        // its content is on one line when the card is wide enough
+        containerType: 'inline-size',
         '&:hover': {
             boxShadow: '0 2px 8px rgba(0,0,0,.08)',
         },
@@ -211,9 +212,33 @@ const FieldGridItem = connect(
         });
     };
 
+    const hasInternal =
+        // @ts-expect-error TS2339
+        field.internalScopes?.length > 0 || field.internalName;
+
     return (
-        <Stack gap={0.25} sx={{ flex: 1, height: '100%', minWidth: 0 }}>
-            <Stack direction="row" alignItems="center" gap={0.75}>
+        // one line in a wide card, the actions below the label in a narrow one
+        <Box
+            sx={{
+                flex: 1,
+                minWidth: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                gap: 0.25,
+                [`@container (min-width: ${ONE_LINE_MIN_WIDTH}px)`]: {
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 1,
+                },
+            }}
+        >
+            <Stack
+                direction="row"
+                alignItems="center"
+                gap={0.75}
+                sx={{ flex: 1, minWidth: 0 }}
+            >
                 <Checkbox
                     checked={isFieldSelected}
                     size="small"
@@ -248,8 +273,8 @@ const FieldGridItem = connect(
                 <Tooltip title={field.label} enterDelay={300} placement="top">
                     <Typography
                         sx={{
-                            flex: 1,
-                            minWidth: 0,
+                            flex: '0 1 auto',
+                            minWidth: 24,
                             fontSize: 13,
                             color: 'text.primary',
                             overflow: 'hidden',
@@ -260,11 +285,58 @@ const FieldGridItem = connect(
                         {field.label}
                     </Typography>
                 </Tooltip>
+                {completedField && (
+                    <Tooltip
+                        enterDelay={300}
+                        placement="top"
+                        title={translate('completes_field_X', {
+                            field: completedField.label,
+                        })}
+                    >
+                        <Box component="span" sx={chipSx}>
+                            <SubdirectoryArrowRightIcon />
+                            <Box component="span" sx={chipTextSx}>
+                                {completedField.label}
+                            </Box>
+                        </Box>
+                    </Tooltip>
+                )}
+                {hasInternal && (
+                    <Box component="span" sx={chipSx}>
+                        {/*
+                         // @ts-expect-error TS2339 */}
+                        {field.internalScopes?.map((internalScope) => (
+                            <FieldInternalIcon
+                                key={internalScope}
+                                scope={internalScope}
+                            />
+                        ))}
+                        {/*
+                         // @ts-expect-error TS2339 */}
+                        {field.internalName && (
+                            <Box
+                                component="span"
+                                sx={{ ...chipTextSx, fontStyle: 'italic' }}
+                            >
+                                {/*
+                                 // @ts-expect-error TS2339 */}
+                                {field.internalName}
+                            </Box>
+                        )}
+                    </Box>
+                )}
                 {/*
                  // @ts-expect-error TS2339 */}
                 {field.annotable === false && (
                     <Tooltip title={translate('annotation_disabled_tooltip')}>
-                        <Box sx={{ display: 'flex', width: 18, height: 18 }}>
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                flexShrink: 0,
+                                width: 18,
+                                height: 18,
+                            }}
+                        >
                             <AnnotationDisabledIcon
                                 fill={theme.palette.grey[500]}
                             />
@@ -273,57 +345,12 @@ const FieldGridItem = connect(
                 )}
             </Stack>
 
-            {completedField && (
-                <Tooltip
-                    enterDelay={300}
-                    placement="top"
-                    title={translate('completes_field_X', {
-                        field: completedField.label,
-                    })}
-                >
-                    <Typography sx={extraLineSx}>
-                        {translate('completes_field_X', {
-                            field: completedField.label,
-                        })}
-                    </Typography>
-                </Tooltip>
-            )}
-
-            {/*
-             // @ts-expect-error TS2339 */}
-            {(field.internalScopes?.length > 0 || field.internalName) && (
-                <Stack
-                    direction="row"
-                    alignItems="center"
-                    gap={0.5}
-                    sx={{ minWidth: 0, color: 'text.secondary' }}
-                >
-                    {/*
-                     // @ts-expect-error TS2339 */}
-                    {field.internalScopes?.map((internalScope) => (
-                        <FieldInternalIcon
-                            key={internalScope}
-                            scope={internalScope}
-                            // @ts-expect-error TS2322
-                            sx={{ fontSize: 16 }}
-                        />
-                    ))}
-                    {/*
-                     // @ts-expect-error TS2339 */}
-                    {field.internalName && (
-                        <Typography
-                            sx={{ ...extraLineSx, fontStyle: 'italic' }}
-                        >
-                            {/*
-                             // @ts-expect-error TS2339 */}
-                            {field.internalName}
-                        </Typography>
-                    )}
-                </Stack>
-            )}
-
-            <Box sx={{ flex: 1 }} />
-            <Stack direction="row" alignItems="center" gap={0.25}>
+            <Stack
+                direction="row"
+                alignItems="center"
+                gap={0.25}
+                sx={{ flexShrink: 0 }}
+            >
                 <DragIndicatorIcon
                     fontSize="small"
                     sx={{ color: 'primary.dark', cursor: 'grab', mr: 0.25 }}
@@ -353,20 +380,44 @@ const FieldGridItem = connect(
                         </IconButton>
                     </span>
                 </Tooltip>
-                <Box sx={{ flex: 1 }} />
-                <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
+                <Typography
+                    sx={{
+                        ml: 'auto',
+                        pl: 1,
+                        fontSize: 11,
+                        color: 'text.secondary',
+                        whiteSpace: 'nowrap',
+                    }}
+                >
                     {/*
                      // @ts-expect-error TS2339 */}
                     {field.width || 100} %
                 </Typography>
             </Stack>
-        </Stack>
+        </Box>
     );
 });
 
-const extraLineSx = {
-    fontSize: 12,
+// a detail next to the label: the field it completes, its internal use
+const chipSx = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 0.5,
+    minWidth: 0,
+    maxWidth: 200,
+    flexShrink: 1,
+    px: 0.75,
+    py: 0.125,
+    borderRadius: 1,
+    backgroundColor: 'grey.100',
     color: 'text.secondary',
+    fontSize: 12,
+    overflow: 'hidden',
+    '& .MuiSvgIcon-root': { fontSize: 15, flexShrink: 0 },
+};
+
+const chipTextSx = {
+    minWidth: 0,
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -437,10 +488,10 @@ const DraggableItemGrid = compose(
     );
 
     const [gridLayoutRef, { width }] = useMeasure();
-    const rowHeight = useSelector((state: State) =>
-        getRowHeight(fields, (field: { name: string }) =>
-            fromFields.getCompletedField(state, field),
-        ),
+    const rowHeight = getRowHeight(
+        width,
+        // @ts-expect-error TS7006
+        items.map((item) => item.width),
     );
 
     useEffect(() => {
@@ -516,7 +567,7 @@ const DraggableItemGrid = compose(
                 key={JSON.stringify(items)}
                 cols={10}
                 rowHeight={rowHeight}
-                margin={[8, 8]}
+                margin={[GRID_MARGIN, GRID_MARGIN]}
                 // the container is already inside the padding
                 width={width}
                 onDragStop={handleLayoutChange}
