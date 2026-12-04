@@ -7,6 +7,8 @@ type SideDrawerProps = {
     open: boolean;
     onClose(): void;
     title: ReactNode;
+    // before the title, as in the sidebar
+    icon?: ReactNode;
     children: ReactNode;
     // bottom right, e.g. cancel and save
     actions?: ReactNode;
@@ -17,6 +19,7 @@ export const SideDrawer = ({
     open,
     onClose,
     title,
+    icon,
     children,
     actions,
 }: SideDrawerProps) => {
@@ -41,6 +44,14 @@ export const SideDrawer = ({
             }}
         >
             <Stack direction="row" alignItems="flex-start" gap={1}>
+                {icon && (
+                    <Box
+                        aria-hidden
+                        sx={{ display: 'flex', color: 'primary.dark' }}
+                    >
+                        {icon}
+                    </Box>
+                )}
                 <Typography
                     id={titleId}
                     component="h2"
