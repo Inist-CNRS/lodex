@@ -4,6 +4,8 @@ Step 8. Paths are relative to `packages/admin-app/src`. Not in the mockup yet: d
 
 E2E: `siteWizard.cy.ts`. `cypress/support/index.ts` sets the wizard-dismissed flag so other specs skip it.
 
+**Out of date since #4018:** the wizard is now a page at `/site-wizard` (welcome, stepper, recap), no longer a dialog, and the generation progress moved into `siteGeneration/SiteGenerationContent.tsx`. Rewrite this checklist from the new code at the start of step 8.
+
 ## Entry points
 
 -   [ ] The wizard host wraps `/data/*` but shows only on `/data/existing` — Data.tsx

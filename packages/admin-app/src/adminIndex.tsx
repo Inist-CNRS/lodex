@@ -33,6 +33,8 @@ import LoginAdmin from './LoginAdmin';
 import PrivateRoute from './PrivateRoute';
 import reducers from './reducers';
 import sagas from './sagas';
+import { SITE_WIZARD_PATH } from './siteWizard/paths';
+import { SiteWizardPage } from './siteWizard/SiteWizardPage';
 
 const localesMUI = new Map([
     ['fr', { ...frFR, ...frFRDatagrid }],
@@ -110,6 +112,12 @@ root.render(
                                 // @ts-expect-error TS2322
                                 path="/config"
                                 component={ConfigTenantRoute}
+                            />
+                            <PrivateRoute
+                                // @ts-expect-error TS2322
+                                path={SITE_WIZARD_PATH}
+                                component={SiteWizardPage}
+                                exact
                             />
                             <Route path="/login" exact component={LoginAdmin} />
                         </App>

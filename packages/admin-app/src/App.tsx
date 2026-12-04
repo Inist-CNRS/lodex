@@ -2,6 +2,7 @@ import { Box } from '@mui/material';
 import React from 'react';
 import { Helmet } from 'react-helmet';
 import { useSelector } from 'react-redux';
+import { useRouteMatch } from 'react-router-dom';
 
 import AppBar, { APPBAR_HEIGHT, useIsMobile } from './Appbar/AppBar';
 import getTitle from '@lodex/frontend-common/utils/getTitle';
@@ -12,6 +13,8 @@ import {
     SiteReadyAlert,
     useSiteReadyNotice,
 } from './siteGeneration/SiteReadyAlert';
+import { SiteReadyNoticeContext } from './siteGeneration/SiteReadyNoticeContext';
+import { SITE_WIZARD_PATH } from './siteWizard/paths';
 import { Sidebar } from './Sidebar/Sidebar';
 import { ToastContainer } from 'react-toastify';
 // @ts-expect-error TS2882
@@ -26,6 +29,7 @@ export const AppComponent = ({ children, tenant }: AppComponentProps) => {
     const siteReadyNotice = useSiteReadyNotice();
     const isAdmin = useSelector(fromUser.isAdmin);
     const isMobile = useIsMobile();
+    const isWizardPage = !!useRouteMatch(SITE_WIZARD_PATH);
 
     return (
         <>
@@ -37,9 +41,15 @@ export const AppComponent = ({ children, tenant }: AppComponentProps) => {
                 html, body { min-height: 100%; background: #fff }
             `}</style>
             </Helmet>
-            <AppBar isPublishedSiteHighlighted={siteReadyNotice.isShown} />
+            <AppBar
+                isPublishedSiteHighlighted={siteReadyNotice.isShown}
+                minimal={isWizardPage}
+            />
             <Box sx={{ display: 'flex' }}>
-                {isAdmin && !isMobile && <Sidebar top={APPBAR_HEIGHT} />}
+                {/* the site wizard page is a focused flow, without the sidebar */}
+                {isAdmin && !isMobile && !isWizardPage && (
+                    <Sidebar top={APPBAR_HEIGHT} />
+                )}
                 {/* a column: a page can fill the height left below the site ready alert */}
                 <Box
                     component="main"
@@ -50,18 +60,25 @@ export const AppComponent = ({ children, tenant }: AppComponentProps) => {
                         flex: 1,
                         minWidth: 0,
                         minHeight: `calc(100vh - ${APPBAR_HEIGHT}px)`,
-                        p: { xs: 1.5, md: 2.5 },
+                        p: isWizardPage ? 0 : { xs: 1.5, md: 2.5 },
                         pb: { xs: 0, md: 0 },
+                        backgroundColor: isWizardPage
+                            ? 'background.default'
+                            : undefined,
                         // clip, not hidden: hidden would make it a scroll
                         // container, and the docks of the forms would no
                         // longer stick to the bottom of the window
                         overflowX: 'clip',
                     }}
                 >
-                    {siteReadyNotice.isShown && (
+                    {siteReadyNotice.isShown && !isWizardPage && (
                         <SiteReadyAlert onClose={siteReadyNotice.close} />
                     )}
-                    {children}
+                    <SiteReadyNoticeContext.Provider
+                        value={siteReadyNotice.show}
+                    >
+                        {children}
+                    </SiteReadyNoticeContext.Provider>
                 </Box>
             </Box>
             <ToastContainer
@@ -86,7 +103,7 @@ export const AppComponent = ({ children, tenant }: AppComponentProps) => {
                 }
             />
             <Progress />
-            <SiteGenerationDialog onSuccessClose={siteReadyNotice.show} />
+            <SiteGenerationDialog />
         </>
     );
 };
