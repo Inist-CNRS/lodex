@@ -33,7 +33,7 @@ A plain mention (`#3825`) does not move the ticket. On a release it only fills i
 When a release ships a ticket, `release-to-test.sh` posts the `## Comment tester` section of each PR that ships it (`.github/pull_request_template.md`) as a comment on the ticket, with the version to test.
 
 - Only the tickets linked to the PR (branch name or `Closes #N`), not the plain mentions, and not the tickets in `Done`. Tickets in `Testing` get it too.
-- An empty section (or only the template's HTML comment) posts nothing.
+- The section ends at the next `#`/`##` heading or `---` line (code blocks excepted). An empty section (or only the template's HTML comment) posts nothing.
 - One comment per PR and ticket: a hidden `<!-- how-to-test:pr-N -->` marker skips it when the workflow runs again.
 
 ### Setup

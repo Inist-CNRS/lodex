@@ -80,10 +80,17 @@ comment_api() {
 # post_how_to_test <ticket> <pr>: posts the "## Comment tester" section of the PR on the ticket
 post_how_to_test() {
     local marker="<!-- how-to-test:pr-$2 -->" section existing
-    # From the heading to the next heading of the same or a higher level, without HTML comments
+    # From the heading ("## Comment tester", any case, trailing " :" or " ?" allowed) to the next
+    # "#"/"##" heading or "---" line outside a code block, without HTML comments
     section=$(gh pr view "$2" --repo "$OWNER/$REPO" --json body --jq '.body // ""' | tr -d '\r' |
-        awk '/^##? / { on = ($0 ~ /^## +Comment tester *$/); next } on' |
-        perl -0pe 's/<!--.*?-->//gs; s/^\s+|\s+$//g')
+        awk '/^ *(```|~~~)/ { fence = !fence }
+             !fence && /^##? / { on = (tolower($0) ~ /^## +comment tester[[:space:]:?]*$/); next }
+             !fence && /^---+ *$/ { on = 0 }
+             on' |
+        perl -0pe 's/<!--.*?-->//gs; s/^\s+|\s+$//g') || {
+        echo "  cannot read PR #$2" >&2
+        return
+    }
     if [ -z "$section" ]; then
         echo "  no \"Comment tester\" in PR #$2"
         return
