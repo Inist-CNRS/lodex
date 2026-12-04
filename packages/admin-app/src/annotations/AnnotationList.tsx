@@ -1,21 +1,18 @@
-import { Box, Tooltip } from '@mui/material';
+import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
+import { Alert, Box, LinearProgress } from '@mui/material';
 import {
     DataGrid,
     getGridDateOperators,
     getGridStringOperators,
-    GridToolbarColumnsButton,
-    GridToolbarContainer,
-    GridToolbarDensitySelector,
-    GridToolbarFilterButton,
 } from '@mui/x-data-grid';
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useHistory } from 'react-router';
 import FieldInternalIcon from '@lodex/frontend-common/fields/FieldInternalIcon';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import AdminOnlyAlert from '@lodex/frontend-common/components/AdminOnlyAlert';
 import withInitialData from '../withInitialData';
 import { AnnotationProposedValue } from './AnnotationProposedValue';
-import { AnnotationStatusChip } from '@lodex/frontend-common/annotations/AnnotationStatus';
+import { DataGridToolbar, EmptyState, PageHeader } from '../ui';
+import { AnnotationStatusChip } from './AnnotationStatusChip';
 import { CellWithTooltip } from './CellWithTooltip';
 import { DeleteFilteredButton } from './DeleteFilteredButton';
 import { DeleteManyButton } from './DeleteManyButton';
@@ -25,38 +22,6 @@ import { StatusFilter } from './filters/StatusFilter';
 import { useGetAnnotations } from './hooks/useGetAnnotations';
 import { ResourceTitleCell } from './ResourceTitleCell';
 import { ResourceUriCell } from './ResourceUriCell';
-
-interface AnnotationListToolBarProps {
-    deleteButton: React.ReactNode;
-}
-
-const AnnotationListToolBar = ({
-    deleteButton,
-}: AnnotationListToolBarProps) => {
-    const { translate } = useTranslate();
-
-    return (
-        // @ts-expect-error TS2322
-        <GridToolbarContainer sx={{ gap: 1 }}>
-            <Tooltip title={translate(`column_tooltip`)}>
-                {/*
-                 // @ts-expect-error TS2741 */}
-                <GridToolbarColumnsButton />
-            </Tooltip>
-            {/* 
-            // @ts-expect-error TS2322 */}
-            <GridToolbarFilterButton />
-            <Tooltip title={translate(`density_tooltip`)}>
-                {/*
-                 // @ts-expect-error TS2741 */}
-                <GridToolbarDensitySelector />
-            </Tooltip>
-            <Box sx={{ flexGrow: 1 }} />
-            <DeleteFilteredButton />
-            {deleteButton}
-        </GridToolbarContainer>
-    );
-};
 
 export const AnnotationList = () => {
     const history = useHistory();
@@ -375,59 +340,114 @@ export const AnnotationList = () => {
         ];
     }, [translate]);
 
+    const header = (
+        <PageHeader
+            icon={<ChatBubbleOutlineIcon color="primary" />}
+            title={translate('annotations')}
+            meta={translate('annotations_description')}
+        />
+    );
+
     if (error) {
         console.error(error);
         return (
-            <AdminOnlyAlert>
-                {translate('annotation_query_error')}
-            </AdminOnlyAlert>
+            <Box>
+                {header}
+                <Alert severity="error">
+                    {translate('annotation_query_error')}
+                </Alert>
+            </Box>
+        );
+    }
+
+    const isFiltered = Object.keys(filter).length > 0;
+    if (!isFiltered && !data?.fullTotal) {
+        return (
+            <Box>
+                {header}
+                {isPending ? (
+                    <LinearProgress />
+                ) : (
+                    <EmptyState
+                        illustration={
+                            <ChatBubbleOutlineIcon
+                                color="primary"
+                                sx={{ fontSize: 48 }}
+                            />
+                        }
+                        title={translate('annotations_empty_title')}
+                        description={translate('annotations_empty_description')}
+                    />
+                )}
+            </Box>
         );
     }
 
     return (
-        <DataGrid
-            rowBuffer={50}
-            columnBuffer={columns.length}
-            loading={isPending || isFetching}
-            columns={columns}
-            checkboxSelection
-            // @ts-expect-error TS2322
-            onSelectionModelChange={setSelectedRowIds}
-            selectionModel={selectedRowIds}
-            rows={data?.data || []}
-            getRowId={({ _id }) => _id}
-            rowCount={data?.fullTotal || 0}
-            pageSize={perPage}
-            paginationMode="server"
-            sortingMode="server"
-            filterMode="server"
-            onPageChange={onPageChange}
-            onPageSizeChange={setPerPage}
-            onSortModelChange={handleSortModelChange}
-            onFilterModelChange={handleFilterModelChange}
-            rowsPerPageOptions={[10, 25, 50]}
-            components={{
-                Toolbar: () => (
-                    <AnnotationListToolBar
-                        deleteButton={
-                            <DeleteManyButton selectedRowIds={selectedRowIds} />
-                        }
-                    />
-                ),
-            }}
-            onRowClick={handleRowClick}
-            initialState={{
-                columns: {
-                    columnVisibilityModel: {
-                        'field.name': false,
-                        'field.internalName': false,
-                        comment: false,
-                        internalComment: false,
-                        updatedAt: false,
-                    },
-                },
-            }}
-        />
+        <Box>
+            {header}
+            <Box
+                sx={{
+                    border: 1,
+                    borderColor: 'divider',
+                    borderRadius: 1.5,
+                    backgroundColor: 'common.white',
+                }}
+            >
+                <DataGrid
+                    autoHeight
+                    rowBuffer={50}
+                    columnBuffer={columns.length}
+                    loading={isPending || isFetching}
+                    columns={columns}
+                    checkboxSelection
+                    // @ts-expect-error TS2322
+                    onSelectionModelChange={setSelectedRowIds}
+                    selectionModel={selectedRowIds}
+                    rows={data?.data || []}
+                    getRowId={({ _id }) => _id}
+                    rowCount={data?.fullTotal || 0}
+                    pageSize={perPage}
+                    paginationMode="server"
+                    sortingMode="server"
+                    filterMode="server"
+                    onPageChange={onPageChange}
+                    onPageSizeChange={setPerPage}
+                    onSortModelChange={handleSortModelChange}
+                    onFilterModelChange={handleFilterModelChange}
+                    rowsPerPageOptions={[10, 25, 50]}
+                    components={{ Toolbar: DataGridToolbar }}
+                    componentsProps={{
+                        toolbar: {
+                            endActions: (
+                                <>
+                                    <DeleteFilteredButton />
+                                    <DeleteManyButton
+                                        selectedRowIds={selectedRowIds}
+                                    />
+                                </>
+                            ),
+                        },
+                    }}
+                    onRowClick={handleRowClick}
+                    initialState={{
+                        columns: {
+                            columnVisibilityModel: {
+                                'field.name': false,
+                                'field.internalName': false,
+                                comment: false,
+                                internalComment: false,
+                                updatedAt: false,
+                            },
+                        },
+                    }}
+                    sx={{
+                        border: 0,
+                        '& .MuiDataGrid-row': { cursor: 'pointer' },
+                    }}
+                />
+            </Box>
+        </Box>
     );
 };
 

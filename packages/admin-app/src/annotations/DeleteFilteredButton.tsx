@@ -71,7 +71,7 @@ export function DeleteFilteredButton() {
                 onClick={handleButtonClick}
                 variant="outlined"
                 startIcon={<DeleteIcon />}
-                color="primary"
+                color="error"
                 size="small"
             >
                 {translate('annotation_delete_filtered_button_label')}
