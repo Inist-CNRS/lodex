@@ -62,6 +62,12 @@ const StartInstance = () => {
                 setCreatedFor(email);
                 return;
             }
+            if (response.status === 401) {
+                window.location.assign(
+                    `/auth/login?returnTo=${encodeURIComponent('/instances/start/')}`,
+                );
+                return;
+            }
             const body = await response.json().catch(() => null);
             setError(body?.error ?? translate('start_instance_error'));
         } catch {

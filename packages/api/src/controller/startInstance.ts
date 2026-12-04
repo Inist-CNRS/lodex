@@ -39,18 +39,11 @@ const hasRemainingData = async (name: string) => {
     return false;
 };
 
-const isAbsoluteUrl = (url: string) => /^https?:\/\/[^/]/.test(url);
-
-// The configured public URL comes first: the headers of a request can be forged
-// to send a link to another site. It may be empty (PUBLIC_URL declared but not
-// set): the address used by the browser then gives the host of the link.
-const getInstanceUrl = (ctx: any, name: string) => {
-    const baseUrl = [
-        config.has('baseURL') ? String(config.get('baseURL')) : '',
-        ctx.get('origin'),
-        ctx.request.origin,
-    ].find(isAbsoluteUrl);
-    return `${baseUrl.replace(/\/+$/, '')}/instance/${name}`;
+// Only the configured public URL: the headers of a request can be forged to
+// send a link to another site
+const getPublicUrl = () => {
+    const url = config.has('baseURL') ? String(config.get('baseURL')) : '';
+    return /^https?:\/\/[^/]/.test(url) ? url.replace(/\/+$/, '') : null;
 };
 
 const getClientDescription = (ctx: any) =>
@@ -62,6 +55,12 @@ const fail = (ctx: any, status: number, error: string) => {
 };
 
 export const postStartInstance = async (ctx: any) => {
+    // CORS accepts any origin: another site must not use the session of a visitor
+    const fetchSite = ctx.get('sec-fetch-site');
+    if (fetchSite && fetchSite !== 'same-origin') {
+        return fail(ctx, 403, 'Requête refusée.');
+    }
+
     const validation = requestSchema.safeParse(ctx.request.body);
     if (!validation.success) {
         const isEmail = validation.error.issues[0]?.path[0] === 'email';
@@ -81,6 +80,16 @@ export const postStartInstance = async (ctx: any) => {
         checkForbiddenNames(name)
     ) {
         return fail(ctx, 400, `Le nom « ${name} » n’est pas autorisé.`);
+    }
+
+    const publicUrl = getPublicUrl();
+    if (!publicUrl) {
+        getLogger().error('Cannot start an instance: baseURL is not set');
+        return fail(
+            ctx,
+            503,
+            'La création d’instance n’est pas configurée sur ce serveur.',
+        );
     }
 
     let lock: Awaited<ReturnType<typeof acquireCreationLock>> | undefined;
@@ -120,7 +129,7 @@ export const postStartInstance = async (ctx: any) => {
                 to: email,
                 ...getInstanceCreationMail({
                     name,
-                    instanceUrl: getInstanceUrl(ctx, name),
+                    instanceUrl: `${publicUrl}/instance/${name}`,
                     username: name,
                     password,
                 }),
@@ -170,8 +179,8 @@ export const requireActivation = async (ctx: any, next: any) => {
 
 const app = new Koa();
 
-app.use(authMiddleware);
 app.use(requireActivation);
+app.use(authMiddleware);
 app.use(koaBodyParser());
 app.use(route.post('/', postStartInstance));
 

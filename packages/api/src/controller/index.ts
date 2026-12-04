@@ -13,6 +13,7 @@ import rootAdmin from './rootAdmin';
 import startInstance from './startInstance';
 import webhook from './webhook';
 import auth from './auth';
+import authMiddleware from '../services/authMiddleware';
 
 import fs from 'fs';
 import { cloneDeep } from 'lodash';
@@ -41,6 +42,10 @@ if (simulatedLatency) {
 app.use(mongoRootAdminClient);
 app.use(mount('/rootAdmin', rootAdmin));
 app.use(mount('/startInstance', startInstance));
+// before the 404 middleware: the cookie given to the callback may contain "404"
+app.use(mount('/auth', auth));
+// the page of the creation form needs the same session as /startInstance
+app.use(route.get('/instances/start', authMiddleware));
 
 // #######################
 // # 404 error middleware
@@ -139,7 +144,6 @@ app.use(mount('/webhook', webhook));
 app.use(mount('/embedded', embedded));
 app.use(mount('/api', api));
 
-app.use(route.get('/auth/', auth));
 app.use(route.get('/customPage/', customPage));
 
 app.use(mount('/', front));
