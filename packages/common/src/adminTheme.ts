@@ -120,8 +120,10 @@ export const adminTheme = {
                 sizeSmall: { minHeight: 28, fontSize: 13 },
                 // a page's call to action, e.g. the upload
                 sizeLarge: { minHeight: 42, fontSize: 14 },
+                // the darker green: white text on it is readable (4.6:1)
                 containedPrimary: {
-                    '&:hover': { backgroundColor: '#6fae37' },
+                    backgroundColor: adminPalette.primary.dark,
+                    '&:hover': { backgroundColor: '#43721b' },
                 },
                 outlinedPrimary: neutralOutline,
                 outlinedInherit: neutralOutline,
@@ -144,6 +146,14 @@ export const adminTheme = {
         },
         MuiButtonGroup: {
             defaultProps: { disableElevation: true },
+            styleOverrides: {
+                // the line between two green buttons, e.g. New field and its menu
+                groupedContainedPrimary: {
+                    '&:not(:last-of-type)': {
+                        borderColor: 'rgba(255, 255, 255, .4)',
+                    },
+                },
+            },
         },
         // rounded squares, not circles, as the buttons
         MuiIconButton: {
