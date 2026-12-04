@@ -12,7 +12,7 @@ E2E: `publication.cy.ts`, `home_page.cy.ts`, `search.cy.ts`, `subresource.cy.ts`
 
 ## Field page
 
--   [x] Tabs "Page" and "Données publiées" → one page: the grid, and the preview in the bottom dock ("Aperçu", closed by default; computed on the first import lines, so it works before publishing; one line on the home page) — fields/FieldsEdit.tsx
+-   [x] Tabs "Page" and "Données publiées" → one page: the grid, and the preview in the bottom dock ("Aperçu", closed by default; computed on the first import lines, so it works before publishing; on the home page one row per field, its value on the right) — fields/FieldsEdit.tsx
 -   [x] Page title with its icon ("Page d'accueil", "Ressource principale", "Graphiques"); none on a subresource page, under its form; hint "Glissez un champ pour le déplacer…"
 -   [x] Home only: "Titre" and "Description" selects in the card "Titre et description du site", with what they are used for ("Aucun" option, saves the overview, reloads) — fields/DatasetOverviewSelect.tsx
 -   [x] Subresource only: "Titre" select in the card "Titre des pages" — fields/SubresourceOverviewSelect.tsx
