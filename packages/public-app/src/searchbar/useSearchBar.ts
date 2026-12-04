@@ -1,5 +1,5 @@
 import debounce from 'lodash/debounce';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const DEBOUNCE_TIMEOUT = 500;
 
@@ -10,22 +10,30 @@ const useSearchBar = (
     debounceTimeout = DEBOUNCE_TIMEOUT,
 ) => {
     const [query, setQuery] = useState(defaultQuery || '');
+    // Last query known to match the store: the one this hook sent, or the one
+    // it took from the store.
+    const syncedQuery = useRef(defaultQuery || '');
 
     const debouncedSearch = useCallback(
         debounce((value) => {
+            syncedQuery.current = value;
             // @ts-expect-error TS2554
             onSearch(value);
         }, debounceTimeout),
         [],
     );
 
-    // Only react to a new defaultQuery: re-running when the user empties the
-    // field would restore the stale store value before the debounced search lands.
+    useEffect(() => () => debouncedSearch.cancel(), [debouncedSearch]);
+
+    // Follow the store only when its query changed outside the field: its own
+    // debounced search coming back must not overwrite what the user typed since.
     useEffect(() => {
-        if (!defaultQuery) {
+        const storeQuery = defaultQuery || '';
+        if (storeQuery === syncedQuery.current) {
             return;
         }
-        setQuery((current) => current || defaultQuery);
+        syncedQuery.current = storeQuery;
+        setQuery(storeQuery);
     }, [defaultQuery]);
 
     // @ts-expect-error TS7006

@@ -33,4 +33,47 @@ describe('useSearchBar', () => {
 
         expect(result.current[0]).toBe('foo');
     });
+
+    it('should keep what the user types when its own search comes back from the store', () => {
+        const { result, rerender } = renderHook(
+            ({ defaultQuery }) => useSearchBar(defaultQuery, jest.fn()),
+            { initialProps: { defaultQuery: '' } },
+        );
+
+        // @ts-expect-error TS2349
+        act(() => result.current[1]('foo'));
+        act(() => jest.advanceTimersByTime(500));
+        // @ts-expect-error TS2349
+        act(() => result.current[1]('foo b'));
+        rerender({ defaultQuery: 'foo' });
+
+        expect(result.current[0]).toBe('foo b');
+    });
+
+    it('should follow a query changed outside the field', () => {
+        const { result, rerender } = renderHook(
+            ({ defaultQuery }) => useSearchBar(defaultQuery, jest.fn()),
+            { initialProps: { defaultQuery: 'foo' } },
+        );
+
+        rerender({ defaultQuery: 'bar' });
+        expect(result.current[0]).toBe('bar');
+
+        rerender({ defaultQuery: '' });
+        expect(result.current[0]).toBe('');
+    });
+
+    it('should not send a pending search once unmounted', () => {
+        const onSearch = jest.fn();
+        const { result, unmount } = renderHook(() =>
+            useSearchBar('foo', onSearch),
+        );
+
+        // @ts-expect-error TS2349
+        act(() => result.current[1](''));
+        unmount();
+        jest.advanceTimersByTime(500);
+
+        expect(onSearch).not.toHaveBeenCalled();
+    });
 });
