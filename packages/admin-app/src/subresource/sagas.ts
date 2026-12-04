@@ -10,11 +10,17 @@ import {
     DELETE_SUBRESOURCE,
     createSubresourceOptimistic,
     updateSubresourceOptimistic,
+    type SubResource,
 } from './index';
+import { getSubresourceFieldBody } from './subresourceSetup';
 
 import { fromUser } from '@lodex/frontend-common/sharedSelectors';
 import fetchSaga from '@lodex/frontend-common/fetch/fetchSaga';
+import { Overview } from '@lodex/common';
+import { loadField } from '@lodex/frontend-common/fields/reducer';
 import { loadPublication } from '../publication';
+import { publish } from '../publish';
+import { fromConfigTenant, fromPublication } from '../selectors';
 import { IMPORT_FIELDS_SUCCESS } from '../import';
 
 export function* handleLoadSubresourcesRequest() {
@@ -31,26 +37,85 @@ export function* handleLoadSubresourcesRequest() {
     return yield put(loadSubresourcesSuccess(response));
 }
 
-// @ts-expect-error TS7031
-export function* handleCreateSubresource({ payload: { resource, callback } }) {
-    // @ts-expect-error TS7057
+export type CreateSubresourcePayload = {
+    resource: Omit<SubResource, '_id'>;
+    // keys of the subresource items, one field each, in this order
+    fields?: string[];
+    // one of fields, the title of the subresource pages
+    titleField?: string | null;
+    onDone(result: {
+        id: string;
+        missingFields: string[];
+        titleMissing: boolean;
+    }): void;
+    onError(error: Error): void;
+};
+
+// The subresource, then its fields one by one, then its page title. Stops at
+// the first failure: what was created is valid on its own
+export function* handleCreateSubresource({
+    payload: { resource, fields = [], titleField = null, onDone, onError },
+}: {
+    payload: CreateSubresourcePayload;
+}): Generator<any, void, any> {
     const request = yield select(
         fromUser.getCreateSubresourceRequest,
         resource,
     );
-    const { error, response } = yield call(fetchSaga, request);
+    const { error, response: subresource } = yield call(fetchSaga, request);
     if (error) {
+        onError(error);
         return;
     }
+    yield put(createSubresourceOptimistic(subresource));
 
-    yield put(createSubresourceOptimistic(response));
-
-    if (callback) {
-        callback(response._id);
+    const createdIds: Record<string, string> = {};
+    let missingFields: string[] = [];
+    for (const [position, key] of fields.entries()) {
+        const fieldRequest = yield select(
+            fromUser.getCreateFieldRequest,
+            getSubresourceFieldBody(key, subresource, position),
+        );
+        const { error, response } = yield call(fetchSaga, fieldRequest);
+        if (error) {
+            missingFields = fields.slice(position);
+            break;
+        }
+        createdIds[key] = response._id;
     }
 
-    // @ts-expect-error TS7057
-    return yield put(loadSubresources());
+    let titleMissing = false;
+    if (titleField) {
+        const titleId = createdIds[titleField];
+        if (titleId) {
+            const overviewRequest = yield select(
+                fromUser.getPatchOverviewRequest,
+                {
+                    _id: titleId,
+                    overview: Overview.SUBRESOURCE_TITLE,
+                    subresourceId: subresource._id,
+                },
+            );
+            const { error } = yield call(fetchSaga, overviewRequest);
+            titleMissing = !!error;
+        } else {
+            titleMissing = true;
+        }
+    }
+
+    yield put(loadField());
+    yield put(loadSubresources());
+
+    // one publication for every field, not one each
+    const isPublished = yield select(fromPublication.hasPublishedDataset);
+    const isAutoPublication = yield select(
+        fromConfigTenant.isEnableAutoPublication,
+    );
+    if (Object.keys(createdIds).length && isPublished && isAutoPublication) {
+        yield put(publish());
+    }
+
+    onDone({ id: subresource._id, missingFields, titleMissing });
 }
 
 // @ts-expect-error TS7031

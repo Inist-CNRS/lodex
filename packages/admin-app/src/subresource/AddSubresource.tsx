@@ -16,8 +16,9 @@ export const AddSubresource = () => {
             dispatch(
                 createSubresourceAction({
                     resource,
-                    callback: (id: string) =>
+                    onDone: ({ id }: { id: string }) =>
                         history.push(`/display/document/subresource/${id}`),
+                    onError: () => {},
                 }),
             );
         },
