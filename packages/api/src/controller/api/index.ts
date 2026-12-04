@@ -11,6 +11,7 @@ import {
     headerSecret,
     isFromAnotherTenant,
 } from '../../services/authSecrets';
+import aiSearch from './aiSearch';
 import annotation from './annotation';
 import breadcrumbs from './breadcrumb';
 import characteristic from './characteristic';
@@ -121,6 +122,7 @@ app.use(async (ctx: any, next: any) => {
 app.use(bumpAfterAdminWrite);
 
 app.use(mount('/annotation', annotation));
+app.use(mount('/ai-search', aiSearch));
 app.use(mount('/export', exportPublishedDataset));
 app.use(mount('/pdf', exportPDFPublishedDataset));
 app.use(mount('/facet', facet));

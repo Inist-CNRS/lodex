@@ -123,6 +123,64 @@ describe('Precomputed controller', () => {
         });
     });
 
+    describe('the precomputed of the AI search', () => {
+        const aiSearchCtx = (body?: unknown) =>
+            ({
+                configTenant: {
+                    aiSearch: { enabled: true, precomputedName: 'vectors' },
+                },
+                request: { body },
+                precomputed: {
+                    findOneById: jest.fn(async () => ({ name: 'vectors' })),
+                    update: jest.fn(async (_id: string, data: any) => data),
+                    delete: jest.fn(),
+                },
+                configTenantCollection: { updateMany: jest.fn() },
+            }) as unknown as AppContext<any, any>;
+
+        it('follows a rename', async () => {
+            const ctx = aiSearchCtx({ name: 'embeddings' });
+            await putPrecomputed(ctx, new ObjectId().toString());
+
+            expect(ctx.configTenantCollection.updateMany).toHaveBeenCalledWith(
+                { 'aiSearch.precomputedName': 'vectors' },
+                { $set: { 'aiSearch.precomputedName': 'embeddings' } },
+            );
+        });
+
+        it('is left alone when the name does not change', async () => {
+            const ctx = aiSearchCtx({ name: 'vectors' });
+            await putPrecomputed(ctx, new ObjectId().toString());
+
+            expect(
+                ctx.configTenantCollection.updateMany,
+            ).not.toHaveBeenCalled();
+        });
+
+        it('is forgotten when deleted', async () => {
+            const ctx = aiSearchCtx();
+            await deletePrecomputed(ctx, new ObjectId().toString());
+
+            expect(ctx.status).toBe(200);
+            expect(ctx.configTenantCollection.updateMany).toHaveBeenCalledWith(
+                { 'aiSearch.precomputedName': 'vectors' },
+                { $set: { 'aiSearch.precomputedName': null } },
+            );
+        });
+
+        it('is not touched when another precomputed is deleted', async () => {
+            const ctx = aiSearchCtx();
+            (ctx.precomputed.findOneById as jest.Mock).mockResolvedValue({
+                name: 'other',
+            });
+            await deletePrecomputed(ctx, new ObjectId().toString());
+
+            expect(
+                ctx.configTenantCollection.updateMany,
+            ).not.toHaveBeenCalled();
+        });
+    });
+
     describe('deletePrecomputed', () => {
         it('should return a 403 on error if an error occured', async () => {
             const ctx = {
