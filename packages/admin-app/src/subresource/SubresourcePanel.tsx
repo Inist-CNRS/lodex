@@ -182,6 +182,15 @@ export const SubresourcePanelView = ({
         >
             <Stack gap={1.5} sx={{ pt: 1, ...stackedFieldsSx }}>
                 {error && <Alert severity="error">{error}</Alert>}
+                <TextField
+                    label={translate('subresource_name')}
+                    required
+                    value={name}
+                    onChange={(event) => {
+                        setName(event.target.value);
+                        setNameTyped(true);
+                    }}
+                />
                 {options.length === 0 ? (
                     <Alert severity="info">
                         {translate('subresource_no_column')}
@@ -228,33 +237,6 @@ export const SubresourcePanelView = ({
                         ))}
                     </TextField>
                 )}
-                <TextField
-                    label={translate('subresource_name')}
-                    required
-                    value={name}
-                    onChange={(event) => {
-                        setName(event.target.value);
-                        setNameTyped(true);
-                    }}
-                />
-                <TextField
-                    select
-                    label={translate('subresource_id')}
-                    helperText={translate('subresource_identifier_hint')}
-                    value={identifier ?? ''}
-                    onChange={(event) =>
-                        setIdentifier(event.target.value || null)
-                    }
-                    disabled={!path}
-                    SelectProps={{ displayEmpty: true }}
-                >
-                    <MenuItem value="">{translate('none')}</MenuItem>
-                    {keys.map((key) => (
-                        <MenuItem key={key} value={key}>
-                            {key}
-                        </MenuItem>
-                    ))}
-                </TextField>
                 {isCreation && keys.length > 0 && (
                     <>
                         <Box>
@@ -297,6 +279,24 @@ export const SubresourcePanelView = ({
                         </TextField>
                     </>
                 )}
+                <TextField
+                    select
+                    label={translate('subresource_id')}
+                    helperText={translate('subresource_identifier_hint')}
+                    value={identifier ?? ''}
+                    onChange={(event) =>
+                        setIdentifier(event.target.value || null)
+                    }
+                    disabled={!path}
+                    SelectProps={{ displayEmpty: true }}
+                >
+                    <MenuItem value="">{translate('none')}</MenuItem>
+                    {keys.map((key) => (
+                        <MenuItem key={key} value={key}>
+                            {key}
+                        </MenuItem>
+                    ))}
+                </TextField>
             </Stack>
         </SideDrawer>
     );

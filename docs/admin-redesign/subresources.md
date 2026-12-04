@@ -46,26 +46,26 @@ Opened by "New subresource" in the sidebar accordion and by the empty state. A s
 
 ```
 New subresource
-Column       [ authors ▾ ]   12 items in the first line · id, name, orcid
 Name         [ authors ]
-Identifier   [ id ▾ ]        used in the address of each page
+Column       [ authors ▾ ]   12 items in the first line · id, name, orcid
 Fields       ☑ id  ☑ name  ☑ orcid
 Page title   [ name ▾ ]
+Identifier   [ id ▾ ]        used in the address of each page
                                             [Cancel] [Create]
 ```
 
+-   **Name:** first, as in the other forms; prefilled with the column name until the user types in it. Required.
 -   **Column:** only the columns whose value is an object or a list of objects on an excerpt line (the first such line gives the count and the keys, so an empty first record does not hide the column) (`getKeys` in `SubresourceForm.tsx` is not empty). Each option shows the item count and its keys. A column already used by a subresource is shown disabled with "Already a subresource" (the current duplicate rule: "Une sous-ressource avec ce chemin existe déjà").
--   **Name:** prefilled with the column name until the user types in it. Required.
--   **Identifier:** the keys of the column. Suggested: the first key named `id`, `_id`, `identifier`, `uri` or `key` (any case), otherwise empty. Optional, as today. Reset when the column changes, as today.
 -   **Fields:** one checkbox per key, all ticked. Each ticked key becomes a field of the subresource, exactly as "From a column" makes it today: label = the key, `transformers` = `COLUMN(path) → PARSE → GET(key)` (`getTransformers` in `FC/fields/reducer.ts`), `scope: document`, `subresourceId`, `display: true`, positions after the last field of the model, in key order (a taken position would shift every field).
 -   **Page title:** a select among the ticked keys, plus "None". Suggested: the first key whose name contains `name`, `title`, `label`, `nom` or `titre`, otherwise "None". Sets `overview: SUBRESOURCE_TITLE` on that field (`PATCH /api/field/overview`, as `fields/SubresourceOverviewSelect.tsx`).
+-   **Identifier:** last, being a detail of the address; the keys of the column. Suggested: the first key named `id`, `_id`, `identifier`, `uri` or `key` (any case), otherwise empty. Optional, as today. Reset when the column changes, as today.
 -   **Create:** creates the subresource, then the fields one by one, then the page title; then `loadField` once and opens the subresource page. A spinner on the button meanwhile; the panel cannot be closed.
 -   **Errors:** if the subresource is not created, the error shows in the panel and nothing else happens. If a later call fails, stop there, open the subresource page, and show which fields or title were not created. No rollback: the subresource and what was created are valid on their own.
 -   **Auto-publication:** the field calls go to the API directly, not through `SAVE_FIELD`, so they do not trigger one publication each. At the end, if the dataset is published and auto-publication is on, one `publish()` (as `handleRecomputePublication` in `preview/publication/sagas.ts`).
 
 ### Settings panel
 
-The same panel in edit mode, opened by "Settings" on the subresource page: Column, Name, Identifier only (no Fields or Page title, which the page already manages). "Save" disabled while invalid, "Cancel", and "Delete" on the left in red with the current confirm (`DeleteSubresourceButton.tsx`). Saving keeps today's effect: reload of the subresources and a publication recompute (`subresource/sagas.ts`).
+The same panel in edit mode, opened by "Settings" on the subresource page: Name, Column, Identifier only (no Fields or Page title, which the page already manages). "Save" disabled while invalid, "Cancel", and "Delete" on the left in red with the current confirm (`DeleteSubresourceButton.tsx`). Saving keeps today's effect: reload of the subresources and a publication recompute (`subresource/sagas.ts`).
 
 ### Sidebar (`Sidebar/Sidebar.tsx`)
 
