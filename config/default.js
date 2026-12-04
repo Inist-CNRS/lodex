@@ -233,6 +233,8 @@ module.exports = {
         formatExporters: ['jsonallvalue'],
     },
     forwardAuth: {
+        // false : Si active la création publique d'instance est accessible sans authentification
+        enabled: false,
         url: 'https://api.istex.fr/authFede',
         // seuls les cookies dont le nom commence ainsi sont acceptés et transmis à authFede
         cookiePrefix: '_shibsession_',
