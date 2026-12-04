@@ -29,7 +29,7 @@ let dumpPending = false;
 let activeOpts: ActiveOpts = DEFAULTS;
 
 // true while the profiler itself blocks the event loop (rotation, dump), until
-// blocked-at has reported that callback: these blocks are not incidents
+// the blocked monitor has reported that callback: these blocks are not incidents
 let profilerBusy = false;
 const markProfilerBusy = (): void => {
     profilerBusy = true;
@@ -122,7 +122,7 @@ export function stopCpuLagProfiler(): void {
 }
 
 /**
- * À appeler depuis le callback `blocked-at` existant dans app.js.
+ * À appeler depuis le callback du moniteur de blocage (`startBlockedMonitor`, app.ts).
  */
 export function onBlockedEvent(): void {
     if (!session || stopInFlight || dumpPending) return;

@@ -9,6 +9,10 @@ import { MODEL_IMPORTER, processModelImport } from './modelImport';
 import { PRECOMPUTER, processPrecomputed } from './precomputer';
 import { processPublication, PUBLISHER } from './publisher';
 import { sweepTenants } from '../services/siteGeneration/sweep';
+import {
+    runInBlockedContext,
+    runOutsideBlockedContext,
+} from '../blockedMonitor';
 
 export const QUEUE_NAME = 'worker';
 
@@ -62,14 +66,7 @@ export const waitForRunningJob = async (queueName: string, timeout: number) => {
     return ended;
 };
 
-export const getOrCreateWorkerQueue = (
-    queueName: any,
-    concurrency: any,
-): Queue.Queue => {
-    if (workerQueues[queueName]) {
-        return workerQueues[queueName];
-    }
-
+const createWorkerQueue = (queueName: any, concurrency: any): Queue.Queue => {
     const workerQueue = new Queue(queueName, config.get('redis.url'), {
         defaultJobOptions: {
             removeOnComplete: 10,
@@ -81,7 +78,7 @@ export const getOrCreateWorkerQueue = (
     // that is run again after stalling must leave a trace
     const logger = getLogger(queueName);
 
-    workerQueue.process('*', concurrency, (job: any, jobDone: any) => {
+    const processJob = (job: any, jobDone: any) => {
         const jobId = String(job.id);
         // Bull runs it again after it stalled: it already ran here to its end
         // (an import would import everything again). It ends as its run did:
@@ -127,7 +124,14 @@ export const getOrCreateWorkerQueue = (
         if (job.data.jobType === MODEL_IMPORTER) {
             processModelImport(job, done);
         }
-    });
+    };
+    workerQueue.process('*', concurrency, (job: any, jobDone: any) =>
+        // names the job in the blocked event loop reports
+        runInBlockedContext(
+            `job ${job.data.jobType} #${job.id} (${queueName})`,
+            () => processJob(job, jobDone),
+        ),
+    );
 
     workerQueue.on('error', (error: Error) => {
         logger.error(`Worker queue error: ${error?.message}`, error);
@@ -162,6 +166,15 @@ export const getOrCreateWorkerQueue = (
 
     return workerQueue;
 };
+
+export const getOrCreateWorkerQueue = (
+    queueName: any,
+    concurrency: any,
+): Queue.Queue =>
+    workerQueues[queueName] ??
+    // its Redis clients and timers outlive the request that creates it: they
+    // must not report blocks under that request's name
+    runOutsideBlockedContext(() => createWorkerQueue(queueName, concurrency));
 
 export const deleteWorkerQueue = async (queueName: any) => {
     if (!workerQueues[queueName]) {

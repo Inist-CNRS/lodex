@@ -6,8 +6,11 @@
 # (Closes/Fixes/Resolves #3825). Any other ticket the PR mentions (#3773) only
 # gets the new version, its status is kept. Cards in Done are left alone, cards
 # in Testing only get the new version.
-# Env: TAG (v16.19.2), GH_TOKEN (project write), DRY_RUN=1 to only print,
-# PREVIOUS_TAG to cover several releases (default: the tag before TAG).
+# The "## Comment tester" section of each PR is posted as a comment on the
+# tickets it ships (once per PR and ticket: a hidden marker skips reruns).
+# Env: TAG (v16.19.2), GH_TOKEN (project write), COMMENT_TOKEN (issues write,
+# default: gh's own auth), DRY_RUN=1 to only print, PREVIOUS_TAG to cover
+# several releases (default: the tag before TAG).
 set -euo pipefail
 
 OWNER=Inist-CNRS
@@ -58,15 +61,56 @@ set_field() {
 prs=$(git log --format=%s "$previous_tag..$TAG" |
     sed -nE 's/^Merge pull request #([0-9]+) .*/\1/p; s/.*\(#([0-9]+)\)$/\1/p' | sort -u)
 
-# "<number> move" for the shipped tickets, "<number> version" for the mentioned ones
-tickets=$(for pr in $prs; do
-    echo "$pr move" # the PR itself may be a card
+# "<number> move <pr>" for the shipped tickets, "<number> version <pr>" for the mentioned ones
+links=$(for pr in $prs; do
+    echo "$pr move $pr" # the PR itself may be a card
     gh pr view "$pr" --repo "$OWNER/$REPO" --json headRefName,body \
         --jq '((.headRefName | scan("(?:^|[/-])([0-9]{3,5})(?:-|$)") | .[0]),
                (.body // "" | scan("(?i)(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):? +#([0-9]+)") | .[0])
                | "\(.) move"),
-              (.body // "" | scan("#([0-9]+)") | .[0] | "\(.) version")'
-done | sort -u | awk '!seen[$1]++') # "move" sorts before "version", so it wins
+              (.body // "" | scan("#([0-9]+)") | .[0] | "\(.) version")' | sed "s/$/ $pr/"
+done | sort -u)
+tickets=$(awk '!seen[$1]++ { print $1, $2 }' <<<"$links") # "move" sorts before "version", so it wins
+
+# comment_api <gh api args…>: comments are written with COMMENT_TOKEN, not the project token
+comment_api() {
+    if [ -n "${COMMENT_TOKEN:-}" ]; then GH_TOKEN=$COMMENT_TOKEN gh api "$@"; else gh api "$@"; fi
+}
+
+# post_how_to_test <ticket> <pr>: posts the "## Comment tester" section of the PR on the ticket
+post_how_to_test() {
+    local marker="<!-- how-to-test:pr-$2 -->" section existing
+    # From the heading ("## Comment tester", any case, trailing " :" or " ?" allowed) to the next
+    # "#"/"##" heading or "---" line outside a code block, without HTML comments
+    section=$(gh pr view "$2" --repo "$OWNER/$REPO" --json body --jq '.body // ""' | tr -d '\r' |
+        awk '/^ *(```|~~~)/ { fence = !fence }
+             !fence && /^##? / { on = (tolower($0) ~ /^## +comment tester[[:space:]:?]*$/); next }
+             !fence && /^---+ *$/ { on = 0 }
+             on' |
+        perl -0pe 's/<!--.*?-->//gs; s/^\s+|\s+$//g') || {
+        echo "  cannot read PR #$2" >&2
+        return
+    }
+    if [ -z "$section" ]; then
+        echo "  no \"Comment tester\" in PR #$2"
+        return
+    fi
+    # Read before grep: with pipefail, grep -q closing the pipe early would look like "not posted"
+    existing=$(comment_api "repos/$OWNER/$REPO/issues/$1/comments" --paginate --jq '.[].body') || {
+        echo "  cannot read the comments of #$1" >&2
+        return
+    }
+    if grep -qF "$marker" <<<"$existing"; then
+        echo "  \"Comment tester\" of PR #$2 already posted"
+        return
+    fi
+    echo "  posting the \"Comment tester\" of PR #$2"
+    [ "${DRY_RUN:-}" = 1 ] && { sed 's/^/    | /' <<<"$section"; return; }
+    comment_api "repos/$OWNER/$REPO/issues/$1/comments" -f body="$marker
+### Comment tester (version $version, PR #$2)
+
+$section" >/dev/null || echo "  cannot comment on #$1" >&2
+}
 
 while read -r number kind; do
     item=$(gh api graphql -f query='
@@ -95,9 +139,14 @@ while read -r number kind; do
     fi
     move=$([ "$kind" = move ] && [ "$status" != Testing ] && echo 1 || true)
     echo "#$number ($kind): $VERSION_FIELD = $version, status \"$status\"${move:+ -> \"$TARGET_STATUS\"}"
-    [ "${DRY_RUN:-}" = 1 ] && continue
-    set_field "$item_id" "$version_field_id" text="$version"
-    if [ -n "$move" ]; then
-        set_field "$item_id" "$status_field_id" singleSelectOptionId="$status_option_id"
+    if [ "${DRY_RUN:-}" != 1 ]; then
+        set_field "$item_id" "$version_field_id" text="$version"
+        if [ -n "$move" ]; then
+            set_field "$item_id" "$status_field_id" singleSelectOptionId="$status_option_id"
+        fi
     fi
+    # Shipped tickets only, Testing included: a new fix on it is worth testing too
+    for pr in $(awk -v n="$number" '$1 == n && $2 == "move" && $3 != n { print $3 }' <<<"$links"); do
+        post_how_to_test "$number" "$pr"
+    done
 done <<<"$tickets"

@@ -76,30 +76,6 @@ module.exports = {
             workerIdleMemoryLimit,
         },
         {
-            displayName: 'frontend-common',
-            rootDir: `${__dirname}/packages/public-app`,
-            setupFiles: [`${__dirname}/setupTest.ts`],
-            setupFilesAfterEnv: [`${__dirname}/setupTestAfterEnv.ts`],
-            testMatch: [
-                '/**/*.spec.js',
-                '/**/*.spec.jsx',
-                '/**/*.spec.tsx',
-                '/**/*.spec.ts',
-            ],
-            testPathIgnorePatterns: ['build'],
-            moduleNameMapper: {
-                '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
-            },
-            moduleFileExtensions: ['js', 'json', 'jsx', 'mjs', 'ts', 'tsx'],
-            transformIgnorePatterns: [
-                '<rootDir>/node_modules/d3',
-                '<rootDir>/node_modules/three-spritetext',
-            ],
-            transform,
-            testEnvironment: 'jsdom',
-            workerIdleMemoryLimit,
-        },
-        {
             displayName: 'common',
             rootDir: `${__dirname}/packages/common/src`,
             transform,

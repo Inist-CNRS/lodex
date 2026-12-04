@@ -1,4 +1,6 @@
-import { render, userEvent } from '../test-utils';
+import { PointerEventsCheckLevel } from '@testing-library/user-event';
+import { render, userEvent as userEventLib } from '../test-utils';
+import type { ReactElement } from 'react';
 import { screen, waitFor, within } from '@testing-library/react';
 import type { CatalogModel } from '@lodex/common';
 import { useGenerateSite } from './useGenerateSite';
@@ -7,9 +9,16 @@ import { SiteWizard } from './SiteWizard';
 import { useGetAvailableThemes } from '../configTenant/useGetAvailableThemes';
 import {
     recallWizardChoices,
+    recallWizardDraft,
     rememberWizardChoices,
+    rememberWizardDraft,
     type RememberedWizardChoices,
 } from './wizardMemory';
+
+// The check reads the computed style of every ancestor on each click: slow in jsdom with MUI
+const userEvent = userEventLib.setup({
+    pointerEventsCheck: PointerEventsCheckLevel.Never,
+});
 
 // injected by vite at build time
 // @ts-expect-error TS7017
@@ -83,17 +92,29 @@ jest.mock('./useGenerateSite', () => ({ useGenerateSite: jest.fn() }));
 jest.mock('../siteGeneration/useSiteGeneration', () => ({
     ...jest.requireActual('../siteGeneration/useSiteGeneration'),
     useSiteGeneration: jest.fn(),
+    useImportProgress: () => null,
 }));
 jest.mock('../configTenant/useGetAvailableThemes', () => ({
     ...jest.requireActual('../configTenant/useGetAvailableThemes'),
     useGetAvailableThemes: jest.fn(),
 }));
 
-const button = (name: string) => screen.getByRole('button', { name });
+// hidden: true skips the accessibility check, which reads the computed style of
+// every ancestor: slow in jsdom with MUI. getByRole still throws on two matches.
+const button = (name: string) =>
+    screen.getByRole('button', { name, hidden: true });
+
+// the wizard opens on the welcome: the first step comes after it
+const renderStarted = async (ui: ReactElement) => {
+    const result = render(ui);
+    await userEvent.click(button('site_wizard_start'));
+    return result;
+};
 
 const selectModel = async (title: string) => {
-    await userEvent.click(screen.getByRole('combobox'));
-    await userEvent.click(within(screen.getByRole('listbox')).getByText(title));
+    await userEvent.click(
+        screen.getByRole('radio', { name: title.replace('_title', '_name') }),
+    );
 };
 
 const goToDataStep = async (title = 'mc_a_title') => {
@@ -107,28 +128,23 @@ const typeUrl = async (url: string) => {
 };
 
 const typeSiteName = async (name: string) => {
-    await userEvent.type(screen.getByLabelText('site_wizard_site_title'), name);
+    await userEvent.type(screen.getByLabelText('site_wizard_site_name'), name);
 };
 
-const goToSiteInfoStep = async (title = 'mc_a_title') => {
+const goToPersonalizationStep = async (title = 'mc_a_title') => {
     await goToDataStep(title);
     await typeUrl('https://x');
     await userEvent.click(button('site_wizard_next'));
 };
 
-const goToThemeStep = async (title = 'mc_a_title') => {
-    await goToSiteInfoStep(title);
-    await userEvent.click(button('site_wizard_next'));
-};
-
-// from the theme step
+// from the personalization step
 const generateSite = async () => {
     await userEvent.click(button('site_wizard_next'));
     await userEvent.click(button('site_wizard_generate'));
 };
 
-const themeSelect = () =>
-    screen.getByRole('combobox', { name: 'site_wizard_theme_title' });
+const themeRadio = (name: RegExp) =>
+    screen.getByRole('radio', { name, hidden: true });
 
 describe('SiteWizard', () => {
     let generate: jest.Mock;
@@ -158,43 +174,144 @@ describe('SiteWizard', () => {
         });
     });
 
-    it('leaves as soon as the progress dialog shows the generation it uploads', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
-        (useGenerateSite as jest.Mock).mockReturnValue({
-            clearError,
-            generate,
-            isGenerating: true,
-            error: null,
-        });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
-        // pushed by the server before the upload request ends
+    it('opens on the welcome, without the step header nor the steps column', () => {
+        render(<SiteWizard onLeave={jest.fn()} />);
+        expect(
+            screen.getByRole('heading', {
+                level: 1,
+                name: 'site_wizard_title',
+            }),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText(/site_wizard_step_of/),
+        ).not.toBeInTheDocument();
+        expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+    });
+
+    it('skips the welcome when reopened, and lands on the data step', async () => {
+        // the relaunch of the failed data import stopped it
         (useSiteGeneration as jest.Mock).mockReturnValue({
-            generation: { status: 'running' },
+            generation: { status: 'stopped', runId: 'run-1' },
         });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
-        await waitFor(() =>
-            expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+        rememberWizardChoices({
+            runId: 'run-1',
+            modelId: 'a',
+            tab: 'url',
+            url: 'https://x',
+            text: '',
+            fileNames: [],
+            siteName: '',
+            siteDescription: '',
+            theme: 'default',
+            autoPublish: false,
+        });
+        const onLeave = jest.fn();
+        const { rerender } = render(<SiteWizard onLeave={onLeave} />);
+        expect(
+            screen.getByText('site_wizard_welcome_eyebrow'),
+        ).toBeInTheDocument();
+        rerender(
+            <SiteWizard
+                onLeave={onLeave}
+                reopen={{ action: 'changeData', count: 1 }}
+            />,
+        );
+        expect(
+            screen.queryByText('site_wizard_welcome_eyebrow'),
+        ).not.toBeInTheDocument();
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":2,"total":4}'),
+        ).toBeInTheDocument();
+    });
+
+    it('reopens on the same step, with the same choices, after a reload', async () => {
+        const { unmount } = await renderStarted(
+            <SiteWizard onLeave={jest.fn()} />,
+        );
+        await goToPersonalizationStep();
+        await typeSiteName('Mon site');
+        unmount();
+        render(<SiteWizard onLeave={jest.fn()} />);
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":3,"total":4}'),
+        ).toBeInTheDocument();
+        expect(screen.getByLabelText('site_wizard_site_name')).toHaveValue(
+            'Mon site',
         );
     });
 
-    it('fetches the themes only once opened', () => {
-        const { rerender } = render(
-            <SiteWizard open={false} onClose={jest.fn()} />,
+    it('goes back to the data step after a reload that lost the files', async () => {
+        rememberWizardDraft({
+            index: 2,
+            choices: {
+                modelId: 'a',
+                tab: 'file',
+                url: '',
+                text: '',
+                fileNames: ['data.csv'],
+                siteName: '',
+                siteDescription: '',
+                theme: '',
+                autoPublish: false,
+            },
+        });
+        render(<SiteWizard onLeave={jest.fn()} />);
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":2,"total":4}'),
+        ).toBeInTheDocument();
+    });
+
+    it('starts on the first step, the first model chosen, when opened to generate from a model', () => {
+        render(<SiteWizard onLeave={jest.fn()} startsOnFirstStep />);
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":1,"total":4}'),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('radio', { name: 'mc_a_name' })).toBeChecked();
+    });
+
+    it('starts over, without the draft left in the tab, when opened to generate from a model', async () => {
+        const { unmount } = await renderStarted(
+            <SiteWizard onLeave={jest.fn()} />,
         );
-        expect(useGetAvailableThemes).toHaveBeenLastCalledWith(
-            expect.objectContaining({ enabled: false }),
+        await goToPersonalizationStep();
+        unmount();
+        render(<SiteWizard onLeave={jest.fn()} startsOnFirstStep />);
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":1,"total":4}'),
+        ).toBeInTheDocument();
+        expect(recallWizardDraft()?.index).toBe(0);
+    });
+
+    it('keeps the pasted text out of the draft', async () => {
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToDataStep();
+        await userEvent.click(
+            screen.getByRole('tab', { name: 'upload_by_text' }),
         );
-        rerender(<SiteWizard open onClose={jest.fn()} />);
-        expect(useGetAvailableThemes).toHaveBeenLastCalledWith(
-            expect.objectContaining({ enabled: true }),
-        );
+        await userEvent.type(screen.getByRole('textbox'), 'type:article');
+        expect(recallWizardDraft()).toMatchObject({
+            index: 1,
+            choices: { tab: 'text', text: '' },
+        });
+    });
+
+    it('goes to the first step once started', async () => {
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":1,"total":4}'),
+        ).toBeInTheDocument();
+    });
+
+    it('leaves as dismissed from the welcome, without confirmation', async () => {
+        const onLeave = jest.fn();
+        render(<SiteWizard onLeave={onLeave} />);
+        await userEvent.click(button('site_wizard_manual_button'));
+        expect(onLeave).toHaveBeenCalledWith('dismissed');
     });
 
     it('does not retry the themes, even from the theme step: the step falls back without waiting', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep();
         // a new observer would refetch a failed query with its own options
         for (const [options] of (useGetAvailableThemes as jest.Mock).mock
             .calls) {
@@ -202,56 +319,74 @@ describe('SiteWizard', () => {
         }
     });
 
-    it('displays the title and the progress on the first step', () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        expect(screen.getByText('site_wizard_title')).toBeInTheDocument();
-        expect(screen.getByText('1/5')).toBeInTheDocument();
-        expect(screen.getByRole('progressbar')).toHaveAttribute(
-            'aria-valuenow',
-            '20',
-        );
+    it('displays the title, the steps column and no progress bar on the first step', async () => {
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        expect(
+            screen.getByRole('heading', {
+                level: 1,
+                name: 'site_wizard_model_title',
+            }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":1,"total":4}'),
+        ).toBeInTheDocument();
+        expect(screen.getAllByRole('listitem')).toHaveLength(4);
+        expect(
+            screen.getByRole('listitem', { current: 'step' }),
+        ).toHaveTextContent('site_wizard_step_model');
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
         expect(
             screen.queryByRole('button', { name: 'site_wizard_previous' }),
         ).not.toBeInTheDocument();
-        expect(button('site_wizard_next')).toBeDisabled();
+        expect(button('site_wizard_next')).toBeEnabled();
+    });
+
+    it('chooses the first model by default and shows its details in an aside', async () => {
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        expect(screen.getByRole('radio', { name: 'mc_a_name' })).toBeChecked();
+        expect(
+            within(screen.getByRole('complementary')).getByText('mc_a_title'),
+        ).toBeInTheDocument();
     });
 
     it('goes to the data step once a model is chosen', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await selectModel('mc_a_title');
         expect(button('site_wizard_next')).toBeEnabled();
         await userEvent.click(button('site_wizard_next'));
-        expect(screen.getByText('2/5')).toBeInTheDocument();
-        expect(screen.getByText('site_wizard_title')).toBeInTheDocument();
-        // the same header on every step
-        expect(screen.getByText('site_wizard_subtitle')).toBeInTheDocument();
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":2,"total":4}'),
+        ).toBeInTheDocument();
         expect(
             screen.getByRole('heading', {
-                level: 2,
+                level: 1,
                 name: 'site_wizard_data_title',
             }),
         ).toBeInTheDocument();
+        // the column shows the chosen model under its step
+        expect(screen.getByText('mc_a_name')).toBeInTheDocument();
+        const aside = within(screen.getByRole('complementary'));
         expect(
-            screen.getByText('site_wizard_model_links+{"name":"mc_a_title"}', {
-                exact: false,
-            }),
+            aside.getByText(
+                'site_wizard_expected_data_by+{"name":"mc_a_title"}',
+            ),
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('link', { name: 'site_wizard_model_links_doc' }),
+            aside.getByRole('link', { name: 'site_wizard_documentation_link' }),
         ).toHaveAttribute('href', 'http://a.doc');
         expect(
-            screen.getByRole('link', { name: 'site_wizard_model_links_demo' }),
+            aside.getByRole('link', { name: 'site_wizard_demo_link' }),
         ).toHaveAttribute('href', 'http://a.demo');
     });
 
     it('displays no link for a model without doc nor demo', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep('mc_b_title');
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
 
     it('hides the tabs and opens the import type of a single-type model', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep('mc_b_title');
         expect(screen.queryByRole('tab')).not.toBeInTheDocument();
         expect(screen.queryByText('upload_drop_file')).not.toBeInTheDocument();
@@ -259,29 +394,31 @@ describe('SiteWizard', () => {
     });
 
     it('displays the translated import help of the model', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep('mc_b_title');
         expect(screen.getByText('mc_b_import_help')).toBeInTheDocument();
     });
 
     it('displays no import help for a model without one', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep();
         expect(screen.getAllByRole('tab')).toHaveLength(3);
         expect(screen.queryByText('mc_b_import_help')).not.toBeInTheDocument();
     });
 
     it('goes back to the first step with the model still selected', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep();
         await userEvent.click(button('site_wizard_previous'));
-        expect(screen.getByText('1/5')).toBeInTheDocument();
-        expect(screen.getByRole('combobox')).toHaveTextContent('mc_a_title');
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":1,"total":4}'),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('radio', { name: 'mc_a_name' })).toBeChecked();
         expect(button('site_wizard_next')).toBeEnabled();
     });
 
     it('resets the inputs when another model is chosen', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep();
         await typeUrl('https://x');
         await userEvent.click(button('site_wizard_previous'));
@@ -293,131 +430,109 @@ describe('SiteWizard', () => {
         expect(screen.getByLabelText('use_url')).toHaveValue('');
     });
 
-    it('keeps the inputs when the same model is chosen again from the catalog', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToDataStep();
-        await typeUrl('https://x');
-        await userEvent.click(button('site_wizard_previous'));
-        await userEvent.click(button('site_wizard_choose_model'));
-        await userEvent.click(
-            within(
-                screen.getByRole('navigation', { name: 'model list' }),
-            ).getAllByText('mc_a_title')[0],
-        );
-        await waitFor(() =>
-            expect(
-                screen.queryByRole('navigation', { name: 'model list' }),
-            ).not.toBeInTheDocument(),
-        );
-        await userEvent.click(button('site_wizard_next'));
-        expect(screen.getByLabelText('use_url')).toHaveValue('https://x');
-    });
-
-    it('goes to the theme step after the site title and subtitle', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+    it('goes to the personalization step after the data', async () => {
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep();
         expect(button('site_wizard_next')).toBeDisabled();
         await typeUrl('https://x');
         expect(button('site_wizard_next')).toBeEnabled();
         await userEvent.click(button('site_wizard_next'));
-        expect(screen.getByText('3/5')).toBeInTheDocument();
-        // the chosen model stays visible next to the title
-        expect(screen.getByText('mc_a_title')).toBeInTheDocument();
-        expect(screen.getByText('site_wizard_subtitle')).toBeInTheDocument();
         expect(
-            screen.getByText('site_wizard_site_info_title'),
+            screen.getByText('site_wizard_step_of+{"index":3,"total":4}'),
         ).toBeInTheDocument();
         expect(
-            screen.getByText('site_wizard_site_info_hint'),
+            screen.getByRole('heading', {
+                level: 1,
+                name: 'site_wizard_personalization_title',
+            }),
         ).toBeInTheDocument();
-        expect(screen.getByLabelText('site_wizard_site_title')).toHaveValue('');
-        expect(screen.getByLabelText('site_wizard_site_subtitle')).toHaveValue(
-            '',
-        );
-        // both fields are optional
-        expect(button('site_wizard_next')).toBeEnabled();
-    });
-
-    it('goes to the theme step after the site name and description', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
-        expect(screen.getByText('4/5')).toBeInTheDocument();
-        expect(screen.getByText('site_wizard_subtitle')).toBeInTheDocument();
+        expect(
+            screen.getByRole('listitem', { current: 'step' }),
+        ).toHaveTextContent('site_wizard_optional');
+        // the model and the data are summarized in the column
+        expect(screen.getByText('mc_a_name')).toBeInTheDocument();
+        expect(screen.getByText('https://x')).toBeInTheDocument();
+        expect(screen.getByLabelText('site_wizard_site_name')).toHaveValue('');
+        expect(
+            screen.getByLabelText('site_wizard_site_description'),
+        ).toHaveValue('');
         expect(screen.getByText('site_wizard_theme_title')).toBeInTheDocument();
         expect(screen.getByText('site_wizard_theme_hint')).toBeInTheDocument();
+        // everything is optional, the theme being preselected
         expect(button('site_wizard_next')).toBeEnabled();
     });
 
-    it('ends with the publication step, the automatic publication being off', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
+    it('ends with the publication step, the automatic publication being on', async () => {
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep();
         await userEvent.click(button('site_wizard_next'));
-        expect(screen.getByText('5/5')).toBeInTheDocument();
         expect(
-            screen.getByText('site_wizard_publish_title'),
+            screen.getByText('site_wizard_step_of+{"index":4,"total":4}'),
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('checkbox', { name: 'site_wizard_auto_publish' }),
-        ).not.toBeChecked();
+            screen.getByRole('heading', {
+                level: 1,
+                name: 'site_wizard_publish_title',
+            }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('radio', { name: 'site_wizard_publish_auto' }),
+        ).toBeChecked();
         expect(button('site_wizard_generate')).toBeEnabled();
         expect(
             screen.queryByRole('button', { name: 'site_wizard_next' }),
         ).not.toBeInTheDocument();
     });
 
-    it('generates the site to publish automatically once asked to', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
+    it('generates the site to publish after checking once asked to', async () => {
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep();
         await userEvent.click(button('site_wizard_next'));
         await userEvent.click(
-            screen.getByRole('checkbox', { name: 'site_wizard_auto_publish' }),
+            screen.getByRole('radio', { name: 'site_wizard_publish_review' }),
         );
         await userEvent.click(button('site_wizard_generate'));
         expect(generate).toHaveBeenCalledWith(
             models[0],
             { type: 'url', url: 'https://x' },
-            expect.objectContaining({ autoPublish: true }),
+            expect.objectContaining({ autoPublish: false }),
         );
     });
 
     it('lists every theme and preselects the default one for a model without theme', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
-        expect(themeSelect()).toHaveTextContent('System - System theme');
-        await userEvent.click(themeSelect());
-        const options = within(screen.getByRole('listbox')).getAllByRole(
-            'option',
-        );
-        expect(options.map((o) => o.textContent)).toEqual([
-            'System - System theme',
-            'Nougat - Nougat theme',
-        ]);
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep();
+        const group = screen.getByRole('radiogroup', {
+            name: 'site_wizard_theme_title',
+            hidden: true,
+        });
+        expect(
+            within(group)
+                .getAllByRole('radio', { hidden: true })
+                .map((radio) => (radio as HTMLInputElement).value),
+        ).toEqual(['default', 'nougat']);
+        expect(themeRadio(/^System/)).toBeChecked();
         expect(
             screen.queryByText('site_wizard_theme_recommended'),
         ).not.toBeInTheDocument();
     });
 
     it('preselects the theme recommended by the model and tags it', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep('mc_c_title');
-        expect(themeSelect()).toHaveTextContent('Nougat - Nougat theme');
-        // the tag is for the list only
-        expect(themeSelect()).not.toHaveTextContent(
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep('mc_c_title');
+        expect(themeRadio(/^Nougat/)).toBeChecked();
+        expect(themeRadio(/^Nougat/).closest('label')).toHaveTextContent(
             'site_wizard_theme_recommended',
         );
-        await userEvent.click(themeSelect());
-        const recommended = within(screen.getByRole('listbox')).getByRole(
-            'option',
-            { name: /Nougat/ },
+        expect(themeRadio(/^System/).closest('label')).not.toHaveTextContent(
+            'site_wizard_theme_recommended',
         );
-        expect(recommended).toHaveTextContent('site_wizard_theme_recommended');
     });
 
     it('preselects the default theme when the recommended one is not available', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep('mc_d_title');
-        expect(themeSelect()).toHaveTextContent('System - System theme');
-        await userEvent.click(themeSelect());
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep('mc_d_title');
+        expect(themeRadio(/^System/)).toBeChecked();
         expect(
             screen.queryByText('site_wizard_theme_recommended'),
         ).not.toBeInTheDocument();
@@ -429,8 +544,8 @@ describe('SiteWizard', () => {
             isLoading: true,
             error: null,
         });
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep();
         expect(button('site_wizard_next')).toBeDisabled();
     });
 
@@ -440,8 +555,8 @@ describe('SiteWizard', () => {
             isLoading: false,
             error: new Error('boom'),
         });
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep('mc_c_title');
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep('mc_c_title');
         expect(
             screen.getByText('site_wizard_themes_error'),
         ).toBeInTheDocument();
@@ -453,7 +568,7 @@ describe('SiteWizard', () => {
                 siteName: '',
                 siteDescription: '',
                 theme: 'nougat',
-                autoPublish: false,
+                autoPublish: true,
             },
         );
     });
@@ -464,9 +579,9 @@ describe('SiteWizard', () => {
             isLoading: false,
             error: new Error('boom'),
         });
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
-        expect(themeSelect()).toHaveTextContent('System - System theme');
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep();
+        expect(themeRadio(/^System/)).toBeChecked();
         expect(
             screen.queryByText('site_wizard_themes_error'),
         ).not.toBeInTheDocument();
@@ -478,8 +593,8 @@ describe('SiteWizard', () => {
             isLoading: false,
             error: new Error('boom'),
         });
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep();
         await generateSite();
         expect(generate).toHaveBeenCalledWith(
             models[0],
@@ -488,54 +603,23 @@ describe('SiteWizard', () => {
                 siteName: '',
                 siteDescription: '',
                 theme: 'default',
-                autoPublish: false,
+                autoPublish: true,
             },
         );
     });
 
     it('keeps the chosen theme when going back and forth', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
-        await userEvent.click(themeSelect());
-        await userEvent.click(
-            within(screen.getByRole('listbox')).getByText(/Nougat/),
-        );
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep();
+        await userEvent.click(themeRadio(/^Nougat/));
         await userEvent.click(button('site_wizard_previous'));
         await userEvent.click(button('site_wizard_next'));
-        expect(themeSelect()).toHaveTextContent('Nougat - Nougat theme');
-    });
-
-    it('keeps the chosen theme when the same model is chosen again from the catalog', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
-        await userEvent.click(themeSelect());
-        await userEvent.click(
-            within(screen.getByRole('listbox')).getByText(/Nougat/),
-        );
-        await userEvent.click(button('site_wizard_previous'));
-        await userEvent.click(button('site_wizard_previous'));
-        await userEvent.click(button('site_wizard_previous'));
-        await userEvent.click(button('site_wizard_choose_model'));
-        await userEvent.click(
-            within(
-                screen.getByRole('navigation', { name: 'model list' }),
-            ).getAllByText('mc_a_title')[0],
-        );
-        await waitFor(() =>
-            expect(
-                screen.queryByRole('navigation', { name: 'model list' }),
-            ).not.toBeInTheDocument(),
-        );
-        await userEvent.click(button('site_wizard_next'));
-        await userEvent.click(button('site_wizard_next'));
-        await userEvent.click(button('site_wizard_next'));
-        expect(themeSelect()).toHaveTextContent('Nougat - Nougat theme');
+        expect(themeRadio(/^Nougat/)).toBeChecked();
     });
 
     it('preselects the theme of the new model when the model changes', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
-        await userEvent.click(button('site_wizard_previous'));
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep();
         await userEvent.click(button('site_wizard_previous'));
         await userEvent.click(button('site_wizard_previous'));
         await selectModel('mc_c_title');
@@ -543,47 +627,41 @@ describe('SiteWizard', () => {
         // the inputs of the previous model are reset
         await typeUrl('https://x');
         await userEvent.click(button('site_wizard_next'));
-        await userEvent.click(button('site_wizard_next'));
-        expect(themeSelect()).toHaveTextContent('Nougat - Nougat theme');
+        expect(themeRadio(/^Nougat/)).toBeChecked();
     });
 
     it('keeps the error while choosing the theme', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep();
         clearError.mockClear();
-        await userEvent.click(themeSelect());
-        await userEvent.click(
-            within(screen.getByRole('listbox')).getByText(/Nougat/),
-        );
+        await userEvent.click(themeRadio(/^Nougat/));
         expect(clearError).not.toHaveBeenCalled();
     });
 
     it('keeps the data and the site name when going back and forth', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToSiteInfoStep();
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep();
         await typeSiteName('My site');
         await userEvent.click(button('site_wizard_previous'));
-        expect(screen.getByText('2/5')).toBeInTheDocument();
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":2,"total":4}'),
+        ).toBeInTheDocument();
         expect(screen.getByLabelText('use_url')).toHaveValue('https://x');
         await userEvent.click(button('site_wizard_next'));
-        expect(screen.getByLabelText('site_wizard_site_title')).toHaveValue(
+        expect(screen.getByLabelText('site_wizard_site_name')).toHaveValue(
             'My site',
         );
     });
 
     it('generates the site with the chosen model, data, name, description and theme, only once', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToSiteInfoStep();
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep();
         await typeSiteName('My site');
         await userEvent.type(
-            screen.getByLabelText('site_wizard_site_subtitle'),
+            screen.getByLabelText('site_wizard_site_description'),
             'About my site',
         );
-        await userEvent.click(button('site_wizard_next'));
-        await userEvent.click(themeSelect());
-        await userEvent.click(
-            within(screen.getByRole('listbox')).getByText(/Nougat/),
-        );
+        await userEvent.click(themeRadio(/^Nougat/));
         await generateSite();
         expect(generate).toHaveBeenCalledWith(
             models[0],
@@ -592,25 +670,25 @@ describe('SiteWizard', () => {
                 siteName: 'My site',
                 siteDescription: 'About my site',
                 theme: 'nougat',
-                autoPublish: false,
+                autoPublish: true,
             },
         );
-        await userEvent.click(button('site_wizard_generate'), {
-            pointerEventsCheck: 0,
-        });
+        await userEvent.click(button('site_wizard_generate'));
         expect(generate).toHaveBeenCalledTimes(1);
     });
 
     it('displays the steps and hides the navigation while generating', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
+        const { rerender } = await renderStarted(
+            <SiteWizard onLeave={jest.fn()} />,
+        );
+        await goToPersonalizationStep();
         (useGenerateSite as jest.Mock).mockReturnValue({
             clearError,
             generate,
             isGenerating: true,
             error: null,
         });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         expect(screen.getByText('site_generation_title')).toBeInTheDocument();
         expect(
             screen.getByText('site_generation_step_data'),
@@ -633,7 +711,7 @@ describe('SiteWizard', () => {
         ).not.toBeInTheDocument();
         // it looks like the progress dialog that follows
         expect(
-            screen.queryByRole('button', { name: 'site_wizard_cancel' }),
+            screen.queryByRole('button', { name: 'site_wizard_leave' }),
         ).not.toBeInTheDocument();
         expect(
             screen.queryByRole('button', { name: 'site_wizard_previous' }),
@@ -647,15 +725,17 @@ describe('SiteWizard', () => {
     });
 
     it('announces the launch groups of a model with a launch order, in run order', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep('mc_e_title');
+        const { rerender } = await renderStarted(
+            <SiteWizard onLeave={jest.fn()} />,
+        );
+        await goToPersonalizationStep('mc_e_title');
         (useGenerateSite as jest.Mock).mockReturnValue({
             clearError,
             generate,
             isGenerating: true,
             error: null,
         });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         expect(
             screen.getByText('site_generation_step_launch'),
         ).toBeInTheDocument();
@@ -673,8 +753,10 @@ describe('SiteWizard', () => {
     });
 
     it('offers to stop the configuration while the file is sent', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
+        const { rerender } = await renderStarted(
+            <SiteWizard onLeave={jest.fn()} />,
+        );
+        await goToPersonalizationStep();
         (useGenerateSite as jest.Mock).mockReturnValue({
             clearError,
             generate,
@@ -684,7 +766,7 @@ describe('SiteWizard', () => {
             cancelImport,
             error: null,
         });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         expect(
             screen.queryByRole('button', { name: 'site_wizard_generate' }),
         ).not.toBeInTheDocument();
@@ -715,8 +797,10 @@ describe('SiteWizard', () => {
     });
 
     it('closes the stop confirmation once the upload cannot be stopped anymore', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
+        const { rerender } = await renderStarted(
+            <SiteWizard onLeave={jest.fn()} />,
+        );
+        await goToPersonalizationStep();
         const generating = {
             clearError,
             generate,
@@ -727,14 +811,14 @@ describe('SiteWizard', () => {
             error: null,
         };
         (useGenerateSite as jest.Mock).mockReturnValue(generating);
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         await userEvent.click(button('site_generation_stop'));
         // the import was queued meanwhile
         (useGenerateSite as jest.Mock).mockReturnValue({
             ...generating,
             canCancel: false,
         });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         await waitFor(() =>
             expect(
                 screen.queryByText('site_generation_stop_title'),
@@ -744,8 +828,10 @@ describe('SiteWizard', () => {
     });
 
     it('disables the stop button while cancelling', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
+        const { rerender } = await renderStarted(
+            <SiteWizard onLeave={jest.fn()} />,
+        );
+        await goToPersonalizationStep();
         (useGenerateSite as jest.Mock).mockReturnValue({
             clearError,
             generate,
@@ -756,13 +842,15 @@ describe('SiteWizard', () => {
             cancelImport,
             error: null,
         });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         expect(button('site_wizard_cancelling')).toBeDisabled();
     });
 
     it('shows the upload progress of a file on the data step', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
+        const { rerender } = await renderStarted(
+            <SiteWizard onLeave={jest.fn()} />,
+        );
+        await goToPersonalizationStep();
         (useGenerateSite as jest.Mock).mockReturnValue({
             clearError,
             generate,
@@ -772,7 +860,7 @@ describe('SiteWizard', () => {
             cancelImport,
             error: null,
         });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         expect(
             screen.getByText('site_generation_step_data'),
         ).toBeInTheDocument();
@@ -781,56 +869,49 @@ describe('SiteWizard', () => {
         ).toBeInTheDocument();
     });
 
-    it('labels the cancel button as the manual configuration on the first step only', async () => {
+    it('leaves without confirmation from the first step', async () => {
         const onClose = jest.fn();
-        render(<SiteWizard open onClose={onClose} />);
-        expect(button('site_wizard_manual')).toBeEnabled();
+        await renderStarted(<SiteWizard onLeave={onClose} />);
+        await userEvent.click(button('site_wizard_leave'));
+        expect(
+            screen.queryByText('site_wizard_cancel_title'),
+        ).not.toBeInTheDocument();
+        expect(onClose).toHaveBeenCalledWith('cancelled');
+    });
+
+    it('leaves as dismissed from the manual link, without confirmation', async () => {
+        const onLeave = jest.fn();
+        await renderStarted(<SiteWizard onLeave={onLeave} />);
+        await userEvent.click(button('site_wizard_manual_link'));
+        expect(onLeave).toHaveBeenCalledWith('dismissed');
+    });
+
+    it('confirms before leaving from a later step', async () => {
+        const onLeave = jest.fn();
+        await renderStarted(<SiteWizard onLeave={onLeave} />);
+        await goToDataStep();
+        await userEvent.click(button('site_wizard_leave'));
+        expect(onLeave).not.toHaveBeenCalled();
+        await userEvent.click(button('confirm'));
+        expect(onLeave).toHaveBeenCalledWith('cancelled');
+    });
+
+    it('has no cancel nor manual button at the bottom', async () => {
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToDataStep();
         expect(
             screen.queryByRole('button', { name: 'site_wizard_cancel' }),
         ).not.toBeInTheDocument();
-        await userEvent.click(button('site_wizard_manual'));
         expect(
-            screen.getByText('site_wizard_cancel_title'),
-        ).toBeInTheDocument();
-        await userEvent.click(button('confirm'));
-        expect(onClose).toHaveBeenCalledWith('dismissed');
-    });
-
-    it('labels the cancel button as a plain cancel on the data step', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToDataStep();
-        expect(button('site_wizard_cancel')).toBeEnabled();
-        expect(
-            screen.queryByRole('button', { name: 'site_wizard_manual' }),
+            screen.queryByRole('button', { name: 'site_wizard_manual_link' }),
         ).not.toBeInTheDocument();
-    });
-
-    it('hands over to the progress dialog once the upload is queued, keeping its state', async () => {
-        generate.mockResolvedValue(undefined);
-        const onClose = jest.fn();
-        const { rerender } = render(<SiteWizard open onClose={onClose} />);
-        await goToThemeStep();
-        await generateSite();
-        await waitFor(() => expect(onClose).toHaveBeenCalledWith('handedOver'));
-        // reopened on retry: the last step, with the choices kept
-        rerender(<SiteWizard open={false} onClose={onClose} />);
-        rerender(<SiteWizard open onClose={onClose} />);
-        expect(button('site_wizard_generate')).toBeEnabled();
-        expect(button('site_wizard_previous')).toBeEnabled();
-        await userEvent.click(button('site_wizard_previous'));
-        await userEvent.click(button('site_wizard_previous'));
-        await userEvent.click(button('site_wizard_previous'));
-        expect(
-            screen.getByRole('tab', { name: 'upload_by_url' }),
-        ).toBeInTheDocument();
-        expect(screen.getByLabelText('use_url')).toHaveValue('https://x');
     });
 
     it('asks for a confirmation before cancelling', async () => {
         const onClose = jest.fn();
-        render(<SiteWizard open onClose={onClose} />);
+        await renderStarted(<SiteWizard onLeave={onClose} />);
         await goToDataStep();
-        await userEvent.click(button('site_wizard_cancel'));
+        await userEvent.click(button('site_wizard_leave'));
         expect(
             screen.getByText('site_wizard_cancel_title'),
         ).toBeInTheDocument();
@@ -844,42 +925,30 @@ describe('SiteWizard', () => {
             ).not.toBeInTheDocument(),
         );
         expect(onClose).not.toHaveBeenCalled();
-        expect(screen.getByText('2/5')).toBeInTheDocument();
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":2,"total":4}'),
+        ).toBeInTheDocument();
 
-        await userEvent.click(button('site_wizard_cancel'));
+        await userEvent.click(button('site_wizard_leave'));
         await userEvent.click(button('confirm'));
-        // leaving the data step is not the choice of the manual configuration
         expect(onClose).toHaveBeenCalledWith('cancelled');
     });
 
     it('clears the error once the inputs change', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep();
         clearError.mockClear();
         await typeUrl('https://x');
         expect(clearError).toHaveBeenCalled();
     });
 
-    it('clears the error when the same model is chosen again from the catalog', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await selectModel('mc_a_title');
-        clearError.mockClear();
-        await userEvent.click(button('site_wizard_choose_model'));
-        await userEvent.click(
-            within(
-                screen.getByRole('navigation', { name: 'model list' }),
-            ).getAllByText('mc_a_title')[0],
-        );
-        expect(clearError).toHaveBeenCalled();
-    });
-
     it('keeps the error while typing the site name or description', async () => {
-        render(<SiteWizard open onClose={jest.fn()} />);
-        await goToSiteInfoStep();
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToPersonalizationStep();
         clearError.mockClear();
         await typeSiteName('My site');
         await userEvent.type(
-            screen.getByLabelText('site_wizard_site_subtitle'),
+            screen.getByLabelText('site_wizard_site_description'),
             'About',
         );
         expect(clearError).not.toHaveBeenCalled();
@@ -887,16 +956,18 @@ describe('SiteWizard', () => {
 
     it('clears the error when closed after a failure, so that it can close', async () => {
         const onClose = jest.fn();
-        const { rerender } = render(<SiteWizard open onClose={onClose} />);
-        await goToSiteInfoStep();
+        const { rerender } = await renderStarted(
+            <SiteWizard onLeave={onClose} />,
+        );
+        await goToPersonalizationStep();
         (useGenerateSite as jest.Mock).mockReturnValue({
             clearError,
             generate,
             isGenerating: false,
             error: 'boom',
         });
-        rerender(<SiteWizard open onClose={onClose} />);
-        await userEvent.click(button('site_wizard_cancel'));
+        rerender(<SiteWizard onLeave={onClose} />);
+        await userEvent.click(button('site_wizard_leave'));
         await userEvent.click(button('confirm'));
         expect(clearError).toHaveBeenCalled();
         expect(onClose).toHaveBeenCalled();
@@ -905,10 +976,11 @@ describe('SiteWizard', () => {
     it('displays the error and keeps the inputs when the generation fails', async () => {
         const onClose = jest.fn();
         generate.mockRejectedValue(new Error('boom'));
-        const { rerender } = render(<SiteWizard open onClose={onClose} />);
-        await goToSiteInfoStep();
+        const { rerender } = await renderStarted(
+            <SiteWizard onLeave={onClose} />,
+        );
+        await goToPersonalizationStep();
         await typeSiteName('My site');
-        await userEvent.click(button('site_wizard_next'));
         await generateSite();
         (useGenerateSite as jest.Mock).mockReturnValue({
             clearError,
@@ -916,7 +988,7 @@ describe('SiteWizard', () => {
             isGenerating: false,
             error: 'site_wizard_generation_error+{"error":"boom"}',
         });
-        rerender(<SiteWizard open onClose={onClose} />);
+        rerender(<SiteWizard onLeave={onClose} />);
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'site_wizard_generation_error+{"error":"boom"}',
         );
@@ -925,25 +997,27 @@ describe('SiteWizard', () => {
             expect(button('site_wizard_generate')).toBeEnabled(),
         );
         await userEvent.click(button('site_wizard_previous'));
-        await userEvent.click(button('site_wizard_previous'));
-        expect(screen.getByLabelText('site_wizard_site_title')).toHaveValue(
+        expect(screen.getByLabelText('site_wizard_site_name')).toHaveValue(
             'My site',
         );
     });
 
     it('keeps the error displayed on the data step, where a failed import is fixed', async () => {
-        const { rerender } = render(<SiteWizard open onClose={jest.fn()} />);
-        await goToThemeStep();
+        const { rerender } = await renderStarted(
+            <SiteWizard onLeave={jest.fn()} />,
+        );
+        await goToPersonalizationStep();
         (useGenerateSite as jest.Mock).mockReturnValue({
             clearError,
             generate,
             isGenerating: false,
             error: 'boom',
         });
-        rerender(<SiteWizard open onClose={jest.fn()} />);
+        rerender(<SiteWizard onLeave={jest.fn()} />);
         await userEvent.click(button('site_wizard_previous'));
-        await userEvent.click(button('site_wizard_previous'));
-        expect(screen.getByText('2/5')).toBeInTheDocument();
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":2,"total":4}'),
+        ).toBeInTheDocument();
         expect(screen.getByRole('alert')).toHaveTextContent('boom');
         await userEvent.click(button('site_wizard_previous'));
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -952,15 +1026,15 @@ describe('SiteWizard', () => {
     it('sends the same data again when reopened for a retry of the import', async () => {
         generate.mockResolvedValue(undefined);
         const onClose = jest.fn();
-        const { rerender } = render(<SiteWizard open onClose={onClose} />);
-        await goToThemeStep();
+        const { rerender } = await renderStarted(
+            <SiteWizard onLeave={onClose} />,
+        );
+        await goToPersonalizationStep();
         await generateSite();
-        await waitFor(() => expect(onClose).toHaveBeenCalledWith('handedOver'));
-        rerender(<SiteWizard open={false} onClose={onClose} />);
+        await waitFor(() => expect(generate).toHaveBeenCalledTimes(1));
         rerender(
             <SiteWizard
-                open
-                onClose={onClose}
+                onLeave={onClose}
                 reopen={{ action: 'retryImport', count: 1 }}
             />,
         );
@@ -971,27 +1045,176 @@ describe('SiteWizard', () => {
     it('opens on the data step when reopened to change the data', async () => {
         generate.mockResolvedValue(undefined);
         const onClose = jest.fn();
-        const { rerender } = render(<SiteWizard open onClose={onClose} />);
-        await goToThemeStep();
+        const { rerender } = await renderStarted(
+            <SiteWizard onLeave={onClose} />,
+        );
+        await goToPersonalizationStep();
         await generateSite();
-        await waitFor(() => expect(onClose).toHaveBeenCalledWith('handedOver'));
-        rerender(<SiteWizard open={false} onClose={onClose} />);
+        await waitFor(() => expect(generate).toHaveBeenCalledTimes(1));
         rerender(
             <SiteWizard
-                open
-                onClose={onClose}
+                onLeave={onClose}
                 reopen={{ action: 'changeData', count: 1 }}
             />,
         );
-        expect(screen.getByText('2/5')).toBeInTheDocument();
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":2,"total":4}'),
+        ).toBeInTheDocument();
         expect(screen.getByLabelText('use_url')).toHaveValue('https://x');
         expect(generate).toHaveBeenCalledTimes(1);
     });
 
+    describe('while its generation runs', () => {
+        const running = {
+            status: 'running',
+            phase: 'model',
+            steps: [],
+            runId: 'run-1',
+            modelId: 'a',
+        };
+        const recapOf = () => screen.getByRole('complementary');
+
+        it('follows the generation with the recap of the choices, read only and without the steps column', async () => {
+            await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+            await goToPersonalizationStep();
+            await typeSiteName('My site');
+            (useSiteGeneration as jest.Mock).mockReturnValue({
+                generation: running,
+            });
+            await userEvent.click(button('site_wizard_next'));
+            expect(
+                screen.getByText('site_generation_title'),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByRole('button', { name: 'site_generation_stop' }),
+            ).toBeInTheDocument();
+            expect(recapOf()).toHaveTextContent('https://x');
+            expect(recapOf()).toHaveTextContent('My site');
+            expect(within(recapOf()).queryByRole('button')).toBeNull();
+            expect(screen.queryByRole('navigation')).toBeNull();
+            expect(
+                screen.queryByText('site_wizard_step_of', { exact: false }),
+            ).toBeNull();
+        });
+
+        it('shows the generation instead of the welcome', () => {
+            (useSiteGeneration as jest.Mock).mockReturnValue({
+                generation: running,
+            });
+            render(<SiteWizard onLeave={jest.fn()} />);
+            expect(
+                screen.getByText('site_generation_title'),
+            ).toBeInTheDocument();
+            expect(
+                screen.queryByText('site_wizard_welcome_eyebrow'),
+            ).toBeNull();
+        });
+
+        it('recaps the choices kept in the tab after a reload', () => {
+            rememberWizardChoices({
+                runId: 'run-1',
+                modelId: 'a',
+                tab: 'file',
+                url: '',
+                text: '',
+                fileNames: ['data.csv'],
+                siteName: 'My site',
+                siteDescription: '',
+                theme: 'nougat',
+                autoPublish: true,
+            });
+            (useSiteGeneration as jest.Mock).mockReturnValue({
+                generation: running,
+            });
+            render(<SiteWizard onLeave={jest.fn()} />);
+            expect(recapOf()).toHaveTextContent('data.csv');
+            expect(recapOf()).toHaveTextContent('My site');
+            expect(recapOf()).toHaveTextContent('Nougat');
+            expect(recapOf()).toHaveTextContent(
+                'site_wizard_recap_publication_auto',
+            );
+        });
+
+        it('recaps nothing after a reload without the choices of this generation', () => {
+            rememberWizardChoices({
+                runId: 'another-run',
+                modelId: 'a',
+                tab: 'url',
+                url: 'https://x',
+                text: '',
+                fileNames: [],
+                siteName: '',
+                siteDescription: '',
+                theme: 'default',
+                autoPublish: false,
+            });
+            (useSiteGeneration as jest.Mock).mockReturnValue({
+                generation: running,
+            });
+            render(<SiteWizard onLeave={jest.fn()} />);
+            expect(
+                screen.getByText('site_generation_title'),
+            ).toBeInTheDocument();
+            expect(screen.queryByRole('complementary')).toBeNull();
+        });
+
+        it('stays on the upload until the generation it sent shows, without the last step in between', async () => {
+            generate.mockResolvedValue('run-1');
+            const { rerender } = await renderStarted(
+                <SiteWizard onLeave={jest.fn()} />,
+            );
+            await goToPersonalizationStep();
+            await generateSite();
+            await waitFor(() => expect(recallWizardChoices()).not.toBeNull());
+            // the generation is not known yet
+            expect(
+                screen.getByText('site_generation_title'),
+            ).toBeInTheDocument();
+            expect(
+                screen.queryByRole('button', { name: 'site_wizard_generate' }),
+            ).toBeNull();
+            (useSiteGeneration as jest.Mock).mockReturnValue({
+                generation: running,
+            });
+            rerender(<SiteWizard onLeave={jest.fn()} />);
+            expect(
+                screen.getByRole('button', { name: 'site_generation_stop' }),
+            ).toBeInTheDocument();
+        });
+
+        it('tells the site is generated, and closes', async () => {
+            const onSuccessClose = jest.fn();
+            (useSiteGeneration as jest.Mock).mockReturnValue({
+                generation: running,
+            });
+            const { rerender } = render(
+                <SiteWizard
+                    onLeave={jest.fn()}
+                    onSuccessClose={onSuccessClose}
+                />,
+            );
+            (useSiteGeneration as jest.Mock).mockReturnValue({
+                generation: { ...running, status: 'done' },
+            });
+            rerender(
+                <SiteWizard
+                    onLeave={jest.fn()}
+                    onSuccessClose={onSuccessClose}
+                />,
+            );
+            expect(
+                screen.getByText('site_generation_configured_title'),
+            ).toBeInTheDocument();
+            await userEvent.click(button('site_wizard_success_admin'));
+            expect(onSuccessClose).toHaveBeenCalled();
+        });
+    });
+
     describe('after a reload, the choices of the failed generation', () => {
         beforeEach(() => {
+            // the relaunch of the failed data import stopped it
             (useSiteGeneration as jest.Mock).mockReturnValue({
-                generation: { status: 'error', runId: 'run-1' },
+                generation: { status: 'stopped', runId: 'run-1' },
             });
         });
 
@@ -1008,15 +1231,12 @@ describe('SiteWizard', () => {
             autoPublish: true,
         };
 
-        it('are remembered once handed over, without the files', async () => {
+        it('are remembered once the upload is queued, without the files', async () => {
             generate.mockResolvedValue('run-1');
-            const onClose = jest.fn();
-            render(<SiteWizard open onClose={onClose} />);
-            await goToThemeStep();
+            await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+            await goToPersonalizationStep();
             await generateSite();
-            await waitFor(() =>
-                expect(onClose).toHaveBeenCalledWith('handedOver'),
-            );
+            await waitFor(() => expect(recallWizardChoices()).not.toBeNull());
             expect(recallWizardChoices()).toEqual({
                 runId: 'run-1',
                 modelId: 'a',
@@ -1027,15 +1247,15 @@ describe('SiteWizard', () => {
                 siteName: '',
                 siteDescription: '',
                 theme: 'default',
-                autoPublish: false,
+                autoPublish: true,
             });
         });
 
         it('are forgotten once the wizard is cancelled', async () => {
             rememberWizardChoices(remembered);
-            render(<SiteWizard open onClose={jest.fn()} />);
+            await renderStarted(<SiteWizard onLeave={jest.fn()} />);
             await goToDataStep();
-            await userEvent.click(button('site_wizard_cancel'));
+            await userEvent.click(button('site_wizard_leave'));
             await userEvent.click(button('confirm'));
             expect(recallWizardChoices()).toBeNull();
         });
@@ -1049,15 +1269,16 @@ describe('SiteWizard', () => {
             });
             render(
                 <SiteWizard
-                    open
-                    onClose={jest.fn()}
+                    onLeave={jest.fn()}
                     reopen={{ action: 'changeData', count: 1 }}
                 />,
             );
-            expect(screen.getByText('2/5')).toBeInTheDocument();
+            expect(
+                screen.getByText('site_wizard_step_of+{"index":2,"total":4}'),
+            ).toBeInTheDocument();
             expect(screen.getByLabelText('use_url')).toHaveValue('https://x');
             await userEvent.click(button('site_wizard_next'));
-            expect(screen.getByLabelText('site_wizard_site_title')).toHaveValue(
+            expect(screen.getByLabelText('site_wizard_site_name')).toHaveValue(
                 'My site',
             );
         });
@@ -1066,8 +1287,7 @@ describe('SiteWizard', () => {
             rememberWizardChoices(remembered);
             render(
                 <SiteWizard
-                    open
-                    onClose={jest.fn()}
+                    onLeave={jest.fn()}
                     reopen={{ action: 'retryImport', count: 1 }}
                 />,
             );
@@ -1094,13 +1314,14 @@ describe('SiteWizard', () => {
             });
             render(
                 <SiteWizard
-                    open
-                    onClose={jest.fn()}
+                    onLeave={jest.fn()}
                     reopen={{ action: 'retryImport', count: 1 }}
                 />,
             );
             await waitFor(() => expect(generate).toHaveBeenCalledTimes(1));
-            expect(screen.getByText('2/5')).toBeInTheDocument();
+            expect(
+                screen.getByText('site_wizard_step_of+{"index":2,"total":4}'),
+            ).toBeInTheDocument();
             expect(screen.getByLabelText('use_url')).toHaveValue('https://x');
         });
 
@@ -1113,12 +1334,13 @@ describe('SiteWizard', () => {
             });
             render(
                 <SiteWizard
-                    open
-                    onClose={jest.fn()}
+                    onLeave={jest.fn()}
                     reopen={{ action: 'retryImport', count: 1 }}
                 />,
             );
-            expect(screen.getByText('2/5')).toBeInTheDocument();
+            expect(
+                screen.getByText('site_wizard_step_of+{"index":2,"total":4}'),
+            ).toBeInTheDocument();
             expect(
                 screen.getByText(
                     'site_wizard_select_files_again+{"files":"a.csv, b.csv"}',
@@ -1132,12 +1354,13 @@ describe('SiteWizard', () => {
             rememberWizardChoices({ ...remembered, runId: 'run-0' });
             render(
                 <SiteWizard
-                    open
-                    onClose={jest.fn()}
+                    onLeave={jest.fn()}
                     reopen={{ action: 'retryImport', count: 1 }}
                 />,
             );
-            expect(screen.getByText('1/5')).toBeInTheDocument();
+            expect(
+                screen.getByText('site_wizard_step_of+{"index":1,"total":4}'),
+            ).toBeInTheDocument();
             expect(generate).not.toHaveBeenCalled();
         });
 
@@ -1145,12 +1368,13 @@ describe('SiteWizard', () => {
             rememberWizardChoices({ ...remembered, modelId: 'gone' });
             render(
                 <SiteWizard
-                    open
-                    onClose={jest.fn()}
+                    onLeave={jest.fn()}
                     reopen={{ action: 'changeData', count: 1 }}
                 />,
             );
-            expect(screen.getByText('1/5')).toBeInTheDocument();
+            expect(
+                screen.getByText('site_wizard_step_of+{"index":1,"total":4}'),
+            ).toBeInTheDocument();
             // no model selected: the wizard cannot go on without one
             expect(button('site_wizard_next')).toBeDisabled();
         });
@@ -1162,7 +1386,7 @@ describe('SiteWizard', () => {
             try {
                 const reopen = { action: 'retryImport' as const, count: 1 };
                 const wizard = (
-                    <SiteWizard open onClose={jest.fn()} reopen={reopen} />
+                    <SiteWizard onLeave={jest.fn()} reopen={reopen} />
                 );
                 const { rerender } = render(wizard);
                 expect(generate).not.toHaveBeenCalled();

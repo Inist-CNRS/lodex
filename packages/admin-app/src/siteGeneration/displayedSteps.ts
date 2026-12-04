@@ -116,3 +116,16 @@ export const getLaunchGroups = (
         error: countState(group.steps, 'error'),
     }));
 };
+
+// the share of the steps done, in percent: a running step counts for half
+export const getStepsProgress = (steps: DisplayedStep[]) =>
+    steps.length === 0
+        ? 0
+        : (100 *
+              steps.reduce(
+                  (sum, { state }) =>
+                      sum +
+                      (state === 'done' ? 1 : state === 'running' ? 0.5 : 0),
+                  0,
+              )) /
+          steps.length;

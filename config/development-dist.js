@@ -21,4 +21,8 @@ module.exports = {
     activateBullDashboard: true,
     activateStartInstance: true,
     baseURL: 'http://localhost:3000',
+    // without it, each ezs pipeline searches its plugins again: about 9 s
+    // per chart or publication on a Docker volume. A changed .ini script
+    // then needs a restart of the workers.
+    ezs: { cacheEnable: true },
 };

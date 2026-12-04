@@ -65,6 +65,8 @@ interface AppbarComponentProps {
     invalidFields?: object[];
     // points at the site just generated
     isPublishedSiteHighlighted?: boolean;
+    // only the logo: the site wizard page is a focused flow
+    minimal?: boolean;
 }
 
 const AppbarComponent = ({
@@ -73,6 +75,7 @@ const AppbarComponent = ({
     hasPublishedDataset,
     invalidFields,
     isPublishedSiteHighlighted,
+    minimal = false,
 }: AppbarComponentProps) => {
     const { translate } = useTranslate();
     const leftElement = (
@@ -143,20 +146,21 @@ const AppbarComponent = ({
     return (
         <AppBar className="appbar">
             <Toolbar disableGutters>
-                {isAdmin && <SidebarToggleButton />}
+                {isAdmin && !minimal && <SidebarToggleButton />}
                 <MuiLink
                     component={Link}
                     to="/"
                     sx={{
                         ...styles.linkToHome,
-                        marginLeft: !isAdmin ? 2 : 0,
+                        // without the toggle button, the logo keeps a margin
+                        marginLeft: !isAdmin || minimal ? 2 : 0,
                     }}
                 >
                     Lodex
                 </MuiLink>
                 <Box sx={styles.linksContainer}>
-                    {leftElement}
-                    {rightElement}
+                    {!minimal && leftElement}
+                    {!minimal && rightElement}
                 </Box>
             </Toolbar>
         </AppBar>

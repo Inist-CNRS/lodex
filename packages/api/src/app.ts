@@ -8,7 +8,7 @@ import koaQs from 'koa-qs';
 import moment from 'moment';
 import { KoaAdapter } from '@bull-board/koa';
 import toobusy from 'toobusy-js';
-import blocked from 'blocked-at';
+import { runInBlockedContext, startBlockedMonitor } from './blockedMonitor';
 import {
     startCpuLagProfiler,
     stopCpuLagProfiler,
@@ -52,6 +52,20 @@ import { isAbandonedEzsPipelineError } from './services/abandonedEzsPipeline';
 ezs.settings.feed.timeout = config.get('ezs.timeout');
 ezs.settings.cacheEnable = config.get('ezs.cacheEnable');
 ezs.settings.cacheDelay = config.get('ezs.cacheDelay');
+// the ezs cache was created on import with EZS_CACHE_DELAY (1 hour by
+// default): the setting above does not reach it
+ezs.getCache().maxAge = Number(config.get('ezs.cacheDelay')) * 1000;
+// ezs adds the folder of each script it reads to the paths where it looks for
+// its plugins, even when it is already there: the scripts read on import add
+// about a hundred, and each plugin lookup tries every one of them (10 s)
+const ezsPaths: string[] = ezs.getPath();
+ezsPaths.splice(0, ezsPaths.length, ...new Set(ezsPaths));
+const addEzsPath = ezs.addPath;
+ezs.addPath = (path: string) => {
+    if (!ezsPaths.includes(path)) {
+        addEzsPath(path);
+    }
+};
 ezs.settings.mainStatement = config.get('ezs.mainStatement.workers');
 ezs.settings.encoding = config.get('ezs.encoding');
 ezs.use(Basics);
@@ -61,24 +75,23 @@ ezs.use(Transformers);
 
 const meters = Meter([], { loadStandards: true, loadDefaults: true });
 
-// Detects slow synchronous execution and reports where it started.
+// blocked-at raised it for the whole process: the dev logs keep long stacks
+if (process.env.NODE_ENV !== 'production') {
+    Error.stackTraceLimit = 50;
+}
+
+// Detects slow synchronous execution and the request or job it ran for. The
+// CPU profile (cpuLagProfiler) tells which code it was.
 if (config.get('blocked.enabled')) {
-    blocked(
-        (time, stack) => {
-            // Restarting the CPU profiler (every rotation) blocks ~200ms by itself:
-            // not an incident, and it must not trigger a profile dump.
-            if (isProfilerBusy()) {
-                return;
-            }
-            const logger = getLogger();
-            logger.error(
-                `Blocked for ${time}ms, operation started here:`,
-                stack,
-            );
-            onBlockedEvent();
-        },
-        { threshold: config.get('blocked.threshold') },
-    );
+    startBlockedMonitor(config.get('blocked.threshold'), (time, context) => {
+        // Restarting the CPU profiler (every rotation) blocks ~200ms by itself:
+        // not an incident, and it must not trigger a profile dump.
+        if (isProfilerBusy()) {
+            return;
+        }
+        getLogger().error(`Blocked for ${Math.round(time)}ms in ${context}`);
+        onBlockedEvent();
+    });
 }
 
 // set 503 error parameter
@@ -99,6 +112,16 @@ process.on('SIGTERM', () => {
 // https://github.com/ljharb/qs#parsing-arrays
 // @ts-expect-error The third argument of koaQs is not defined in the type definition, but it is supported.
 const app = koaQs(new Koa(), 'extended', { arrayLimit: 1000 });
+
+// names the request in the blocked event loop reports (no query string: it
+// can hold tokens)
+app.use((ctx, next) => {
+    const tenantHeader = ctx.get('X-Lodex-Tenant');
+    return runInBlockedContext(
+        `${ctx.method} ${ctx.path}${tenantHeader ? ` (${tenantHeader})` : ''}`,
+        next,
+    );
+});
 
 // Prometheus metrics
 // to enable koa-prometheus log process.env.DEBUG_KOA = true;
