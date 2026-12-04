@@ -1,8 +1,8 @@
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
+import { Box, Stack, Typography } from '@mui/material';
 import { useMemo } from 'react';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { getResourceType } from '@lodex/frontend-common/annotations/resourceType';
+import { AnnotationStatusChip } from '../AnnotationStatusChip';
 
 // @ts-expect-error TS7031
 const getAnnotationResourceTitle = ({ resourceUri, field }, translate) => {
@@ -50,9 +50,17 @@ export function AnnotationHeader({ annotation }: AnnotationHeaderProps) {
     }, [translate, annotation]);
 
     return (
-        <Stack gap="1rem">
-            <Stack direction="row" gap="1rem" alignItems="center">
-                <Typography variant="h1" fontSize={24} fontWeight={700}>
+        <Stack direction="row" alignItems="flex-start" gap={1.5} sx={{ mb: 2 }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography
+                    component="h1"
+                    sx={{
+                        fontSize: { xs: 17, md: 20 },
+                        fontWeight: 600,
+                        color: 'text.primary',
+                        overflowWrap: 'anywhere',
+                    }}
+                >
                     {/*
                      // @ts-expect-error TS18048 */}
                     {translate(`annotation_header_${annotation.kind}`)}{' '}
@@ -60,13 +68,20 @@ export function AnnotationHeader({ annotation }: AnnotationHeaderProps) {
                      // @ts-expect-error TS2345 */}
                     {getAnnotationResourceTitle(annotation, translate)}
                 </Typography>
-            </Stack>
-
-            {subtitle && (
-                <Typography color="text.secondary" role="heading">
-                    {subtitle}
-                </Typography>
-            )}
+                {subtitle && (
+                    <Typography
+                        role="heading"
+                        sx={{ fontSize: 13, color: 'text.secondary' }}
+                    >
+                        {subtitle}
+                    </Typography>
+                )}
+            </Box>
+            {/* the saved status; the form below changes it */}
+            <AnnotationStatusChip
+                // @ts-expect-error TS18048
+                status={annotation.status}
+            />
         </Stack>
     );
 }

@@ -8,13 +8,12 @@ import { useGetAnnotations } from './hooks/useGetAnnotations';
 jest.mock('./hooks/useGetAnnotations');
 
 const answer = (value: object) =>
-    // @ts-expect-error TS2345
     jest.mocked(useGetAnnotations).mockReturnValue({
         isPending: false,
         isFetching: false,
         error: null,
         ...value,
-    });
+    } as unknown as ReturnType<typeof useGetAnnotations>);
 
 const renderList = () =>
     render(

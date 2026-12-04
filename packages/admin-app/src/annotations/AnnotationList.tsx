@@ -79,6 +79,7 @@ export const AnnotationList = () => {
                 field: 'resourceUri',
                 headerName: translate('annotation_resource_uri'),
                 flex: 1,
+                minWidth: 80,
                 filterOperators: getGridStringOperators().filter(
                     (operator) =>
                         operator.value === 'contains' ||
@@ -93,6 +94,7 @@ export const AnnotationList = () => {
                 field: 'resource',
                 headerName: translate('annotation_resource_header'),
                 flex: 1,
+                minWidth: 80,
                 sortable: false,
                 filterOperators: getGridStringOperators().filter(
                     (operator) => operator.value === 'contains',
@@ -106,6 +108,7 @@ export const AnnotationList = () => {
                 field: 'kind',
                 headerName: translate('annotation_kind'),
                 flex: 1,
+                minWidth: 80,
                 sortable: true,
                 filterOperators: getGridStringOperators()
                     .filter((operator) => operator.value === 'equals')
@@ -137,6 +140,7 @@ export const AnnotationList = () => {
                     );
                 },
                 flex: 1,
+                minWidth: 80,
                 sortable: false,
             },
             {
@@ -155,6 +159,7 @@ export const AnnotationList = () => {
                     return <CellWithTooltip value={`[${value}]`} />;
                 },
                 flex: 1,
+                minWidth: 80,
                 sortable: false,
             },
             {
@@ -190,6 +195,7 @@ export const AnnotationList = () => {
                     );
                 },
                 flex: 1,
+                minWidth: 80,
                 sortable: false,
             },
             {
@@ -205,12 +211,14 @@ export const AnnotationList = () => {
                     return <CellWithTooltip value={value?.internalName} />;
                 },
                 flex: 1,
+                minWidth: 80,
                 sortable: false,
             },
             {
                 field: 'initialValue',
                 headerName: translate('annotation_initial_value'),
                 flex: 1,
+                minWidth: 80,
                 sortable: false,
                 // @ts-expect-error TS7031
                 renderCell: ({ value }) => {
@@ -223,6 +231,7 @@ export const AnnotationList = () => {
                     smart_count: 2,
                 }),
                 flex: 1,
+                minWidth: 80,
                 sortable: false,
                 // @ts-expect-error TS7031
                 renderCell: ({ row, value }) => {
@@ -238,6 +247,7 @@ export const AnnotationList = () => {
                 field: 'authorName',
                 headerName: translate('annotation_authorName'),
                 flex: 1,
+                minWidth: 80,
                 sortable: false,
                 filterOperators: getGridStringOperators().filter(
                     (operator) => operator.value === 'contains',
@@ -254,6 +264,7 @@ export const AnnotationList = () => {
                     (operator) => operator.value === 'contains',
                 ),
                 flex: 1,
+                minWidth: 80,
                 // @ts-expect-error TS7031
                 renderCell: ({ value }) => {
                     return <CellWithTooltip value={value} />;
@@ -273,6 +284,7 @@ export const AnnotationList = () => {
                     return <AnnotationStatusChip status={value} />;
                 },
                 flex: 1,
+                minWidth: 80,
                 sortable: true,
             },
             {
@@ -282,6 +294,7 @@ export const AnnotationList = () => {
                     (operator) => operator.value === 'contains',
                 ),
                 flex: 1,
+                minWidth: 80,
                 sortable: true,
                 // @ts-expect-error TS7031
                 renderCell({ value }) {
@@ -299,6 +312,7 @@ export const AnnotationList = () => {
                     return <CellWithTooltip value={value} />;
                 },
                 flex: 1,
+                minWidth: 80,
                 sortable: true,
             },
             {
@@ -306,6 +320,7 @@ export const AnnotationList = () => {
                 headerName: translate('annotation_created_at'),
 
                 flex: 1,
+                minWidth: 80,
                 // @ts-expect-error TS7031
                 renderCell: ({ value }) => {
                     return (
@@ -324,6 +339,7 @@ export const AnnotationList = () => {
                 headerName: translate('annotation_updated_at'),
 
                 flex: 1,
+                minWidth: 80,
                 // @ts-expect-error TS7031
                 renderCell: ({ value }) => {
                     return (
