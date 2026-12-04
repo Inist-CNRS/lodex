@@ -36,8 +36,8 @@ export function AnnotationDeleteButton({
         <>
             <Button
                 type="button"
-                color="warning"
-                variant="contained"
+                color="error"
+                variant="outlined"
                 disabled={isSubmitting || isLoading}
                 onClick={handleOpenModal}
                 aria-label={translate('annotation_delete_button_label')}

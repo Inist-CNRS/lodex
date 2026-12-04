@@ -149,7 +149,13 @@ export const ActionDock = ({
                             onClick={() => setIsPreviewOpen((open) => !open)}
                             aria-expanded={isPreviewOpen}
                             aria-controls={previewId}
-                            sx={{ gap: 1, px: 1, py: 0.5, borderRadius: 1 }}
+                            sx={{
+                                gap: 1,
+                                px: 1,
+                                py: 0.5,
+                                borderRadius: '6px',
+                                '&:hover': { backgroundColor: 'action.hover' },
+                            }}
                         >
                             {isPreviewOpen ? (
                                 <ExpandMoreIcon />

@@ -534,6 +534,7 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
                 <DialogActions sx={{ px: 0, pb: 0 }}>
                     {canCancel && (
                         <Button
+                            variant="outlined"
                             color="inherit"
                             onClick={() => setIsStopConfirmOpen(true)}
                             // the cancel waits for the server (5 s at most)
@@ -554,6 +555,7 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
                     <Box>
                         {index > 0 && (
                             <Button
+                                variant="outlined"
                                 color="inherit"
                                 startIcon={<ArrowBackIcon />}
                                 onClick={() => setIndex(index - 1)}
@@ -565,6 +567,7 @@ export const SiteWizard = ({ open, onClose, reopen }: SiteWizardProps) => {
                     </Box>
                     <Box display="flex" gap={1}>
                         <Button
+                            variant="outlined"
                             color="inherit"
                             onClick={() =>
                                 // nothing chosen yet: nothing to lose
