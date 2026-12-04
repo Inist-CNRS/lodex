@@ -1,0 +1,569 @@
+import { MongoClient } from 'mongodb';
+import createAiSearchDiscussionModel, {
+    type AiSearchDiscussionRepository,
+} from '../../models/aiSearchDiscussion';
+import { checkAiSearchRateLimit } from '../../services/aiSearch/rateLimit';
+import { runAiSearchRoutine } from '../../services/aiSearch/runAiSearchRoutine';
+import getLogger from '../../services/logger';
+import {
+    getConfig,
+    getDiscussion,
+    postMessage,
+    processQuestion,
+} from './aiSearch';
+import { verifyReCaptchaToken } from './recaptcha';
+
+jest.mock('../../services/aiSearch/runAiSearchRoutine', () => ({
+    runAiSearchRoutine: jest.fn(),
+}));
+
+jest.mock('../../services/aiSearch/rateLimit', () => ({
+    checkAiSearchRateLimit: jest.fn(),
+    getAiSearchRedis: jest.fn(() => ({})),
+}));
+
+jest.mock('./recaptcha', () => ({
+    verifyReCaptchaToken: jest.fn(),
+}));
+
+jest.mock('../../services/logger', () => {
+    const logger = { error: jest.fn(), info: jest.fn(), warn: jest.fn() };
+    return { __esModule: true, default: jest.fn(() => logger) };
+});
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+const never = () => new Promise<never>(() => {});
+
+describe('aiSearch controller', () => {
+    const connectionStringURI = process.env.MONGODB_URI_FOR_TESTS as string;
+    let connection: any;
+    let db: any;
+    let repository: AiSearchDiscussionRepository;
+
+    const createContext = ({
+        body = {},
+        aiSearch = { enabled: true, precomputedName: 'vectors' },
+        antispamFilter = { active: false },
+    }: {
+        body?: any;
+        aiSearch?: any;
+        antispamFilter?: any;
+    } = {}) => {
+        const headers: Record<string, string> = {};
+        return {
+            tenant: 'test',
+            ip: '1.2.3.4',
+            request: { body },
+            configTenant: { aiSearch, antispamFilter },
+            aiSearchDiscussion: repository,
+            headers,
+            set(name: string, value: string) {
+                headers[name] = value;
+            },
+            status: 404,
+            body: undefined as any,
+        };
+    };
+
+    const waitForAnswer = async (discussionId: string) => {
+        for (let i = 0; i < 100; i += 1) {
+            const discussion = await repository.findById(discussionId);
+            const last = discussion?.messages.at(-1);
+            if (last && last.status !== 'pending') {
+                return discussion;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+        throw new Error('The answer never came');
+    };
+
+    beforeAll(async () => {
+        connection = await MongoClient.connect(connectionStringURI);
+        db = connection.db();
+        repository = await createAiSearchDiscussionModel(db);
+    });
+
+    afterAll(async () => {
+        await db.dropDatabase();
+        await connection.close();
+    });
+
+    beforeEach(async () => {
+        await db.collection('aiSearchDiscussion').deleteMany({});
+        jest.clearAllMocks();
+        jest.mocked(runAiSearchRoutine).mockImplementation(never);
+        jest.mocked(checkAiSearchRateLimit).mockResolvedValue({
+            allowed: true,
+        });
+        jest.mocked(verifyReCaptchaToken).mockResolvedValue({
+            success: true,
+            score: 1,
+        });
+    });
+
+    describe('postMessage', () => {
+        it('refuses a question when the AI search is disabled', async () => {
+            for (const aiSearch of [
+                { enabled: false, precomputedName: 'vectors' },
+                { enabled: true, precomputedName: null },
+            ]) {
+                const ctx = createContext({
+                    body: { question: 'Hello?' },
+                    aiSearch,
+                });
+                await postMessage(ctx);
+                expect(ctx.status).toBe(400);
+                expect(ctx.body).toEqual({ error: 'ai_search_disabled' });
+            }
+            expect(
+                await db.collection('aiSearchDiscussion').countDocuments(),
+            ).toBe(0);
+        });
+
+        it('refuses an empty or too long question', async () => {
+            for (const question of ['   ', 'a'.repeat(2001), 42, undefined]) {
+                const ctx = createContext({ body: { question } });
+                await postMessage(ctx);
+                expect(ctx.status).toBe(400);
+                expect(ctx.body).toEqual({
+                    error: 'ai_search_invalid_question',
+                });
+            }
+            expect(checkAiSearchRateLimit).not.toHaveBeenCalled();
+            expect(
+                await db.collection('aiSearchDiscussion').countDocuments(),
+            ).toBe(0);
+        });
+
+        it('creates a discussion and returns a pending answer', async () => {
+            const ctx = createContext({ body: { question: '  Hello?  ' } });
+            await postMessage(ctx);
+
+            expect(ctx.status).toBe(202);
+            expect(ctx.body).toEqual({
+                discussionId: expect.stringMatching(UUID),
+                messages: [
+                    expect.objectContaining({
+                        role: 'user',
+                        content: 'Hello?',
+                    }),
+                    expect.objectContaining({
+                        role: 'assistant',
+                        content: '',
+                        status: 'pending',
+                    }),
+                ],
+            });
+            const discussion = await repository.findById(ctx.body.discussionId);
+            expect(discussion?.messages).toEqual(ctx.body.messages);
+            expect(checkAiSearchRateLimit).toHaveBeenCalledWith(
+                expect.anything(),
+                'test',
+                '1.2.3.4',
+            );
+            expect(runAiSearchRoutine).toHaveBeenCalledWith({
+                tenant: 'test',
+                precomputedName: 'vectors',
+                question: 'Hello?',
+                token: null,
+            });
+        });
+
+        it('creates a new discussion when the discussion id is unknown', async () => {
+            const ctx = createContext({
+                body: { discussionId: 'unknown', question: 'Hello?' },
+            });
+            await postMessage(ctx);
+
+            expect(ctx.status).toBe(202);
+            expect(ctx.body.discussionId).toMatch(UUID);
+            expect(await repository.findById('unknown')).toBeNull();
+            expect(
+                await repository.findById(ctx.body.discussionId),
+            ).not.toBeNull();
+        });
+
+        it('never uses a discussion id that is not a string', async () => {
+            const existing = await repository.create();
+            const ctx = createContext({
+                body: { discussionId: { $ne: null }, question: 'Hello?' },
+            });
+            await postMessage(ctx);
+
+            expect(ctx.status).toBe(202);
+            expect(ctx.body.discussionId).not.toBe(existing._id);
+            expect((await repository.findById(existing._id))?.messages).toEqual(
+                [],
+            );
+        });
+
+        it('rejects a question while one is pending', async () => {
+            const first = createContext({ body: { question: 'First?' } });
+            await postMessage(first);
+            const { discussionId } = first.body;
+
+            jest.mocked(checkAiSearchRateLimit).mockClear();
+            const second = createContext({
+                body: { discussionId, question: 'Second?' },
+            });
+            await postMessage(second);
+
+            expect(second.status).toBe(409);
+            expect(second.body).toEqual({ error: 'ai_search_answer_pending' });
+            // a refused question does not count against the quota
+            expect(checkAiSearchRateLimit).not.toHaveBeenCalled();
+            expect(
+                (await repository.findById(discussionId))?.messages,
+            ).toHaveLength(2);
+        });
+
+        it('rejects a question when the discussion is full', async () => {
+            const discussion = await repository.create();
+            await db.collection('aiSearchDiscussion').updateOne(
+                { _id: discussion._id },
+                {
+                    $set: {
+                        messages: Array.from({ length: 100 }, (_, index) => ({
+                            id: `m${index}`,
+                            role: index % 2 ? 'assistant' : 'user',
+                            content: 'x',
+                            status: index % 2 ? 'done' : undefined,
+                            createdAt: new Date(),
+                        })),
+                    },
+                },
+            );
+            const ctx = createContext({
+                body: { discussionId: discussion._id, question: 'More?' },
+            });
+            await postMessage(ctx);
+
+            expect(ctx.status).toBe(409);
+            expect(ctx.body).toEqual({ error: 'ai_search_discussion_full' });
+            expect(runAiSearchRoutine).not.toHaveBeenCalled();
+            expect(checkAiSearchRateLimit).not.toHaveBeenCalled();
+        });
+
+        it('accepts a question after a stale pending answer, which expires', async () => {
+            const discussion = await repository.create();
+            const old = new Date(Date.now() - 10 * 60 * 1000);
+            await db.collection('aiSearchDiscussion').updateOne(
+                { _id: discussion._id },
+                {
+                    $set: {
+                        messages: [
+                            {
+                                id: 'u0',
+                                role: 'user',
+                                content: 'Lost?',
+                                createdAt: old,
+                            },
+                            {
+                                id: 'a0',
+                                role: 'assistant',
+                                content: '',
+                                status: 'pending',
+                                createdAt: old,
+                            },
+                        ],
+                    },
+                },
+            );
+            const ctx = createContext({
+                body: { discussionId: discussion._id, question: 'Again?' },
+            });
+            await postMessage(ctx);
+
+            expect(ctx.status).toBe(202);
+            const { messages } = (await repository.findById(discussion._id))!;
+            expect(messages[1]).toMatchObject({
+                status: 'error',
+                error: 'ai_search_answer_error',
+            });
+            expect(messages).toHaveLength(4);
+        });
+
+        it('refuses when the rate limit is reached', async () => {
+            jest.mocked(checkAiSearchRateLimit).mockResolvedValue({
+                allowed: false,
+                retryAfterSeconds: 42,
+            });
+            const ctx = createContext({ body: { question: 'Hello?' } });
+            await postMessage(ctx);
+
+            expect(ctx.status).toBe(429);
+            expect(ctx.body).toEqual({
+                error: 'ai_search_too_many_questions',
+            });
+            expect(ctx.headers['Retry-After']).toBe('42');
+            expect(
+                await db.collection('aiSearchDiscussion').countDocuments(),
+            ).toBe(0);
+            expect(runAiSearchRoutine).not.toHaveBeenCalled();
+        });
+
+        it('checks the reCAPTCHA token', async () => {
+            jest.mocked(verifyReCaptchaToken).mockResolvedValue({
+                success: false,
+            });
+            const ctx = createContext({
+                body: { question: 'Hello?', reCaptchaToken: 'captcha' },
+                antispamFilter: { active: true },
+            });
+            await postMessage(ctx);
+
+            expect(verifyReCaptchaToken).toHaveBeenCalledWith(ctx, {
+                reCaptchaToken: 'captcha',
+            });
+            expect(ctx.status).toBe(403);
+            expect(ctx.body).toEqual({
+                error: 'error_recaptcha_verification_failed',
+            });
+            expect(checkAiSearchRateLimit).not.toHaveBeenCalled();
+            expect(
+                await db.collection('aiSearchDiscussion').countDocuments(),
+            ).toBe(0);
+        });
+
+        it('refuses a low reCAPTCHA score or a failed verification', async () => {
+            jest.mocked(verifyReCaptchaToken).mockResolvedValueOnce({
+                success: true,
+                score: 0.1,
+            });
+            jest.mocked(verifyReCaptchaToken).mockRejectedValueOnce(
+                new Error('network'),
+            );
+            for (let i = 0; i < 2; i += 1) {
+                const ctx = createContext({
+                    body: { question: 'Hello?', reCaptchaToken: 'captcha' },
+                    antispamFilter: { active: true },
+                });
+                await postMessage(ctx);
+                expect(ctx.status).toBe(403);
+            }
+        });
+
+        it('does not check the reCAPTCHA token when the antispam filter is off', async () => {
+            const ctx = createContext({ body: { question: 'Hello?' } });
+            await postMessage(ctx);
+
+            expect(verifyReCaptchaToken).not.toHaveBeenCalled();
+            expect(ctx.status).toBe(202);
+        });
+    });
+
+    describe('processQuestion', () => {
+        const ask = async (question = 'Hello?') => {
+            const discussion = await repository.create();
+            const added = await repository.addQuestion(
+                discussion._id,
+                question,
+                100,
+            );
+            return {
+                discussionId: discussion._id,
+                messageId: added!.assistant.id,
+            };
+        };
+
+        it('processQuestion stores the answer and the new token', async () => {
+            jest.mocked(runAiSearchRoutine).mockResolvedValue({
+                answer: 'The answer [1]',
+                token: 'token-1',
+                documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
+            });
+            const { discussionId, messageId } = await ask();
+
+            await processQuestion({
+                repository,
+                tenant: 'test',
+                precomputedName: 'vectors',
+                discussionId,
+                messageId,
+                question: 'Hello?',
+                token: null,
+            });
+
+            const discussion = await repository.findById(discussionId);
+            expect(discussion?.token).toBe('token-1');
+            expect(discussion?.messages[1]).toEqual(
+                expect.objectContaining({
+                    status: 'done',
+                    content: 'The answer [1]',
+                    documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
+                }),
+            );
+        });
+
+        it('processQuestion sends the stored token of the discussion', async () => {
+            jest.mocked(runAiSearchRoutine).mockResolvedValueOnce({
+                answer: 'First answer',
+                token: 'token-1',
+                documents: [],
+            });
+            const first = createContext({ body: { question: 'First?' } });
+            await postMessage(first);
+            const { discussionId } = first.body;
+            await waitForAnswer(discussionId);
+
+            const second = createContext({
+                body: { discussionId, question: 'Second?' },
+            });
+            await postMessage(second);
+
+            expect(second.status).toBe(202);
+            expect(runAiSearchRoutine).toHaveBeenLastCalledWith({
+                tenant: 'test',
+                precomputedName: 'vectors',
+                question: 'Second?',
+                token: 'token-1',
+            });
+        });
+
+        it('processQuestion stores an error and keeps the token when the routine fails', async () => {
+            jest.mocked(runAiSearchRoutine).mockRejectedValue(
+                new Error('RAG down'),
+            );
+            const { discussionId, messageId } = await ask();
+            await db
+                .collection('aiSearchDiscussion')
+                .updateOne({ _id: discussionId }, { $set: { token: 'old' } });
+
+            await expect(
+                processQuestion({
+                    repository,
+                    tenant: 'test',
+                    precomputedName: 'vectors',
+                    discussionId,
+                    messageId,
+                    question: 'Hello?',
+                    token: 'old',
+                }),
+            ).resolves.toBeUndefined();
+
+            const discussion = await repository.findById(discussionId);
+            expect(discussion?.token).toBe('old');
+            expect(discussion?.messages[1]).toEqual(
+                expect.objectContaining({
+                    status: 'error',
+                    error: 'ai_search_answer_error',
+                }),
+            );
+            expect(getLogger('test').error).toHaveBeenCalled();
+        });
+
+        it('processQuestion never rejects, even when the database fails', async () => {
+            jest.mocked(runAiSearchRoutine).mockRejectedValue(
+                new Error('RAG down'),
+            );
+            const failing = {
+                ...repository,
+                completeAnswer: jest.fn().mockRejectedValue(new Error('db')),
+                failAnswer: jest.fn().mockRejectedValue(new Error('db')),
+            };
+
+            await expect(
+                processQuestion({
+                    repository: failing,
+                    tenant: 'test',
+                    precomputedName: 'vectors',
+                    discussionId: 'd',
+                    messageId: 'm',
+                    question: 'Hello?',
+                    token: null,
+                }),
+            ).resolves.toBeUndefined();
+            expect(getLogger('test').error).toHaveBeenCalledTimes(2);
+        });
+    });
+
+    describe('getDiscussion', () => {
+        it('returns the discussion without its token', async () => {
+            const first = createContext({ body: { question: 'Hello?' } });
+            await postMessage(first);
+            const { discussionId } = first.body;
+            await db
+                .collection('aiSearchDiscussion')
+                .updateOne(
+                    { _id: discussionId },
+                    { $set: { token: 'secret' } },
+                );
+
+            const ctx = createContext();
+            await getDiscussion(ctx, discussionId);
+
+            expect(ctx.status).toBe(200);
+            expect(ctx.body).toEqual({
+                discussionId,
+                messages: first.body.messages,
+            });
+        });
+
+        it('turns a stale pending answer into an error', async () => {
+            const { _id: discussionId } = await repository.create();
+            await repository.addQuestion(discussionId, 'Hello?', 100);
+            await db.collection('aiSearchDiscussion').updateOne(
+                { _id: discussionId },
+                {
+                    $set: {
+                        // older than aiSearch.pendingTimeoutMs (5 minutes)
+                        'messages.$[].createdAt': new Date(
+                            Date.now() - 6 * 60 * 1000,
+                        ),
+                    },
+                },
+            );
+
+            const ctx = createContext();
+            await getDiscussion(ctx, discussionId);
+
+            expect(ctx.status).toBe(200);
+            expect(ctx.body.messages[1]).toEqual(
+                expect.objectContaining({
+                    status: 'error',
+                    error: 'ai_search_answer_error',
+                }),
+            );
+        });
+
+        it('keeps a recent pending answer pending', async () => {
+            const { _id: discussionId } = await repository.create();
+            await repository.addQuestion(discussionId, 'Hello?', 100);
+
+            const ctx = createContext();
+            await getDiscussion(ctx, discussionId);
+
+            expect(ctx.body.messages[1].status).toBe('pending');
+        });
+
+        it('returns 404 for an unknown discussion', async () => {
+            const ctx = createContext();
+            await getDiscussion(ctx, 'unknown');
+
+            expect(ctx.status).toBe(404);
+        });
+    });
+
+    describe('getConfig', () => {
+        it('returns the public config', async () => {
+            const ctx = createContext();
+            await getConfig(ctx);
+
+            expect(ctx.body).toEqual({
+                enabled: true,
+                documentationUrl: null,
+                pollIntervalMs: 2000,
+            });
+        });
+
+        it('is disabled without a precomputed', async () => {
+            const ctx = createContext({
+                aiSearch: { enabled: true, precomputedName: null },
+            });
+            await getConfig(ctx);
+
+            expect(ctx.body.enabled).toBe(false);
+        });
+    });
+});
