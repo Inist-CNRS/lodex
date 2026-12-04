@@ -169,13 +169,23 @@ const NavAccordion = ({
                 </Box>
             </ListItemButton>
             <Collapse in={isOpen} unmountOnExit>
-                {children}
+                {/* a line under the header icon ties the entries to it */}
+                <Box
+                    sx={{
+                        ml: 2.5,
+                        pl: 0.75,
+                        borderLeft: 1,
+                        borderColor: 'divider',
+                    }}
+                >
+                    {children}
+                </Box>
             </Collapse>
         </>
     );
 };
 
-const nestedSx = { pl: 4.25 };
+const nestedSx = { pl: 1 };
 
 // Results of the finished precomputations, under the dataset
 const PrecomputedDataNav = ({ onNavigate }: { onNavigate?(): void }) => {
@@ -215,7 +225,7 @@ const PrecomputedDataNav = ({ onNavigate }: { onNavigate?(): void }) => {
                     sx={{
                         py: 0.75,
                         pr: 1.25,
-                        pl: 4.25,
+                        pl: 1,
                         fontSize: 12,
                         color: precomputationsError
                             ? 'error.main'
