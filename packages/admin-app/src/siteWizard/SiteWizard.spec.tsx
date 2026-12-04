@@ -9,6 +9,7 @@ import { SiteWizard } from './SiteWizard';
 import { useGetAvailableThemes } from '../configTenant/useGetAvailableThemes';
 import {
     recallWizardChoices,
+    recallWizardDraft,
     rememberWizardChoices,
     rememberWizardDraft,
     type RememberedWizardChoices,
@@ -91,7 +92,7 @@ jest.mock('./useGenerateSite', () => ({ useGenerateSite: jest.fn() }));
 jest.mock('../siteGeneration/useSiteGeneration', () => ({
     ...jest.requireActual('../siteGeneration/useSiteGeneration'),
     useSiteGeneration: jest.fn(),
-    useSiteGenerationPush: () => null,
+    useImportProgress: () => null,
 }));
 jest.mock('../configTenant/useGetAvailableThemes', () => ({
     ...jest.requireActual('../configTenant/useGetAvailableThemes'),
@@ -266,6 +267,32 @@ describe('SiteWizard', () => {
             screen.getByText('site_wizard_step_of+{"index":1,"total":4}'),
         ).toBeInTheDocument();
         expect(screen.getByRole('radio', { name: 'mc_a_name' })).toBeChecked();
+    });
+
+    it('starts over, without the draft left in the tab, when opened to generate from a model', async () => {
+        const { unmount } = await renderStarted(
+            <SiteWizard onLeave={jest.fn()} />,
+        );
+        await goToPersonalizationStep();
+        unmount();
+        render(<SiteWizard onLeave={jest.fn()} startsOnFirstStep />);
+        expect(
+            screen.getByText('site_wizard_step_of+{"index":1,"total":4}'),
+        ).toBeInTheDocument();
+        expect(recallWizardDraft()?.index).toBe(0);
+    });
+
+    it('keeps the pasted text out of the draft', async () => {
+        await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+        await goToDataStep();
+        await userEvent.click(
+            screen.getByRole('tab', { name: 'upload_by_text' }),
+        );
+        await userEvent.type(screen.getByRole('textbox'), 'type:article');
+        expect(recallWizardDraft()).toMatchObject({
+            index: 1,
+            choices: { tab: 'text', text: '' },
+        });
     });
 
     it('goes to the first step once started', async () => {

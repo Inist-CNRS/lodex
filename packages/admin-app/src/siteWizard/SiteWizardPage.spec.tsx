@@ -26,17 +26,23 @@ jest.mock('./SiteWizard', () => ({
         onLeave,
         reopen,
         onSuccessClose,
+        startsOnFirstStep,
     }: {
         onLeave: (reason: string) => void;
         reopen?: { action: string };
         onSuccessClose: () => void;
+        startsOnFirstStep: boolean;
     }) => {
         // counts the mounts: a remount loses the files kept by the wizard
         mockUseEffect(() => {
             mockWizardMounts += 1;
         }, []);
         return (
-            <div data-testid="wizard" data-reopen={reopen?.action ?? ''}>
+            <div
+                data-testid="wizard"
+                data-reopen={reopen?.action ?? ''}
+                data-starts-on-first-step={String(startsOnFirstStep)}
+            >
                 <button onClick={() => onLeave('cancelled')}>cancelled</button>
                 <button onClick={() => onLeave('dismissed')}>dismissed</button>
                 <button onClick={onSuccessClose}>close</button>
@@ -252,6 +258,15 @@ describe('SiteWizardPage', () => {
         expect(screen.getByTestId('wizard')).toHaveAttribute(
             'data-reopen',
             'retryImport',
+        );
+        expect(history.location.search).toBe('');
+    });
+
+    it('reads and removes the start from a model, for a reload to restore the draft', () => {
+        renderPage(emptyInstance, '/site-wizard?fromModel');
+        expect(screen.getByTestId('wizard')).toHaveAttribute(
+            'data-starts-on-first-step',
+            'true',
         );
         expect(history.location.search).toBe('');
     });

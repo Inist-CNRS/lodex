@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from 'react';
-import { connect, useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { Redirect, useHistory, useLocation } from 'react-router-dom';
 import { LinearProgress } from '@mui/material';
 import { preLoadLoaders } from '../loader';
@@ -33,11 +33,8 @@ const hasData = (state: State) =>
     !fromParsing.isParsingLoading(state) &&
     !fromParsing.canUpload(state);
 
-const SiteWizardPageComponent = ({
-    preLoadLoaders: loadLoaders,
-}: {
-    preLoadLoaders: () => void;
-}) => {
+const SiteWizardPageComponent = () => {
+    const dispatch = useDispatch();
     const history = useHistory();
     const location = useLocation();
     const instanceHasData = useSelector(hasData);
@@ -55,6 +52,10 @@ const SiteWizardPageComponent = ({
     const hasReopenParam = new URLSearchParams(location.search).has(
         REOPEN_PARAM,
     );
+    const hasStartParam = new URLSearchParams(location.search).has(START_PARAM);
+    // read once: removed from the location below, so that a reload restores
+    // the draft instead of starting over
+    const [startsOnFirstStep] = useState(hasStartParam);
     // Once per request: a redirect that keeps the query before its removal is
     // the same request. A location without it ends it. Set while rendering,
     // so that the wizard sees it in its first render.
@@ -72,24 +73,25 @@ const SiteWizardPageComponent = ({
 
     // without the loaders, the model catalog is empty
     useEffect(() => {
-        loadLoaders();
-    }, [loadLoaders]);
+        dispatch(preLoadLoaders());
+    }, [dispatch]);
 
-    // the request (or an invalid one) is removed from the history entry, so
-    // that a reload or a back does not replay it
+    // the request (or an invalid one) and the start from a model are removed
+    // from the history entry, so that a reload or a back does not replay them
     useEffect(() => {
-        if (!hasReopenParam) {
+        if (!hasReopenParam && !hasStartParam) {
             return;
         }
         const params = new URLSearchParams(location.search);
         params.delete(REOPEN_PARAM);
+        params.delete(START_PARAM);
         const search = params.toString();
         history.replace({
             pathname: location.pathname,
             search: search ? `?${search}` : '',
             hash: location.hash,
         });
-    }, [hasReopenParam, location, history]);
+    }, [hasReopenParam, hasStartParam, location, history]);
 
     const handleLeave = (reason: SiteWizardLeaveReason) => {
         if (reason === 'dismissed') {
@@ -123,16 +125,11 @@ const SiteWizardPageComponent = ({
             onLeave={handleLeave}
             reopen={reopen}
             onSuccessClose={handleSuccessClose}
-            startsOnFirstStep={new URLSearchParams(location.search).has(
-                START_PARAM,
-            )}
+            startsOnFirstStep={startsOnFirstStep}
         />
     );
 };
 
 // a direct load loads the stores; a visit from the admin keeps them as
 // loaded, instead of reloading them for nothing
-export const SiteWizardPage = withInitialData(
-    connect(null, { preLoadLoaders })(SiteWizardPageComponent),
-    true,
-);
+export const SiteWizardPage = withInitialData(SiteWizardPageComponent, true);

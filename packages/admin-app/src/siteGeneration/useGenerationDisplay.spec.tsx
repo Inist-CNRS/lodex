@@ -90,17 +90,4 @@ describe('useGenerationDisplay', () => {
             isSuccess: false,
         });
     });
-
-    it('keeps a held generation until released', () => {
-        const failed = build({ status: 'error', phase: 'data' });
-        const { result, change } = renderDisplay('wizard', failed);
-        act(() => result.current.hold(failed));
-        change(build({ status: 'stopped', phase: 'data' }));
-        expect(result.current).toMatchObject({
-            generation: failed,
-            isOpen: true,
-        });
-        act(() => result.current.hold(undefined));
-        expect(result.current.isOpen).toBe(false);
-    });
 });

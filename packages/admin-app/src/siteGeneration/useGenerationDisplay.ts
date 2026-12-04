@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { isSiteGenerationActive, type SiteGenerationView } from '@lodex/common';
+import { isSiteGenerationActive } from '@lodex/common';
 import { useSiteGeneration } from './useSiteGeneration';
 
 // the generation of the wizard (the simplified mode) or of a data add
@@ -10,11 +10,8 @@ export type GenerationKind = 'wizard' | 'addData';
 // already done when the admin opens does not come back; a data add closes
 // at once: nothing new to tell.
 export const useGenerationDisplay = (kind: GenerationKind) => {
-    const { generation: liveGeneration } = useSiteGeneration();
-    // a retried data import is stopped (pushed at once) long before the
-    // relaunch answers: the view stays as it was until the next one takes over
-    const [heldGeneration, hold] = useState<SiteGenerationView>();
-    const current = heldGeneration ?? liveGeneration;
+    // held during a retried data import (useSiteGeneration)
+    const { generation: current, hold } = useSiteGeneration();
     const generation =
         current && (current.kind === 'addData') === (kind === 'addData')
             ? current

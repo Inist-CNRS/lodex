@@ -31,7 +31,7 @@ const ICON_SIZE = 24;
 const StepIcon = ({ state }: { state: SiteGenerationStepState }) => {
     switch (state) {
         case 'done':
-            return <CheckCircleIcon color="primary" aria-label={state} />;
+            return <CheckCircleIcon color="primary" />;
         case 'running':
             // a halo spreads from the circle while the step runs
             return (
@@ -58,18 +58,14 @@ const StepIcon = ({ state }: { state: SiteGenerationStepState }) => {
                         },
                     }}
                 >
-                    <RadioButtonUncheckedIcon
-                        color="primary"
-                        aria-label={state}
-                    />
+                    <RadioButtonUncheckedIcon color="primary" />
                 </Box>
             );
         case 'error':
-            return <CancelIcon color="warning" aria-label={state} />;
+            return <CancelIcon color="warning" />;
         default:
             return (
                 <Box
-                    aria-label={state}
                     sx={{
                         width: ICON_SIZE,
                         height: ICON_SIZE,
@@ -106,7 +102,6 @@ const CardStepIcon = ({
         case 'done':
             return (
                 <Box
-                    aria-label={state}
                     sx={{
                         width: CARD_ICON_SIZE,
                         height: CARD_ICON_SIZE,
@@ -121,25 +116,14 @@ const CardStepIcon = ({
                 </Box>
             );
         case 'running':
-            return (
-                <CircularProgress
-                    aria-label={state}
-                    size={CARD_ICON_SIZE}
-                    thickness={5}
-                />
-            );
+            return <CircularProgress size={CARD_ICON_SIZE} thickness={5} />;
         case 'error':
             return (
-                <CancelIcon
-                    color="warning"
-                    aria-label={state}
-                    sx={{ fontSize: CARD_ICON_SIZE }}
-                />
+                <CancelIcon color="warning" sx={{ fontSize: CARD_ICON_SIZE }} />
             );
         default:
             return (
                 <Box
-                    aria-label={state}
                     sx={{
                         width: CARD_ICON_SIZE,
                         height: CARD_ICON_SIZE,
@@ -617,10 +601,24 @@ const Step = ({
                 }}
             >
                 {cards ? (
-                    <CardStepIcon state={step.state} index={index} />
+                    <Box
+                        role="img"
+                        aria-label={translate(
+                            `site_generation_step_state_${step.state}`,
+                        )}
+                        sx={{ display: 'flex' }}
+                    >
+                        <CardStepIcon state={step.state} index={index} />
+                    </Box>
                 ) : (
                     <>
-                        <Box sx={{ height: ICON_SIZE }}>
+                        <Box
+                            role="img"
+                            aria-label={translate(
+                                `site_generation_step_state_${step.state}`,
+                            )}
+                            sx={{ height: ICON_SIZE }}
+                        >
                             <StepIcon state={step.state} />
                         </Box>
                         {!isLast && (

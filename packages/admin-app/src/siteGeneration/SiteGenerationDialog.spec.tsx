@@ -343,8 +343,8 @@ describe('SiteGenerationDialog', () => {
         // the steps show the progress: no pages counter as in the wizard
         expect(screen.queryByText('2/4')).not.toBeInTheDocument();
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-        expect(screen.getAllByLabelText('done')).toHaveLength(1);
-        expect(screen.getAllByLabelText('running')).toHaveLength(1);
+        expect(screen.getAllByLabelText('Terminé')).toHaveLength(1);
+        expect(screen.getAllByLabelText('En cours')).toHaveLength(1);
         expect(
             screen.getByText('Import du jeu de données'),
         ).toBeInTheDocument();
@@ -547,7 +547,7 @@ describe('SiteGenerationDialog', () => {
             ),
         ).toBeInTheDocument();
         expect(screen.getByText(byText('Précalcul 1/1'))).toBeInTheDocument();
-        expect(screen.getAllByLabelText('done')).toHaveLength(3);
+        expect(screen.getAllByLabelText('Terminé')).toHaveLength(3);
         expect(
             screen.getByText(/^Enrichissement 3 \(lienHAL\) — /),
         ).toBeInTheDocument();
@@ -792,7 +792,7 @@ describe('SiteGenerationDialog', () => {
         expect(
             await screen.findByText("L'import des données a échoué."),
         ).toBeInTheDocument();
-        expect(screen.getByLabelText('error')).toBeInTheDocument();
+        expect(screen.getByLabelText('En échec')).toBeInTheDocument();
     });
 
     it('hides the technical detail of a failed data import behind an arrow', async () => {
@@ -1160,7 +1160,9 @@ describe('SiteGenerationDialog', () => {
         ).toBeInTheDocument();
         expect(screen.queryByText('site_generation_done_hint')).toBeNull();
         // every step stays on screen, done
-        expect(screen.getAllByLabelText('done')).toHaveLength(4);
+        expect(
+            screen.getAllByLabelText('site_generation_step_state_done'),
+        ).toHaveLength(4);
         // nothing left to stop, and no site to see before its publication,
         // but a celebration all the same
         expect(screen.queryByText('site_generation_stop')).toBeNull();
@@ -1251,7 +1253,9 @@ describe('SiteGenerationDialog', () => {
         sessionStorage.setItem('lodex-tenant', 'my-tenant');
         sessionStorage.setItem('lodex-dbName', 'lodex');
         renderDialog(buildGeneration({ phase: 'model' }));
-        expect(await screen.findAllByLabelText('done')).toHaveLength(1);
+        expect(
+            await screen.findAllByLabelText('site_generation_step_state_done'),
+        ).toHaveLength(1);
         // the next poll would answer late: a task blocks the server
         (getSiteGeneration as jest.Mock).mockReturnValue(new Promise(() => {}));
         const handler = mockSocketHandlers.get(
@@ -1264,7 +1268,9 @@ describe('SiteGenerationDialog', () => {
         );
 
         await waitFor(() =>
-            expect(screen.getAllByLabelText('done')).toHaveLength(3),
+            expect(
+                screen.getAllByLabelText('site_generation_step_state_done'),
+            ).toHaveLength(3),
         );
     });
 
@@ -1394,7 +1400,9 @@ describe('SiteGenerationDialog', () => {
             expect(
                 await screen.findByText('site_generation_step_publication'),
             ).toBeInTheDocument();
-            expect(screen.getAllByLabelText('done')).toHaveLength(4);
+            expect(
+                screen.getAllByLabelText('site_generation_step_state_done'),
+            ).toHaveLength(4);
             expect(
                 getRefetchInterval(
                     {

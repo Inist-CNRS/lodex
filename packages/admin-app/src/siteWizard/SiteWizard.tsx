@@ -323,8 +323,16 @@ export const SiteWizard = ({
         // the step falls back to a theme without the list: no need to wait
         retry: false,
     });
-    // the welcome comes before the first step; a reopen skips it
-    const [draft] = useState(restoreDraft);
+    // the welcome comes before the first step; a reopen skips it. Generating
+    // from a model starts over: a draft left in the tab (by the logo or the
+    // back button) is dropped.
+    const [draft] = useState(() => {
+        if (startsOnFirstStep) {
+            forgetWizardDraft();
+            return null;
+        }
+        return restoreDraft();
+    });
     const [hasStarted, setHasStarted] = useState(!!draft || startsOnFirstStep);
     const [index, setIndex] = useState(draft?.index ?? 0);
     const [userState, setState] = useState<WizardState>(() =>
@@ -478,10 +486,16 @@ export const SiteWizard = ({
         handleReopenRef.current(reopenAction);
     }, [reopenAction, reopenCount, hasModels]);
 
-    // the steps survive a reload, until the generation is sent
+    // the steps survive a reload, until the generation is sent. Not the
+    // pasted text, written on each keystroke: a large one would slow the
+    // typing, and could exceed the storage quota. A reload loses it, as the
+    // files.
     useEffect(() => {
         if (hasStarted && !sentRunId && !isGenerating) {
-            rememberWizardDraft({ index, choices: toRemembered(userState) });
+            rememberWizardDraft({
+                index,
+                choices: { ...toRemembered(userState), text: '' },
+            });
         }
     }, [hasStarted, index, userState, sentRunId, isGenerating]);
 
