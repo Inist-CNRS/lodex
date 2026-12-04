@@ -46,11 +46,13 @@ E2E: `publication.cy.ts`, `home_page.cy.ts`, `search.cy.ts`, `subresource.cy.ts`
 
 ## Search and facets
 
--   [ ] "Champs de recherche": multi-select "Rechercher dans les champs", "Effacer"; saved at once; toast "Erreur lors de la mise à jour des champs de recherche" — Search/SearchForm.tsx
--   [ ] "Facettes": checkbox list of resource fields, saves `isFacet`; on error toast "Erreur lors de la mise à jour des facettes" and rollback
--   [ ] "Syndication de recherche": "Titre de la ressource", "Sous-titre", "Description de la ressource", "Premier détail…", "Second détail…" — Search/usePatchFieldOverview.ts
--   [ ] "Champ de tri de la ressource" (limited to the syndication fields), "Ordre de tri" "Ascendant" / "Descendant" — Search/usePatchSortField.ts, usePatchSortOrder.ts
--   [ ] Loading after 100 ms; sort order disabled while pending; toast "Erreur lors de la mise à jour de la syndication"
+Redesigned as in the mockup: page header "Recherche et facettes" with "Chaque modification est enregistrée", one card per section with what it is for — Search/SearchForm.tsx
+
+-   [x] "Champs de recherche": multi-select "Rechercher dans les champs", "Effacer"; saved at once; toast "Erreur lors de la mise à jour des champs de recherche" — Search/SearchForm.tsx
+-   [x] "Facettes": checkbox list of resource fields, saves `isFacet`; on error toast "Erreur lors de la mise à jour des facettes" and rollback; now with the number of facets in the title
+-   [x] "Syndication de recherche": "Titre de la ressource", "Sous-titre", "Description de la ressource", "Premier détail…", "Second détail…" — Search/usePatchFieldOverview.ts
+-   [x] "Champ de tri de la ressource" (limited to the syndication fields), "Ordre de tri" "Ascendant" / "Descendant" — Search/usePatchSortField.ts, usePatchSortOrder.ts
+-   [x] Loading after 100 ms; sort order disabled while pending; toast "Erreur lors de la mise à jour de la syndication"
 
 ## Subresources
 

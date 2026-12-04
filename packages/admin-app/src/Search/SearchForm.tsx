@@ -2,20 +2,21 @@ import React, { useEffect, useMemo } from 'react';
 import fieldApi from '../api/field';
 import SearchAutocomplete from '@lodex/frontend-common/fields/SearchAutocomplete';
 
+import CloudDoneIcon from '@mui/icons-material/CloudDone';
+import FilterListIcon from '@mui/icons-material/FilterList';
+import ManageSearchIcon from '@mui/icons-material/ManageSearch';
+import SearchIcon from '@mui/icons-material/Search';
+import ViewListIcon from '@mui/icons-material/ViewList';
 import {
+    Box,
     Checkbox,
-    FormControl,
-    InputLabel,
     List,
-    ListItem,
     ListItemButton,
-    ListItemIcon,
     ListItemText,
     MenuItem,
-    Select,
-    Typography,
+    Stack,
+    TextField,
 } from '@mui/material';
-import { Box } from '@mui/system';
 import { connect } from 'react-redux';
 import { compose } from 'recompose';
 import { loadField } from '@lodex/frontend-common/fields/reducer';
@@ -23,6 +24,7 @@ import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 
 import { Overview, getFieldForSpecificScope, toast } from '@lodex/common';
 import FieldRepresentation from '@lodex/frontend-common/fields/FieldRepresentation';
+import { FormSection, FormSections, PageHeader } from '../ui';
 import withInitialData from '../withInitialData';
 import { usePatchFieldOverview } from './usePatchFieldOverview';
 import { usePatchSortField } from './usePatchSortField';
@@ -287,88 +289,131 @@ export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
         }
     };
 
+    const syndicationSelect = (
+        overview: number,
+        label: string,
+        value: unknown,
+        // @ts-expect-error TS7006
+        onChange: (event, value) => void,
+    ) => (
+        <SearchAutocomplete
+            testId={`autocomplete_search_syndication_${overview}`}
+            translation={translate(label)}
+            fields={fieldsForResourceSyndication}
+            onChange={onChange}
+            // @ts-expect-error TS2322
+            value={value}
+            clearText={translate('clear')}
+            isLoading={isPending}
+        />
+    );
+
     return (
         <Box>
-            <Box display="flex" flexDirection="column" mb={5}>
-                <Typography variant="caption">
-                    {translate('search_input')}
-                </Typography>
-                <Box sx={{ border: '1px dashed', padding: 2 }}>
-                    <SearchAutocomplete
-                        testId="autocomplete_search_in_fields"
-                        translation={translate('search_in_fields')}
-                        fields={fieldsResource}
-                        onChange={handleSearchInFieldsChange}
-                        value={searchInFields}
-                        multiple
-                        clearText={translate('clear')}
-                    />
-                </Box>
-            </Box>
-
-            <Box display="flex" alignItems={'stretch'} gap="5rem">
+            <PageHeader
+                icon={<ManageSearchIcon color="primary" />}
+                title={translate('search_page')}
+                meta={
+                    <Box
+                        component="span"
+                        sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+                    >
+                        <CloudDoneIcon sx={{ fontSize: 15 }} />
+                        {translate('search_autosave')}
+                    </Box>
+                }
+            />
+            <Stack gap={2}>
+                <FormSections>
+                    <FormSection
+                        title={translate('search_input')}
+                        description={translate('search_input_description')}
+                        icon={<SearchIcon />}
+                    >
+                        <SearchAutocomplete
+                            testId="autocomplete_search_in_fields"
+                            translation={translate('search_in_fields')}
+                            fields={fieldsResource}
+                            onChange={handleSearchInFieldsChange}
+                            value={searchInFields}
+                            multiple
+                            clearText={translate('clear')}
+                        />
+                    </FormSection>
+                </FormSections>
                 <Box
-                    display="flex"
-                    flex={3}
-                    flexDirection="column"
-                    overflow="auto"
+                    sx={{
+                        display: 'grid',
+                        gap: 2,
+                        alignItems: 'start',
+                        gridTemplateColumns: {
+                            xs: '1fr',
+                            md: 'minmax(0, 2fr) minmax(0, 3fr)',
+                        },
+                    }}
                 >
-                    <Typography variant="caption">
-                        {translate('facets')}
-                    </Typography>
-                    <Box sx={{ border: '1px dashed' }}>
-                        <List
-                            sx={{
-                                width: '100%',
-                                bgcolor: 'background.paper',
-                                maxHeight: 300,
-                                overflow: 'auto',
-                                padding: 0,
-                            }}
-                        >
-                            {/*
-                             // @ts-expect-error TS7006 */}
-                            {fieldsResource?.map((field) => {
-                                const labelId = `checkbox-list-label-${field.name}`;
-
-                                return (
-                                    <ListItem
-                                        key={field.name}
-                                        disablePadding
-                                        dense
+                    <FormSections>
+                        <FormSection
+                            title={
+                                <>
+                                    {translate('facets')}{' '}
+                                    <Box
+                                        component="span"
+                                        sx={{
+                                            ml: 0.5,
+                                            px: 0.75,
+                                            borderRadius: 2.5,
+                                            fontSize: 11,
+                                            fontWeight: 400,
+                                            bgcolor: 'action.hover',
+                                        }}
                                     >
+                                        {facetChecked.length}
+                                    </Box>
+                                </>
+                            }
+                            description={translate('facets_description')}
+                            icon={<FilterListIcon />}
+                        >
+                            <List
+                                dense
+                                disablePadding
+                                sx={{
+                                    maxHeight: 420,
+                                    overflow: 'auto',
+                                    mx: -1,
+                                }}
+                            >
+                                {/*
+                                 // @ts-expect-error TS7006 */}
+                                {fieldsResource?.map((field) => {
+                                    const labelId = `checkbox-list-label-${field.name}`;
+                                    return (
                                         <ListItemButton
+                                            key={field.name}
                                             onClick={() =>
                                                 handleFacetCheckedChange(field)
                                             }
+                                            sx={{ borderRadius: 1.5, py: 0.25 }}
                                         >
-                                            <ListItemIcon
-                                                sx={{
-                                                    minWidth: '30px',
-                                                    padding: 0,
+                                            <Checkbox
+                                                edge="start"
+                                                size="small"
+                                                checked={
+                                                    facetChecked.findIndex(
+                                                        // @ts-expect-error TS7006
+                                                        (item) =>
+                                                            item.name ===
+                                                            field.name,
+                                                    ) !== -1
+                                                }
+                                                tabIndex={-1}
+                                                disableRipple
+                                                inputProps={{
+                                                    'aria-labelledby': labelId,
                                                 }}
-                                            >
-                                                <Checkbox
-                                                    edge="start"
-                                                    checked={
-                                                        facetChecked.findIndex(
-                                                            // @ts-expect-error TS7006
-                                                            (item) =>
-                                                                item.name ===
-                                                                field.name,
-                                                        ) !== -1
-                                                    }
-                                                    tabIndex={-1}
-                                                    disableRipple
-                                                    inputProps={{
-                                                        'aria-labelledby':
-                                                            labelId,
-                                                    }}
-                                                    sx={{
-                                                        padding: 0,
-                                                    }}
-                                                />
-                                            </ListItemIcon>
+                                                sx={{ p: 0.5, mr: 1 }}
+                                            />
                                             <ListItemText
                                                 id={labelId}
                                                 primary={
@@ -376,100 +421,84 @@ export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
                                                         field={field}
                                                     />
                                                 }
+                                                primaryTypographyProps={{
+                                                    component: 'div',
+                                                    fontSize: 13,
+                                                }}
                                             />
                                         </ListItemButton>
-                                    </ListItem>
-                                );
-                            })}
-                        </List>
-                    </Box>
-                </Box>
-
-                <Box display="flex" flex={7} flexDirection="column">
-                    <Typography variant="caption">
-                        {translate('search_syndication')}
-                    </Typography>
-                    <Box
-                        display="flex"
-                        flexDirection="column"
-                        justifyContent={'space-between'}
-                        sx={{
-                            border: '1px dashed',
-                            padding: 2,
-                            flexGrow: 1,
-                            gap: 2,
-                        }}
-                    >
-                        <SearchAutocomplete
-                            testId={`autocomplete_search_syndication_${Overview.RESOURCE_TITLE}`}
-                            translation={translate('resource_title')}
-                            fields={fieldsForResourceSyndication}
-                            onChange={handleSResourceTitle}
-                            value={resourceTitle}
-                            clearText={translate('clear')}
-                            isLoading={isPending}
-                        />
-                        {/* Resource detail 3 is used as subtitle. */}
-                        <SearchAutocomplete
-                            testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_3}`}
-                            translation={translate('resource_detail_third')}
-                            fields={fieldsForResourceSyndication}
-                            onChange={handleSResourceDetailThird}
-                            value={resourceDetailThird}
-                            clearText={translate('clear')}
-                            isLoading={isPending}
-                        />
-                        <SearchAutocomplete
-                            testId={`autocomplete_search_syndication_${Overview.RESOURCE_DESCRIPTION}`}
-                            translation={translate('resource_description')}
-                            fields={fieldsForResourceSyndication}
-                            onChange={handleSResourceDescription}
-                            value={resourceDescription}
-                            clearText={translate('clear')}
-                            isLoading={isPending}
-                        />
-                        <Box display="flex" gap="2rem">
-                            <SearchAutocomplete
-                                testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_1}`}
-                                translation={translate('resource_detail_first')}
-                                fields={fieldsForResourceSyndication}
-                                onChange={handleSResourceDetailFirst}
-                                value={resourceDetailFirst}
-                                clearText={translate('clear')}
-                                isLoading={isPending}
-                            />
-                            <SearchAutocomplete
-                                testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_2}`}
-                                translation={translate(
-                                    'resource_detail_second',
+                                    );
+                                })}
+                            </List>
+                        </FormSection>
+                    </FormSections>
+                    <FormSections>
+                        <FormSection
+                            title={translate('search_syndication')}
+                            description={translate(
+                                'search_syndication_description',
+                            )}
+                            icon={<ViewListIcon />}
+                        >
+                            <Box
+                                sx={{
+                                    display: 'grid',
+                                    gap: 1.5,
+                                    gridTemplateColumns: {
+                                        xs: '1fr',
+                                        sm: 'repeat(2, minmax(0, 1fr))',
+                                    },
+                                    '& > :first-of-type': {
+                                        gridColumn: '1 / -1',
+                                    },
+                                }}
+                            >
+                                {syndicationSelect(
+                                    Overview.RESOURCE_TITLE,
+                                    'resource_title',
+                                    resourceTitle,
+                                    handleSResourceTitle,
                                 )}
-                                fields={fieldsForResourceSyndication}
-                                onChange={handleSResourceDetailSecond}
-                                value={resourceDetailSecond}
-                                clearText={translate('clear')}
-                                isLoading={isPending}
-                            />
-                        </Box>
-
-                        <Box display="flex" gap="2rem">
-                            <SearchAutocomplete
-                                testId={`autocomplete_resource_sort_field`}
-                                translation={translate('resource_sort_field')}
-                                fields={sortableFields}
-                                onChange={handleResourceSortFieldChange}
-                                value={resourceSortField}
-                                clearText={translate('clear')}
-                                isLoading={isPending}
-                            />
-
-                            <FormControl fullWidth>
-                                <InputLabel id="sort-order-label">
-                                    {translate('resource_sort_order')}
-                                </InputLabel>
-                                <Select
-                                    labelId="sort-order-label"
-                                    value={resourceSortOrder}
+                                {/* Resource detail 3 is used as subtitle. */}
+                                {syndicationSelect(
+                                    Overview.RESOURCE_DETAIL_3,
+                                    'resource_detail_third',
+                                    resourceDetailThird,
+                                    handleSResourceDetailThird,
+                                )}
+                                {syndicationSelect(
+                                    Overview.RESOURCE_DESCRIPTION,
+                                    'resource_description',
+                                    resourceDescription,
+                                    handleSResourceDescription,
+                                )}
+                                {syndicationSelect(
+                                    Overview.RESOURCE_DETAIL_1,
+                                    'resource_detail_first',
+                                    resourceDetailFirst,
+                                    handleSResourceDetailFirst,
+                                )}
+                                {syndicationSelect(
+                                    Overview.RESOURCE_DETAIL_2,
+                                    'resource_detail_second',
+                                    resourceDetailSecond,
+                                    handleSResourceDetailSecond,
+                                )}
+                                <SearchAutocomplete
+                                    testId="autocomplete_resource_sort_field"
+                                    translation={translate(
+                                        'resource_sort_field',
+                                    )}
+                                    fields={sortableFields}
+                                    onChange={handleResourceSortFieldChange}
+                                    value={resourceSortField}
+                                    clearText={translate('clear')}
+                                    isLoading={isPending}
+                                />
+                                <TextField
+                                    select
                                     label={translate('resource_sort_order')}
+                                    value={resourceSortOrder}
                                     onChange={handleResourceSortOrderChange}
                                     disabled={isPending}
                                 >
@@ -479,12 +508,12 @@ export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
                                     <MenuItem value="desc">
                                         {translate('desc')}
                                     </MenuItem>
-                                </Select>
-                            </FormControl>
-                        </Box>
-                    </Box>
+                                </TextField>
+                            </Box>
+                        </FormSection>
+                    </FormSections>
                 </Box>
-            </Box>
+            </Stack>
         </Box>
     );
 };
