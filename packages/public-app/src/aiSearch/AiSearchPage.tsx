@@ -1,0 +1,212 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Box, Link, Typography } from '@mui/material';
+import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { AiSearchInput } from './AiSearchInput';
+import { AiSearchMessageList } from './AiSearchMessageList';
+import { forgetDiscussionId, getStoredDiscussionId } from './aiSearchStorage';
+import { useAiSearchConfig } from './useAiSearchConfig';
+import { isPending, useAiSearchDiscussion } from './useAiSearchDiscussion';
+import { useSendAiSearchQuestion } from './useSendAiSearchQuestion';
+import { useFollowDiscussion } from './useFollowDiscussion';
+
+// the public menu is fixed at the bottom of the page (NavBar)
+const NAV_BAR_HEIGHT = 80;
+// the input and its padding, kept above the menu
+const INPUT_AREA_HEIGHT = 88;
+
+// plain CSS values: the public theme does not scale the spacing shorthands
+// (mx, py, gap: 3…) like the default MUI theme
+const column = {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '24px',
+    width: '100%',
+    maxWidth: 720,
+    margin: '0 auto',
+} as const;
+
+const centeredColumn = { ...column, justifyContent: 'center' } as const;
+
+// no layout effect on the server (React warns): the page is server-rendered too
+const useClientLayoutEffect =
+    typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+export const AiSearchPage = () => {
+    const { translate } = useTranslate();
+    const { data: config, isLoading: isConfigLoading } = useAiSearchConfig();
+    const [discussionId, setDiscussionId] = useState(getStoredDiscussionId);
+    const [draft, setDraft] = useState('');
+    const [sendError, setSendError] = useState<string | null>(null);
+    const [animateMessageId, setAnimateMessageId] = useState<string | null>(
+        null,
+    );
+
+    const discussion = useAiSearchDiscussion(discussionId);
+    const { sendQuestion, isSending } = useSendAiSearchQuestion(discussionId);
+
+    const messages = useMemo(
+        () => discussion.data?.messages ?? [],
+        [discussion.data],
+    );
+    const pending = isPending(messages);
+
+    const { listRef, endRef } = useFollowDiscussion(messages.length);
+
+    // the stored discussion does not exist anymore (already forgotten)
+    useEffect(() => {
+        if (discussion.error?.code === 404) {
+            setDiscussionId(null);
+        }
+    }, [discussion.error]);
+
+    // the assistant message that just went from pending to done in this session
+    // (layout effect: the answer must never be painted in full before it is typed)
+    const pendingIdRef = useRef<string | null>(null);
+    useClientLayoutEffect(() => {
+        const last = messages[messages.length - 1];
+        if (last?.role === 'assistant' && last.status === 'pending') {
+            pendingIdRef.current = last.id;
+            return;
+        }
+        const justAnswered = messages.find(
+            ({ id, status }) =>
+                id === pendingIdRef.current && status === 'done',
+        );
+        if (justAnswered) {
+            setAnimateMessageId(justAnswered.id);
+            pendingIdRef.current = null;
+        }
+    }, [messages]);
+
+    // an error belongs to the moment it happened
+    // (not cleared when the discussion id changes: a full discussion is
+    // forgotten while its error is shown)
+    useEffect(() => {
+        setSendError(null);
+    }, [pending]);
+
+    const handleSend = async (question: string) => {
+        setSendError(null);
+        const result = await sendQuestion(question);
+        if (!result) {
+            // a question is already being sent
+            return;
+        }
+        if ('error' in result) {
+            setSendError(translate(result.error));
+            if (result.error === 'ai_search_discussion_full') {
+                // the next question starts a new discussion
+                forgetDiscussionId();
+                setDiscussionId(null);
+            }
+            return;
+        }
+        setDraft('');
+        setDiscussionId(result.discussionId);
+    };
+
+    if (isConfigLoading || (discussionId && discussion.isLoading)) {
+        return null;
+    }
+
+    if (!config?.enabled) {
+        return (
+            <Box sx={{ ...centeredColumn, minHeight: '60vh' }}>
+                <Typography
+                    variant="h6"
+                    component="p"
+                    color="text.secondary"
+                    textAlign="center"
+                >
+                    {translate('ai_search_disabled')}
+                </Typography>
+            </Box>
+        );
+    }
+
+    const hasDiscussion = messages.length > 0 || !!sendError;
+    const disabled = pending || isSending;
+
+    const documentationLink = config.documentationUrl ? (
+        <Link
+            href={config.documentationUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            {translate('ai_search_how_it_works')}
+        </Link>
+    ) : null;
+
+    if (!hasDiscussion) {
+        return (
+            <Box
+                sx={{
+                    ...centeredColumn,
+                    minHeight: '60vh',
+                    alignItems: 'center',
+                }}
+            >
+                <Typography variant="h2" component="h1" fontWeight="bold">
+                    {translate('ai_search_greeting')}
+                </Typography>
+                <Box sx={{ width: '100%' }}>
+                    <AiSearchInput
+                        placeholder={translate('ai_search_placeholder')}
+                        disabled={disabled}
+                        value={draft}
+                        onChange={setDraft}
+                        onSend={handleSend}
+                    />
+                </Box>
+                {documentationLink}
+            </Box>
+        );
+    }
+
+    return (
+        <Box
+            sx={{
+                ...column,
+                paddingTop: '24px',
+                // the input stays at the bottom of the screen, even when the
+                // discussion is shorter than the screen
+                minHeight: `calc(100vh - ${NAV_BAR_HEIGHT}px)`,
+            }}
+        >
+            {documentationLink && (
+                <Box sx={{ textAlign: 'right' }}>{documentationLink}</Box>
+            )}
+            <Box ref={listRef} sx={{ ...column, flexGrow: 1 }}>
+                <AiSearchMessageList
+                    messages={messages}
+                    animateMessageId={animateMessageId}
+                />
+                {sendError && <Alert severity="error">{sendError}</Alert>}
+            </Box>
+            <Box
+                ref={endRef}
+                sx={{
+                    scrollMarginBottom: `${NAV_BAR_HEIGHT + INPUT_AREA_HEIGHT}px`,
+                }}
+            />
+            <Box
+                sx={{
+                    position: 'sticky',
+                    bottom: `${NAV_BAR_HEIGHT}px`,
+                    bgcolor: 'background.paper',
+                    padding: '16px 0',
+                }}
+            >
+                <AiSearchInput
+                    placeholder={translate('ai_search_follow_up_placeholder')}
+                    disabled={disabled}
+                    value={draft}
+                    onChange={setDraft}
+                    onSend={handleSend}
+                />
+            </Box>
+        </Box>
+    );
+};
+
+export default AiSearchPage;
