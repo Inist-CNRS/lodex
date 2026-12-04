@@ -62,9 +62,6 @@ export const AppComponent = ({ children, tenant }: AppComponentProps) => {
                         minHeight: `calc(100vh - ${APPBAR_HEIGHT}px)`,
                         p: isWizardPage ? 0 : { xs: 1.5, md: 2.5 },
                         pb: { xs: 0, md: 0 },
-                        backgroundColor: isWizardPage
-                            ? 'background.default'
-                            : undefined,
                         // clip, not hidden: hidden would make it a scroll
                         // container, and the docks of the forms would no
                         // longer stick to the bottom of the window
