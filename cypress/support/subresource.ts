@@ -27,22 +27,37 @@ export const addField = (name, label, save = true) => {
     }
 };
 
-export const createSubresource = (subresource = defaultSubresource) => {
-    cy.wait(200);
-    cy.contains('Add more').click();
+const chooseOption = (label: string, option: string) => {
+    cy.findByRole('combobox', { name: label }).click();
+    cy.findByRole('listbox')
+        .findAllByRole('option')
+        .filter(`:contains("${option}")`)
+        .first()
+        .click();
+};
 
-    cy.url().should('contain', '/display/document/subresource/add');
+// From the "+" of the sidebar. Unless keepDefaults, untick the fields the
+// dialog would create, so that the test adds its own
+export const createSubresource = (
+    subresource = defaultSubresource,
+    { keepDefaults = false } = {},
+) => {
+    cy.get('.sidebar')
+        .findAllByRole('button', { name: 'New subresource' })
+        .first()
+        .click();
 
-    // fillSubcategoryFormAndSubmit(subresource);
-    cy.findByLabelText('Name *').clear().type(subresource.name);
-    cy.findByLabelText('Path').clear().type(subresource.path);
-    cy.findByRole('option', { name: subresource.path }).click();
-    cy.findByLabelText('Identifier').clear().type(subresource.identifier);
-    cy.findByRole('option', { name: subresource.identifier }).click();
+    cy.findByRole('dialog', { name: 'New subresource' }).within(() => {
+        chooseOption('Column', subresource.path);
+        cy.findByLabelText('Name *').clear().type(subresource.name);
+        chooseOption('Identifier', subresource.identifier);
+        if (!keepDefaults) {
+            cy.findAllByRole('checkbox').uncheck();
+        }
+        cy.contains('button', 'Create').click();
+    });
 
-    cy.get('button[type="submit"]').click({ force: true });
-
-    cy.get('.sidebar').contains('Subresources').should('be.visible');
-
-    cy.url().should('not.contain', '/display/document/subresource/add');
+    cy.findByRole('dialog').should('not.exist');
+    cy.url().should('match', /\/display\/document\/subresource\/[0-9a-f]{24}$/);
+    cy.get('.sidebar').contains('a', subresource.name).should('be.visible');
 };

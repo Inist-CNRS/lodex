@@ -20,6 +20,18 @@ describe('Subresource Page', () => {
         subresourcePage.createSubresource();
     });
 
+    it('should create a subresource with its fields and page title', () => {
+        subresourcePage.createSubresource(undefined, { keepDefaults: true });
+
+        cy.get('.field-grid').should('exist');
+        cy.get('.field-grid').contains('[role="gridcell"]', 'id');
+        cy.get('.field-grid').contains('[role="gridcell"]', 'name');
+        cy.findByRole('combobox', { name: 'Title' }).should(
+            'contain.text',
+            'name',
+        );
+    });
+
     it('should allow to add a subresource field', () => {
         subresourcePage.createSubresource();
         subresourcePage.addField('name', 'myField', false);
