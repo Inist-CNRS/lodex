@@ -4,6 +4,7 @@ import { getOrCreateWorkerQueue } from '../../workers';
 import { cancelJob, getActiveJob } from '../../workers/tools';
 import {
     deleteEnrichment,
+    enrichmentAction,
     launchAllEnrichment,
     postEnrichment,
     putEnrichment,
@@ -324,6 +325,57 @@ describe('Enrichment controller', () => {
 
             expect(ctx.status).toBe(403);
             expect(ctx.body).toEqual({ error: 'ERROR!' });
+        });
+    });
+
+    describe('enrichmentAction', () => {
+        it('should queue manually launched enrichments in FIFO order', async () => {
+            const ctx = {
+                enrichment: {
+                    updateStatus: jest.fn(async () => {}),
+                },
+                tenant: 'test',
+                body: null,
+            };
+
+            await enrichmentAction(ctx, 'launch', 1);
+
+            expect(workerQueue?.add).toHaveBeenCalledTimes(1);
+            expect(workerQueue?.add).toHaveBeenCalledWith(
+                'enricher',
+                { id: 1, jobType: 'enricher', tenant: 'test' },
+                { jobId: expect.any(String), lifo: false },
+            );
+        });
+
+        it('should queue manually relaunched enrichments in FIFO order', async () => {
+            const ctx = {
+                enrichment: {
+                    findOneById: jest.fn().mockResolvedValue({
+                        name: 'test-enrichment',
+                        dataSource: 'dataset',
+                    }),
+                    updateStatus: jest.fn(async () => {}),
+                },
+                dataSource: {
+                    removeAttribute: jest.fn(async () => {}),
+                },
+                tenant: 'test',
+                body: null,
+            };
+
+            await enrichmentAction(ctx, 'relaunch', 1);
+
+            expect(ctx.dataSource.removeAttribute).toHaveBeenCalledWith(
+                'dataset',
+                'test-enrichment',
+            );
+            expect(workerQueue?.add).toHaveBeenCalledTimes(1);
+            expect(workerQueue?.add).toHaveBeenCalledWith(
+                'enricher',
+                { id: 1, jobType: 'enricher', tenant: 'test' },
+                { jobId: expect.any(String), lifo: false },
+            );
         });
     });
 
