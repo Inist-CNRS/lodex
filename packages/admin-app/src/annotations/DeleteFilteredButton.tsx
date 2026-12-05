@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
     gridFilterModelSelector,
-    gridRowCountSelector,
     useGridApiContext,
     useGridSelector,
 } from '@mui/x-data-grid';
@@ -12,12 +11,15 @@ import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { ConfirmPopup } from '@lodex/frontend-common/components/ConfirmPopup';
 import { useDeleteFilteredAnnotation } from './hooks/useDeleteFilteredAnnotation';
 
-export function DeleteFilteredButton() {
+// the server count: the grid syncs its own after the list renders, and its
+// toolbar does not render again then
+type DeleteFilteredButtonProps = { rowCount: number };
+
+export function DeleteFilteredButton({ rowCount }: DeleteFilteredButtonProps) {
     const { translate } = useTranslate();
     const { mutateAsync, isLoading } = useDeleteFilteredAnnotation();
 
     const apiRef = useGridApiContext();
-    const rowCount = useGridSelector(apiRef, gridRowCountSelector);
     const filters = useGridSelector(apiRef, gridFilterModelSelector);
 
     const filter = useMemo(() => {
@@ -90,5 +92,3 @@ export function DeleteFilteredButton() {
         </>
     );
 }
-
-DeleteFilteredButton.propTypes = {};

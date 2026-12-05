@@ -447,7 +447,9 @@ export const AnnotationList = () => {
                         toolbar: {
                             endActions: (
                                 <>
-                                    <DeleteFilteredButton />
+                                    <DeleteFilteredButton
+                                        rowCount={data?.fullTotal || 0}
+                                    />
                                     <DeleteManyButton
                                         selectedRowIds={selectedRowIds}
                                     />

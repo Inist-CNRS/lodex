@@ -3,7 +3,6 @@ import { DeleteFilteredButton } from './DeleteFilteredButton.tsx';
 import { render, userEvent } from '../test-utils.tsx';
 
 const grid = {
-    rowCount: 2,
     filterModel: {
         items: [
             {
@@ -16,11 +15,9 @@ const grid = {
 };
 
 jest.mock('@mui/x-data-grid', () => ({
-    gridRowCountSelector: 'rowCount',
     gridFilterModelSelector: 'filterModel',
     useGridApiContext: () => ({ current: { setFilterModel: jest.fn() } }),
-    useGridSelector: (_: unknown, selector: 'rowCount' | 'filterModel') =>
-        grid[selector],
+    useGridSelector: (_: unknown, selector: 'filterModel') => grid[selector],
 }));
 
 jest.mock('./hooks/useDeleteFilteredAnnotation', () => ({
@@ -31,7 +28,7 @@ jest.mock('./hooks/useDeleteFilteredAnnotation', () => ({
 }));
 
 const openDialog = async () => {
-    const view = render(<DeleteFilteredButton />);
+    const view = render(<DeleteFilteredButton rowCount={2} />);
     await userEvent.click(
         screen.getByRole('button', {
             name: 'annotation_delete_filtered_button_label',
@@ -41,12 +38,32 @@ const openDialog = async () => {
 };
 
 describe('DeleteFilteredButton', () => {
+    it('offers to delete the rows matching the filter', () => {
+        render(<DeleteFilteredButton rowCount={1} />);
+
+        expect(
+            screen.getByRole('button', {
+                name: 'annotation_delete_filtered_button_label',
+            }),
+        ).toBeInTheDocument();
+    });
+
+    it('is hidden when no row matches the filter', () => {
+        render(<DeleteFilteredButton rowCount={0} />);
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'annotation_delete_filtered_button_label',
+            }),
+        ).toBeNull();
+    });
+
     it('keeps its confirmation open when the grid gives the same filter again', async () => {
         const { rerender } = await openDialog();
 
         // closing the filter panel gives a new model with the same filter
         grid.filterModel = { items: [{ ...grid.filterModel.items[0] }] };
-        rerender(<DeleteFilteredButton />);
+        rerender(<DeleteFilteredButton rowCount={2} />);
 
         expect(
             screen.getByText('annotation_delete_filtered_modal_title'),
@@ -65,7 +82,7 @@ describe('DeleteFilteredButton', () => {
                 },
             ],
         };
-        rerender(<DeleteFilteredButton />);
+        rerender(<DeleteFilteredButton rowCount={2} />);
 
         expect(
             screen.queryByText('annotation_delete_filtered_modal_title'),
