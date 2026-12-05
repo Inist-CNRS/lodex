@@ -683,6 +683,7 @@ export const ParsingResultComponent = ({
                                     {filterModel.items.length > 0 && (
                                         <DeleteFilteredButton
                                             filter={filterModel.items[0]}
+                                            rowCount={rowCount}
                                             reloadDataset={
                                                 handleFilteredRowsDeleted
                                             }
