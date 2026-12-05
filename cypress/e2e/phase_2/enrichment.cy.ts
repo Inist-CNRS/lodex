@@ -19,7 +19,8 @@ describe('Enrichment', () => {
         enrichmentFormPage.openEnrichment();
         cy.waitForNetworkIdle(500);
 
-        enrichmentFormPage.fillAdvancedEnrichment();
+        // another name, so that the rename below changes the form
+        enrichmentFormPage.fillAdvancedEnrichment('Draft enrichment');
         // We test here that we do not spam preview when filling the advanced rule input
         cy.get('@preview.all').then((interceptions) => {
             expect(interceptions).to.have.length.below(4);

@@ -365,7 +365,8 @@ Revue`);
 
             cy.findByLabelText('value').should('not.be.empty');
 
-            cy.findAllByRole('cell').should('have.length', 12); // nombre de colonnes dans le tableau + cellule en bas à droite (pagination)
+            // one row: a cell per column (the pagination is no longer a cell)
+            cy.findAllByRole('cell').should('have.length', 11);
         });
 
         it('should disable the "See the resource" button if the resource does not exist', () => {
@@ -442,7 +443,7 @@ Revue`);
         });
 
         it('should no display correction button if disabled', () => {
-            cy.findByRole('checkbox', {
+            cy.findByRole('button', {
                 name: 'Correct content',
             }).click();
 
@@ -475,7 +476,7 @@ Revue`);
         });
 
         it('should no display add button if disabled', () => {
-            cy.findByRole('checkbox', {
+            cy.findByRole('button', {
                 name: 'Add content',
             }).click();
 
@@ -508,7 +509,7 @@ Revue`);
         });
 
         it('should no display remove button if disabled', () => {
-            cy.findByRole('checkbox', {
+            cy.findByRole('button', {
                 name: 'Remove content',
             }).click();
 
@@ -541,15 +542,15 @@ Revue`);
         });
 
         it('should open comment step if all annotation types are disabled', () => {
-            cy.findByRole('checkbox', {
+            cy.findByRole('button', {
                 name: 'Correct content',
             }).click();
 
-            cy.findByRole('checkbox', {
+            cy.findByRole('button', {
                 name: 'Add content',
             }).click();
 
-            cy.findByRole('checkbox', {
+            cy.findByRole('button', {
                 name: 'Remove content',
             }).click();
 

@@ -8,7 +8,7 @@ export function setFieldLanguage(fieldName: string, languageCode: string) {
     cy.get(`[data-value="${languageCode}"]`).click();
     // wait for the save itself: it can take more than a fixed delay
     cy.intercept('PATCH', '/api/field/*').as('saveField');
-    cy.get('[data-testid="SaveAsIcon"]').click();
+    cy.get('.btn-save').click();
     cy.wait('@saveField');
 }
 
@@ -21,15 +21,17 @@ export function createNewField({
         name: /New field/,
     }).click();
 
-    cy.findByRole('textbox', {
+    // the title of the page and the identity section both edit the label
+    cy.findAllByRole('textbox', {
         name: /Label/,
-    }).should('be.visible', {
-        timeout: 1000,
-    });
+    })
+        .first()
+        .should('be.visible');
 
     if (fieldIcons.length > 0) {
         fieldIcons.forEach((label) => {
-            cy.get(`button > [aria-label="${label}"]`).click();
+            // the chips of the pages that show the field
+            cy.findByRole('button', { name: label }).click();
         });
     }
 

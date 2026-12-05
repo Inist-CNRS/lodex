@@ -603,6 +603,11 @@ describe('Dataset Publication', () => {
             cy.get('[aria-label="Title"]', { timeout: 3000 }).eq(0).click({
                 force: true,
             });
+            // Save shows once the field changes
+            cy.get('.wizard')
+                .find('input[name="label"]')
+                .first()
+                .type(' updated');
             cy.get('.btn-save').click();
 
             cy.get('[aria-label="job-progress"]', { timeout: 3000 }).should(
@@ -622,8 +627,8 @@ describe('Dataset Publication', () => {
             cy.get('[aria-label="Title"]', { timeout: 3000 }).eq(0).click({
                 force: true,
             });
-            cy.contains('Remove').click({ force: true });
-            cy.contains('Accept').click({ force: true });
+            cy.get('.wizard').findByRole('button', { name: 'Delete' }).click();
+            cy.contains('button', 'Accept').click();
 
             cy.get('[aria-label="job-progress"]', { timeout: 3000 }).should(
                 'have.css',
@@ -652,6 +657,9 @@ describe('Dataset Publication', () => {
                     force: true,
                 });
 
+            // the republish of a small dataset can end before the job
+            // progress shows: wait for its request instead
+            cy.intercept('POST', '/api/publish').as('republish');
             cy.contains('Delete selected field(s)').click({ force: true });
 
             cy.wait(1000);
@@ -666,11 +674,7 @@ describe('Dataset Publication', () => {
             cy.contains('URL').should('not.exist');
             cy.contains('ISSN').should('exist');
 
-            cy.get('[aria-label="job-progress"]', { timeout: 3000 }).should(
-                'have.css',
-                'opacity',
-                '1',
-            );
+            cy.wait('@republish');
         });
     });
 });
