@@ -71,6 +71,18 @@ describe('AppBar', () => {
         }
     });
 
+    it('shows the instance, without controls, when signed out', () => {
+        // the store restores the user of the earlier tests from the storage
+        localStorage.clear();
+        sessionStorage.clear();
+        sessionStorage.setItem('lodex-tenant', 'my-instance');
+        render(<AppBar />);
+        expect(screen.getByText('my-instance')).toBeInTheDocument();
+        expect(screen.queryByRole('button')).toBeNull();
+        expect(screen.queryByText('site_not_published')).toBeNull();
+        sessionStorage.removeItem('lodex-tenant');
+    });
+
     it('shows only the logo when minimal', () => {
         render(<AppBar minimal />, { initialState: admin });
         expect(

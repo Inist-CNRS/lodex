@@ -152,15 +152,16 @@ const AppBar = ({
                 </IconButton>
             )}
             <Logo />
-            {showControls && !isMobile && (
+            {/* signed out: the instance being signed in to */}
+            {(!isAdmin || (showControls && !isMobile)) && (
                 <>
                     <Box component="span" sx={{ color: 'divider' }}>
                         /
                     </Box>
                     <TenantName />
-                    <PublicationStatus />
                 </>
             )}
+            {showControls && !isMobile && <PublicationStatus />}
             <Stack
                 direction="row"
                 alignItems="center"

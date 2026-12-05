@@ -1,15 +1,11 @@
-import { shallow } from 'enzyme';
-import { Dialog } from '@mui/material';
+import { screen, waitFor } from '@testing-library/react';
 
 import { ProgressComponent as Progress } from './Progress';
 import { ProgressStatus } from '@lodex/common';
-import { render } from '../test-utils';
+import { render, userEvent } from '../test-utils';
 import fetch from '@lodex/frontend-common/fetch/fetch';
 
 jest.mock('@lodex/frontend-common/fetch/fetch');
-
-// @ts-expect-error TS7006
-const identity = (x) => x;
 
 describe('Progress', () => {
     const defaultProps = {
@@ -20,89 +16,78 @@ describe('Progress', () => {
             target: 0,
             progress: 0,
         },
-        p: {
-            t: identity,
-            tc: identity,
-            tu: identity,
-            tm: identity,
-        },
     };
 
-    it('should render closed dialog if status is PENDING', () => {
-        const props = {
-            ...defaultProps,
-            progress: {
-                ...defaultProps.progress,
-                status: ProgressStatus.PENDING,
-            },
-        };
-        const wrapper = shallow(<Progress {...props} />);
+    const renderProgress = (progress: object, props: object = {}) =>
+        render(
+            <Progress
+                {...defaultProps}
+                {...props}
+                progress={{ ...defaultProps.progress, ...progress }}
+            />,
+        );
 
-        const dialog = wrapper.find(Dialog);
-        expect(dialog.prop('open')).toBe(false);
+    it('should stay closed while no job runs', () => {
+        renderProgress({ status: ProgressStatus.PENDING });
+
+        expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    it('should render opened dialog if status is not PENDING', () => {
-        const wrapper = shallow(<Progress {...defaultProps} />);
+    it('should show the status of the running job, without a way to close it', () => {
+        renderProgress({});
 
-        const dialog = wrapper.find(Dialog);
-        expect(dialog.prop('open')).toBe(true);
+        expect(
+            screen.getByRole('dialog', { name: ProgressStatus.STARTING }),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('button')).toBeNull();
     });
 
-    it('should render progressBar', () => {
-        const props = {
-            ...defaultProps,
-            progress: {
-                ...defaultProps.progress,
-                target: 1000,
-                progress: 700,
-            },
-        };
-        const screen = render(<Progress {...props} />);
+    it('should render the progress and its percentage', () => {
+        renderProgress({ target: 3400, progress: 1200 });
 
-        expect(screen.getByText('700 / 1000')).toBeInTheDocument();
+        expect(screen.getByText('1,200 / 3,400')).toBeInTheDocument();
+        expect(screen.getByText('35 %')).toBeInTheDocument();
+        expect(screen.getByRole('progressbar')).toHaveAttribute(
+            'aria-valuenow',
+            '35',
+        );
     });
 
     it('should render progress with no target', () => {
-        const props = {
-            ...defaultProps,
-            progress: {
-                ...defaultProps.progress,
-                target: null,
-                progress: 700,
-            },
-        };
-        const screen = render(<Progress {...props} />);
+        renderProgress({ target: null, progress: 700 });
+
         expect(screen.getByText('700')).toBeInTheDocument();
+        expect(screen.queryByText(/%/)).toBeNull();
     });
 
     it('should render progress with no target and text', () => {
-        const props = {
-            ...defaultProps,
-            progress: {
-                ...defaultProps.progress,
-                target: null,
-                progress: 700,
-                label: 'lines',
-            },
-        };
-        const screen = render(<Progress {...props} />);
+        renderProgress({ target: null, progress: 700, label: 'lines' });
+
         expect(screen.getByText('700 lines')).toBeInTheDocument();
     });
 
-    it('should render the symbol if specified', () => {
-        const props = {
-            ...defaultProps,
-            progress: {
-                ...defaultProps.progress,
-                target: 100,
-                progress: 70,
-                symbol: '%',
-            },
-        };
-        const screen = render(<Progress {...props} />);
+    it('should render the symbol if specified, without a second percentage', () => {
+        renderProgress({ target: 100, progress: 70, symbol: '%' });
 
         expect(screen.getByText('70 / 100 %')).toBeInTheDocument();
+        expect(screen.queryByText('70 %')).toBeNull();
+    });
+
+    it('should tell that the job failed, until closed', async () => {
+        const clearProgress = jest.fn();
+        renderProgress(
+            { status: ProgressStatus.INDEXATION, error: true },
+            { clearProgress },
+        );
+
+        expect(screen.getByRole('alert')).toHaveTextContent('progress_error');
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'progress_close' }),
+        );
+
+        expect(clearProgress).toHaveBeenCalled();
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 });
 
@@ -128,11 +113,11 @@ describe('Progress on load', () => {
                 isBackground: false,
             },
         });
-        const screen = render(
+        render(
             <Progress {...props} progressRequest={{ url: '/api/progress' }} />,
         );
 
-        expect(await screen.findByText('700 / 1000')).toBeInTheDocument();
+        expect(await screen.findByText('700 / 1,000')).toBeInTheDocument();
         expect(fetchMock).toHaveBeenCalledWith({ url: '/api/progress' });
     });
 
