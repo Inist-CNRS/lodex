@@ -26,9 +26,11 @@ export function DeleteFilteredButton() {
 
     const [isModalOpen, setIsModalOpen] = useState(false);
 
+    // the grid gives a new filter object when its panel closes: close the
+    // confirmation only when the filter itself changes
     useEffect(() => {
         setIsModalOpen(false);
-    }, [filter]);
+    }, [filter?.columnField, filter?.operatorValue, filter?.value]);
 
     const handleButtonClick = useCallback(() => {
         setIsModalOpen(true);
