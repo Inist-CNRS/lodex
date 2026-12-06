@@ -61,7 +61,7 @@ E2E: `login.cy.ts`, `publication.cy.ts` (publish, validation button, job progres
 -   [x] Shown on `/data`, `/config`, `/display` — Sidebar/Sidebar.tsx — **Redesign:** shown on every page once logged in; on `/annotations` and `/config` only the sections
 -   [x] Data items "Données", "Enrichissements", "Précalculs", "Ressources cachées" (only when published) — Sidebar.tsx — **Redesign:** "Jeu de données" (key `dataset`), "Enrichissements", "Précalculs", "Ressources cachées" (only when published)
 -   [x] Display items "Page d'accueil", "Ressource principale", "Sous-ressources", "Graphiques", "Recherche et facettes" — Sidebar.tsx
--   [ ] Collapsible (205 / 50 px), active item marked — Sidebar.tsx — **Redesign:** dropped on desktop (the sidebar is 226 px, always open), replaced by the drawer on small screens. To be agreed
+-   [x] Collapsible (205 / 50 px), active item marked — Sidebar.tsx — **Redesign:** a button at the bottom folds the 226 px sidebar to its icons (56 px), their names in tooltips, the active one still marked; the choice is remembered in the browser. Folded, a list entry (precomputed data, subresources) unfolds the sidebar on its entries. Small screens keep the drawer
 
 ## Not in the current admin
 

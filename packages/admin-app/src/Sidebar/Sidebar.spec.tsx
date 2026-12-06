@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { TaskStatus } from '@lodex/common';
 import { render, userEvent } from '../test-utils';
-import { SidebarNavigation } from './Sidebar';
+import { Sidebar, SidebarNavigation } from './Sidebar';
 
 let mockPrecomputations: { id: string; name: string; status: string }[] = [];
 let mockPrecomputationsError: Error | null = null;
@@ -199,5 +199,69 @@ describe('SidebarNavigation', () => {
             ).toBeInTheDocument();
             expect(screen.queryByText('no_finished_precomputation')).toBeNull();
         });
+    });
+});
+
+describe('Sidebar', () => {
+    beforeEach(() => {
+        mockPrecomputations = [];
+        localStorage.clear();
+    });
+
+    const renderSidebar = (path = '/data/enrichment') =>
+        render(
+            <MemoryRouter initialEntries={[path]}>
+                <Sidebar top={56} />
+            </MemoryRouter>,
+        );
+
+    it('folds down to its icons, which keep their names', async () => {
+        renderSidebar();
+        await userEvent.click(
+            screen.getByRole('button', { name: 'collapse_menu' }),
+        );
+
+        expect(screen.queryByText('enrichment')).toBeNull();
+        expect(screen.queryByText('sections')).toBeNull();
+        expect(
+            screen.getByRole('link', { name: 'enrichment', current: 'page' }),
+        ).toHaveAttribute('href', '/data/enrichment');
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'expand_menu' }),
+        );
+        expect(screen.getByText('enrichment')).toBeInTheDocument();
+    });
+
+    it('stays folded on the next visit', async () => {
+        const { unmount } = renderSidebar();
+        await userEvent.click(
+            screen.getByRole('button', { name: 'collapse_menu' }),
+        );
+        unmount();
+
+        renderSidebar();
+        expect(
+            screen.getByRole('button', { name: 'expand_menu' }),
+        ).toBeInTheDocument();
+        expect(screen.queryByText('enrichment')).toBeNull();
+    });
+
+    it('unfolds to open a list from its icon', async () => {
+        mockPrecomputations = [
+            { id: 'pc1', name: 'Done', status: TaskStatus.FINISHED },
+        ];
+        renderSidebar('/data/existing');
+        await userEvent.click(
+            screen.getByRole('button', { name: 'collapse_menu' }),
+        );
+        await userEvent.click(
+            screen.getByRole('button', { name: /precomputed_data/ }),
+        );
+
+        expect(
+            screen.getByRole('button', { name: 'collapse_menu' }),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Done' })).toBeInTheDocument();
     });
 });
