@@ -314,6 +314,8 @@ const Tenants = ({ handleLogout }: TenantsProps) => {
                             flex: { xs: 1, sm: 'none' },
                             width: { sm: 220 },
                             backgroundColor: 'common.white',
+                            // as high as the buttons next to it
+                            '& .MuiInputBase-root': { height: 36 },
                         }}
                     />
                     <Button

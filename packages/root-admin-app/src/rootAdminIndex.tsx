@@ -115,7 +115,6 @@ const TopBar = ({ isLoggedIn, onLogout }: TopBarProps) => {
                     ) : (
                         <Button
                             variant="outlined"
-                            size="small"
                             startIcon={<LogoutIcon />}
                             onClick={onLogout}
                         >
