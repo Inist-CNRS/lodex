@@ -18,8 +18,7 @@ describe('RootAdmin', () => {
     });
     it('should add a tenant', () => {
         // Create a new instance
-        // Find button ajouter
-        cy.get('button').contains('Ajouter').click();
+        cy.findByRole('button', { name: 'Nouvelle instance' }).click();
         // Fill the form
         cy.get('input[id="tenant-name-field"]').type('tenant-1');
         cy.get('input[id="tenant-description-field"]').type('Description');
@@ -36,8 +35,7 @@ describe('RootAdmin', () => {
 
     it('should allow to update a tenant', () => {
         // Create a new instance
-        // Find button ajouter
-        cy.get('button').contains('Ajouter').click();
+        cy.findByRole('button', { name: 'Nouvelle instance' }).click();
         // Fill the form
         cy.get('input[id="tenant-name-field"]').type('tenant-1');
         cy.get('input[id="tenant-description-field"]').type('Description');
@@ -61,15 +59,14 @@ describe('RootAdmin', () => {
         cy.visit('http://localhost:3000/instances');
         cy.waitForNetworkIdle(500);
 
-        // Find edit button
-        cy.findByTitle('Editer tenant-1').click();
+        cy.findByRole('button', { name: 'Modifier tenant-1' }).click();
 
         // Update the form
         cy.findByLabelText('Description').clear().type('New Description');
         cy.findByLabelText('Auteur').clear().type('New Author');
-        cy.findByLabelText('Username *').clear().type('new-username');
-        cy.findByLabelText('Password *').clear().type('new-password');
-        cy.get('button').contains('Modifier').click();
+        cy.findByLabelText("Nom d'utilisateur *").clear().type('new-username');
+        cy.findByLabelText('Mot de passe *').clear().type('new-password');
+        cy.findByRole('button', { name: 'Enregistrer' }).click();
 
         cy.findByText('Instance modifiée');
 
@@ -93,8 +90,7 @@ describe('RootAdmin', () => {
 
     it('should allow to delete a tenant', () => {
         // Create a new instance
-        // Find button ajouter
-        cy.get('button').contains('Ajouter').click();
+        cy.findByRole('button', { name: 'Nouvelle instance' }).click();
         // Fill the form
         cy.get('input[id="tenant-name-field"]').type('tenant-1');
         cy.get('input[id="tenant-description-field"]').type('Description');
@@ -103,7 +99,7 @@ describe('RootAdmin', () => {
 
         cy.findByText('Instance créée');
 
-        cy.findByTestId('DeleteIcon').click();
+        cy.findByRole('button', { name: 'Supprimer tenant-1' }).click();
 
         cy.findByRole('dialog').within(() => {
             cy.findByText('tenant-1').should('be.visible');

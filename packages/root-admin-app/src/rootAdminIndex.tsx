@@ -13,17 +13,25 @@ import {
     ThemeProvider,
 } from '@mui/material/styles';
 
-import { getLocale, ROOT_ROLE } from '@lodex/common';
+import { getLocale, ROOT_ROLE, rootAdminTheme } from '@lodex/common';
 import { frFR as frFRDatagrid, enUS as enUSDatagrid } from '@mui/x-data-grid';
 import { frFR, enUS } from '@mui/material/locale';
-import rootTheme from '../../../src/app/custom/themes/rootTheme';
-import { AppBar, Box, Button, Toolbar, Typography } from '@mui/material';
+import {
+    Box,
+    Button,
+    IconButton,
+    useMediaQuery,
+    type Theme,
+} from '@mui/material';
 
-import ExitToAppIcon from '@mui/icons-material/ExitToApp';
+import LogoutIcon from '@mui/icons-material/Logout';
 import Tenants from './Tenants';
 import LoginForm from './LoginForm';
 import SystemLoad from './SystemLoad';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
+// the base styles of the admin page
+// @ts-expect-error TS2307: stylesheet bundled by Vite
+import '../../admin-app/src/theme/admin.css';
 
 const localesMUI = new Map([
     ['fr', { ...frFR, ...frFRDatagrid }],
@@ -33,6 +41,96 @@ const localesMUI = new Map([
 const locale = getLocale();
 
 const client = new QueryClient();
+
+// as the admin's top bar (admin-app/src/Appbar/AppBar.tsx)
+const APPBAR_HEIGHT = 56;
+
+type TopBarProps = {
+    isLoggedIn: boolean;
+    onLogout(): void;
+};
+
+const TopBar = ({ isLoggedIn, onLogout }: TopBarProps) => {
+    const isPhone = useMediaQuery((theme: Theme) =>
+        theme.breakpoints.down('sm'),
+    );
+    return (
+        <Box
+            component="header"
+            sx={{
+                position: 'sticky',
+                top: 0,
+                zIndex: 'appBar',
+                height: APPBAR_HEIGHT,
+                flex: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.25,
+                px: { xs: 1.5, md: 2 },
+                backgroundColor: 'common.white',
+                borderBottom: 1,
+                borderColor: 'divider',
+            }}
+        >
+            <Box
+                component="span"
+                sx={{
+                    fontWeight: 500,
+                    fontSize: 17,
+                    letterSpacing: '.04em',
+                    color: 'primary.main',
+                }}
+            >
+                LODEX
+            </Box>
+            <Box component="span" sx={{ color: 'divider' }}>
+                /
+            </Box>
+            <Box
+                component="span"
+                sx={{
+                    fontSize: 14,
+                    color: 'text.primary',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                }}
+            >
+                {isPhone ? 'Instances' : 'Configuration des instances'}
+            </Box>
+            {isLoggedIn && (
+                <Box
+                    sx={{
+                        ml: 'auto',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: { xs: 1, md: 2 },
+                    }}
+                >
+                    <SystemLoad showPercent={!isPhone} />
+                    {isPhone ? (
+                        <IconButton
+                            onClick={onLogout}
+                            aria-label="Déconnexion"
+                            title="Déconnexion"
+                        >
+                            <LogoutIcon />
+                        </IconButton>
+                    ) : (
+                        <Button
+                            variant="outlined"
+                            size="small"
+                            startIcon={<LogoutIcon />}
+                            onClick={onLogout}
+                        >
+                            Déconnexion
+                        </Button>
+                    )}
+                </Box>
+            )}
+        </Box>
+    );
+};
 
 function RootAdmin() {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -65,72 +163,54 @@ function RootAdmin() {
         <QueryClientProvider client={client}>
             <ThemeProvider
                 // @ts-expect-error TS2345
-                theme={createThemeMui(rootTheme, localesMUI.get(locale))} // TODO: Replace theme to be blue
+                theme={createThemeMui(rootAdminTheme, localesMUI.get(locale))}
             >
                 <Router basename="/instances">
-                    <div>
-                        <AppBar position="static">
-                            <Toolbar>
-                                <Box
-                                    sx={{
-                                        display: 'flex',
-                                        flex: 1,
-                                        alignItems: 'stretch',
-                                    }}
-                                >
-                                    <Typography
-                                        variant="h6"
-                                        color="inherit"
-                                        sx={{
-                                            marginTop: 'auto',
-                                            marginBottom: 'auto',
-                                            marginRight: 'auto',
-                                        }}
-                                    >
-                                        Configuration des instances
-                                    </Typography>
-                                    {isLoggedIn && (
-                                        <>
-                                            <SystemLoad />
-                                            <Button
-                                                onClick={handleLogout}
-                                                aria-label="signout"
-                                                color="inherit"
-                                            >
-                                                <ExitToAppIcon />
-                                                <Box component="span" ml={1}>
-                                                    Déconnexion
-                                                </Box>
-                                            </Button>
-                                        </>
+                    <Box
+                        sx={{
+                            minHeight: '100vh',
+                            display: 'flex',
+                            flexDirection: 'column',
+                        }}
+                    >
+                        <TopBar
+                            isLoggedIn={isLoggedIn}
+                            onLogout={handleLogout}
+                        />
+                        <Box
+                            component="main"
+                            sx={{
+                                flex: 1,
+                                minWidth: 0,
+                                display: 'flex',
+                                flexDirection: 'column',
+                            }}
+                        >
+                            <Switch>
+                                <Route exact path="/">
+                                    {isLoggedIn ? (
+                                        <Redirect to="/admin" />
+                                    ) : (
+                                        <Redirect to="/login" />
                                     )}
-                                </Box>
-                            </Toolbar>
-                        </AppBar>
-                        <Switch>
-                            <Route exact path="/">
-                                {isLoggedIn ? (
-                                    <Redirect to="/admin" />
-                                ) : (
-                                    <Redirect to="/login" />
-                                )}
-                            </Route>
-                            <Route exact path="/login">
-                                {isLoggedIn ? (
-                                    <Redirect to="/admin" />
-                                ) : (
-                                    <LoginForm />
-                                )}
-                            </Route>
-                            <Route path="/admin">
-                                {isLoggedIn && role === ROOT_ROLE ? (
-                                    <Tenants handleLogout={handleLogout} />
-                                ) : (
-                                    <Redirect to="/login" />
-                                )}
-                            </Route>
-                        </Switch>
-                    </div>
+                                </Route>
+                                <Route exact path="/login">
+                                    {isLoggedIn ? (
+                                        <Redirect to="/admin" />
+                                    ) : (
+                                        <LoginForm />
+                                    )}
+                                </Route>
+                                <Route path="/admin">
+                                    {isLoggedIn && role === ROOT_ROLE ? (
+                                        <Tenants handleLogout={handleLogout} />
+                                    ) : (
+                                        <Redirect to="/login" />
+                                    )}
+                                </Route>
+                            </Switch>
+                        </Box>
+                    </Box>
                 </Router>
             </ThemeProvider>
         </QueryClientProvider>

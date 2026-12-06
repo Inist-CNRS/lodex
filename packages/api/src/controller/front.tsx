@@ -263,7 +263,6 @@ const renderRootAdminIndexHtml = (ctx: any) => {
         tenant: ctx.tenant,
         dbName: mongoDatabasePrefix(ctx.tenant),
         jsHost: rootAdminJsHost,
-        themesHost: themesHost,
     }).then((html) => {
         ctx.body = html;
     });
