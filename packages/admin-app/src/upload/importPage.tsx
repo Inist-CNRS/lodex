@@ -17,8 +17,8 @@ export const importPageStyles = {
     container: {
         width: '100%',
         minHeight: '100%',
-        paddingX: 5,
-        paddingY: 4,
+        paddingX: { xs: 2, sm: 5 },
+        paddingY: { xs: 2, sm: 4 },
         display: 'flex',
         flexDirection: 'column',
         gap: 3,
