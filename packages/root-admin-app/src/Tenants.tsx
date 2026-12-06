@@ -295,7 +295,7 @@ const Tenants = ({ handleLogout }: TenantsProps) => {
                     direction="row"
                     alignItems="center"
                     gap={1}
-                    sx={{ ml: 'auto', flexWrap: 'wrap' }}
+                    sx={{ ml: 'auto', width: { xs: '100%', sm: 'auto' } }}
                 >
                     <TextField
                         size="small"
@@ -311,7 +311,8 @@ const Tenants = ({ handleLogout }: TenantsProps) => {
                             ),
                         }}
                         sx={{
-                            width: { xs: 160, sm: 220 },
+                            flex: { xs: 1, sm: 'none' },
+                            width: { sm: 220 },
                             backgroundColor: 'common.white',
                         }}
                     />

@@ -13,9 +13,9 @@ import {
     ThemeProvider,
 } from '@mui/material/styles';
 
-import { getLocale, ROOT_ROLE, rootAdminTheme } from '@lodex/common';
-import { frFR as frFRDatagrid, enUS as enUSDatagrid } from '@mui/x-data-grid';
-import { frFR, enUS } from '@mui/material/locale';
+import { ROOT_ROLE, rootAdminTheme } from '@lodex/common';
+import { frFR as frFRDatagrid } from '@mui/x-data-grid';
+import { frFR } from '@mui/material/locale';
 import {
     Box,
     Button,
@@ -33,12 +33,8 @@ import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 // @ts-expect-error TS2307: stylesheet bundled by Vite
 import '../../admin-app/src/theme/admin.css';
 
-const localesMUI = new Map([
-    ['fr', { ...frFR, ...frFRDatagrid }],
-    ['en', { ...enUS, ...enUSDatagrid }],
-]);
-
-const locale = getLocale();
+// the instance management is in French only: the grid too
+const theme = createThemeMui(rootAdminTheme, frFR, frFRDatagrid);
 
 const client = new QueryClient();
 
@@ -161,10 +157,7 @@ function RootAdmin() {
 
     return (
         <QueryClientProvider client={client}>
-            <ThemeProvider
-                // @ts-expect-error TS2345
-                theme={createThemeMui(rootAdminTheme, localesMUI.get(locale))}
-            >
+            <ThemeProvider theme={theme}>
                 <Router basename="/instances">
                     <Box
                         sx={{
