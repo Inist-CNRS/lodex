@@ -54,10 +54,24 @@ const fail = (ctx: any, status: number, error: string) => {
     ctx.body = { error };
 };
 
-export const postStartInstance = async (ctx: any) => {
-    // CORS accepts any origin: another site must not use the session of a visitor
+// CORS accepts any origin: another site must not use the session of a visitor
+const isFromAnotherSite = (ctx: any) => {
     const fetchSite = ctx.get('sec-fetch-site');
-    if (fetchSite && fetchSite !== 'same-origin') {
+    return Boolean(fetchSite) && fetchSite !== 'same-origin';
+};
+
+// Values known from the session, used to prefill the form
+export const getStartInstance = async (ctx: any) => {
+    if (isFromAnotherSite(ctx)) {
+        return fail(ctx, 403, 'Requête refusée.');
+    }
+
+    ctx.set('Cache-Control', 'no-store');
+    ctx.body = { email: ctx.state.user?.email ?? '' };
+};
+
+export const postStartInstance = async (ctx: any) => {
+    if (isFromAnotherSite(ctx)) {
         return fail(ctx, 403, 'Requête refusée.');
     }
 
@@ -182,6 +196,7 @@ const app = new Koa();
 app.use(requireActivation);
 app.use(authMiddleware);
 app.use(koaBodyParser());
+app.use(route.get('/', getStartInstance));
 app.use(route.post('/', postStartInstance));
 
 export default app;

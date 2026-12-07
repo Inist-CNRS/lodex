@@ -2,7 +2,11 @@ import config from 'config';
 import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
-import { postStartInstance, requireActivation } from './startInstance';
+import {
+    getStartInstance,
+    postStartInstance,
+    requireActivation,
+} from './startInstance';
 import { sendMail } from '../services/mail/mailer';
 import mongoClient from '../services/mongoClient';
 import { getUploadDir } from '../services/uploadCancellation';
@@ -54,6 +58,33 @@ const createContext = (
 });
 
 const validBody = { name: 'my-instance', email: 'jane@example.org' };
+
+describe('getStartInstance', () => {
+    it.each([
+        [{ email: 'jane@example.org' }, 'jane@example.org'],
+        [{}, ''],
+        [undefined, ''],
+    ])('should give the email of the user %j', async (user, email) => {
+        const ctx = { ...createContext(undefined), state: { user } };
+
+        await getStartInstance(ctx);
+
+        expect(ctx.body).toStrictEqual({ email });
+        expect(ctx.set).toHaveBeenCalledWith('Cache-Control', 'no-store');
+    });
+
+    it('should not give the email to another site', async () => {
+        const ctx = {
+            ...createContext(undefined, { 'sec-fetch-site': 'same-site' }),
+            state: { user: { email: 'jane@example.org' } },
+        };
+
+        await getStartInstance(ctx);
+
+        expect(ctx.status).toBe(403);
+        expect(ctx.body).not.toHaveProperty('email');
+    });
+});
 
 describe('postStartInstance', () => {
     let dir: string;
