@@ -29,6 +29,7 @@ import {
     importFields,
     patchField,
     patchOverview,
+    patchSearchableFields,
     patchSortField,
     patchSortOrder,
     postField,
@@ -1386,6 +1387,28 @@ describe('field routes', () => {
                 ...insertedFields[1],
                 sortOrder: 'desc',
             });
+        });
+    });
+
+    describe('patchSearchableFields', () => {
+        it('answers json, which the admin reads as a success', async () => {
+            const ctx: Record<string, unknown> = {
+                request: { body: [{ _id: `${insertedFields[0]._id}` }] },
+                field: fieldModel,
+                publishedDataset: publishedDatasetModel,
+            };
+
+            await patchSearchableFields(ctx);
+
+            expect(ctx.body).toEqual({ ok: true });
+            expect(
+                (await fieldModel.findOneById(insertedFields[0]._id))
+                    .searchable,
+            ).toBe(true);
+            expect(
+                (await fieldModel.findOneById(insertedFields[1]._id))
+                    .searchable,
+            ).toBe(false);
         });
     });
 
