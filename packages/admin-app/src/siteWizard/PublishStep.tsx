@@ -8,6 +8,7 @@ import {
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { choiceLabelSx } from './ModelStep';
 
 type PublishStepProps = {
     autoPublish: boolean;
@@ -29,7 +30,7 @@ export const PublishStep = ({
             <Typography
                 id={questionId}
                 color="text.secondary"
-                fontSize={16}
+                fontSize={14}
                 lineHeight={1.55}
                 maxWidth={600}
             >
@@ -66,17 +67,11 @@ export const PublishStep = ({
                                 value={String(value)}
                                 control={<Radio size="small" />}
                                 label={translate(`site_wizard_publish_${key}`)}
-                                slotProps={{
-                                    typography: {
-                                        fontSize: 16,
-                                        fontWeight: 700,
-                                    },
-                                }}
-                                sx={{ m: 0, ml: -0.75 }}
+                                sx={{ m: 0, ml: -0.75, ...choiceLabelSx }}
                             />
                             <Typography
                                 color="text.secondary"
-                                fontSize={14}
+                                fontSize={13}
                                 lineHeight={1.55}
                             >
                                 {translate(`site_wizard_publish_${key}_desc`)}

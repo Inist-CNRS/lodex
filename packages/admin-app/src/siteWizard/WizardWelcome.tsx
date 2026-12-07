@@ -77,7 +77,7 @@ export const WizardWelcome = ({
                     variant="h1"
                     fontSize={40}
                     lineHeight={1.15}
-                    fontWeight={700}
+                    fontWeight={600}
                     color="text.primary"
                 >
                     {translate('site_wizard_title')}
@@ -97,13 +97,13 @@ export const WizardWelcome = ({
                         color="primary"
                         size="small"
                         label={translate('site_wizard_theme_recommended')}
-                        sx={{ fontWeight: 700 }}
+                        sx={{ fontWeight: 600 }}
                     />
                     <Typography
                         variant="h2"
                         fontSize={24}
                         lineHeight={1.25}
-                        fontWeight={700}
+                        fontWeight={600}
                     >
                         {translate('site_wizard_open')}
                     </Typography>
@@ -133,7 +133,7 @@ export const WizardWelcome = ({
                         variant="h2"
                         fontSize={20}
                         lineHeight={1.3}
-                        fontWeight={700}
+                        fontWeight={600}
                     >
                         {translate('site_wizard_manual_title')}
                     </Typography>

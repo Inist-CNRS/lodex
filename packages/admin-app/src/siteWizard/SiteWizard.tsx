@@ -733,8 +733,8 @@ export const SiteWizard = ({
                     </Typography>
                     <Typography
                         variant="h1"
-                        fontSize={24}
-                        fontWeight={400}
+                        fontSize={{ xs: 17, md: 20 }}
+                        fontWeight={600}
                         lineHeight={1.334}
                         mt={1}
                     >
@@ -759,8 +759,6 @@ export const SiteWizard = ({
                                 startIcon={<ArrowBackIcon />}
                                 onClick={() => setIndex(index - 1)}
                                 disabled={isGenerating}
-                                // its icon on the edge of the content above
-                                sx={{ ml: -1 }}
                             >
                                 {translate('site_wizard_previous')}
                             </Button>
@@ -775,11 +773,6 @@ export const SiteWizard = ({
                             }
                             onClick={handleNext}
                             disabled={!step.canContinue(state) || isGenerating}
-                            sx={
-                                isLastStep
-                                    ? { minHeight: 48, px: 3.5, fontSize: 16 }
-                                    : undefined
-                            }
                         >
                             {translate(
                                 isLastStep

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 import { Redirect, useHistory } from 'react-router-dom';
+import { Box, LinearProgress } from '@mui/material';
 import { isSiteGenerationActive, URI_FIELD_NAME } from '@lodex/common';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 import { fromLoaders, fromParsing, fromPublication } from '../selectors';
@@ -37,6 +38,14 @@ const shouldOpenByItself = (state: State) =>
     hasNoModel(state) &&
     fromLoaders.areLoadersLoaded(state);
 
+// what the decision waits for: the data, then, for an empty instance, the
+// model and the loaders. A failed load settles too.
+const isEmptinessPending = (state: State) =>
+    !fromParsing.isInitialized(state) ||
+    (hasNoData(state) &&
+        (!fromPublication.isInitialized(state) ||
+            !fromLoaders.haveLoadersSettled(state)));
+
 type SiteWizardHostProps = {
     // whether the current screen is the one offering the wizard
     active: boolean;
@@ -49,8 +58,10 @@ type SiteWizardHostProps = {
  */
 export const SiteWizardHost = ({ active, children }: SiteWizardHostProps) => {
     const instanceIsEmpty = useSelector(shouldOpenByItself);
-    const { generation } = useSiteGeneration();
+    const { generation, isSettled } = useSiteGeneration();
     const hasSeenActiveGeneration = useRef(false);
+    const isPending = useSelector(isEmptinessPending);
+    const hasShownScreen = useRef(false);
     const history = useHistory();
 
     // an active generation has its own view (the wizard page, or the popup
@@ -77,15 +88,31 @@ export const SiteWizardHost = ({ active, children }: SiteWizardHostProps) => {
 
     const contextValue = useMemo(() => ({ openWizard }), [openWizard]);
 
+    const mayOpenByItself =
+        active && !isSiteWizardDismissed() && !isSiteWizardClosedForThisLoad();
+    // until the redirect is decided, the data screen is mounted (it loads
+    // what decides it) but hidden: it would flash before the wizard page.
+    // Once shown, it stays shown: a later reload of the stores does not hide
+    // it again. A failed generation query shows it, without the redirect.
+    const hidesScreen =
+        !hasShownScreen.current &&
+        mayOpenByItself &&
+        (isPending || (instanceIsEmpty && !isSettled) || opensByItself);
+    // the other data screens, shown at once, say nothing about this one
+    if (active && !hidesScreen) {
+        hasShownScreen.current = true;
+    }
+
     return (
         <SiteWizardContext.Provider value={contextValue}>
-            {children}
-            {active &&
-                opensByItself &&
-                !isSiteWizardDismissed() &&
-                !isSiteWizardClosedForThisLoad() && (
-                    <Redirect to={SITE_WIZARD_PATH} />
-                )}
+            {hidesScreen && <LinearProgress />}
+            {/* contents: the wrapper leaves the layout of the screens as is */}
+            <Box sx={{ display: hidesScreen ? 'none' : 'contents' }}>
+                {children}
+            </Box>
+            {mayOpenByItself && opensByItself && (
+                <Redirect to={SITE_WIZARD_PATH} />
+            )}
         </SiteWizardContext.Provider>
     );
 };

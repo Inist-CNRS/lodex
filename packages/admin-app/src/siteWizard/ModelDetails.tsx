@@ -23,11 +23,11 @@ export const ModelDetails = ({ model }: { model: CatalogModel }) => {
     const { translate } = useTranslate();
     return (
         <Box sx={asideCardSx}>
-            <Typography variant="h2" fontSize={16} fontWeight={700}>
+            <Typography variant="h2" fontSize={13} fontWeight={600}>
                 {translate(getModelTitleKey(model.id))}
             </Typography>
             <Typography
-                fontSize={14}
+                fontSize={13}
                 lineHeight={1.5}
                 color="text.secondary"
                 sx={{ whiteSpace: 'pre-line' }}
@@ -38,7 +38,7 @@ export const ModelDetails = ({ model }: { model: CatalogModel }) => {
                 <Typography component="dt" fontSize={12} color="text.secondary">
                     {translate('site_wizard_expected_data')}
                 </Typography>
-                <Typography component="dd" fontSize={15} sx={{ m: 0 }}>
+                <Typography component="dd" fontSize={13} sx={{ m: 0 }}>
                     {model.importTypes
                         .map((type) => translate(`upload_by_${type}`))
                         .join(', ')}
@@ -62,7 +62,7 @@ export const ModelDetails = ({ model }: { model: CatalogModel }) => {
                     href={model.doc}
                     target="_blank"
                     rel="noopener noreferrer"
-                    fontSize={14}
+                    fontSize={13}
                 >
                     {translate('site_wizard_documentation_link')}
                 </Link>
@@ -72,7 +72,7 @@ export const ModelDetails = ({ model }: { model: CatalogModel }) => {
                     href={model.demo}
                     target="_blank"
                     rel="noopener noreferrer"
-                    fontSize={14}
+                    fontSize={13}
                 >
                     {translate('site_wizard_demo_link')}
                 </Link>
