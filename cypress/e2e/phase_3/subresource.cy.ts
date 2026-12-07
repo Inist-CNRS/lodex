@@ -81,9 +81,7 @@ describe('Subresource Page', () => {
 
         datasetImportPage.addColumn('name', { syndication: 1 });
 
-        cy.get('.sidebar').contains('Search & Facet').click();
-        cy.get('[data-testid="autocomplete_search_in_fields"]').click();
-        cy.get('[role="listbox"]').contains('Resource field').click();
+        datasetImportPage.setSearchable('Resource field');
 
         navigationPage.publishAndGoToPublishedData();
 
@@ -166,9 +164,7 @@ describe('Subresource Page', () => {
 
         datasetImportPage.addColumn('name', { syndication: 1 });
 
-        cy.get('.sidebar').contains('Search & Facet').click();
-        cy.get('[data-testid="autocomplete_search_in_fields"]').click();
-        cy.get('[role="listbox"]').contains('Animal link').click();
+        datasetImportPage.setSearchable('Animal link');
 
         navigationPage.publishAndGoToPublishedData();
 
