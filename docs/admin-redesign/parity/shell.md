@@ -10,8 +10,8 @@ E2E: `login.cy.ts`, `publication.cy.ts` (publish, validation button, job progres
 -   [x] Private routes `/data`, `/display`, `/annotations`, `/annotations/:annotationId`, `/config`; public `/login` — adminIndex.tsx — **Redesign:** unchanged, inside the new shell
 -   [x] Private route redirects to `/login` when the user is not admin — PrivateRoute.tsx — **Redesign:** unchanged, inside the new shell
 -   [x] Any API 401 redirects to `/login?page=<current>`, reloads and logs out — packages/frontend-common/fetch/fetchSaga.ts — **Redesign:** unchanged, inside the new shell
--   [ ] Login card "Se connecter", subheader "pour modifier le contenu et l'apparence de ce site.", link "Gestion des instances" to `/instances` — LoginAdmin.tsx — **Redesign:** unchanged until the login page is designed
--   [ ] Login fields "Nom d'utilisateur", "Mot de passe" (required, autofocus); "Connexion" disabled until valid, loading state, error alert; after login go to `?page=` or `/` — packages/frontend-common/user/Login.tsx, LoginForm.tsx — **Redesign:** unchanged until the login page is designed
+-   [x] Login card "Se connecter", subheader "pour modifier le contenu et l'apparence de ce site.", link "Gestion des instances" to `/instances` — LoginAdmin.tsx — **Redesign:** the admin's own page (the public site keeps the shared card): a 360 px card centred on a grey background, the instance after the logo in the top bar, the link below a divider
+-   [x] Login fields "Nom d'utilisateur", "Mot de passe" (required, autofocus); "Connexion" disabled until valid, loading state, error alert; after login go to `?page=` or `/` — packages/frontend-common/user/Login.tsx, LoginForm.tsx — **Redesign:** same `useLogin`; labels above the fields, a red banner above them, a full width green "Connexion" with a spinner while signing in
 -   [x] Sign out "Déconnexion" (red menu item) calls the logout API — Appbar/Menu.tsx — **Redesign:** last item of the "⋮" menu
 -   [x] Initial data load (publication, parsing, subresources, enrichments, precomputed, config) with a progress bar until the first load ends — withInitialData.tsx — **Redesign:** unchanged, inside the new shell
 -   [x] Redirect to `/` when fields are loaded and there are none — redirectToDashboardIfNoField.tsx — **Redesign:** unchanged, inside the new shell
@@ -23,7 +23,7 @@ E2E: `login.cy.ts`, `publication.cy.ts` (publish, validation button, job progres
 
 -   [x] Site-ready alert above the content, closable ("fermer"): "site_generation_done_hint" when online, "site_generation_configured_hint" otherwise; stored in localStorage, forgotten on logout and after a clear — App.tsx, siteGeneration/SiteReadyAlert.tsx — **Redesign:** above the page, in the main column
 -   [x] Global blocking progress dialog and site generation popup are mounted app-wide — App.tsx — **Redesign:** still mounted app-wide; the dialog itself keeps its look until it is designed
--   [ ] Statistics: "%{smart_count} champ(s) ajouté(s)" and a spinner while the preview is computing — Statistics.tsx — **Redesign:** belongs to the layout pages (step 6), not to the shell
+-   [x] Statistics: "%{smart_count} champ(s) ajouté(s)" and a spinner while the preview is computing — Statistics.tsx — **Redesign:** belongs to the layout pages (step 6), not to the shell: covered in `layout.md`
 
 ## App bar
 
@@ -54,7 +54,7 @@ E2E: `login.cy.ts`, `publication.cy.ts` (publish, validation button, job progres
 -   [x] Cancel, hidden while uploading and for precomputations; confirm "Annuler la publication / l'enrichissement / le précalcul / l'import en cours ?" with "Annuler" / "Accepter" — JobProgress.tsx, Appbar/CancelProcessDialog.tsx — **Redesign:** "Annuler" button in the detail popover, same confirmation
 -   [x] Toasts: cancelled with success, "erreur : <msg>", import error with expandable detail, warning "Fichiers non importés : %{names}" — JobProgress.tsx — **Redesign:** unchanged, inside the new shell
 -   [x] Auto-republish after a successful import while published; data reloads on job events — JobProgress.tsx — **Redesign:** unchanged, inside the new shell
--   [ ] Blocking progress dialog for non-background tasks: status title, determinate or indeterminate bar, "x / y symbol label"; error variant "L'opération a été annulée à cause d'une erreur" can be closed; current progress fetched at login — progress/Progress.tsx, progress/sagas.ts — **Redesign:** unchanged until it is designed
+-   [x] Blocking progress dialog for non-background tasks: status title, determinate or indeterminate bar, "x / y symbol label"; error variant "L'opération a été annulée à cause d'une erreur" can be closed; current progress fetched at login — progress/Progress.tsx, progress/sagas.ts — **Redesign:** a small dialog with a spinner before the status; numbers grouped by locale ("1 200 / 3 400") and the percentage on the right. The error variant gets an alert icon, a red banner and a "Fermer" button: closing it by the backdrop or Escape did not hide it before, since the dialog kept its own copy of the progress
 
 ## Sidebar
 

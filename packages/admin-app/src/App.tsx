@@ -30,6 +30,8 @@ export const AppComponent = ({ children, tenant }: AppComponentProps) => {
     const isAdmin = useSelector(fromUser.isAdmin);
     const isMobile = useIsMobile();
     const isWizardPage = !!useRouteMatch(SITE_WIZARD_PATH);
+    // full bleed: the page draws its own background
+    const isLoginPage = !!useRouteMatch('/login');
 
     return (
         <>
@@ -60,7 +62,10 @@ export const AppComponent = ({ children, tenant }: AppComponentProps) => {
                         flex: 1,
                         minWidth: 0,
                         minHeight: `calc(100vh - ${APPBAR_HEIGHT}px)`,
-                        p: isWizardPage ? 0 : { xs: 1.5, md: 2.5 },
+                        p:
+                            isWizardPage || isLoginPage
+                                ? 0
+                                : { xs: 1.5, md: 2.5 },
                         pb: { xs: 0, md: 0 },
                         // clip, not hidden: hidden would make it a scroll
                         // container, and the docks of the forms would no

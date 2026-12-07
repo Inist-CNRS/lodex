@@ -1,9 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
+    Alert,
+    Box,
+    Button,
+    CircularProgress,
     Dialog,
     LinearProgress,
-    DialogTitle,
-    DialogContent,
+    Stack,
+    Typography,
 } from '@mui/material';
 import { connect } from 'react-redux';
 import compose from 'recompose/compose';
@@ -16,14 +21,6 @@ import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import fetch from '@lodex/frontend-common/fetch/fetch';
 import { fromUser } from '@lodex/frontend-common/sharedSelectors';
 
-// @ts-expect-error TS7006
-const formatProgress = (progress, target, symbol, label) => {
-    const formatedTarget = target ? ` / ${target}` : ``;
-    const formatedSymbol = symbol ? ` ${symbol}` : ``;
-    const formatedLabel = label ? ` ${label}` : ``;
-    return progress + formatedTarget + formatedSymbol + formatedLabel;
-};
-
 type ProgressTextProps = {
     progress?: number;
     target?: number | null;
@@ -31,26 +28,40 @@ type ProgressTextProps = {
     label?: string;
 };
 
+// "1 200 / 3 400 lignes" on the left, "35 %" on the right
 const ProgressText = ({
     progress,
     target,
     symbol,
     label,
 }: ProgressTextProps) => {
-    const { translate } = useTranslate();
+    const { translate, locale } = useTranslate();
     if (!progress) {
         return null;
     }
+    const format = (value: number) => value.toLocaleString(locale);
+    const text = [
+        format(progress),
+        target ? `/ ${format(target)}` : '',
+        symbol ?? '',
+        label ? translate(label) : '',
+    ]
+        .filter(Boolean)
+        .join(' ');
 
     return (
-        <p>
-            {formatProgress(
-                progress,
-                target,
-                symbol,
-                label ? translate(label) : undefined,
-            )}
-        </p>
+        <Stack
+            direction="row"
+            justifyContent="space-between"
+            gap={2}
+            sx={{ fontSize: 13, color: 'text.secondary' }}
+        >
+            <span>{text}</span>
+            {/* a progress already in percent says it once */}
+            {target && symbol !== '%' ? (
+                <span>{Math.round((progress / target) * 100)} %</span>
+            ) : null}
+        </Stack>
     );
 };
 
@@ -75,6 +86,7 @@ export const ProgressComponent = (props: ProgressComponentProps) => {
     const { translate } = useTranslate();
     const { clearProgress, loadProgress, progress, progressRequest } = props;
 
+    const titleId = useId();
     const [updatedProgress, setUpdatedProgress] = useState(progress);
     const isOpen =
         updatedProgress.status !== ProgressStatus.PENDING &&
@@ -125,39 +137,79 @@ export const ProgressComponent = (props: ProgressComponentProps) => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isLoggedIn]);
 
-    if (updatedProgress.error) {
-        return (
-            <Dialog open={isOpen} onClose={clearProgress}>
-                <DialogTitle>{translate(updatedProgress.status)}</DialogTitle>
-                <DialogContent>
-                    <div>{translate('progress_error')}</div>
-                </DialogContent>
-            </Dialog>
-        );
-    }
+    const handleClose = () => {
+        // the dialog shows the progress of the socket, not of the store
+        setUpdatedProgress({ status: ProgressStatus.PENDING });
+        clearProgress();
+    };
 
+    const { error, target } = updatedProgress;
+    const current = updatedProgress.progress;
+
+    // not closable while the job runs: it blocks the admin
     return (
-        <Dialog open={isOpen}>
-            <DialogTitle>{translate(updatedProgress.status)}</DialogTitle>
-            <DialogContent>
-                <div className="progress">
-                    <LinearProgress
-                        variant={
-                            updatedProgress.target
-                                ? 'determinate'
-                                : 'indeterminate'
-                        }
-                        value={
-                            updatedProgress.progress && updatedProgress.target
-                                ? (updatedProgress.progress /
-                                      updatedProgress.target) *
-                                  100
-                                : 0
-                        }
-                    />
-                    <ProgressText {...updatedProgress} />
-                </div>
-            </DialogContent>
+        <Dialog
+            open={isOpen}
+            onClose={error ? handleClose : undefined}
+            maxWidth="xs"
+            fullWidth
+            aria-labelledby={titleId}
+            PaperProps={{ sx: { borderRadius: 3 } }}
+        >
+            <Stack
+                direction="row"
+                alignItems="center"
+                gap={1}
+                sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider' }}
+            >
+                {error ? (
+                    <ErrorOutlineIcon color="error" />
+                ) : (
+                    <CircularProgress size={18} thickness={5} aria-hidden />
+                )}
+                <Typography
+                    id={titleId}
+                    component="h2"
+                    sx={{ fontSize: 15, fontWeight: 600 }}
+                >
+                    {translate(updatedProgress.status)}
+                </Typography>
+            </Stack>
+            <Box className="progress" sx={{ p: 2, display: 'grid', gap: 1 }}>
+                {error ? (
+                    <Alert severity="error">
+                        {translate('progress_error')}
+                    </Alert>
+                ) : (
+                    <>
+                        <LinearProgress
+                            aria-labelledby={titleId}
+                            variant={target ? 'determinate' : 'indeterminate'}
+                            value={
+                                current && target ? (current / target) * 100 : 0
+                            }
+                            sx={{ height: 6, borderRadius: 3 }}
+                        />
+                        <ProgressText {...updatedProgress} />
+                    </>
+                )}
+            </Box>
+            {error && (
+                <Stack
+                    direction="row"
+                    justifyContent="flex-end"
+                    sx={{
+                        px: 2,
+                        py: 1.25,
+                        borderTop: 1,
+                        borderColor: 'divider',
+                    }}
+                >
+                    <Button variant="contained" onClick={handleClose}>
+                        {translate('progress_close')}
+                    </Button>
+                </Stack>
+            )}
         </Dialog>
     );
 };
