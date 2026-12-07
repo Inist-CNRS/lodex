@@ -30,6 +30,8 @@ export function* handleComputePublicationPreview() {
         // @ts-expect-error TS7057
         const lines = yield select(fromParsing.getExcerptLines);
         if (!fields.length || !lines.length) {
+            // ends the isComputing state set by the reducer, or the spinner never stops
+            yield put(computePublicationPreviewSuccess([]));
             return;
         }
         // @ts-expect-error TS7057
