@@ -28,7 +28,7 @@ describe('subresourceSetup', () => {
     });
 
     describe('getCandidateColumns', () => {
-        it('keeps the columns holding objects, with their count and keys', () => {
+        it('offers every column, those holding objects first', () => {
             expect(getCandidateColumns(columns, lines, [])).toEqual([
                 {
                     column: 'authors',
@@ -37,6 +37,9 @@ describe('subresourceSetup', () => {
                     usedBy: null,
                 },
                 { column: 'meta', count: 1, keys: ['x'], usedBy: null },
+                // an object may be further down than the excerpt
+                { column: 'title', count: 0, keys: [], usedBy: null },
+                { column: 'tags', count: 0, keys: [], usedBy: null },
             ]);
         });
 
@@ -74,8 +77,10 @@ describe('subresourceSetup', () => {
             ]);
         });
 
-        it('returns nothing without lines', () => {
-            expect(getCandidateColumns(columns, [], [])).toEqual([]);
+        it('offers the columns without their keys when there is no line', () => {
+            expect(getCandidateColumns(['authors'], [], [])).toEqual([
+                { column: 'authors', count: 0, keys: [], usedBy: null },
+            ]);
         });
     });
 

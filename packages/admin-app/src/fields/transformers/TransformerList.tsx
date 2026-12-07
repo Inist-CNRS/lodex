@@ -130,7 +130,8 @@ export const TransformerListComponent = ({
             }
         });
 
-        if (!oldItemIndex || !newItemIndex) {
+        // the first operation is at index 0
+        if (oldItemIndex === undefined || newItemIndex === undefined) {
             return;
         }
 
