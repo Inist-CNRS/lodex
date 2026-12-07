@@ -11,7 +11,7 @@ export const useAddTenant = ({
 }) => {
     const queryClient = useQueryClient();
 
-    const { mutate } = useMutation({
+    const { mutate, isLoading } = useMutation({
         mutationFn: async ({
             name,
             description,
@@ -81,5 +81,6 @@ export const useAddTenant = ({
             }
         },
     });
-    return mutate;
+    // isLoading: the dialogs send it once
+    return { mutate, isLoading };
 };

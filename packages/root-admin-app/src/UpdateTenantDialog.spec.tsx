@@ -17,7 +17,10 @@ const tenant = {
 describe('UpdateTenantDialog', () => {
     it('saves the description, the author and the credentials', async () => {
         const updateTenant = jest.fn();
-        (useUpdateTenant as jest.Mock).mockReturnValue(updateTenant);
+        (useUpdateTenant as jest.Mock).mockReturnValue({
+            mutate: updateTenant,
+            isLoading: false,
+        });
         render(
             <UpdateTenantDialog
                 isOpen
@@ -60,5 +63,28 @@ describe('UpdateTenantDialog', () => {
                 password: 'secret',
             },
         });
+    });
+
+    it('sends nothing more while the update runs', async () => {
+        const updateTenant = jest.fn();
+        (useUpdateTenant as jest.Mock).mockReturnValue({
+            mutate: updateTenant,
+            isLoading: true,
+        });
+        render(
+            <UpdateTenantDialog
+                isOpen
+                tenant={tenant}
+                handleClose={jest.fn()}
+                handleLogout={jest.fn()}
+            />,
+        );
+
+        await userEvent.type(screen.getByLabelText('Auteur'), '{Enter}');
+
+        expect(
+            screen.getByRole('button', { name: 'Enregistrer' }),
+        ).toBeDisabled();
+        expect(updateTenant).not.toHaveBeenCalled();
     });
 });

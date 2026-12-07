@@ -20,7 +20,7 @@ const DeleteTenantDialog = ({
     const [name, setName] = useState('');
     const [deleteDatabase, setDeleteDatabase] = useState(true);
 
-    const removeTenant = useRemoveTenant({
+    const { mutate: removeTenant, isLoading } = useRemoveTenant({
         onSuccess: onClose,
         onError,
     });
@@ -45,7 +45,7 @@ const DeleteTenantDialog = ({
             }
             confirmLabel="Supprimer"
             danger
-            isConfirmDisabled={!isNameTyped}
+            isConfirmDisabled={!isNameTyped || isLoading}
             onConfirm={() =>
                 tenant &&
                 removeTenant({

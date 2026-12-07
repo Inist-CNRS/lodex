@@ -5,9 +5,12 @@ import { render, userEvent } from './test-utils';
 
 jest.mock('./useAddTenant', () => ({ useAddTenant: jest.fn() }));
 
-const renderDialog = () => {
+const renderDialog = (isLoading = false) => {
     const createTenant = jest.fn();
-    (useAddTenant as jest.Mock).mockReturnValue(createTenant);
+    (useAddTenant as jest.Mock).mockReturnValue({
+        mutate: createTenant,
+        isLoading,
+    });
     const handleClose = jest.fn();
     render(
         <CreateTenantDialog
@@ -43,6 +46,15 @@ describe('CreateTenantDialog', () => {
             description: 'Thèses',
             author: 'Camille',
         });
+    });
+
+    it('sends nothing more while the creation runs', async () => {
+        const { createTenant } = renderDialog(true);
+
+        await userEvent.type(screen.getByLabelText('Nom *'), 'tenant-1{Enter}');
+
+        expect(createButton()).toBeDisabled();
+        expect(createTenant).not.toHaveBeenCalled();
     });
 
     it('refuses a forbidden name', async () => {

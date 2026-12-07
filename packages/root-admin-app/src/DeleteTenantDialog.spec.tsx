@@ -14,9 +14,12 @@ const tenant = {
     password: 'secret',
 };
 
-const renderDialog = () => {
+const renderDialog = (isLoading = false) => {
     const removeTenant = jest.fn();
-    (useRemoveTenant as jest.Mock).mockReturnValue(removeTenant);
+    (useRemoveTenant as jest.Mock).mockReturnValue({
+        mutate: removeTenant,
+        isLoading,
+    });
     render(
         <DeleteTenantDialog
             isOpen
@@ -61,6 +64,15 @@ describe('DeleteTenantDialog', () => {
             name: 'theses-2024',
             deleteDatabase: true,
         });
+    });
+
+    it('sends nothing more while the deletion runs', async () => {
+        const removeTenant = renderDialog(true);
+
+        await userEvent.type(nameField(), 'theses-2024{Enter}');
+
+        expect(deleteButton()).toBeDisabled();
+        expect(removeTenant).not.toHaveBeenCalled();
     });
 
     it('can keep the database', async () => {

@@ -30,9 +30,9 @@ const tenants = [
     },
 ];
 
-const renderTenants = () => {
+const renderTenants = (data: Record<string, unknown>[] = tenants) => {
     (useTenants as jest.Mock).mockReturnValue({
-        data: tenants,
+        data,
         isLoading: false,
         isError: false,
     });
@@ -92,6 +92,31 @@ describe('Tenants', () => {
         expect(
             within(grid).queryByText('Instance par défaut'),
         ).not.toBeInTheDocument();
+    });
+
+    it('does not match the missing description or author', async () => {
+        renderTenants([
+            { ...tenants[1], description: undefined, author: null },
+        ]);
+
+        await userEvent.type(
+            screen.getByRole('textbox', { name: 'Filtrer les instances' }),
+            'undefined',
+        );
+
+        expect(
+            screen.queryByRole('link', {
+                name: "Ouvrir l'admin de theses-2024",
+            }),
+        ).not.toBeInTheDocument();
+    });
+
+    it('names the admin links for screen readers', () => {
+        renderTenants();
+
+        expect(
+            screen.getByRole('link', { name: "Ouvrir l'admin de theses-2024" }),
+        ).toHaveAttribute('aria-label', "Ouvrir l'admin de theses-2024");
     });
 
     it('opens the creation dialog', async () => {

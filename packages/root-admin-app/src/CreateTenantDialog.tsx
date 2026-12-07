@@ -36,7 +36,7 @@ const CreateTenantDialog = ({
     const [description, setDescription] = useState('');
     const [author, setAuthor] = useState('');
 
-    const createTenant = useAddTenant({
+    const { mutate: createTenant, isLoading } = useAddTenant({
         onSuccess: handleClose,
         onError,
     });
@@ -57,7 +57,7 @@ const CreateTenantDialog = ({
             onClose={handleClose}
             title="Créer une nouvelle instance"
             confirmLabel="Créer"
-            isConfirmDisabled={!name || isForbidden}
+            isConfirmDisabled={!name || isForbidden || isLoading}
             onConfirm={() =>
                 createTenant({ name: cleanUpName(name), description, author })
             }

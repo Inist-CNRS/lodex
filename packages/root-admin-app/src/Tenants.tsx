@@ -94,7 +94,10 @@ const Tenants = ({ handleLogout }: TenantsProps) => {
             (tenant) =>
                 !query ||
                 normalize(
-                    `${tenant.name} ${tenant.description} ${tenant.author}`,
+                    // a missing description is not the word "undefined"
+                    [tenant.name, tenant.description, tenant.author]
+                        .filter(Boolean)
+                        .join(' '),
                 ).includes(query),
         );
     }, [tenants, search]);
@@ -112,6 +115,8 @@ const Tenants = ({ handleLogout }: TenantsProps) => {
                     target="_blank"
                     rel="noopener"
                     title={`Ouvrir l'admin de ${row.name}`}
+                    // the name alone says nothing of the new tab
+                    aria-label={`Ouvrir l'admin de ${row.name}`}
                     underline="hover"
                     sx={{
                         display: 'inline-flex',

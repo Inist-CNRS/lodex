@@ -25,7 +25,7 @@ const UpdateTenantDialog = ({
     const [password, setPassword] = useState('');
     const [isPasswordShown, setIsPasswordShown] = useState(false);
 
-    const updateTenant = useUpdateTenant({
+    const { mutate: updateTenant, isLoading } = useUpdateTenant({
         handleLogout,
         onSuccess: handleClose,
     });
@@ -56,7 +56,7 @@ const UpdateTenantDialog = ({
             onClose={handleClose}
             title={`Modifier l'instance ${tenant?.name ?? ''}`}
             confirmLabel="Enregistrer"
-            isConfirmDisabled={!username || !password}
+            isConfirmDisabled={!username || !password || isLoading}
             onConfirm={handleSubmit}
         >
             <Field
