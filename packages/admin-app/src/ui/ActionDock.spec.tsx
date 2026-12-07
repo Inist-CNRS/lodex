@@ -45,6 +45,12 @@ describe('ActionDock', () => {
         expect(screen.getByRole('button', { name: 'save' })).toBeDisabled();
     });
 
+    it('disables cancel while saving, so that the form is not reset under the save', () => {
+        render(<ActionDock isDirty isCancelDisabled onCancel={jest.fn()} />);
+
+        expect(screen.getByRole('button', { name: 'cancel' })).toBeDisabled();
+    });
+
     it('shows the idle action while nothing changed', () => {
         render(
             <ActionDock

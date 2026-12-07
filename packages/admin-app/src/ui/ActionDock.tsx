@@ -69,6 +69,8 @@ type ActionDockProps = {
     // none: Save is the submit button of the form around the dock
     onSave?(): void;
     isSaveDisabled?: boolean;
+    // while saving: a reset would not stop the save
+    isCancelDisabled?: boolean;
     // left of the bar, e.g. a delete button
     start?: ReactNode;
     // replaces the save buttons while nothing changed, e.g. a close button
@@ -83,6 +85,7 @@ export const ActionDock = ({
     onCancel,
     onSave,
     isSaveDisabled = false,
+    isCancelDisabled = false,
     start,
     idleAction,
     preview,
@@ -198,7 +201,11 @@ export const ActionDock = ({
                                     {translate('unsaved_changes')}
                                 </Box>
                             </Stack>
-                            <Button variant="outlined" onClick={onCancel}>
+                            <Button
+                                variant="outlined"
+                                onClick={onCancel}
+                                disabled={isCancelDisabled}
+                            >
                                 {translate('cancel')}
                             </Button>
                             <Button

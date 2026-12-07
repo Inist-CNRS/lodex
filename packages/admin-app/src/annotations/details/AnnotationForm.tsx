@@ -118,6 +118,7 @@ export const AnnotationForm = ({ annotation }: AnnotationFormProps) => {
                     isDirty={isFormModified}
                     onCancel={() => form.reset()}
                     isSaveDisabled={isSubmitting}
+                    isCancelDisabled={isSubmitting}
                     start={
                         <AnnotationDeleteButton
                             // @ts-expect-error TS2339

@@ -32,8 +32,7 @@ export const AnnotationList = () => {
     const [sortDir, setSortDir] = useState('desc');
     const [filter, setFilter] = useState({});
 
-    // @ts-expect-error TS2339
-    const { isPending, error, data, isFetching } = useGetAnnotations({
+    const { isLoading, error, data, isFetching } = useGetAnnotations({
         page,
         perPage,
         sortDir,
@@ -381,7 +380,7 @@ export const AnnotationList = () => {
         return (
             <Box>
                 {header}
-                {isPending ? (
+                {isLoading ? (
                     <LinearProgress />
                 ) : (
                     <EmptyState
@@ -414,7 +413,7 @@ export const AnnotationList = () => {
                     autoHeight
                     rowBuffer={50}
                     columnBuffer={columns.length}
-                    loading={isPending || isFetching}
+                    loading={isLoading || isFetching}
                     columns={columns}
                     checkboxSelection
                     // @ts-expect-error TS2322
@@ -423,7 +422,18 @@ export const AnnotationList = () => {
                     rows={data?.data || []}
                     getRowId={({ _id }) => _id}
                     rowCount={data?.fullTotal || 0}
+                    page={page}
                     pageSize={perPage}
+                    sortModel={
+                        sortBy
+                            ? [
+                                  {
+                                      field: sortBy,
+                                      sort: sortDir as 'asc' | 'desc',
+                                  },
+                              ]
+                            : []
+                    }
                     paginationMode="server"
                     sortingMode="server"
                     filterMode="server"
