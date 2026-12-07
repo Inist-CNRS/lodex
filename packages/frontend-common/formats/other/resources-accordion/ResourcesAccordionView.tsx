@@ -1,27 +1,11 @@
 import { useMemo } from 'react';
 import compose from 'recompose/compose';
-import { isLocalURL, getResourceUri } from '@lodex/common';
 
-import ExpandableResourceCard, {
-    ellipsis,
-    expandedSx,
-} from '../../utils/components/ExpandableResourceCard';
-import {
-    ResourceDetails,
-    ResourceSubtitle,
-} from '../../utils/components/ResourceDetails';
 import injectData from '../../injectData';
-import stylesToClassname from '../../../utils/stylesToClassName';
-import {
-    MinSimilaritySentence,
-    SimilarityDegree,
-} from '../resources-common/SimilarityParts';
+import { MinSimilaritySentence } from '../resources-common/SimilarityParts';
 import { ResourcesLoadMore } from '../resources-common/ResourcesLoadMore';
-import {
-    hasSimilarity,
-    useResourcesPagination,
-} from '../resources-common/useResourcesPagination';
-import { getDisplayedInfo } from '../resources-common/displayedInfo';
+import { ResourceCards } from '../resources-common/ResourceCards';
+import { useResourcesPagination } from '../resources-common/useResourcesPagination';
 import { isKnownResourcesSource } from '../resources-common/similarity';
 import { ResourcesExportMenu } from '../resources-common/ResourcesExportMenu';
 import type {
@@ -30,17 +14,6 @@ import type {
     ResourcesField,
     SourceResource,
 } from '../resources-common/types';
-
-const styles = stylesToClassname(
-    {
-        list: {
-            margin: '0',
-            padding: '0',
-            listStyle: 'none',
-        },
-    },
-    'resources-accordion',
-);
 
 type LinkedResource = Resource & { id: string };
 
@@ -92,57 +65,14 @@ export const ResourcesAccordionView = ({
     });
 
     const renderList = (items: LinkedResource[], inPanel: boolean) => (
-        // @ts-expect-error TS2322
-        <ul className={styles.list}>
-            {items.map((entry, index) => {
-                const { id, url } = entry;
-                const { title, summary, subtitle, detail1, detail2 } =
-                    getDisplayedInfo(entry, {
-                        useSearchSyndication,
-                        isKnownSource,
-                    });
-                return (
-                    // the id keeps a card's unfolded state with its resource;
-                    // the index keeps keys unique if a routine repeats an id
-                    <li key={`${id}-${index}`}>
-                        <ExpandableResourceCard
-                            // the side panel repeats the first cards of the page
-                            domId={inPanel ? `side-panel-${id}` : id}
-                            title={title || 'n/a'}
-                            description={summary}
-                            {...(isLocalURL(id)
-                                ? { to: getResourceUri({ uri: id }) }
-                                : { href: url })}
-                            target={openInNewTab ? '_blank' : undefined}
-                            beforeDescription={
-                                <ResourceSubtitle
-                                    classPrefix="resources-accordion"
-                                    subtitle={subtitle}
-                                />
-                            }
-                            afterDescription={(expanded) => (
-                                <>
-                                    <ResourceDetails
-                                        classPrefix="resources-accordion"
-                                        detail1={detail1}
-                                        detail2={detail2}
-                                        detailSx={
-                                            expanded ? expandedSx : ellipsis
-                                        }
-                                    />
-                                    {hasSimilarity(entry) && (
-                                        <SimilarityDegree
-                                            classPrefix="resources-accordion"
-                                            similarity={entry.similarity}
-                                        />
-                                    )}
-                                </>
-                            )}
-                        />
-                    </li>
-                );
-            })}
-        </ul>
+        <ResourceCards
+            items={items}
+            inPanel={inPanel}
+            classPrefix="resources-accordion"
+            openInNewTab={openInNewTab}
+            useSearchSyndication={useSearchSyndication}
+            isKnownSource={isKnownSource}
+        />
     );
 
     return (

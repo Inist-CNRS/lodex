@@ -10,6 +10,7 @@ import {
     SimilarityDegree,
 } from '../resources-common/SimilarityParts';
 import { ResourcesLoadMore } from '../resources-common/ResourcesLoadMore';
+import { ResourceCards } from '../resources-common/ResourceCards';
 import {
     hasSimilarity,
     useResourcesPagination,
@@ -117,9 +118,21 @@ export const ResourcesGridView = ({
     const gridPerRow = toItemsPerRow({ itemsPerRow, spaceWidth });
 
     const renderList = (items: Resource[], inPanel: boolean) => {
-        // the side panel is narrow: one card per row
-        const perRow = inPanel ? 1 : gridPerRow;
-        const styles = createStyles(perRow);
+        if (inPanel) {
+            // the cards of the charts side panel: the themes style the grid
+            // cards for a grid, not for a narrow list
+            return (
+                <ResourceCards
+                    items={items}
+                    inPanel
+                    classPrefix="resources-grid"
+                    openInNewTab={openInNewTab}
+                    useSearchSyndication={useSearchSyndication}
+                    isKnownSource={isKnownSource}
+                />
+            );
+        }
+        const styles = createStyles(gridPerRow);
         return (
             // @ts-expect-error TS2322
             <ul className={styles.list}>
@@ -127,7 +140,7 @@ export const ResourcesGridView = ({
                     <li
                         key={`${index}-resources-grid`}
                         // stable hook for themes: the generated class names change with the width
-                        data-items-per-row={perRow}
+                        data-items-per-row={gridPerRow}
                         // @ts-expect-error TS2322
                         className={styles.item}
                     >
