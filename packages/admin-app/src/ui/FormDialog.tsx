@@ -7,6 +7,7 @@ import {
     Stack,
     Typography,
     useMediaQuery,
+    type ButtonProps,
     type Theme,
 } from '@mui/material';
 import { useId, type ReactNode } from 'react';
@@ -21,6 +22,14 @@ type FormDialogProps = {
     onConfirm(): void;
     confirmLabel?: string;
     isConfirmDisabled?: boolean;
+    // e.g. a warning sign before the title of a destructive action
+    icon?: ReactNode;
+    maxWidth?: 'sm' | 'md';
+    // a notice only needs its confirm button
+    hideCancel?: boolean;
+    // e.g. the color, className or startIcon of the buttons
+    confirmProps?: ButtonProps;
+    cancelProps?: ButtonProps;
 };
 
 // A dialog of the redesigned admin: a title with its close button, the
@@ -33,6 +42,11 @@ export const FormDialog = ({
     onConfirm,
     confirmLabel,
     isConfirmDisabled = false,
+    icon,
+    maxWidth = 'md',
+    hideCancel = false,
+    confirmProps,
+    cancelProps,
 }: FormDialogProps) => {
     const { translate } = useTranslate();
     const titleId = useId();
@@ -44,7 +58,7 @@ export const FormDialog = ({
             open={open}
             onClose={onClose}
             fullScreen={isPhone}
-            maxWidth="md"
+            maxWidth={maxWidth}
             fullWidth
             aria-labelledby={titleId}
             PaperProps={{ sx: { borderRadius: { sm: 3 } } }}
@@ -55,6 +69,7 @@ export const FormDialog = ({
                 gap={1}
                 sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider' }}
             >
+                {icon}
                 <Typography
                     id={titleId}
                     component="h2"
@@ -79,6 +94,8 @@ export const FormDialog = ({
                 sx={{
                     p: 2,
                     display: 'grid',
+                    // the rows keep their height on a full screen phone
+                    alignContent: 'start',
                     gap: 2,
                     overflowY: 'auto',
                     flex: 1,
@@ -92,13 +109,20 @@ export const FormDialog = ({
                 gap={1}
                 sx={{ px: 2, py: 1.25, borderTop: 1, borderColor: 'divider' }}
             >
-                <Button variant="outlined" onClick={onClose}>
-                    {translate('cancel')}
-                </Button>
+                {!hideCancel && (
+                    <Button
+                        variant="outlined"
+                        onClick={onClose}
+                        {...cancelProps}
+                    >
+                        {translate('cancel')}
+                    </Button>
+                )}
                 <Button
                     variant="contained"
                     onClick={onConfirm}
                     disabled={isConfirmDisabled}
+                    {...confirmProps}
                 >
                     {confirmLabel ?? translate('confirm')}
                 </Button>

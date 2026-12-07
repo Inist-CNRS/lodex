@@ -50,15 +50,16 @@ describe('ConfigTenantForm', () => {
             <TestConfigTenantFormView
                 initialConfig={configTenant}
                 availableThemes={availableThemes}
-                handleCancel={() => {}}
                 handleSave={handleSave}
             />,
         );
 
         expect(
-            screen.getByLabelText('enableAutoPublication'),
+            screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
         ).toBeInTheDocument();
-        expect(screen.getByLabelText('enableAutoPublication')).toBeChecked();
+        expect(
+            screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
+        ).toBeChecked();
 
         expect(screen.getByLabelText('user')).toBeInTheDocument();
         expect(screen.getByLabelText('user')).toBeChecked();
@@ -104,6 +105,14 @@ describe('ConfigTenantForm', () => {
 
         // Cannot test AceEditor presence nor its value
 
+        // nothing to save yet
+        expect(screen.queryByText('save')).not.toBeInTheDocument();
+        expect(screen.getByText('no_changes')).toBeInTheDocument();
+
+        // the dock offers to save once something changed
+        await userEvent.click(
+            screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
+        );
         expect(screen.getByText('save')).toBeInTheDocument();
 
         await waitFor(() => {
@@ -111,15 +120,100 @@ describe('ConfigTenantForm', () => {
         });
 
         expect(handleSave).toHaveBeenCalledTimes(1);
-        expect(handleSave).toHaveBeenCalledWith(configTenant);
+        expect(handleSave).toHaveBeenCalledWith({
+            ...configTenant,
+            enableAutoPublication: !configTenant.enableAutoPublication,
+        });
     });
+    it('cancel restores the saved values', async () => {
+        const handleSave = jest.fn();
+        const screen = render(
+            <TestConfigTenantFormView
+                initialConfig={configTenant}
+                availableThemes={availableThemes}
+                handleSave={handleSave}
+            />,
+        );
+        const autoPublication = screen.getByRole('checkbox', {
+            name: 'enableAutoPublication',
+        });
+        const initiallyChecked = (autoPublication as HTMLInputElement).checked;
+
+        await userEvent.click(autoPublication);
+        await userEvent.click(screen.getByText('cancel'));
+
+        expect(
+            (
+                screen.getByRole('checkbox', {
+                    name: 'enableAutoPublication',
+                }) as HTMLInputElement
+            ).checked,
+        ).toBe(initiallyChecked);
+        expect(screen.getByText('no_changes')).toBeInTheDocument();
+        expect(handleSave).not.toHaveBeenCalled();
+    });
+
+    it('cannot cancel while saving', async () => {
+        const screen = render(
+            <TestConfigTenantFormView
+                initialConfig={configTenant}
+                availableThemes={availableThemes}
+                handleSave={jest.fn()}
+                isSubmitting
+            />,
+        );
+
+        await userEvent.click(
+            screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
+        );
+
+        expect(screen.getByRole('button', { name: 'cancel' })).toBeDisabled();
+    });
+
+    it('shows no change once the changes are saved', async () => {
+        const handleSave = jest.fn().mockResolvedValue(undefined);
+        const screen = render(
+            <TestConfigTenantFormView
+                initialConfig={configTenant}
+                availableThemes={availableThemes}
+                handleSave={handleSave}
+            />,
+        );
+
+        await userEvent.click(
+            screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
+        );
+        await userEvent.click(screen.getByText('save'));
+
+        expect(handleSave).toHaveBeenCalledTimes(1);
+        expect(await screen.findByText('no_changes')).toBeInTheDocument();
+    });
+
+    it('keeps the changes when the save fails', async () => {
+        const handleSave = jest.fn().mockRejectedValue(new Error('down'));
+        const screen = render(
+            <TestConfigTenantFormView
+                initialConfig={configTenant}
+                availableThemes={availableThemes}
+                handleSave={handleSave}
+            />,
+        );
+
+        await userEvent.click(
+            screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
+        );
+        await userEvent.click(screen.getByText('save'));
+
+        expect(handleSave).toHaveBeenCalledTimes(1);
+        expect(screen.getByText('save')).toBeInTheDocument();
+    });
+
     it('should update front theme when changing theme', async () => {
         const handleSave = jest.fn();
         const screen = render(
             <TestConfigTenantFormView
                 initialConfig={configTenant}
                 availableThemes={availableThemes}
-                handleCancel={() => {}}
                 handleSave={handleSave}
             />,
         );
@@ -153,7 +247,6 @@ describe('ConfigTenantForm', () => {
                     initialConfig={configTenant}
                     availableThemes={availableThemes}
                     recommendedTheme={recommendedTheme}
-                    handleCancel={() => {}}
                     handleSave={() => {}}
                 />,
             );
@@ -209,7 +302,6 @@ describe('ConfigTenantForm', () => {
                         },
                     }}
                     availableThemes={availableThemes}
-                    handleCancel={() => {}}
                     handleSave={handleSave}
                 />,
             );
@@ -223,7 +315,6 @@ describe('ConfigTenantForm', () => {
             <TestConfigTenantFormView
                 initialConfig={configTenant}
                 availableThemes={availableThemes}
-                handleCancel={() => {}}
                 handleSave={handleSave}
             />,
         );
@@ -259,7 +350,6 @@ describe('ConfigTenantForm', () => {
                     notificationEmail: 'admin@inist.fr',
                 }}
                 availableThemes={availableThemes}
-                handleCancel={() => {}}
                 handleSave={handleSave}
             />,
         );
@@ -305,13 +395,16 @@ describe('ConfigTenantForm', () => {
                     },
                 }}
                 availableThemes={availableThemes}
-                handleCancel={() => {}}
                 handleSave={handleSave}
             />,
         );
 
-        expect(screen.getByLabelText('antispam_filter')).toBeInTheDocument();
-        expect(screen.getByLabelText('antispam_filter')).toBeChecked();
+        expect(
+            screen.getByRole('checkbox', { name: 'antispam_filter' }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('checkbox', { name: 'antispam_filter' }),
+        ).toBeChecked();
 
         expect(
             screen.getByLabelText('recaptcha_client_key'),
@@ -323,6 +416,10 @@ describe('ConfigTenantForm', () => {
         ).toBeInTheDocument();
         expect(screen.getByLabelText('recaptcha_secret_key')).toHaveValue('');
 
+        // the dock offers to save once something changed
+        await userEvent.click(
+            screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
+        );
         expect(screen.getByText('save')).toBeInTheDocument();
 
         await waitFor(() => {
@@ -345,13 +442,16 @@ describe('ConfigTenantForm', () => {
                     },
                 }}
                 availableThemes={availableThemes}
-                handleCancel={() => {}}
                 handleSave={handleSave}
             />,
         );
 
-        expect(screen.getByLabelText('antispam_filter')).toBeInTheDocument();
-        expect(screen.getByLabelText('antispam_filter')).not.toBeChecked();
+        expect(
+            screen.getByRole('checkbox', { name: 'antispam_filter' }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('checkbox', { name: 'antispam_filter' }),
+        ).not.toBeChecked();
 
         expect(
             screen.getByLabelText('recaptcha_client_key'),
@@ -363,6 +463,10 @@ describe('ConfigTenantForm', () => {
         ).toBeInTheDocument();
         expect(screen.getByLabelText('recaptcha_secret_key')).toHaveValue('');
 
+        // the dock offers to save once something changed
+        await userEvent.click(
+            screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
+        );
         expect(screen.getByText('save')).toBeInTheDocument();
 
         await waitFor(() => {
@@ -372,6 +476,7 @@ describe('ConfigTenantForm', () => {
         expect(handleSave).toHaveBeenCalledTimes(1);
         expect(handleSave).toHaveBeenCalledWith({
             ...configTenant,
+            enableAutoPublication: !configTenant.enableAutoPublication,
             antispamFilter: {
                 active: false,
                 recaptchaClientKey: null,
@@ -385,19 +490,20 @@ describe('ConfigTenantForm', () => {
             <TestConfigTenantFormView
                 initialConfig={configTenant}
                 availableThemes={availableThemes}
-                handleCancel={() => {}}
                 handleSave={handleSave}
             />,
         );
 
         expect(
-            screen.getByLabelText('enableAutoPublication'),
+            screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
         ).toBeInTheDocument();
         await waitFor(() => {
-            fireEvent.click(screen.getByLabelText('enableAutoPublication'));
+            fireEvent.click(
+                screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
+            );
         });
         expect(
-            screen.getByLabelText('enableAutoPublication'),
+            screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
         ).not.toBeChecked();
 
         await waitFor(() => {

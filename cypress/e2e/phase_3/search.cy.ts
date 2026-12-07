@@ -1,3 +1,4 @@
+import * as adminNavigation from '../../support/adminNavigation';
 import { teardown } from '../../support/authentication';
 import * as datasetImportPage from '../../support/datasetImportPage';
 import * as fields from '../../support/fields';
@@ -179,8 +180,7 @@ describe('Search', () => {
 
             settings.enableMultilingual();
 
-            cy.get('[href="#/display"] > :nth-child(2)').click();
-            cy.get('[href="#/display/document/main"]').click();
+            adminNavigation.goToResourcePage();
 
             fields.setFieldLanguage('Type', 'fr');
 

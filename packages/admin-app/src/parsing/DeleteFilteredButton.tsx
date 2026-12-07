@@ -2,11 +2,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { Button } from '@mui/material';
 import { useEffect, useState } from 'react';
 
-import {
-    gridRowCountSelector,
-    useGridApiContext,
-    useGridSelector,
-} from '@mui/x-data-grid';
+import { useGridApiContext } from '@mui/x-data-grid';
 import { toast } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { ConfirmPopup } from '@lodex/frontend-common/components/ConfirmPopup';
@@ -14,24 +10,34 @@ import datasetApi from '../api/dataset';
 
 interface DeleteFilteredButtonProps {
     filter: object;
+    // the rows matching the filter, as the server counts them: the grid's
+    // own count does not drop to 0 when no row matches
+    rowCount: number;
     reloadDataset(...args: unknown[]): unknown;
 }
 
 export function DeleteFilteredButton({
     filter,
+    rowCount,
     reloadDataset,
 }: DeleteFilteredButtonProps) {
     const apiRef = useGridApiContext();
-    const rowCount = useGridSelector(apiRef, gridRowCountSelector);
 
     const { translate } = useTranslate();
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
+    // the grid gives a new filter object when its panel closes: close the
+    // confirmation only when the filter itself changes
+    const { columnField, operatorValue, value } = filter as {
+        columnField?: string;
+        operatorValue?: string;
+        value?: unknown;
+    };
     useEffect(() => {
         setIsModalOpen(false);
-    }, [filter]);
+    }, [columnField, operatorValue, value]);
 
     const handleButtonClick = () => {
         setIsModalOpen(true);

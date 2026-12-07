@@ -2,7 +2,7 @@
 // depends on line wrapping and on the current value (true or false), which
 // made these helpers fail, and fail again on retries once the value changed.
 function setMultilingual(multilingual: boolean) {
-    cy.get('.css-gmuwbf > .MuiButtonBase-root').click();
+    cy.get('[aria-label="Open menu"]').click();
     cy.get('[aria-label="Settings"]').click();
 
     cy.get('.ace_editor')
@@ -19,7 +19,7 @@ function setMultilingual(multilingual: boolean) {
         });
 
     cy.intercept('PUT', '/api/config-tenant/*').as('saveConfig');
-    cy.get('.container > .MuiButton-contained').click();
+    cy.get('.btn-save').click();
     cy.wait('@saveConfig')
         .its('request.body.front.multilingual')
         .should('equal', multilingual);

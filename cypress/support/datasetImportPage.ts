@@ -163,7 +163,8 @@ export const importModel = (
 ) => {
     adminNavigation.goToDisplay();
     cy.get('[aria-label="Open menu"]').click();
-    cy.contains('Import a model').click();
+    // the empty layout page has its own "Import a model" button
+    cy.get('[role="menu"]').contains('Import a model').click();
     fillInputWithFixture('input[name="file_model"]', filename, mimeType);
     cy.wait(300);
 };

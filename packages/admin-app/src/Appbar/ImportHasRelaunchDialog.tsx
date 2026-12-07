@@ -1,75 +1,76 @@
-import {
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-} from '@mui/material';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import { Button, Stack, Typography } from '@mui/material';
+import { useHistory } from 'react-router';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { FormDialog } from '../ui';
 
 interface ImportHasRelaunchDialogProps {
-    onClose(...args: unknown[]): unknown;
+    onClose(): void;
     data: {
         hasEnrichments: boolean;
         hasPrecomputed: boolean;
     };
 }
 
+const getTranslationKey = ({
+    hasEnrichments,
+    hasPrecomputed,
+}: ImportHasRelaunchDialogProps['data']) => {
+    if (hasEnrichments && hasPrecomputed) {
+        return 'dialog_import_has_enrichments_and_precomputed';
+    }
+    return hasEnrichments
+        ? 'dialog_import_has_enrichments'
+        : 'dialog_import_has_precomputed';
+};
+
+// After a model import: the enrichments and precomputed it brings must be
+// run again on this dataset
 const ImportHasRelaunchDialog = ({
     onClose,
     data,
 }: ImportHasRelaunchDialogProps) => {
     const { translate } = useTranslate();
-    const actions = [
-        // @ts-expect-error TS2769
-        <Button
-            raised
-            key="submit"
-            className="btn-save"
-            onClick={onClose}
-            color="primary"
-            variant="contained"
-        >
-            {translate('confirm')}
-        </Button>,
-    ];
-
-    const returnTitleTranslationKey = () => {
-        if (data.hasEnrichments && data.hasPrecomputed) {
-            return 'dialog_import_has_enrichments_and_precomputed';
-        } else if (data.hasEnrichments) {
-            return 'dialog_import_has_enrichments';
-        } else if (data.hasPrecomputed) {
-            return 'dialog_import_has_precomputed';
-        }
-    };
-
-    const returnDescriptionTranslationKey = () => {
-        if (data.hasEnrichments && data.hasPrecomputed) {
-            return 'dialog_import_has_enrichments_and_precomputed_description';
-        } else if (data.hasEnrichments) {
-            return 'dialog_import_has_enrichments_description';
-        } else if (data.hasPrecomputed) {
-            return 'dialog_import_has_precomputed_description';
-        }
+    const history = useHistory();
+    const key = getTranslationKey(data);
+    const goTo = (path: string) => {
+        onClose();
+        history.push(path);
     };
 
     return (
-        <Dialog open onClose={onClose}>
-            <DialogTitle>
-                {returnTitleTranslationKey()
-                    ? translate(returnTitleTranslationKey()!)
-                    : null}
-            </DialogTitle>
-            <DialogContent>
-                <b>
-                    {returnDescriptionTranslationKey()
-                        ? translate(returnDescriptionTranslationKey()!)
-                        : null}
-                </b>
-            </DialogContent>
-            <DialogActions>{actions}</DialogActions>
-        </Dialog>
+        <FormDialog
+            open
+            onClose={onClose}
+            maxWidth="sm"
+            icon={<InfoOutlinedIcon color="info" />}
+            title={translate(key)}
+            onConfirm={onClose}
+            hideCancel
+            confirmProps={{ className: 'btn-save' }}
+        >
+            <Typography fontSize={14}>
+                {translate(`${key}_description`)}
+            </Typography>
+            <Stack direction="row" gap={1} flexWrap="wrap">
+                {data.hasEnrichments && (
+                    <Button
+                        variant="outlined"
+                        onClick={() => goTo('/data/enrichment')}
+                    >
+                        {translate('enrichment')}
+                    </Button>
+                )}
+                {data.hasPrecomputed && (
+                    <Button
+                        variant="outlined"
+                        onClick={() => goTo('/data/precomputed')}
+                    >
+                        {translate('precomputed')}
+                    </Button>
+                )}
+            </Stack>
+        </FormDialog>
     );
 };
 

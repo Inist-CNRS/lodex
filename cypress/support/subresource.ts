@@ -5,12 +5,12 @@ const defaultSubresource = {
 };
 
 export const addField = (name, label, save = true) => {
-    cy.get('.field-grid').should('exist');
+    // no .field-grid yet: a page without field shows an empty state
     cy.contains('button', 'New field').click();
 
     cy.get('.wizard').should('exist');
 
-    cy.get('.wizard').find(`input[name="label"]`).clear().type(label);
+    cy.get('.wizard').find(`input[name="label"]`).first().clear().type(label);
 
     cy.contains('Existing Column(s)').click();
     cy.get('[data-testid="source-value-from-columns"]').click();
@@ -29,7 +29,9 @@ export const addField = (name, label, save = true) => {
 
 const chooseOption = (label: string, option: string) => {
     cy.findByRole('combobox', { name: label }).click();
-    cy.findByRole('listbox')
+    // the list opens outside the dialog the caller is within
+    cy.get('body', { withinSubject: null })
+        .findByRole('listbox')
         .findAllByRole('option')
         .filter(`:contains("${option}")`)
         .first()

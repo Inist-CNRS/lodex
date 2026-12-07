@@ -14,7 +14,7 @@ describe('Home Page', () => {
 
     it('should automatically bind home page field icon', () => {
         cy.findByRole('link', {
-            name: /Display/,
+            name: /Layout/,
         }).click();
 
         fields.createNewField();
@@ -34,11 +34,11 @@ describe('Home Page', () => {
 
     it('should automatically bind main resource page field icon', () => {
         cy.findByRole('link', {
-            name: /Display/,
+            name: /Layout/,
             timeout: 1000,
         }).click();
 
-        cy.findByRole('menuitem', {
+        cy.findByRole('link', {
             name: /Main resource/,
             timeout: 1000,
         }).click();
@@ -60,7 +60,7 @@ describe('Home Page', () => {
 
     it('should not select any icon when editing field if field has no icon', () => {
         cy.findByRole('link', {
-            name: /Display/,
+            name: /Layout/,
         }).click();
 
         fields.createNewField({
@@ -77,12 +77,16 @@ describe('Home Page', () => {
             name: /edit-newField/,
         }).click();
 
-        cy.get(`button[value="home"]`).should('not.have.class', 'Mui-selected');
+        cy.findByRole('button', { name: 'Home' }).should(
+            'have.attr',
+            'aria-pressed',
+            'false',
+        );
     });
 
     it('should select bound icons when editing a field', () => {
         cy.findByRole('link', {
-            name: /Display/,
+            name: /Layout/,
         }).click();
 
         fields.createNewField({
@@ -111,7 +115,15 @@ describe('Home Page', () => {
             timeout: 1000,
         }).click();
 
-        cy.get(`button[value="home"]`).should('have.class', 'Mui-selected');
-        cy.get(`button[value="document"]`).should('have.class', 'Mui-selected');
+        cy.findByRole('button', { name: 'Home' }).should(
+            'have.attr',
+            'aria-pressed',
+            'true',
+        );
+        cy.findByRole('button', { name: 'Resource' }).should(
+            'have.attr',
+            'aria-pressed',
+            'true',
+        );
     });
 });

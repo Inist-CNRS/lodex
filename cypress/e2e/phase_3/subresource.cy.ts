@@ -73,6 +73,7 @@ describe('Subresource Page', () => {
         cy.get('.wizard', { timeout: 10000 }).should('be.visible');
         cy.get('.wizard')
             .find(`input[name="label"]`)
+            .first()
             .clear()
             .type('Resource field');
 
@@ -122,7 +123,7 @@ describe('Subresource Page', () => {
         cy.contains('New field').click();
         cy.get('.wizard', { timeout: 10000 }).should('be.visible');
 
-        cy.get('input[name="label"]').clear().type('Animal crossing');
+        cy.get('input[name="label"]').first().clear().type('Animal crossing');
 
         cy.contains('From Subresource').click();
 
@@ -155,7 +156,7 @@ describe('Subresource Page', () => {
         cy.contains('New field').click();
         cy.get('.wizard', { timeout: 10000 }).should('be.visible');
 
-        cy.get('input[name="label"]').clear().type('Animal link');
+        cy.get('input[name="label"]').first().clear().type('Animal link');
 
         cy.contains('From Subresource').click();
 
