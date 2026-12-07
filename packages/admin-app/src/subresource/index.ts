@@ -8,6 +8,7 @@ export const UPDATE_SUBRESOURCE = 'UPDATE_SUBRESOURCE';
 export const CREATE_SUBRESOURCE_OPTIMISTIC = 'CREATE_SUBRESOURCE_OPTIMISTIC';
 export const UPDATE_SUBRESOURCE_OPTIMISTIC = 'UPDATE_SUBRESOURCE_OPTIMISTIC';
 export const DELETE_SUBRESOURCE = 'DELETE_SUBRESOURCE';
+export const DELETE_SUBRESOURCE_OPTIMISTIC = 'DELETE_SUBRESOURCE_OPTIMISTIC';
 
 export const loadSubresources = createAction(LOAD_SUBRESOURCES);
 export const loadSubresourcesError = createAction(LOAD_SUBRESOURCES_ERROR);
@@ -21,6 +22,9 @@ export const updateSubresourceOptimistic = createAction(
     UPDATE_SUBRESOURCE_OPTIMISTIC,
 );
 export const deleteSubresource = createAction(DELETE_SUBRESOURCE);
+export const deleteSubresourceOptimistic = createAction(
+    DELETE_SUBRESOURCE_OPTIMISTIC,
+);
 
 export type SubResource = {
     _id: string;
@@ -76,6 +80,10 @@ export default handleActions<SubresourceState, any>(
 
                 return sr;
             }),
+        }),
+        DELETE_SUBRESOURCE_OPTIMISTIC: (state, { payload: id }) => ({
+            ...state,
+            subresources: state.subresources.filter(({ _id }) => _id !== id),
         }),
     },
     initialState,
