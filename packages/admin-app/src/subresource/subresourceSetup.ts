@@ -36,35 +36,40 @@ export type CandidateColumn = {
     usedBy: string | null;
 };
 
-// The columns a subresource can be made from: those holding objects on a
-// line of the excerpt, the first such line giving the count and the keys
+// The columns a subresource can be made from: every column, those holding
+// objects on a line of the excerpt first, the first such line giving the
+// count and the keys. The others may hold objects further down
 export const getCandidateColumns = (
     columns: string[],
     lines: Record<string, unknown>[],
     subresources: SubResource[],
     currentId?: string,
-): CandidateColumn[] =>
-    columns.flatMap((column) => {
+): CandidateColumn[] => {
+    const candidates = columns.map((column) => {
         const value = lines
             .map((line) => line[column])
             .find((value) => getKeys(value).length);
-        if (value === undefined) {
-            return [];
-        }
-        const keys = getKeys(value);
-        const parsed = parse(value);
+        const parsed = value === undefined ? undefined : parse(value);
         const usedBy = subresources.find(
             ({ _id, path }) => path === column && _id !== currentId,
         );
-        return [
-            {
-                column,
-                count: Array.isArray(parsed) ? parsed.length : 1,
-                keys,
-                usedBy: usedBy?.name ?? null,
-            },
-        ];
+        return {
+            column,
+            count:
+                value === undefined
+                    ? 0
+                    : Array.isArray(parsed)
+                      ? parsed.length
+                      : 1,
+            keys: value === undefined ? [] : getKeys(value),
+            usedBy: usedBy?.name ?? null,
+        };
     });
+    return [
+        ...candidates.filter(({ keys }) => keys.length),
+        ...candidates.filter(({ keys }) => !keys.length),
+    ];
+};
 
 export const suggestIdentifier = (keys: string[]) =>
     keys.find((key) => /^(id|_id|identifier|uri|key)$/i.test(key)) ?? null;

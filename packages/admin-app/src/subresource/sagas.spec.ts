@@ -6,11 +6,17 @@ import { LOAD_FIELD } from '@lodex/frontend-common/fields/reducer';
 import { PUBLISH } from '../publish';
 import {
     handleCreateSubresource,
+    handleDeleteSubresource,
     type CreateSubresourcePayload,
     watchCreateSubresource,
 } from './sagas';
 import { takeEvery } from 'redux-saga/effects';
-import { CREATE_SUBRESOURCE, LOAD_SUBRESOURCES } from './index';
+import reducer, {
+    CREATE_SUBRESOURCE,
+    DELETE_SUBRESOURCE_OPTIMISTIC,
+    initialState,
+    LOAD_SUBRESOURCES,
+} from './index';
 
 jest.mock('@lodex/frontend-common/fetch/fetchSaga', () => jest.fn());
 
@@ -273,5 +279,86 @@ describe('handleCreateSubresource', () => {
             // @ts-expect-error TS2769
             takeEvery(CREATE_SUBRESOURCE, handleCreateSubresource),
         );
+    });
+});
+
+describe('handleDeleteSubresource', () => {
+    beforeEach(() => {
+        mockedFetch.mockReset();
+    });
+
+    const runDelete = async (
+        fails: boolean,
+        state: Record<string, unknown> = {},
+    ) => {
+        mockedFetch.mockImplementation(answer(() => fails));
+        const onDone = jest.fn();
+        const onError = jest.fn();
+        const dispatched: { type: string; payload?: unknown }[] = [];
+        await runSaga(
+            {
+                dispatch: (action: { type: string }) => dispatched.push(action),
+                getState: () => ({
+                    user: { token: 'token' },
+                    publication: { published: false },
+                    configTenant: { configTenant: {} },
+                    ...state,
+                }),
+            },
+            handleDeleteSubresource,
+            { payload: { id: 'sr1', onDone, onError } },
+        ).toPromise();
+        return { dispatched, onDone, onError };
+    };
+
+    it('takes it out of the list and reloads its fields, which went with it', async () => {
+        const { dispatched, onDone, onError } = await runDelete(false);
+
+        expect(calls()).toEqual([
+            expect.objectContaining({
+                url: '/api/subresource/sr1',
+                method: 'DELETE',
+            }),
+        ]);
+        const types = dispatched.map(({ type }) => type);
+        expect(types).toContain(DELETE_SUBRESOURCE_OPTIMISTIC);
+        expect(types).toContain(LOAD_FIELD);
+        expect(types).not.toContain(PUBLISH);
+        expect(onDone).toHaveBeenCalled();
+        expect(onError).not.toHaveBeenCalled();
+    });
+
+    it('publishes again when published with auto-publication', async () => {
+        const { dispatched } = await runDelete(false, {
+            publication: { published: true },
+            configTenant: { configTenant: { enableAutoPublication: true } },
+        });
+
+        expect(dispatched.map(({ type }) => type)).toContain(PUBLISH);
+    });
+
+    it('calls onError and leaves the list when the delete fails', async () => {
+        const { dispatched, onDone, onError } = await runDelete(true);
+
+        expect(dispatched).toEqual([]);
+        expect(onDone).not.toHaveBeenCalled();
+        expect(onError).toHaveBeenCalled();
+    });
+
+    it('the list loses the deleted one', () => {
+        const state = {
+            ...initialState,
+            subresources: [
+                { _id: 'sr1', name: 'A', path: 'a', identifier: null },
+                { _id: 'sr2', name: 'B', path: 'b', identifier: null },
+            ],
+        };
+
+        expect(
+            reducer(state, {
+                type: DELETE_SUBRESOURCE_OPTIMISTIC,
+                payload: 'sr1',
+            }).subresources.map(({ _id }) => _id),
+        ).toEqual(['sr2']);
     });
 });

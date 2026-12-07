@@ -28,7 +28,10 @@ import {
     updateSubresource,
     type SubResource,
 } from './index';
-import type { CreateSubresourcePayload } from './sagas';
+import type {
+    CreateSubresourcePayload,
+    DeleteSubresourcePayload,
+} from './sagas';
 import {
     getCandidateColumns,
     suggestIdentifier,
@@ -130,7 +133,8 @@ export const SubresourcePanelView = ({
         setFields(keys.filter((k) => k === key || fields.includes(k)));
     };
 
-    const isValid = !!name.trim() && !!path;
+    // an old subresource may have no column: it can still be renamed
+    const isValid = !!name.trim() && (!!path || !isCreation);
 
     return (
         <SideDrawer
@@ -198,7 +202,7 @@ export const SubresourcePanelView = ({
                 ) : (
                     <TextField
                         select
-                        required
+                        required={isCreation}
                         label={translate('subresource_column')}
                         value={path}
                         onChange={(event) =>
@@ -229,9 +233,11 @@ export const SubresourcePanelView = ({
                                 >
                                     {usedBy
                                         ? translate('subresource_used')
-                                        : `${translate('subresource_items', {
-                                              smart_count: count,
-                                          })} · ${keys.join(', ')}`}
+                                        : keys.length
+                                          ? `${translate('subresource_items', {
+                                                smart_count: count,
+                                            })} · ${keys.join(', ')}`
+                                          : translate('subresource_no_object')}
                                 </Typography>
                             </MenuItem>
                         ))}
@@ -375,9 +381,22 @@ export const SubresourcePanel = (props: SubresourcePanelProps) => {
         if (!subresource) {
             return;
         }
-        dispatch(deleteSubresource(subresource._id));
-        props.onClose();
-        history.push('/display/document/subresource');
+        setSaving(true);
+        setError(null);
+        const payload: DeleteSubresourcePayload = {
+            id: subresource._id,
+            // the subresource has left the list: the index can't pick it
+            onDone: () => {
+                setSaving(false);
+                props.onClose();
+                history.push('/display/document/subresource');
+            },
+            onError: (error) => {
+                setSaving(false);
+                setError(error.message || translate('subresource_not_deleted'));
+            },
+        };
+        dispatch(deleteSubresource(payload));
     };
 
     if (!props.open) {
