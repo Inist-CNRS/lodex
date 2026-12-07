@@ -35,6 +35,9 @@ const styles = {
         // clip, not hidden: hidden makes it a scroll container that never
         // scrolls, and position: sticky in a page then sticks to nothing
         overflowX: 'clip',
+        // a flex item is as wide as its content unless it scrolls: keep it
+        // within the window, as with hidden
+        minWidth: 0,
         background: 'white',
     },
 };
