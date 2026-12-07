@@ -24,6 +24,7 @@ export const restoreRessourceSuccess = createAction(RESTORE_RESOURCE_SUCCESS);
 
 export const defaultState = {
     currentPage: 0,
+    perPage: 10,
     error: false,
     loading: false,
     items: [],
@@ -52,22 +53,35 @@ export default handleActions(
         }),
         LOAD_REMOVED_RESOURCE_PAGE_SUCCESS: (
             state,
-            // @ts-expect-error TS7031
-            { payload: { resources: items, page: currentPage, total } },
+            {
+                payload: {
+                    // @ts-expect-error TS2339
+                    resources: items,
+                    // @ts-expect-error TS2339
+                    page: currentPage,
+                    perPage,
+                    total,
+                },
+            },
         ) => ({
             ...state,
             currentPage,
+            perPage,
             error: false,
             loading: false,
             items,
             total,
         }),
-        RESTORE_RESOURCE_SUCCESS: ({ items, ...state }, { payload: uri }) => ({
+        RESTORE_RESOURCE_SUCCESS: (
+            { items, total, ...state },
+            { payload: uri },
+        ) => ({
             ...state,
             error: false,
             loading: false,
             // @ts-expect-error TS7006
             items: items.filter((r) => r.uri !== uri),
+            total: total - 1,
         }),
     },
     defaultState,
@@ -78,6 +92,8 @@ export const isRemovedResourceLoading = (state) => state.loading;
 // @ts-expect-error TS7006
 export const getRemovedResourceCurrentPage = (state) => state.currentPage;
 // @ts-expect-error TS7006
+export const getRemovedResourcePerPage = (state) => state.perPage;
+// @ts-expect-error TS7006
 export const getRemovedResourceTotal = (state) => state.total;
 // @ts-expect-error TS7006
 export const getRemovedResourceItems = (state) => state.items;
@@ -85,6 +101,7 @@ export const getRemovedResourceItems = (state) => state.items;
 export const selectors = {
     isRemovedResourceLoading,
     getRemovedResourceCurrentPage,
+    getRemovedResourcePerPage,
     getRemovedResourceTotal,
     getRemovedResourceItems,
 };

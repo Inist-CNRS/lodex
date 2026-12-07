@@ -69,13 +69,17 @@ export const RemovedResourceListComponent = ({
             field: 'removedAt',
             headerName: translate('hidden_at'),
             width: 120,
-            valueFormatter: ({ value }) => moment(value).format('L'),
+            // only the current page is loaded: the grid can't sort them all
+            sortable: false,
+            valueFormatter: ({ value }) =>
+                value ? moment(value).format('L') : '',
         },
         {
             field: 'reason',
             headerName: translate('removed_reason'),
             flex: 1,
             minWidth: 220,
+            sortable: false,
         },
         {
             field: 'restore',
@@ -90,6 +94,8 @@ export const RemovedResourceListComponent = ({
                     variant="outlined"
                     className="btn-restore-resource"
                     startIcon={<RestoreIcon />}
+                    // once: a second restore of the same resource fails
+                    disabled={loading}
                     onClick={() => restoreRessource(row.uri)}
                 >
                     {translate('restore')}
@@ -134,6 +140,8 @@ export const RemovedResourceListComponent = ({
                     loadRemovedResourcePage({ page: 0, perPage: size });
                 }}
                 rowsPerPageOptions={[10, 25, 50]}
+                // as for the sort, the server does not filter
+                disableColumnFilter
                 disableSelectionOnClick
                 components={{ Toolbar: DataGridToolbar }}
                 sx={{ border: 0 }}

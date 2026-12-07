@@ -41,6 +41,7 @@ describe('load removed resources saga', () => {
                     loadRemovedResourcePageSuccess({
                         resources: [{ foo: 42 }],
                         page: 10,
+                        perPage: 42,
                         total: 100,
                     }),
                 ),

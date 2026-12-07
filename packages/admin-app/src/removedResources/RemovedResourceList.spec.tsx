@@ -80,4 +80,24 @@ describe('<RemovedResourceList />', () => {
         );
         expect(restoreRessource).toHaveBeenCalledWith('value11');
     });
+
+    it('cannot restore while a restore or a load runs', () => {
+        renderList({ loading: true });
+
+        screen
+            .getAllByRole('button', { name: 'restore' })
+            .forEach((button) => expect(button).toBeDisabled());
+    });
+
+    // the grid only holds the current page: the server neither filters nor
+    // sorts it
+    it('neither filters nor sorts the page', async () => {
+        renderList();
+
+        expect(
+            screen.queryByRole('button', { name: /filtre|filter/i }),
+        ).not.toBeInTheDocument();
+        await userEvent.click(screen.getByText('hidden_at'));
+        expect(screen.getAllByRole('row')[1]).toHaveTextContent('reason1');
+    });
 });
