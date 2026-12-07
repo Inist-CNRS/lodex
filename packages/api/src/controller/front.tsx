@@ -25,8 +25,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Router } from 'react-router-dom';
 import { renderAdmin, renderPublic, renderRootAdmin } from '../models/front';
 import { getPublication } from './api/publication';
+import {
+    cookieSecret,
+    headerSecret,
+    isFromAnotherTenant,
+} from '../services/authSecrets';
 
-const auth = config.get('auth');
 const istexApiUrl = config.get('istexApiUrl');
 const themesHost = config.get('themesHost');
 const jsHost = config.get('jsHost');
@@ -280,11 +284,11 @@ app.use(async (ctx, next) => {
         return await next();
     }
     const jwtMid = await jwt({
-        // @ts-expect-error: TS7006
-        secret: auth.cookieSecret,
+        secret: cookieSecret,
         cookie: `lodex_token_${ctx.tenant}`,
         key: 'cookie',
         passthrough: true,
+        isRevoked: isFromAnotherTenant,
     });
 
     return jwtMid(ctx, next);
@@ -318,9 +322,8 @@ app.use(async (ctx, next) => {
         return;
     }
     ctx.state.headerToken = jsonwebtoken.sign(
-        pick(ctx.state.cookie, ['username', 'role', 'exp']),
-        // @ts-expect-error: TS7006
-        auth.headerSecret,
+        pick(ctx.state.cookie, ['username', 'role', 'tenant', 'exp']),
+        await headerSecret(),
     );
 
     await next();
