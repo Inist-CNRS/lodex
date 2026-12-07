@@ -24,7 +24,7 @@ const ExportButton = () => {
 
     return (
         <Button
-            variant="text"
+            variant="outlined"
             onClick={handleExport}
             className="export"
             startIcon={<DownloadIcon />}

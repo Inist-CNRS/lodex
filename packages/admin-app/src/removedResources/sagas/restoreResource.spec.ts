@@ -1,43 +1,93 @@
-import { call, put, select } from 'redux-saga/effects';
+import { runSaga } from 'redux-saga';
 
-import { restoreRessourceError, restoreRessourceSuccess } from '../index';
-import { fromUser } from '@lodex/frontend-common/sharedSelectors';
-import { handleRestoreResourceRequest } from './restoreResource';
 import fetchSaga from '@lodex/frontend-common/fetch/fetchSaga';
+import reducer, {
+    defaultState,
+    loadRemovedResourcePage,
+    restoreRessource,
+    restoreRessourceError,
+    restoreRessourceSuccess,
+} from '../index';
+import { handleRestoreResourceRequest } from './restoreResource';
 
-describe('restore removed resources saga', () => {
-    describe('handleRestoreResourceRequest', () => {
-        const saga = handleRestoreResourceRequest({ payload: 'an_uri' });
+jest.mock('@lodex/frontend-common/fetch/fetchSaga', () => jest.fn());
 
-        it('should select getRestoreResourceRequest', () => {
-            expect(saga.next().value).toEqual(
-                select(fromUser.getRestoreResourceRequest, 'an_uri'),
-            );
+const mockedFetch = fetchSaga as unknown as jest.Mock;
+
+// the saga against the real reducer, as in the app
+const restore = async (
+    removedResources: Partial<typeof defaultState> & { perPage?: number },
+    result: { error?: string } = {},
+) => {
+    mockedFetch.mockReturnValue(result);
+    let state = {
+        user: { token: 'token' },
+        removedResources: reducer(
+            { ...defaultState, ...removedResources },
+            restoreRessource('an_uri'),
+        ),
+    };
+    const dispatched: { type: string; payload?: unknown }[] = [];
+    await runSaga(
+        {
+            dispatch: (action: { type: string; payload?: unknown }) => {
+                dispatched.push(action);
+                state = {
+                    ...state,
+                    removedResources: reducer(
+                        state.removedResources,
+                        // @ts-expect-error TS2345
+                        action,
+                    ),
+                };
+            },
+            getState: () => state,
+        },
+        handleRestoreResourceRequest,
+        { payload: 'an_uri' },
+    ).toPromise();
+    return dispatched;
+};
+
+describe('handleRestoreResourceRequest', () => {
+    beforeEach(() => mockedFetch.mockReset());
+
+    it('restores the resource, then reloads the page to fill it again', async () => {
+        const dispatched = await restore({
+            currentPage: 0,
+            perPage: 10,
+            total: 14,
+            items: [{ uri: 'an_uri' }] as never[],
         });
 
-        it('should call fetchDafetchSagataset with the request', () => {
-            // @ts-expect-error TS2345
-            expect(saga.next('request').value).toEqual(
-                call(fetchSaga, 'request'),
-            );
+        expect(mockedFetch).toHaveBeenCalledWith(
+            expect.objectContaining({ method: 'PUT' }),
+        );
+        expect(dispatched).toEqual([
+            restoreRessourceSuccess('an_uri'),
+            loadRemovedResourcePage({ page: 0, perPage: 10 }),
+        ]);
+    });
+
+    it('goes back a page when the restored one was the last of its page', async () => {
+        const dispatched = await restore({
+            currentPage: 1,
+            perPage: 10,
+            total: 11,
+            items: [{ uri: 'an_uri' }] as never[],
         });
 
-        it('should put restoreRessourceSuccess action', () => {
-            // @ts-expect-error TS2345
-            expect(saga.next({}).value).toEqual(
-                put(restoreRessourceSuccess('an_uri')),
-            );
-        });
+        expect(dispatched[1]).toEqual(
+            loadRemovedResourcePage({ page: 0, perPage: 10 }),
+        );
+    });
 
-        it('should put restoreRessourceError action with error if any', () => {
-            const failedSaga = handleRestoreResourceRequest({
-                payload: 'an_uri',
-            });
-            failedSaga.next();
-            failedSaga.next();
-            expect(failedSaga.next({ error: 'foo' }).value).toEqual(
-                put(restoreRessourceError('foo')),
-            );
-        });
+    it('stores the error and reloads nothing when the restore fails', async () => {
+        const dispatched = await restore(
+            { currentPage: 0, perPage: 10, total: 1 },
+            { error: 'foo' },
+        );
+
+        expect(dispatched).toEqual([restoreRessourceError('foo')]);
     });
 });

@@ -257,7 +257,7 @@ export const getRemovedPage = async (ctx: any) => {
         data: data.map((doc: any) => ({
             ...doc.versions[doc.versions.length - 1],
             uri: doc.uri,
-            removed_at: doc.removed_at,
+            removedAt: doc.removedAt,
             reason: doc.reason,
         })),
     };

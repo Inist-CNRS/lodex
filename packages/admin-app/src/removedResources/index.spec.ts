@@ -3,6 +3,7 @@ import reducer, {
     loadRemovedResourcePage,
     loadRemovedResourcePageSuccess,
     loadRemovedResourcePageError,
+    restoreRessourceSuccess,
 } from './index';
 
 describe('removed resource reducer', () => {
@@ -24,6 +25,7 @@ describe('removed resource reducer', () => {
         const action = loadRemovedResourcePageSuccess({
             resources: [{ foo: 'bar' }],
             page: 42,
+            perPage: 25,
             total: 1000,
         });
         // @ts-expect-error TS2345
@@ -33,6 +35,7 @@ describe('removed resource reducer', () => {
             loading: false,
             items: [{ foo: 'bar' }],
             currentPage: 42,
+            perPage: 25,
             total: 1000,
         });
     });
@@ -47,5 +50,20 @@ describe('removed resource reducer', () => {
             loading: false,
             error: 'foo',
         });
+    });
+
+    it('takes a restored resource out of the page and of the total', () => {
+        const state = reducer(
+            {
+                ...defaultState,
+                loading: true,
+                items: [{ uri: 'a' }, { uri: 'b' }] as never[],
+                total: 2,
+            },
+            restoreRessourceSuccess('a'),
+        );
+        expect(state.items).toEqual([{ uri: 'b' }]);
+        expect(state.total).toBe(1);
+        expect(state.loading).toBe(false);
     });
 });

@@ -28,6 +28,7 @@ export function* handleLoadRemovedResourcePageRequest({ payload }) {
         loadRemovedResourcePageSuccess({
             resources,
             page: payload.page,
+            perPage: payload.perPage,
             total,
         }),
     );
