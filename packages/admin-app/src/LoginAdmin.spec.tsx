@@ -74,8 +74,10 @@ describe('LoginAdmin', () => {
         mockUseLogin();
         render(<LoginAdmin />);
 
-        expect(
-            screen.getByRole('link', { name: 'root_panel_link' }),
-        ).toHaveAttribute('href', '/instances');
+        const link = screen.getByRole('link', { name: 'root_panel_link' });
+        expect(link).toHaveAttribute('href', '/instances');
+        // in this tab: no new tab icon
+        expect(link).not.toHaveAttribute('target');
+        expect(link.querySelector('[data-testid="OpenInNewIcon"]')).toBeNull();
     });
 });

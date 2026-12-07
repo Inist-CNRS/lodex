@@ -1,4 +1,3 @@
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import {
     Alert,
     Box,
@@ -126,15 +125,11 @@ const LoginAdmin = () => {
                     href="/instances"
                     underline="hover"
                     sx={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
                         alignSelf: 'center',
-                        gap: 0.75,
                         fontSize: 13,
                         color: 'text.secondary',
                     }}
                 >
-                    <OpenInNewIcon sx={{ fontSize: 16 }} />
                     {translate('root_panel_link')}
                 </Link>
             </Paper>
