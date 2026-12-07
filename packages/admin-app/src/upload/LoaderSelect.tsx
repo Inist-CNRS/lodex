@@ -44,7 +44,7 @@ const LoaderSelectComponent = ({
     ];
 
     return (
-        <Box display="flex" alignItems="center" gap={1}>
+        <Box display="flex" flexWrap="wrap" alignItems="center" gap={1}>
             <TextField
                 select
                 size="small"

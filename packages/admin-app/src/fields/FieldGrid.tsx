@@ -366,11 +366,13 @@ const FieldGridItem = connect(
                 )}
             </Stack>
 
+            {/* a quarter of a phone clips its last actions: a tap on the
+                card opens the settings too */}
             <Stack
                 direction="row"
                 alignItems="center"
                 gap={0.25}
-                sx={{ flexShrink: 0 }}
+                sx={{ flexShrink: 0, minWidth: 0, overflow: 'hidden' }}
             >
                 {move ? (
                     <>
@@ -442,6 +444,9 @@ const FieldGridItem = connect(
                         fontSize: 11,
                         color: 'text.secondary',
                         whiteSpace: 'nowrap',
+                        // a narrow card (a phone) keeps its actions: its
+                        // size already shows its width
+                        '@container (max-width: 180px)': { display: 'none' },
                     }}
                 >
                     {/*
