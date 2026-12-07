@@ -157,19 +157,19 @@ describe('postStartInstance', () => {
         );
     });
 
-    it.each(['', '/'])(
-        'should not create an instance when the public URL is "%s"',
-        async (url) => {
-            configSpies.forEach((spy) => spy.mockRestore());
-            mockPublicUrl(url);
-            const ctx = createContext(validBody);
+    it('should link to the local address when no public URL is configured', async () => {
+        configSpies.forEach((spy) => spy.mockRestore());
+        configSpies = [
+            jest.spyOn(config, 'has').mockReturnValue(false),
+            jest.spyOn(config, 'get').mockReturnValue(4000),
+        ];
 
-            await postStartInstance(ctx);
+        await postStartInstance(createContext(validBody));
 
-            expect(ctx.status).toBe(503);
-            expect(createTenant).not.toHaveBeenCalled();
-        },
-    );
+        expect(jest.mocked(sendMail).mock.calls[0]![0].text).toContain(
+            'http://localhost:4000/instance/my-instance',
+        );
+    });
 
     it.each(['cross-site', 'same-site'])(
         'should refuse a %s request',

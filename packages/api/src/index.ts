@@ -6,6 +6,7 @@ debug.enable(String(process.env.DEBUG));
 import app from './app';
 import { Server } from 'socket.io';
 import progress from './services/progress';
+import { getBaseUrl } from './services/baseUrl';
 import {
     addPublisherListener,
     removePublisherListener,
@@ -52,9 +53,7 @@ function logAsciiBox(lines: string[]): string {
 
 if (!module.parent) {
     const port = Number(config.get('port'));
-    const baseURL = config.has('baseURL')
-        ? config.get('baseURL')
-        : `http://localhost:${port}`;
+    const baseURL = getBaseUrl();
     const httpServer = app.listen(port, () => {
         const logger = getLogger();
         logger.info(
