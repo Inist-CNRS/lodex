@@ -153,6 +153,23 @@ describe('ConfigTenantForm', () => {
         expect(handleSave).not.toHaveBeenCalled();
     });
 
+    it('cannot cancel while saving', async () => {
+        const screen = render(
+            <TestConfigTenantFormView
+                initialConfig={configTenant}
+                availableThemes={availableThemes}
+                handleSave={jest.fn()}
+                isSubmitting
+            />,
+        );
+
+        await userEvent.click(
+            screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
+        );
+
+        expect(screen.getByRole('button', { name: 'cancel' })).toBeDisabled();
+    });
+
     it('shows no change once the changes are saved', async () => {
         const handleSave = jest.fn().mockResolvedValue(undefined);
         const screen = render(

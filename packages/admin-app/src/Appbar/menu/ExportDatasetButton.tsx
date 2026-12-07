@@ -44,7 +44,11 @@ export const ExportDatasetButtonComponent = ({
     const [selectedFields, setSelectedFields] = useState(choices);
     const [search, setSearch] = useState('');
 
-    const onClose = () => setIsOpen(false);
+    const onClose = () => {
+        setIsOpen(false);
+        // the menu stays open: the dialog may open again from it
+        setSearch('');
+    };
     const shown = choices.filter((field) =>
         field.toLowerCase().includes(search.trim().toLowerCase()),
     );
@@ -90,6 +94,9 @@ export const ExportDatasetButtonComponent = ({
                     size="small"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
+                    // the menu behind the dialog would jump to the item
+                    // starting with the letter typed, and keep it
+                    onKeyDown={(event) => event.stopPropagation()}
                     placeholder={translate('export_search_column')}
                     inputProps={{
                         'aria-label': translate('export_search_column'),

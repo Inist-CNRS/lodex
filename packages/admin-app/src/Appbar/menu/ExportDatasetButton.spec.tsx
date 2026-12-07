@@ -1,3 +1,4 @@
+import { MenuItem, MenuList } from '@mui/material';
 import { screen, waitFor } from '@testing-library/react';
 import datasetApi from '../../api/dataset.ts';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext.tsx';
@@ -93,6 +94,45 @@ describe('ExportDatasetButton', () => {
             'field2',
             'field3',
         ]);
+    });
+
+    it('keeps the letters typed in the search inside the menu', async () => {
+        render(
+            <TestI18N>
+                {/* the menu of the app bar, whose items it would jump to */}
+                <MenuList>
+                    <MenuItem>first item</MenuItem>
+                    <ExportDatasetButtonComponent
+                        choices={['field1', 'field2']}
+                        dumpDataset={jest.fn()}
+                        onDone={jest.fn()}
+                    />
+                </MenuList>
+            </TestI18N>,
+        );
+        await userEvent.click(screen.getByText('export_raw_dataset'));
+        const search = screen.getByRole('searchbox', {
+            name: 'export_search_column',
+        });
+
+        await userEvent.type(search, 'field');
+
+        expect(search).toHaveValue('field');
+    });
+
+    it('opens again with every column, the search cleared', async () => {
+        await renderOpenDialog();
+        await userEvent.type(
+            screen.getByRole('searchbox', { name: 'export_search_column' }),
+            'LD2',
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'cancel' }));
+        await userEvent.click(screen.getByText('export_raw_dataset'));
+
+        expect(
+            screen.getByRole('searchbox', { name: 'export_search_column' }),
+        ).toHaveValue('');
+        expect(screen.getAllByRole('checkbox')).toHaveLength(3);
     });
 
     it('filters the columns with the search', async () => {

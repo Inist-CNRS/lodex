@@ -325,6 +325,7 @@ export const ConfigTenantFormView = ({
                     isDirty={isFormModified}
                     onCancel={() => form.reset()}
                     isSaveDisabled={isSubmitting}
+                    isCancelDisabled={isSubmitting}
                 />
             }
         >
