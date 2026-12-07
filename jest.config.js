@@ -76,6 +76,21 @@ module.exports = {
             workerIdleMemoryLimit,
         },
         {
+            displayName: 'root-admin-app',
+            rootDir: `${__dirname}/packages/root-admin-app`,
+            setupFiles: [`${__dirname}/setupTest.ts`],
+            setupFilesAfterEnv: [`${__dirname}/setupTestAfterEnv.ts`],
+            testMatch: ['/**/*.spec.ts', '/**/*.spec.tsx'],
+            testPathIgnorePatterns: ['build'],
+            moduleNameMapper: {
+                '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
+            },
+            moduleFileExtensions: ['js', 'json', 'jsx', 'mjs', 'ts', 'tsx'],
+            transform,
+            testEnvironment: 'jsdom',
+            workerIdleMemoryLimit,
+        },
+        {
             displayName: 'common',
             rootDir: `${__dirname}/packages/common/src`,
             transform,

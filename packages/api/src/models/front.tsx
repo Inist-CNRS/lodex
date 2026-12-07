@@ -4,8 +4,7 @@ import { assign, escape } from 'lodash';
 import fs from 'fs';
 import path from 'path';
 import { version } from '../../../../package.json';
-import { adminTheme } from '@lodex/common';
-import rootTheme from '../../../../src/app/custom/themes/rootTheme';
+import { adminTheme, rootAdminTheme } from '@lodex/common';
 import { getSiteTitleKey } from './siteTitleKey';
 import { getTheme } from './themes';
 import { REPO_ROOT } from '../paths';
@@ -62,6 +61,7 @@ export const createMuiTheme = (lodexTheme) => {
 
 // createMuiTheme assigns into its argument: keep the shared admin theme untouched
 const adminMuiTheme = { palette: adminTheme.palette };
+const rootAdminMuiTheme = { palette: rootAdminTheme.palette };
 
 // Themes are loaded once at boot: their css variables never change at runtime
 const cssVariables = new WeakMap<object, string>();
@@ -262,7 +262,8 @@ export const renderAdmin = (data) => {
  */
 // @ts-expect-error: TS7006
 export const renderRootAdmin = (data) => {
-    const cssVariable = getCssVariable(rootTheme);
+    // the admin theme in blue, never a public site theme
+    const cssVariable = getCssVariable(rootAdminMuiTheme);
 
     const extendedData = {
         isDev: process.env.NODE_ENV === 'development',
@@ -274,12 +275,6 @@ export const renderRootAdmin = (data) => {
         },
         theme: {
             cssVariable,
-            current: {
-                href: `${data.themesHost ?? ''}/themes/default`,
-            },
-            base: {
-                href: `${data.themesHost ?? ''}/themes`,
-            },
         },
     };
 

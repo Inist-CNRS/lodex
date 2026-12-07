@@ -11,7 +11,7 @@ export const useRemoveTenant = ({
 }) => {
     const queryClient = useQueryClient();
 
-    const { mutate } = useMutation({
+    const { mutate, isLoading } = useMutation({
         mutationFn: async ({
             id,
             name,
@@ -82,5 +82,6 @@ export const useRemoveTenant = ({
         },
     });
 
-    return mutate;
+    // isLoading: the dialogs send it once
+    return { mutate, isLoading };
 };

@@ -1,16 +1,30 @@
-import { useState } from 'react';
-import { Button, Container, TextField, Typography } from '@mui/material';
+import { useState, type FormEvent } from 'react';
+import {
+    Alert,
+    Box,
+    Button,
+    CircularProgress,
+    Paper,
+    Typography,
+} from '@mui/material';
 import { ROOT_ROLE } from '@lodex/common';
+import { Field } from './RootDialog';
 
+// As the admin's login page (admin-app/src/LoginAdmin.tsx), in blue
 const LoginForm = () => {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const canSubmit = !!username && !!password && !isLoading;
 
-    // @ts-expect-error TS7006
-    const handleSubmit = async (event) => {
+    const handleSubmit = async (event: FormEvent) => {
         event.preventDefault();
+        if (!canSubmit) {
+            return;
+        }
         setError('');
+        setIsLoading(true);
         try {
             const response = await fetch('/api/login', {
                 method: 'POST',
@@ -28,77 +42,93 @@ const LoginForm = () => {
             if (data.role === ROOT_ROLE) {
                 localStorage.setItem('root-admin-user', JSON.stringify(data));
                 window.location.href = '/instances';
-            } else {
-                setError('Invalid role for user');
+                return;
             }
+            setError(
+                "Cet utilisateur n'a pas accès à la gestion des instances",
+            );
         } catch (error) {
             console.error('Error:', error);
-            setError('Invalid username or password');
+            setError("Nom d'utilisateur ou mot de passe incorrect");
         }
+        setIsLoading(false);
     };
 
     return (
-        <Container
-            maxWidth="xs"
+        <Box
             sx={{
+                flex: 1,
                 display: 'flex',
-                flexDirection: 'column',
                 alignItems: 'center',
-                marginTop: 8,
+                justifyContent: 'center',
+                p: 2,
+                backgroundColor: 'grey.100',
             }}
         >
-            <Typography variant="h4" align="center" gutterBottom>
-                Sign In
-            </Typography>
-            {error && (
-                <Typography variant="body1" color="error" gutterBottom>
-                    {error}
-                </Typography>
-            )}
-            <form
+            <Paper
+                component="form"
+                aria-labelledby="login_title"
+                noValidate
                 onSubmit={handleSubmit}
-                style={{
+                variant="outlined"
+                sx={{
                     width: '100%',
+                    maxWidth: 360,
+                    p: 3,
+                    borderRadius: 3,
                     display: 'flex',
                     flexDirection: 'column',
-                    alignItems: 'center',
+                    gap: 2,
                 }}
             >
-                <TextField
-                    label="username"
+                <Box>
+                    <Typography
+                        id="login_title"
+                        component="h1"
+                        sx={{ fontSize: 20, fontWeight: 600 }}
+                    >
+                        Se connecter
+                    </Typography>
+                    <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
+                        à la gestion des instances.
+                    </Typography>
+                </Box>
+                {error && <Alert severity="error">{error}</Alert>}
+                <Field
+                    id="username"
                     name="username"
-                    variant="outlined"
-                    margin="normal"
+                    label="Nom d'utilisateur"
                     required
-                    fullWidth
                     autoFocus
+                    autoComplete="username"
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
-                    sx={{ mb: 2 }}
                 />
-                <TextField
-                    label="Password"
+                <Field
+                    id="password"
                     name="password"
-                    variant="outlined"
-                    margin="normal"
+                    label="Mot de passe"
                     required
-                    fullWidth
                     type="password"
+                    autoComplete="current-password"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
-                    sx={{ mb: 2 }}
                 />
                 <Button
                     type="submit"
                     variant="contained"
-                    color="primary"
                     fullWidth
-                    sx={{ mt: 2 }}
+                    disabled={!canSubmit}
+                    startIcon={
+                        isLoading ? (
+                            <CircularProgress size={16} color="inherit" />
+                        ) : undefined
+                    }
                 >
-                    Login
+                    Connexion
                 </Button>
-            </form>
-        </Container>
+            </Paper>
+        </Box>
     );
 };
 

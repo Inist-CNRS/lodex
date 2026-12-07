@@ -1,14 +1,10 @@
 import { useEffect, useState } from 'react';
-import {
-    Dialog,
-    DialogContent,
-    DialogTitle,
-    Button,
-    TextField,
-    Box,
-} from '@mui/material';
+import { Box, IconButton, InputAdornment, Typography } from '@mui/material';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import type { Tenant } from './types';
 import { useUpdateTenant } from './useUpdateTenant';
+import { Field, RootDialog } from './RootDialog';
 
 type UpdateTenantDialogProps = {
     isOpen: boolean;
@@ -27,8 +23,9 @@ const UpdateTenantDialog = ({
     const [author, setAuthor] = useState('');
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
+    const [isPasswordShown, setIsPasswordShown] = useState(false);
 
-    const updateTenant = useUpdateTenant({
+    const { mutate: updateTenant, isLoading } = useUpdateTenant({
         handleLogout,
         onSuccess: handleClose,
     });
@@ -39,133 +36,96 @@ const UpdateTenantDialog = ({
             setAuthor(tenant?.author || '');
             setUsername(tenant?.username || '');
             setPassword(tenant?.password || '');
+            setIsPasswordShown(false);
         }
     }, [isOpen, tenant]);
 
-    // @ts-expect-error TS7006
-    const handleDescription = (event) => {
-        setDescription(event.target.value);
-    };
-
-    // @ts-expect-error TS7006
-    const handleAuthor = (event) => {
-        setAuthor(event.target.value);
-    };
-
-    // @ts-expect-error TS7006
-    const handleUsername = (event) => {
-        setUsername(event.target.value);
-    };
-
-    // @ts-expect-error TS7006
-    const handlePassword = (event) => {
-        setPassword(event.target.value);
-    };
-
-    // @ts-expect-error TS7006
-    const handleSubmit = (event) => {
-        event.preventDefault();
+    const handleSubmit = () => {
         if (!tenant) {
             return;
         }
         updateTenant({
             id: tenant._id,
-            tenant: {
-                description,
-                author,
-                username,
-                password,
-            },
+            tenant: { description, author, username, password },
         });
     };
 
     return (
-        <Dialog
+        <RootDialog
             open={isOpen}
             onClose={handleClose}
-            scroll="body"
-            maxWidth="md"
-            fullWidth
+            title={`Modifier l'instance ${tenant?.name ?? ''}`}
+            confirmLabel="Enregistrer"
+            isConfirmDisabled={!username || !password || isLoading}
+            onConfirm={handleSubmit}
         >
-            <DialogTitle>Modifier instance: {tenant?.name}</DialogTitle>
-            <DialogContent
-                sx={{
-                    overflow: 'visible',
-                }}
-            >
-                <form onSubmit={handleSubmit}>
-                    <Box mt={1}>
-                        <TextField
-                            id="tenant-description-field"
-                            fullWidth
-                            label="Description"
-                            placeholder="Entrer une description"
-                            onChange={handleDescription}
-                            value={description}
-                        />
-                    </Box>
-
-                    <Box mt={1}>
-                        <TextField
-                            id="tenant-author-field"
-                            fullWidth
-                            label="Auteur"
-                            placeholder="Entrer le nom de l'auteur"
-                            onChange={handleAuthor}
-                            value={author}
-                        />
-                    </Box>
-
-                    <Box mt={1}>
-                        <TextField
-                            id="tenant-username-field"
-                            fullWidth
-                            label="Username"
-                            placeholder="Username"
-                            onChange={handleUsername}
-                            required
-                            value={username}
-                        />
-                    </Box>
-
-                    <Box mt={1}>
-                        <TextField
-                            id="tenant-password-field"
-                            fullWidth
-                            label="Password"
-                            placeholder="Mot de passe"
-                            onChange={handlePassword}
-                            required
-                            value={password}
-                        />
-                    </Box>
-
-                    <Box mt={1}>
-                        <Button
-                            sx={{
-                                width: 'calc(50% - 4px)',
-                                marginRight: '4px',
-                            }}
-                            variant="contained"
-                            color="warning"
-                            onClick={handleClose}
-                        >
-                            Annuler
-                        </Button>
-                        <Button
-                            sx={{
-                                width: 'calc(50% - 4px)',
-                                marginLeft: '4px',
-                            }}
-                            variant="contained"
-                            type="submit"
-                        >
-                            Modifier
-                        </Button>
-                    </Box>
-                </form>
-            </DialogContent>
-        </Dialog>
+            <Field
+                id="tenant-description-field"
+                label="Description"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+            />
+            <Field
+                id="tenant-author-field"
+                label="Auteur"
+                value={author}
+                onChange={(event) => setAuthor(event.target.value)}
+            />
+            <Box>
+                <Box
+                    sx={{
+                        display: 'grid',
+                        gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+                        gap: 2,
+                    }}
+                >
+                    <Field
+                        id="tenant-username-field"
+                        label="Nom d'utilisateur"
+                        required
+                        value={username}
+                        onChange={(event) => setUsername(event.target.value)}
+                    />
+                    <Field
+                        id="tenant-password-field"
+                        label="Mot de passe"
+                        required
+                        type={isPasswordShown ? 'text' : 'password'}
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        InputProps={{
+                            endAdornment: (
+                                <InputAdornment position="end">
+                                    <IconButton
+                                        size="small"
+                                        edge="end"
+                                        aria-label={
+                                            isPasswordShown
+                                                ? 'Masquer le mot de passe'
+                                                : 'Afficher le mot de passe'
+                                        }
+                                        onClick={() =>
+                                            setIsPasswordShown(!isPasswordShown)
+                                        }
+                                    >
+                                        {isPasswordShown ? (
+                                            <VisibilityOffIcon fontSize="small" />
+                                        ) : (
+                                            <VisibilityIcon fontSize="small" />
+                                        )}
+                                    </IconButton>
+                                </InputAdornment>
+                            ),
+                        }}
+                    />
+                </Box>
+                <Typography
+                    sx={{ mt: 0.75, fontSize: 12, color: 'text.secondary' }}
+                >
+                    Identifiants de l&apos;admin de cette instance.
+                </Typography>
+            </Box>
+        </RootDialog>
     );
 };
 
