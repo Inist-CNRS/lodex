@@ -545,6 +545,7 @@ describe('aiSearch controller', () => {
                 enabled: true,
                 documentationUrl: null,
                 pollIntervalMs: 2000,
+                maxQuestionLength: 2000,
             });
         });
 

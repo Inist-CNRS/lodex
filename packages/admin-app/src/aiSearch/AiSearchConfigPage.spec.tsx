@@ -40,7 +40,13 @@ const stored = (aiSearch: unknown, menu: unknown[]) => ({
 const setup = (
     config: unknown,
     precomputedList: Promise<unknown> = Promise.resolve({
-        response: [{ name: 'vector' }, { name: 'other' }],
+        response: [
+            { name: 'vector', webServiceUrl: 'ezs:/precomputed/vectors' },
+            {
+                name: 'other',
+                webServiceUrl: 'https://data-computer.services.istex.fr/v1/lda',
+            },
+        ],
     }),
 ) => {
     (getConfigTenant as jest.Mock).mockResolvedValue({ response: config });
@@ -99,6 +105,14 @@ describe('AiSearchConfigPage', () => {
         ).toEqual({ enabled: true, precomputedName: 'vector' });
     });
 
+    it('only offers the precomputeds of the vectors script', async () => {
+        setup(stored({ enabled: true, precomputedName: null }, []));
+        fireEvent.mouseDown(await screen.findByRole('combobox'));
+        const listbox = await screen.findByRole('listbox');
+        expect(within(listbox).getByText('vector')).toBeTruthy();
+        expect(within(listbox).queryByText('other')).toBeNull();
+    });
+
     it('adds the menu item the first time the AI search is enabled', async () => {
         setup(stored(null, [menuItem('home'), menuItem('admin', 'advanced')]));
         fireEvent.click(await screen.findByRole('checkbox'));
@@ -125,7 +139,7 @@ describe('AiSearchConfigPage', () => {
         fireEvent.mouseDown(await screen.findByRole('combobox'));
         fireEvent.click(
             await within(await screen.findByRole('listbox')).findByText(
-                'other',
+                'vector',
             ),
         );
         await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());

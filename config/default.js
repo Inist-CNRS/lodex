@@ -131,6 +131,8 @@ module.exports = {
         documentationUrl: '',
         maxQuestionLength: 2000,
         maxMessages: 100,
+        // the turns (question and answer) of the discussion sent with each question
+        maxHistoryTurns: 5,
         pollIntervalMs: 2000,
         rateLimit: {
             perIpPerMinute: 10,

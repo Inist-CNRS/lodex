@@ -23,6 +23,18 @@ export const isAiSearchAvailable = (
     aiSearch: Partial<AiSearchConfig> | null | undefined,
 ): boolean => getAiSearchPrecomputedName(aiSearch) !== null;
 
+// The vectors script of the workers (precomputed/vectors.ini), stored as
+// ezs:/precomputed/vectors from the catalog or with the workers URL: the only
+// precomputed whose result the ai-search routine can search
+const VECTORS_SCRIPT = /\/precomputed\/vectors\/?(?:[?#]|$)/;
+
+export const isVectorPrecomputed = ({
+    webServiceUrl,
+}: {
+    webServiceUrl?: unknown;
+}): boolean =>
+    typeof webServiceUrl === 'string' && VECTORS_SCRIPT.test(webServiceUrl);
+
 // Same item as the one in configTenant.json (the default menu)
 export const AI_SEARCH_MENU_ITEM = {
     label: { en: 'AI Search', fr: 'Recherche IA' },

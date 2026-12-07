@@ -10,6 +10,8 @@ type AiSearchInputProps = {
     value: string;
     onChange: (value: string) => void;
     onSend: (question: string) => void;
+    // the limit checked by the API, so a longer question is never sent
+    maxLength?: number;
 };
 
 export const AiSearchInput = ({
@@ -18,6 +20,7 @@ export const AiSearchInput = ({
     value,
     onChange,
     onSend,
+    maxLength,
 }: AiSearchInputProps) => {
     const { translate } = useTranslate();
 
@@ -47,6 +50,7 @@ export const AiSearchInput = ({
                 placeholder={placeholder}
                 onChange={(event) => onChange(event.target.value)}
                 onKeyDown={handleKeyDown}
+                inputProps={{ maxLength }}
             />
             <IconButton
                 aria-label={translate('ai_search_send')}

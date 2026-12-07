@@ -23,6 +23,7 @@ type AiSearchSettings = {
     documentationUrl: string;
     maxQuestionLength: number;
     maxMessages: number;
+    maxHistoryTurns: number;
     pollIntervalMs: number;
 };
 
@@ -64,12 +65,14 @@ const isHuman = async (ctx: any, reCaptchaToken: unknown) => {
 };
 
 export const getConfig = async (ctx: any) => {
-    const { documentationUrl, pollIntervalMs } = getSettings();
+    const { documentationUrl, pollIntervalMs, maxQuestionLength } =
+        getSettings();
     ctx.status = 200;
     ctx.body = {
         enabled: isAiSearchAvailable(ctx.configTenant?.aiSearch),
         documentationUrl: documentationUrl || null,
         pollIntervalMs,
+        maxQuestionLength,
     };
 };
 
@@ -152,7 +155,7 @@ const getRefusal = (
 };
 
 export const postMessage = async (ctx: any) => {
-    const { maxQuestionLength, maxMessages } = getSettings();
+    const { maxQuestionLength, maxMessages, maxHistoryTurns } = getSettings();
     const repository: AiSearchDiscussionRepository = ctx.aiSearchDiscussion;
     const { discussionId, question, reCaptchaToken } = ctx.request.body ?? {};
 
@@ -229,7 +232,7 @@ export const postMessage = async (ctx: any) => {
         discussionId: discussion._id,
         messageId: added.assistant.id,
         question: trimmedQuestion,
-        history: toRagHistory(added.previousMessages),
+        history: toRagHistory(added.previousMessages, maxHistoryTurns),
     });
 };
 

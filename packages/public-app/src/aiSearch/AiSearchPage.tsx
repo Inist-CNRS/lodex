@@ -156,6 +156,7 @@ export const AiSearchPage = () => {
                         value={draft}
                         onChange={setDraft}
                         onSend={handleSend}
+                        maxLength={config.maxQuestionLength}
                     />
                 </Box>
                 {documentationLink}
@@ -203,6 +204,7 @@ export const AiSearchPage = () => {
                     value={draft}
                     onChange={setDraft}
                     onSend={handleSend}
+                    maxLength={config.maxQuestionLength}
                 />
             </Box>
         </Box>

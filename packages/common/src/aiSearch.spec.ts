@@ -1,4 +1,8 @@
-import { getAiSearchPrecomputedName, isAiSearchAvailable } from './aiSearch';
+import {
+    getAiSearchPrecomputedName,
+    isAiSearchAvailable,
+    isVectorPrecomputed,
+} from './aiSearch';
 
 describe('isAiSearchAvailable', () => {
     it.each([
@@ -26,5 +30,18 @@ describe('getAiSearchPrecomputedName', () => {
                 precomputedName: 'vectors',
             }),
         ).toBeNull();
+    });
+});
+
+describe('isVectorPrecomputed', () => {
+    it.each([
+        ['ezs:/precomputed/vectors', true],
+        ['http://workers.lodex-net:31976/precomputed/vectors', true],
+        ['http://workers:31976/precomputed/vectors?sid=lodex-a', true],
+        ['http://workers:31976/precomputed/vectors-v2', false],
+        ['https://data-computer.services.istex.fr/v1/lda', false],
+        [undefined, false],
+    ])('%s: %s', (webServiceUrl, expected) => {
+        expect(isVectorPrecomputed({ webServiceUrl })).toBe(expected);
     });
 });

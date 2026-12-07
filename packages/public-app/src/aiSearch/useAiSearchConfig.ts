@@ -5,6 +5,7 @@ export type AiSearchPublicConfig = {
     enabled: boolean;
     documentationUrl: string | null;
     pollIntervalMs: number;
+    maxQuestionLength: number;
 };
 
 export const DEFAULT_POLL_INTERVAL_MS = 2000;

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     AI_SEARCH_MENU_ITEM,
     AI_SEARCH_MENU_ROLE,
+    isVectorPrecomputed,
     toast,
     type AiSearchConfig,
 } from '@lodex/common';
@@ -45,7 +46,7 @@ export function useAiSearchConfig() {
             if (error) {
                 throw error;
             }
-            return response as { name: string }[];
+            return response as { name: string; webServiceUrl?: string }[];
         },
     });
 
@@ -84,7 +85,10 @@ export function useAiSearchConfig() {
     return {
         config: configQuery.data?.aiSearch as AiSearchConfig | undefined,
         isLoading: configQuery.isLoading || precomputedQuery.isLoading,
-        precomputedNames: (precomputedQuery.data || []).map(({ name }) => name),
+        // the routine can only search the result of the vectors script
+        precomputedNames: (precomputedQuery.data || [])
+            .filter(isVectorPrecomputed)
+            .map(({ name }) => name),
         // mutate never throws: a failure is reported by onError
         save: mutation.mutate,
         isSaving: mutation.isLoading,
