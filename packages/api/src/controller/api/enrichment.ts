@@ -231,7 +231,7 @@ export const launchAllEnrichment = async (ctx: Koa.Context) => {
 };
 
 export const retryEnrichmentOnFailedRow = async (ctx: any, id: any) => {
-    await queueEnrichmentJob(ctx, id, RETRY_ENRICHER);
+    await queueEnrichmentJob(ctx, id, RETRY_ENRICHER, { lifo: false });
     ctx.body = {
         status: 'pending',
     };

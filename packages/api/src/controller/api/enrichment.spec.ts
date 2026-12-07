@@ -519,7 +519,7 @@ describe('Enrichment controller', () => {
             expect(workerQueue?.add).toHaveBeenCalledWith(
                 'retry-enricher',
                 { id: 1, jobType: 'retry-enricher', tenant: 'test' },
-                { jobId: expect.any(String) },
+                { jobId: expect.any(String), lifo: false },
             );
         });
     });
