@@ -1,6 +1,6 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { useId, useMemo } from 'react';
-import { useFieldArray, useFormContext } from 'react-hook-form';
+import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 
 import type {
     Field,
@@ -45,6 +45,10 @@ export const TabGeneralComponent = ({
         () => (transformersArray.fields || []) as unknown as Transformer[],
         [transformersArray],
     );
+    // the fields of the array keep the args they were mounted with: the
+    // source rebuilds the operations from what is typed now
+    const liveTransformers = (useWatch({ control, name: 'transformers' }) ||
+        []) as Transformer[];
     const updateTransformers = transformersArray.replace;
 
     return (
@@ -72,7 +76,7 @@ export const TabGeneralComponent = ({
                 )}
             </Box>
             <SourceValueToggle
-                transformers={transformers}
+                transformers={liveTransformers}
                 updateTransformers={updateTransformers}
                 selectedSubresourceUri={subresourceUri}
                 arbitraryMode={arbitraryMode}

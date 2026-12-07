@@ -20,7 +20,7 @@ const duplicateField = async ({ fieldId }) => {
     // @ts-expect-error TS7031
     return fetch(request).then(({ response, error }) => {
         if (error) {
-            return [];
+            return null;
         }
         return response;
     });

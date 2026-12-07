@@ -17,6 +17,7 @@ import {
     DELETE_SUBRESOURCE,
     createSubresourceOptimistic,
     updateSubresourceOptimistic,
+    deleteSubresourceOptimistic,
     type SubResource,
 } from './index';
 import { getSubresourceFieldBody } from './subresourceSetup';
@@ -152,17 +153,39 @@ export function* handleUpdateSubresource({ payload: resource }) {
     return yield put(loadSubresources());
 }
 
-// @ts-expect-error TS7031
-export function* handleDeleteSubresource({ payload: id }) {
-    // @ts-expect-error TS7057
+export type DeleteSubresourcePayload = {
+    id: string;
+    onDone(): void;
+    onError(error: Error): void;
+};
+
+export function* handleDeleteSubresource({
+    payload: { id, onDone, onError },
+}: {
+    payload: DeleteSubresourcePayload;
+}): Generator<any, void, any> {
     const request = yield select(fromUser.getDeleteSubresourceRequest, id);
     const { error } = yield call(fetchSaga, request);
     if (error) {
+        onError(error);
         return;
     }
 
-    // @ts-expect-error TS7057
-    return yield put(loadSubresources());
+    // out of the list before any page picks it to show
+    yield put(deleteSubresourceOptimistic(id));
+    // its fields went with it
+    yield put(loadField());
+    yield put(loadSubresources());
+
+    const isPublished = yield select(fromPublication.hasPublishedDataset);
+    const isAutoPublication = yield select(
+        fromConfigTenant.isEnableAutoPublication,
+    );
+    if (isPublished && isAutoPublication) {
+        yield put(publish());
+    }
+
+    onDone();
 }
 
 export function* watchLoadSubresourcesRequest() {
