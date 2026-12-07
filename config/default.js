@@ -101,6 +101,44 @@ module.exports = {
             url: 'https://rag-tool.tdmservices.intra.inist.fr/v1/rag',
             timeout: 5000,
         },
+        // Recherche IA (ai-search.ini) : services RAG en mode historique explicite,
+        // l'historique de la discussion est envoyé à chaque appel
+        aiSearch: {
+            reformulate: {
+                url: 'https://rag-tool-2.tdmservices.intra.inist.fr/v1/reformulate',
+                timeout: 20000,
+            },
+            rerank: {
+                url: 'https://rag-tool-2.tdmservices.intra.inist.fr/v1/rerank',
+                size: 10,
+                // un appel au LLM, qui ne renvoie que des numéros de documents
+                timeout: 20000,
+            },
+            rag: {
+                url: 'https://rag-tool-2.tdmservices.intra.inist.fr/v1/rag',
+                // la génération varie beaucoup selon la charge du LLM (7 à 45 s mesurées
+                // pour la même question avec historique) : 60 s ne suffisaient pas toujours
+                timeout: 120000,
+            },
+        },
+    },
+    // Nombre de reverse proxies devant Lodex (ezmaster…) : ctx.ip est l'adresse
+    // ajoutée par le plus lointain d'entre eux dans X-Forwarded-For (app.maxIpsCount).
+    // 0 sans proxy devant : X-Forwarded-For est alors ignoré (le client peut le forger).
+    // Réglable par déploiement avec PROXY_HOPS.
+    proxyHops: Number(process.env.PROXY_HOPS ?? 1),
+    aiSearch: {
+        documentationUrl: '',
+        maxQuestionLength: 2000,
+        maxMessages: 100,
+        // the turns (question and answer) of the discussion sent with each question
+        maxHistoryTurns: 5,
+        pollIntervalMs: 2000,
+        rateLimit: {
+            perIpPerMinute: 10,
+            perIpPerDay: 100,
+            perTenantPerDay: 2000,
+        },
     },
     timeout: 90000, // 1 minute 30 pour essayer de se connecter à un webservices
     // URLConnect coupe tout l'échange (réponse comprise) au bout de son timeout : un flux du
