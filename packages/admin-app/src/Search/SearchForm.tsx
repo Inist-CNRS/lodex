@@ -1,29 +1,30 @@
 import React, { useEffect, useMemo } from 'react';
 import fieldApi from '../api/field';
-import SearchAutocomplete from '@lodex/frontend-common/fields/SearchAutocomplete';
 
 import {
-    Checkbox,
-    FormControl,
-    InputLabel,
-    List,
-    ListItem,
-    ListItemButton,
-    ListItemIcon,
-    ListItemText,
-    MenuItem,
-    Select,
+    ButtonBase,
+    Paper,
+    ToggleButton,
+    ToggleButtonGroup,
     Typography,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { Box } from '@mui/system';
-import { connect } from 'react-redux';
+import { connect, useDispatch, useStore } from 'react-redux';
 import { compose } from 'recompose';
-import { loadField } from '@lodex/frontend-common/fields/reducer';
+import {
+    configureFieldSuccess,
+    loadField,
+} from '@lodex/frontend-common/fields/reducer';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
+import type { SharedState } from '@lodex/frontend-common/sharedReducers';
 
 import { Overview, getFieldForSpecificScope, toast } from '@lodex/common';
-import FieldRepresentation from '@lodex/frontend-common/fields/FieldRepresentation';
 import withInitialData from '../withInitialData';
+import SearchFieldsTable, { type SearchField } from './SearchFieldsTable';
+import { ResultPreview } from './ResultPreview';
+import { SlotAutocomplete } from './SlotAutocomplete';
+import { fromPublicationPreview } from '../selectors';
 import { usePatchFieldOverview } from './usePatchFieldOverview';
 import { usePatchSortField } from './usePatchSortField';
 import { usePatchSortOrder } from './usePatchSortOrder';
@@ -65,12 +66,92 @@ const getResourceSortField = (fields) =>
 const getResourceSortOrder = (fields) =>
     getResourceSortField(fields)?.sortOrder || 'asc';
 
+const SECTION_IDS = ['search-fields', 'result-display'];
+
+// The section whose top went past the top of the page, or the last one once
+// the page is scrolled to its bottom.
+const useCurrentSection = () => {
+    const [currentSection, setCurrentSection] = React.useState(SECTION_IDS[0]);
+
+    useEffect(() => {
+        const onScroll = (event: Event) => {
+            const scroller =
+                event.target === document
+                    ? document.scrollingElement
+                    : event.target;
+            if (
+                !(scroller instanceof Element) ||
+                !scroller.contains(document.getElementById(SECTION_IDS[0]))
+            ) {
+                return;
+            }
+            if (
+                scroller.scrollTop + scroller.clientHeight >=
+                scroller.scrollHeight - 2
+            ) {
+                setCurrentSection(SECTION_IDS[SECTION_IDS.length - 1]);
+                return;
+            }
+            const passed = SECTION_IDS.filter(
+                (id) =>
+                    (document.getElementById(id)?.getBoundingClientRect().top ??
+                        Infinity) <= 120,
+            );
+            setCurrentSection(passed.at(-1) ?? SECTION_IDS[0]);
+        };
+        document.addEventListener('scroll', onScroll, {
+            capture: true,
+            passive: true,
+        });
+        return () =>
+            document.removeEventListener('scroll', onScroll, {
+                capture: true,
+            });
+    }, []);
+
+    return [currentSection, setCurrentSection] as const;
+};
+
+const SlotLabel = ({
+    htmlFor,
+    children,
+}: {
+    htmlFor: string;
+    children: React.ReactNode;
+}) => (
+    <Typography
+        component="label"
+        htmlFor={htmlFor}
+        variant="body2"
+        color="text.secondary"
+        sx={{ whiteSpace: 'nowrap' }}
+    >
+        {children}
+    </Typography>
+);
+
+const SectionHeading = ({ title, help }: { title: string; help: string }) => (
+    <Box mb={2}>
+        <Typography variant="h5" component="h2" fontWeight={400}>
+            {title}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+            {help}
+        </Typography>
+    </Box>
+);
+
 export type SearchFormProps = {
     fields: object[];
+    previewLines?: Record<string, unknown>[];
     loadField(...args: unknown[]): unknown;
 };
 
-export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
+export const SearchForm = ({
+    fields,
+    previewLines = [],
+    loadField,
+}: SearchFormProps) => {
     const { translate } = useTranslate();
     const fieldsResource = React.useMemo(
         () => getFieldForSpecificScope(fields, 'collection'),
@@ -84,14 +165,6 @@ export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
         });
         return filteredFields;
     }, [translate, fields]);
-
-    const [searchInFields, setSearchInFields] = React.useState(
-        getSearchableFields(fieldsResource),
-    );
-
-    const [facetChecked, setFacetChecked] = React.useState(
-        getFacetFields(fieldsResource),
-    );
 
     const {
         resourceTitle,
@@ -146,24 +219,54 @@ export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
     }, [loadField]);
 
     useEffect(() => {
-        setFacetChecked(getFacetFields(fieldsResource));
-        setSearchInFields(getSearchableFields(fieldsResource));
-    }, [fieldsResource, setSearchInFields, setFacetChecked]);
-
-    useEffect(() => {
         setResourceSortOrder(initialResourceSortOrder);
     }, [initialResourceSortOrder, setResourceSortOrder]);
 
-    // We could lower the complexity with only one map. But it's more readable like this. And the performance is not a problem here.
+    // The checkboxes read the fields of the store, which every toggle updates
+    // at once: a local copy would be reset by any store change.
+    const searchableNames = useMemo(
+        // @ts-expect-error TS7006
+        () => getSearchableFields(fieldsResource).map((field) => field.name),
+        [fieldsResource],
+    );
+    const facetNames = useMemo(
+        // @ts-expect-error TS7006
+        () => getFacetFields(fieldsResource).map((field) => field.name),
+        [fieldsResource],
+    );
 
-    // @ts-expect-error TS7006
-    const handleSearchInFieldsChange = async (event, value) => {
-        setSearchInFields(value);
-        const res = await fieldApi.patchSearchableFields(value);
+    const dispatch = useDispatch();
+    const store = useStore<SharedState>();
+    // From the latest state, so that reverting a failed save of a field keeps
+    // what changed meanwhile on the other fields. No admin saga listens to
+    // configureFieldSuccess: it only replaces the field in the store.
+    const setFieldProps = (name: string, props: object) => {
+        const field = fromFields.getFieldByName(store.getState(), name);
+        dispatch(configureFieldSuccess({ field: { ...field, ...props } }));
+    };
+
+    // The api takes the whole list: one save at a time keeps their order.
+    const [isSavingSearchable, setIsSavingSearchable] = React.useState(false);
+
+    const handleSearchableToggle = async (field: SearchField) => {
+        const searchable = !searchableNames.includes(field.name);
+        setFieldProps(field.name, { searchable });
+        setIsSavingSearchable(true);
+        const res = await fieldApi.patchSearchableFields(
+            fieldsResource.filter(
+                // @ts-expect-error TS7006
+                (item) =>
+                    item.name === field.name ? searchable : item.searchable,
+            ),
+        );
+        setIsSavingSearchable(false);
         if (!res) {
             toast(translate('searchable_error'), {
                 type: 'error',
             });
+            // the server saves the flags before indexing them: a failed save
+            // may have stored them anyway, so show what the server has
+            loadField();
         }
     };
 
@@ -248,240 +351,294 @@ export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
         });
     };
 
-    // @ts-expect-error TS7006
-    const handleResourceSortOrderChange = async (event) => {
-        setResourceSortOrder(event.target.value);
+    const handleResourceSortOrderChange = (
+        _event: unknown,
+        sortOrder: 'asc' | 'desc' | null,
+    ) => {
+        // a click on the selected button unselects it: keep the current order
+        if (!sortOrder) {
+            return;
+        }
+        setResourceSortOrder(sortOrder);
         // @ts-expect-error TS2345
-        patchSortOrderMutation.mutate({
-            sortOrder: event.target.value,
-        });
+        patchSortOrderMutation.mutate({ sortOrder });
     };
 
-    // @ts-expect-error TS7006
-    const handleFacetCheckedChange = async (value) => {
-        const currentIndex = facetChecked.findIndex(
-            // @ts-expect-error TS7006
-            (item) => item.name === value.name,
+    // Each facet save republishes the facets of its field (delete, then
+    // insert): two saves of one field at once would store its values twice.
+    const [savingFacetNames, setSavingFacetNames] = React.useState<string[]>(
+        [],
+    );
+
+    const handleFacetToggle = async (field: SearchField) => {
+        const isFacet = !facetNames.includes(field.name);
+        setFieldProps(field.name, { isFacet });
+        setSavingFacetNames((names) => [...names, field.name]);
+        const res = await fieldApi.patchField({ _id: field._id, isFacet });
+        setSavingFacetNames((names) =>
+            names.filter((name) => name !== field.name),
         );
-        const oldChecked = [...facetChecked];
-        const newChecked = [...facetChecked];
-
-        if (currentIndex === -1) {
-            newChecked.push(value);
-        } else {
-            newChecked.splice(currentIndex, 1);
-        }
-
-        setFacetChecked(newChecked);
-
-        const { _id } = value;
-        const res = await fieldApi.patchField({
-            _id,
-            isFacet: currentIndex === -1,
-        });
         if (!res) {
             toast(translate('facet_error'), {
                 type: 'error',
             });
-            setFacetChecked(oldChecked);
+            setFieldProps(field.name, { isFacet: !isFacet });
         }
     };
 
-    return (
-        <Box>
-            <Box display="flex" flexDirection="column" mb={5}>
-                <Typography variant="caption">
-                    {translate('search_input')}
-                </Typography>
-                <Box sx={{ border: '1px dashed', padding: 2 }}>
-                    <SearchAutocomplete
-                        testId="autocomplete_search_in_fields"
-                        translation={translate('search_in_fields')}
-                        fields={fieldsResource}
-                        onChange={handleSearchInFieldsChange}
-                        value={searchInFields}
-                        multiple
-                        clearText={translate('clear')}
-                    />
-                </Box>
-            </Box>
+    const [currentSection, setCurrentSection] = useCurrentSection();
+    const sections = [
+        {
+            id: 'search-fields',
+            label: translate('search_fields_section'),
+            summary: translate('search_menu_fields_summary', {
+                count: fieldsResource.length,
+                search: searchableNames.length,
+                facets: facetNames.length,
+            }),
+        },
+        {
+            id: 'result-display',
+            label: translate('result_display_section'),
+            summary: translate('search_menu_result_summary', {
+                count: sortableFields.length,
+                sort: resourceSortField?.label ?? translate('sort_relevance'),
+            }),
+        },
+    ];
 
-            <Box display="flex" alignItems={'stretch'} gap="5rem">
+    return (
+        <Box paddingY={4}>
+            <Box
+                display="grid"
+                gridTemplateColumns="200px minmax(0, 1fr)"
+                gap={3}
+                alignItems="start"
+            >
                 <Box
+                    component="nav"
+                    position="sticky"
+                    top={80}
                     display="flex"
-                    flex={3}
                     flexDirection="column"
-                    overflow="auto"
+                    gap={0.5}
+                    aria-label={translate('search_page')}
                 >
-                    <Typography variant="caption">
-                        {translate('facets')}
-                    </Typography>
-                    <Box sx={{ border: '1px dashed' }}>
-                        <List
-                            sx={{
-                                width: '100%',
-                                bgcolor: 'background.paper',
-                                maxHeight: 300,
-                                overflow: 'auto',
-                                padding: 0,
+                    {sections.map(({ id, label, summary }) => (
+                        <ButtonBase
+                            key={id}
+                            aria-current={
+                                id === currentSection ? 'true' : undefined
+                            }
+                            sx={(theme) => ({
+                                display: 'block',
+                                textAlign: 'left',
+                                borderRadius: 1,
+                                paddingX: 2,
+                                paddingY: 1,
+                                backgroundColor:
+                                    id === currentSection
+                                        ? alpha(
+                                              theme.palette.primary.main,
+                                              0.12,
+                                          )
+                                        : 'transparent',
+                                '&:hover': {
+                                    backgroundColor: alpha(
+                                        theme.palette.primary.main,
+                                        0.06,
+                                    ),
+                                },
+                            })}
+                            onClick={() => {
+                                setCurrentSection(id);
+                                document
+                                    .getElementById(id)
+                                    ?.scrollIntoView({ behavior: 'smooth' });
                             }}
                         >
-                            {/*
-                             // @ts-expect-error TS7006 */}
-                            {fieldsResource?.map((field) => {
-                                const labelId = `checkbox-list-label-${field.name}`;
-
-                                return (
-                                    <ListItem
-                                        key={field.name}
-                                        disablePadding
-                                        dense
-                                    >
-                                        <ListItemButton
-                                            onClick={() =>
-                                                handleFacetCheckedChange(field)
-                                            }
-                                        >
-                                            <ListItemIcon
-                                                sx={{
-                                                    minWidth: '30px',
-                                                    padding: 0,
-                                                }}
-                                            >
-                                                <Checkbox
-                                                    edge="start"
-                                                    checked={
-                                                        facetChecked.findIndex(
-                                                            // @ts-expect-error TS7006
-                                                            (item) =>
-                                                                item.name ===
-                                                                field.name,
-                                                        ) !== -1
-                                                    }
-                                                    tabIndex={-1}
-                                                    disableRipple
-                                                    inputProps={{
-                                                        'aria-labelledby':
-                                                            labelId,
-                                                    }}
-                                                    sx={{
-                                                        padding: 0,
-                                                    }}
-                                                />
-                                            </ListItemIcon>
-                                            <ListItemText
-                                                id={labelId}
-                                                primary={
-                                                    <FieldRepresentation
-                                                        field={field}
-                                                    />
-                                                }
-                                            />
-                                        </ListItemButton>
-                                    </ListItem>
-                                );
-                            })}
-                        </List>
-                    </Box>
+                            <Typography variant="body2" fontWeight={600}>
+                                {label}
+                            </Typography>
+                            <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                display="block"
+                            >
+                                {summary}
+                            </Typography>
+                        </ButtonBase>
+                    ))}
                 </Box>
 
-                <Box display="flex" flex={7} flexDirection="column">
-                    <Typography variant="caption">
-                        {translate('search_syndication')}
-                    </Typography>
+                <Box display="flex" flexDirection="column" gap={3}>
                     <Box
-                        display="flex"
-                        flexDirection="column"
-                        justifyContent={'space-between'}
-                        sx={{
-                            border: '1px dashed',
-                            padding: 2,
-                            flexGrow: 1,
-                            gap: 2,
-                        }}
+                        component="section"
+                        id="search-fields"
+                        sx={{ scrollMarginTop: 80 }}
                     >
-                        <SearchAutocomplete
-                            testId={`autocomplete_search_syndication_${Overview.RESOURCE_TITLE}`}
-                            translation={translate('resource_title')}
-                            fields={fieldsForResourceSyndication}
-                            onChange={handleSResourceTitle}
-                            value={resourceTitle}
-                            clearText={translate('clear')}
-                            isLoading={isPending}
+                        <Typography
+                            variant="overline"
+                            color="primary"
+                            fontWeight="bold"
+                            component="h1"
+                            lineHeight={1.5}
+                        >
+                            {translate('search_page')}
+                        </Typography>
+                        <SectionHeading
+                            title={translate('search_fields_section')}
+                            help={translate('search_fields_help')}
                         />
-                        {/* Resource detail 3 is used as subtitle. */}
-                        <SearchAutocomplete
-                            testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_3}`}
-                            translation={translate('resource_detail_third')}
-                            fields={fieldsForResourceSyndication}
-                            onChange={handleSResourceDetailThird}
-                            value={resourceDetailThird}
-                            clearText={translate('clear')}
-                            isLoading={isPending}
+                        <SearchFieldsTable
+                            fields={fieldsResource}
+                            searchableNames={searchableNames}
+                            facetNames={facetNames}
+                            onToggleSearchable={handleSearchableToggle}
+                            onToggleFacet={handleFacetToggle}
+                            isSavingSearchable={isSavingSearchable}
+                            savingFacetNames={savingFacetNames}
                         />
-                        <SearchAutocomplete
-                            testId={`autocomplete_search_syndication_${Overview.RESOURCE_DESCRIPTION}`}
-                            translation={translate('resource_description')}
-                            fields={fieldsForResourceSyndication}
-                            onChange={handleSResourceDescription}
-                            value={resourceDescription}
-                            clearText={translate('clear')}
-                            isLoading={isPending}
-                        />
-                        <Box display="flex" gap="2rem">
-                            <SearchAutocomplete
-                                testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_1}`}
-                                translation={translate('resource_detail_first')}
-                                fields={fieldsForResourceSyndication}
-                                onChange={handleSResourceDetailFirst}
-                                value={resourceDetailFirst}
-                                clearText={translate('clear')}
-                                isLoading={isPending}
-                            />
-                            <SearchAutocomplete
-                                testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_2}`}
-                                translation={translate(
-                                    'resource_detail_second',
-                                )}
-                                fields={fieldsForResourceSyndication}
-                                onChange={handleSResourceDetailSecond}
-                                value={resourceDetailSecond}
-                                clearText={translate('clear')}
-                                isLoading={isPending}
-                            />
-                        </Box>
+                    </Box>
 
-                        <Box display="flex" gap="2rem">
-                            <SearchAutocomplete
-                                testId={`autocomplete_resource_sort_field`}
-                                translation={translate('resource_sort_field')}
-                                fields={sortableFields}
-                                onChange={handleResourceSortFieldChange}
-                                value={resourceSortField}
-                                clearText={translate('clear')}
-                                isLoading={isPending}
-                            />
-
-                            <FormControl fullWidth>
-                                <InputLabel id="sort-order-label">
-                                    {translate('resource_sort_order')}
-                                </InputLabel>
-                                <Select
-                                    labelId="sort-order-label"
-                                    value={resourceSortOrder}
-                                    label={translate('resource_sort_order')}
-                                    onChange={handleResourceSortOrderChange}
-                                    disabled={isPending}
+                    <Box
+                        component="section"
+                        id="result-display"
+                        sx={{ scrollMarginTop: 80 }}
+                    >
+                        <SectionHeading
+                            title={translate('result_display_section')}
+                            help={translate('result_display_help')}
+                        />
+                        <Paper variant="outlined" sx={{ padding: 2 }}>
+                            <Box
+                                display="grid"
+                                gridTemplateColumns="max-content minmax(0, 1fr)"
+                                columnGap={2}
+                                rowGap={1.5}
+                                alignItems="center"
+                            >
+                                <SlotLabel htmlFor="slot-title">
+                                    {translate('slot_title')}
+                                </SlotLabel>
+                                <SlotAutocomplete
+                                    id="slot-title"
+                                    testId={`autocomplete_search_syndication_${Overview.RESOURCE_TITLE}`}
+                                    fields={fieldsForResourceSyndication}
+                                    onChange={handleSResourceTitle}
+                                    value={resourceTitle}
+                                    clearText={translate('clear')}
+                                    isLoading={isPending}
+                                />
+                                {/* Resource detail 3 is used as subtitle. */}
+                                <SlotLabel htmlFor="slot-subtitle">
+                                    {translate('slot_subtitle')}
+                                </SlotLabel>
+                                <SlotAutocomplete
+                                    id="slot-subtitle"
+                                    testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_3}`}
+                                    fields={fieldsForResourceSyndication}
+                                    onChange={handleSResourceDetailThird}
+                                    value={resourceDetailThird}
+                                    clearText={translate('clear')}
+                                    isLoading={isPending}
+                                />
+                                <SlotLabel htmlFor="slot-description">
+                                    {translate('slot_description')}
+                                </SlotLabel>
+                                <SlotAutocomplete
+                                    id="slot-description"
+                                    testId={`autocomplete_search_syndication_${Overview.RESOURCE_DESCRIPTION}`}
+                                    fields={fieldsForResourceSyndication}
+                                    onChange={handleSResourceDescription}
+                                    value={resourceDescription}
+                                    clearText={translate('clear')}
+                                    isLoading={isPending}
+                                />
+                                <SlotLabel htmlFor="slot-detail-1">
+                                    {translate('slot_detail_1')}
+                                </SlotLabel>
+                                <Box display="flex" gap={2} alignItems="center">
+                                    <SlotAutocomplete
+                                        id="slot-detail-1"
+                                        testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_1}`}
+                                        fields={fieldsForResourceSyndication}
+                                        onChange={handleSResourceDetailFirst}
+                                        value={resourceDetailFirst}
+                                        clearText={translate('clear')}
+                                        isLoading={isPending}
+                                    />
+                                    <SlotLabel htmlFor="slot-detail-2">
+                                        {translate('slot_detail_2')}
+                                    </SlotLabel>
+                                    <SlotAutocomplete
+                                        id="slot-detail-2"
+                                        testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_2}`}
+                                        fields={fieldsForResourceSyndication}
+                                        onChange={handleSResourceDetailSecond}
+                                        value={resourceDetailSecond}
+                                        clearText={translate('clear')}
+                                        isLoading={isPending}
+                                    />
+                                </Box>
+                                <SlotLabel htmlFor="slot-sort">
+                                    {translate('resource_sort_default')}
+                                </SlotLabel>
+                                <Box display="flex" gap={1} alignItems="center">
+                                    <SlotAutocomplete
+                                        id="slot-sort"
+                                        testId="autocomplete_resource_sort_field"
+                                        placeholder={translate(
+                                            'resource_sort_none',
+                                        )}
+                                        fields={sortableFields}
+                                        onChange={handleResourceSortFieldChange}
+                                        value={resourceSortField}
+                                        clearText={translate('clear')}
+                                        isLoading={isPending}
+                                    />
+                                    <ToggleButtonGroup
+                                        exclusive
+                                        size="small"
+                                        color="primary"
+                                        value={resourceSortOrder}
+                                        onChange={handleResourceSortOrderChange}
+                                        disabled={isPending}
+                                        aria-label={translate(
+                                            'resource_sort_order',
+                                        )}
+                                        sx={{ flexShrink: 0 }}
+                                    >
+                                        <ToggleButton value="asc">
+                                            ↑ {translate('asc')}
+                                        </ToggleButton>
+                                        <ToggleButton value="desc">
+                                            ↓ {translate('desc')}
+                                        </ToggleButton>
+                                    </ToggleButtonGroup>
+                                </Box>
+                                <Typography
+                                    variant="caption"
+                                    color="text.secondary"
+                                    gridColumn={2}
+                                    mt={-1}
                                 >
-                                    <MenuItem value="asc">
-                                        {translate('asc')}
-                                    </MenuItem>
-                                    <MenuItem value="desc">
-                                        {translate('desc')}
-                                    </MenuItem>
-                                </Select>
-                            </FormControl>
-                        </Box>
+                                    {translate('resource_sort_hint')}
+                                </Typography>
+                            </Box>
+                            <Box mt={3}>
+                                <ResultPreview
+                                    lines={previewLines}
+                                    slotFields={{
+                                        title: resourceTitle,
+                                        subtitle: resourceDetailThird,
+                                        description: resourceDescription,
+                                        detail1: resourceDetailFirst,
+                                        detail2: resourceDetailSecond,
+                                    }}
+                                />
+                            </Box>
+                        </Paper>
                     </Box>
                 </Box>
             </Box>
@@ -496,6 +653,7 @@ const mapStateToProps = (state) => {
         fields: [...fromFields.getFields(state)].sort((a, b) =>
             a.label.localeCompare(b.label),
         ),
+        previewLines: fromPublicationPreview.getPublicationPreview(state),
     };
 };
 

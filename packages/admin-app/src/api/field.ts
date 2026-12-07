@@ -45,7 +45,7 @@ const patchField = async (field) => {
     // @ts-expect-error TS7031
     return fetch(request).then(({ response, error }) => {
         if (error) {
-            return error;
+            return null;
         }
         return response;
     });
@@ -100,7 +100,7 @@ const patchSearchableFields = async (fields) => {
     // @ts-expect-error TS7031
     return fetch(request).then(({ response, error }) => {
         if (error) {
-            return error;
+            return null;
         }
         store.dispatch(saveFieldSuccess());
         return response;
