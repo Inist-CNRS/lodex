@@ -6,6 +6,7 @@ import route from 'koa-route';
 import { z } from 'zod';
 
 import { checkForbiddenNames, cleanUpTenantName } from '@lodex/common';
+import { getBaseUrl } from '../services/baseUrl';
 import { acquireCreationLock } from '../services/creationLock';
 import getLogger from '../services/logger';
 import { getInstanceCreationMail } from '../services/mail/getInstanceCreationMail';
@@ -37,13 +38,6 @@ const hasRemainingData = async (name: string) => {
         }
     }
     return false;
-};
-
-// Only the configured public URL: the headers of a request can be forged to
-// send a link to another site
-const getPublicUrl = () => {
-    const url = config.has('baseURL') ? String(config.get('baseURL')) : '';
-    return /^https?:\/\/[^/]/.test(url) ? url.replace(/\/+$/, '') : null;
 };
 
 const getClientDescription = (ctx: any) =>
@@ -96,16 +90,6 @@ export const postStartInstance = async (ctx: any) => {
         return fail(ctx, 400, `Le nom « ${name} » n’est pas autorisé.`);
     }
 
-    const publicUrl = getPublicUrl();
-    if (!publicUrl) {
-        getLogger().error('Cannot start an instance: baseURL is not set');
-        return fail(
-            ctx,
-            503,
-            'La création d’instance n’est pas configurée sur ce serveur.',
-        );
-    }
-
     let lock: Awaited<ReturnType<typeof acquireCreationLock>> | undefined;
     let creationStarted = false;
 
@@ -143,7 +127,7 @@ export const postStartInstance = async (ctx: any) => {
                 to: email,
                 ...getInstanceCreationMail({
                     name,
-                    instanceUrl: `${publicUrl}/instance/${name}`,
+                    instanceUrl: `${getBaseUrl()}/instance/${name}`,
                     username: name,
                     password,
                 }),
