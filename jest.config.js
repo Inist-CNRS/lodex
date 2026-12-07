@@ -65,6 +65,7 @@ module.exports = {
             testPathIgnorePatterns: ['build'],
             moduleNameMapper: {
                 '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
+                '\\.(png|jpe?g|webp|svg)$': `${__dirname}/fileStub.js`,
             },
             moduleFileExtensions: ['js', 'json', 'jsx', 'mjs', 'ts', 'tsx'],
             transformIgnorePatterns: [

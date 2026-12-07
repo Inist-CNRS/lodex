@@ -15,6 +15,7 @@ import {
 } from '../../services/launchTasks';
 import { refusedDuringSiteGeneration } from '../../services/siteGeneration/siteGeneration';
 import { getPrecomputedDataPreview } from '../../services/precomputed/precomputed';
+import { followAiSearchPrecomputed } from '../../services/aiSearch/followPrecomputed';
 import type { AppContext } from '../../services/repositoryMiddleware';
 import { PRECOMPUTER } from '../../workers/precomputer';
 import { cancelJob } from '../../workers/tools';
@@ -84,7 +85,15 @@ export const putPrecomputed = async (
     const newPrecomputed = ctx.request.body;
 
     try {
-        ctx.body = await ctx.precomputed.update(id, newPrecomputed);
+        // the previous name, only when the AI search may be using it
+        const previous = ctx.configTenant?.aiSearch?.precomputedName
+            ? await ctx.precomputed.findOneById(id)
+            : null;
+        const updated = await ctx.precomputed.update(id, newPrecomputed);
+        if (updated) {
+            await followAiSearchPrecomputed(ctx, previous?.name, updated.name);
+        }
+        ctx.body = updated;
     } catch (error) {
         ctx.status = 403;
         ctx.body = { error: (error as Error).message };
@@ -100,6 +109,7 @@ export const deletePrecomputed = async (
         const precomputed = await ctx.precomputed.findOneById(id);
         await cancelJob(ctx, PRECOMPUTER, precomputed?.name);
         await ctx.precomputed.delete(id);
+        await followAiSearchPrecomputed(ctx, precomputed?.name, null);
         ctx.status = 200;
         ctx.body = { message: 'ok' };
     } catch (error) {

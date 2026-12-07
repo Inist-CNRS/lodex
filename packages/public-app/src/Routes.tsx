@@ -12,6 +12,7 @@ import ScrollToTop from './ScrollToTop';
 import Version from './Version';
 import { default as Breadcrumb } from './breadcrumb/Breadcrumb';
 import { loadDisplayConfig } from './displayConfig/reducer';
+import { AiSearchPage } from './aiSearch/AiSearchPage';
 import GraphPage from './graph/GraphPage';
 import { default as NavBar } from './menu/NavBar';
 import { loadMenu } from './menu/reducer';
@@ -81,6 +82,8 @@ const Routes = (props: RoutesProps) => {
                             <GraphPage {...props} tenant={tenant} />
                         )}
                     />
+
+                    <Route exact path="/ai-search" component={AiSearchPage} />
 
                     <Route path="/login" component={Login} />
 
