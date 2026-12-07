@@ -10,6 +10,8 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import HomeIcon from '@mui/icons-material/Home';
+import KeyboardDoubleArrowLeftIcon from '@mui/icons-material/KeyboardDoubleArrowLeft';
+import KeyboardDoubleArrowRightIcon from '@mui/icons-material/KeyboardDoubleArrowRight';
 import ManageSearchIcon from '@mui/icons-material/ManageSearch';
 import MemoryIcon from '@mui/icons-material/Memory';
 import TableChartIcon from '@mui/icons-material/TableChart';
@@ -26,10 +28,13 @@ import {
     ListItemText,
     ListSubheader,
     Stack,
+    Tooltip,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import {
+    createContext,
     Fragment,
+    useContext,
     useEffect,
     useState,
     type ReactElement,
@@ -49,6 +54,30 @@ import { fromPublication, fromSubresources } from '../selectors';
 import { SubresourcePanel } from '../subresource/SubresourcePanel';
 
 export const SIDEBAR_WIDTH = 226;
+export const SIDEBAR_COLLAPSED_WIDTH = 56;
+const COLLAPSED_KEY = 'lodex-admin-sidebar-collapsed';
+
+// Folded, the sidebar shows its icons only, their names in tooltips
+const FoldContext = createContext({ isFolded: false, unfold: () => {} });
+
+// the label of an icon alone, on its right. Always there, empty when unfolded:
+// a wrapper coming and going would remount the item, which loses the focus
+const FoldTooltip = ({
+    title,
+    children,
+}: {
+    title: string;
+    children: ReactElement;
+}) => {
+    const { isFolded } = useContext(FoldContext);
+    return (
+        <Tooltip title={isFolded ? title : ''} placement="right">
+            {children}
+        </Tooltip>
+    );
+};
+
+const foldedItemSx = { justifyContent: 'center', px: 0 };
 
 type NavItem = {
     to: string;
@@ -85,28 +114,36 @@ const NavItemLink = ({
     isActive: boolean;
     onNavigate?(): void;
     sx?: object;
-}) => (
-    <ListItemButton
-        component={NavLink}
-        to={item.to}
-        // NavLink would mark every link of the path active, query aside
-        isActive={() => isActive}
-        onClick={onNavigate}
-        selected={isActive}
-        aria-current={isActive ? 'page' : undefined}
-        sx={{ ...navItemSx, ...sx }}
-    >
-        {item.icon && (
-            <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
-                {item.icon}
-            </ListItemIcon>
-        )}
-        <ListItemText
-            primary={item.label}
-            primaryTypographyProps={navTextProps}
-        />
-    </ListItemButton>
-);
+}) => {
+    const { isFolded } = useContext(FoldContext);
+    return (
+        <FoldTooltip title={item.label}>
+            <ListItemButton
+                component={NavLink}
+                to={item.to}
+                // NavLink would mark every link of the path active, query aside
+                isActive={() => isActive}
+                onClick={onNavigate}
+                selected={isActive}
+                aria-current={isActive ? 'page' : undefined}
+                aria-label={isFolded ? item.label : undefined}
+                sx={{ ...navItemSx, ...sx, ...(isFolded && foldedItemSx) }}
+            >
+                {item.icon && (
+                    <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
+                        {item.icon}
+                    </ListItemIcon>
+                )}
+                {!isFolded && (
+                    <ListItemText
+                        primary={item.label}
+                        primaryTypographyProps={navTextProps}
+                    />
+                )}
+            </ListItemButton>
+        </FoldTooltip>
+    );
+};
 
 const PRECOMPUTATION_PATH = '/data/existing/precomputation';
 
@@ -125,51 +162,76 @@ const NavAccordion = ({
     isShown: boolean;
     children: ReactNode;
 }) => {
+    const { isFolded, unfold } = useContext(FoldContext);
     const [isOpen, setIsOpen] = useState(isShown);
     useEffect(() => {
         if (isShown) setIsOpen(true);
     }, [isShown]);
+    // folded, its entries cannot show: the icon unfolds the sidebar on them
+    const isListed = isOpen && !isFolded;
 
     return (
         <>
-            <ListItemButton
-                onClick={() => setIsOpen(!isOpen)}
-                aria-expanded={isOpen}
-                // closed, it is the only mark of where we are
-                selected={isShown && !isOpen}
-                // tighter on the right, so that the label fits on one line
-                sx={{ ...navItemSx, pr: 0.75 }}
-            >
-                <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
-                    {icon}
-                </ListItemIcon>
-                <ListItemText
-                    primary={label}
-                    primaryTypographyProps={navTextProps}
-                />
-                <Box
-                    component="span"
-                    sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}
+            <FoldTooltip title={label}>
+                <ListItemButton
+                    onClick={() => {
+                        if (isFolded) {
+                            unfold();
+                            setIsOpen(true);
+                        } else {
+                            setIsOpen(!isOpen);
+                        }
+                    }}
+                    aria-expanded={isListed}
+                    aria-label={isFolded ? label : undefined}
+                    // closed, it is the only mark of where we are
+                    selected={isShown && !isListed}
+                    // tighter on the right, so that the label fits on one line
+                    sx={{
+                        ...navItemSx,
+                        pr: 0.75,
+                        ...(isFolded && foldedItemSx),
+                    }}
                 >
-                    <Box
-                        component="span"
-                        sx={{
-                            fontSize: 11,
-                            px: 0.625,
-                            borderRadius: 2.5,
-                            bgcolor: 'action.hover',
-                        }}
-                    >
-                        {count}
-                    </Box>
-                    {isOpen ? (
-                        <ExpandLessIcon fontSize="small" />
-                    ) : (
-                        <ExpandMoreIcon fontSize="small" />
+                    <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
+                        {icon}
+                    </ListItemIcon>
+                    {!isFolded && (
+                        <>
+                            <ListItemText
+                                primary={label}
+                                primaryTypographyProps={navTextProps}
+                            />
+                            <Box
+                                component="span"
+                                sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 0.25,
+                                }}
+                            >
+                                <Box
+                                    component="span"
+                                    sx={{
+                                        fontSize: 11,
+                                        px: 0.625,
+                                        borderRadius: 2.5,
+                                        bgcolor: 'action.hover',
+                                    }}
+                                >
+                                    {count}
+                                </Box>
+                                {isOpen ? (
+                                    <ExpandLessIcon fontSize="small" />
+                                ) : (
+                                    <ExpandMoreIcon fontSize="small" />
+                                )}
+                            </Box>
+                        </>
                     )}
-                </Box>
-            </ListItemButton>
-            <Collapse in={isOpen} unmountOnExit>
+                </ListItemButton>
+            </FoldTooltip>
+            <Collapse in={isListed} unmountOnExit>
                 {/* a line from the left of the header icon ties the entries to it */}
                 <Box
                     sx={{
@@ -309,17 +371,19 @@ const NavGroup = ({
         dense
         disablePadding
         subheader={
-            <ListSubheader
-                disableSticky
-                sx={{
-                    backgroundColor: 'transparent',
-                    lineHeight: '32px',
-                    fontSize: 11,
-                    px: 1.25,
-                }}
-            >
-                {title}
-            </ListSubheader>
+            !useContext(FoldContext).isFolded && (
+                <ListSubheader
+                    disableSticky
+                    sx={{
+                        backgroundColor: 'transparent',
+                        lineHeight: '32px',
+                        fontSize: 11,
+                        px: 1.25,
+                    }}
+                >
+                    {title}
+                </ListSubheader>
+            )
         }
     >
         {children}
@@ -474,26 +538,79 @@ export const SidebarNavigation = ({ onNavigate }: { onNavigate?(): void }) => {
     );
 };
 
-// Left column on desktop, sticking below the top bar
-export const Sidebar = ({ top }: { top: number }) => (
-    <Box
-        sx={{
-            width: SIDEBAR_WIDTH,
-            flex: 'none',
-            position: 'sticky',
-            top,
-            alignSelf: 'flex-start',
-            height: `calc(100vh - ${top}px)`,
-            overflowY: 'auto',
-            p: 0.75,
-            borderRight: 1,
-            borderColor: 'divider',
-            backgroundColor: 'background.default',
-        }}
-    >
-        <SidebarNavigation />
-    </Box>
-);
+const readFolded = () => {
+    try {
+        return localStorage.getItem(COLLAPSED_KEY) === 'true';
+    } catch {
+        return false;
+    }
+};
+
+// Left column on desktop, sticking below the top bar; it folds to its icons
+export const Sidebar = ({ top }: { top: number }) => {
+    const { translate } = useTranslate();
+    const [isFolded, setFolded] = useState(readFolded);
+    const fold = (folded: boolean) => {
+        setFolded(folded);
+        try {
+            localStorage.setItem(COLLAPSED_KEY, String(folded));
+        } catch {
+            // the choice lasts for this page only
+        }
+    };
+    const toggleLabel = translate(isFolded ? 'expand_menu' : 'collapse_menu');
+
+    return (
+        <Box
+            sx={{
+                width: isFolded ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_WIDTH,
+                transition: (theme) =>
+                    theme.transitions.create('width', {
+                        duration: theme.transitions.duration.shorter,
+                    }),
+                display: 'flex',
+                flexDirection: 'column',
+                overflowX: 'hidden',
+                flex: 'none',
+                position: 'sticky',
+                top,
+                alignSelf: 'flex-start',
+                height: `calc(100vh - ${top}px)`,
+                p: 0.75,
+                borderRight: 1,
+                borderColor: 'divider',
+                backgroundColor: 'background.default',
+            }}
+        >
+            {/* scrolls alone: the fold button stays at the bottom */}
+            <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+                <FoldContext.Provider
+                    value={{ isFolded, unfold: () => fold(false) }}
+                >
+                    <SidebarNavigation />
+                </FoldContext.Provider>
+            </Box>
+            <Tooltip title={toggleLabel} placement="right">
+                <IconButton
+                    onClick={() => fold(!isFolded)}
+                    aria-label={toggleLabel}
+                    size="small"
+                    sx={{
+                        mt: 'auto',
+                        alignSelf: isFolded ? 'center' : 'flex-end',
+                        color: 'text.secondary',
+                    }}
+                >
+                    {isFolded ? (
+                        <KeyboardDoubleArrowRightIcon fontSize="small" />
+                    ) : (
+                        <KeyboardDoubleArrowLeftIcon fontSize="small" />
+                    )}
+                </IconButton>
+            </Tooltip>
+        </Box>
+    );
+};
 
 type MobileNavigationProps = {
     open: boolean;
