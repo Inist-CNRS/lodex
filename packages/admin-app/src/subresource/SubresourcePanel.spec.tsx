@@ -136,6 +136,25 @@ describe('SubresourcePanelView', () => {
         expect(create).toBeDisabled();
     });
 
+    it('offers a column with no object in the excerpt, saying so', async () => {
+        const user = userEvent.setup();
+        renderView({
+            candidates: [
+                ...candidates,
+                { column: 'notes', count: 0, keys: [], usedBy: null },
+            ],
+        });
+        await user.click(
+            screen.getByRole('combobox', { name: 'subresource_column' }),
+        );
+
+        expect(
+            within(screen.getByRole('listbox')).getByRole('option', {
+                name: /^notes/,
+            }),
+        ).toHaveTextContent('subresource_no_object');
+    });
+
     it('says when no column can make a subresource', () => {
         renderView({ candidates: [] });
         expect(screen.getByText('subresource_no_column')).toBeInTheDocument();
@@ -205,6 +224,24 @@ describe('SubresourcePanelView', () => {
             expect(
                 screen.getByRole('combobox', { name: 'subresource_column' }),
             ).toHaveTextContent('gone');
+        });
+
+        it('saves an old subresource that has no column', async () => {
+            const user = userEvent.setup();
+            const { onSubmit } = renderView({
+                mode: 'edit',
+                candidates: [],
+                initialValues: { ...subresource, path: '' },
+            });
+            await user.clear(nameInput());
+            await user.type(nameInput(), 'Writers');
+            await user.click(screen.getByRole('button', { name: 'save' }));
+
+            expect(onSubmit).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    resource: { name: 'Writers', path: '', identifier: 'id' },
+                }),
+            );
         });
 
         it('deletes after confirm', async () => {
