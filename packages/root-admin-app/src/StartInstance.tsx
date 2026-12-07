@@ -48,6 +48,19 @@ const StartInstance = () => {
         document.title = translate('start_instance_document_title');
     }, [translate]);
 
+    useEffect(() => {
+        // the form stays usable without it: any failure is ignored
+        fetch('/startInstance', { headers: { Accept: 'application/json' } })
+            .then((response) => (response.ok ? response.json() : null))
+            .then((session) => {
+                if (session?.email) {
+                    // never overwrite what has already been typed
+                    setEmail((typed) => typed || session.email);
+                }
+            })
+            .catch(() => {});
+    }, []);
+
     const handleSubmit = async (event: FormEvent) => {
         event.preventDefault();
         setError('');
