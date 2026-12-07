@@ -12,6 +12,12 @@ import { alpha } from '@mui/material/styles';
 import { getModelNameKey, type CatalogModel } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 
+// the label of a choice card: '&&' wins over the compact labels of the
+// wizard's fields (stackedFieldsSx)
+export const choiceLabelSx = {
+    '&& .MuiFormControlLabel-label': { fontSize: 14, fontWeight: 600 },
+};
+
 type ModelStepProps = {
     models: CatalogModel[];
     selectedId: string;
@@ -110,13 +116,8 @@ export const ModelStep = ({
                                 value={id}
                                 label={name}
                                 control={<Radio size="small" />}
-                                slotProps={{
-                                    typography: {
-                                        fontSize: 14,
-                                        fontWeight: 600,
-                                    },
-                                }}
                                 sx={(theme) => ({
+                                    ...choiceLabelSx,
                                     m: 0,
                                     minHeight: 56,
                                     boxSizing: 'border-box',

@@ -153,6 +153,8 @@ export const useSiteGeneration = () => {
             isAdmin && !isUnauthorized(error)
                 ? heldGeneration ?? data?.generation
                 : undefined,
+        // the query answered, or failed: a failed one is not waited for
+        isSettled: data !== undefined || !!error,
         hold,
         relaunch: () => relaunchMutation.mutateAsync(),
         stop: () => stopMutation.mutateAsync(),

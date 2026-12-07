@@ -69,6 +69,24 @@ describe('useSiteGeneration', () => {
         expect(result.current.other.generation?.status).toBe('stopped');
     });
 
+    it.each([
+        ['answered', () => Promise.resolve({ generation: null })],
+        // a refused session is not retried
+        ['refused', () => Promise.reject({ code: 401 })],
+    ])('is settled once the query %s', async (_, answer) => {
+        (getSiteGeneration as jest.Mock).mockImplementation(answer);
+        const queryClient = new QueryClient();
+        const { result } = renderHook(() => useSiteGeneration(), {
+            wrapper: ({ children }: { children: ReactNode }) => (
+                <QueryClientProvider client={queryClient}>
+                    {children}
+                </QueryClientProvider>
+            ),
+        });
+        expect(result.current.isSettled).toBe(false);
+        await waitFor(() => expect(result.current.isSettled).toBe(true));
+    });
+
     it('reads the import progress pushed on the one socket of the app', async () => {
         const handlers: Record<string, (data: unknown) => void> = {};
         (io as jest.Mock).mockReturnValue({

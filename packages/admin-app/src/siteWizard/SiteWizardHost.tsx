@@ -58,7 +58,7 @@ type SiteWizardHostProps = {
  */
 export const SiteWizardHost = ({ active, children }: SiteWizardHostProps) => {
     const instanceIsEmpty = useSelector(shouldOpenByItself);
-    const { generation } = useSiteGeneration();
+    const { generation, isSettled } = useSiteGeneration();
     const hasSeenActiveGeneration = useRef(false);
     const isPending = useSelector(isEmptinessPending);
     const hasShownScreen = useRef(false);
@@ -93,14 +93,13 @@ export const SiteWizardHost = ({ active, children }: SiteWizardHostProps) => {
     // until the redirect is decided, the data screen is mounted (it loads
     // what decides it) but hidden: it would flash before the wizard page.
     // Once shown, it stays shown: a later reload of the stores does not hide
-    // it again.
+    // it again. A failed generation query shows it, without the redirect.
     const hidesScreen =
         !hasShownScreen.current &&
         mayOpenByItself &&
-        (isPending ||
-            (instanceIsEmpty && generation === undefined) ||
-            opensByItself);
-    if (!hidesScreen) {
+        (isPending || (instanceIsEmpty && !isSettled) || opensByItself);
+    // the other data screens, shown at once, say nothing about this one
+    if (active && !hidesScreen) {
         hasShownScreen.current = true;
     }
 
