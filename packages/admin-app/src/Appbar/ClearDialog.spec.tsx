@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { getStore, Wrapper } from '../test-utils';
 import { ClearDialogComponent } from './ClearDialog';
@@ -17,12 +17,18 @@ const themes = [
 
 const renderDialog = ({
     hasModel = false,
+    hasLoadedDataset = false,
     config = { theme: 'default', front: { theme: {} } },
     clearError,
+    exportFields = () => {},
+    dumpDataset = () => {},
 }: {
     hasModel?: boolean;
+    hasLoadedDataset?: boolean;
     config?: object;
     clearError?: string;
+    exportFields?: () => void;
+    dumpDataset?: (fields: string[]) => void;
 } = {}) => {
     const client = new QueryClient();
     client.setQueryData(['get-config-tenant'], config);
@@ -38,13 +44,15 @@ const renderDialog = ({
                 clearError={clearError}
                 hasPublishedDataset={false}
                 hasModel={hasModel}
+                hasLoadedDataset={hasLoadedDataset}
                 onClose={noop}
                 clearDataset={noop}
                 clearPublished={noop}
                 loadField={noop}
                 loadPublication={noop}
                 loadSubResources={noop}
-                exportFields={noop}
+                exportFields={exportFields}
+                dumpDataset={dumpDataset}
             />
         </Wrapper>,
     );
@@ -59,23 +67,36 @@ describe('ClearDialog (dataset)', () => {
 
     it('hides the export prompt when there is nothing to keep', () => {
         renderDialog();
-        expect(screen.queryByText('export_fields')).toBeNull();
-        expect(screen.queryByText('listen_up_dataset_export')).toBeNull();
+        expect(screen.queryByText(/listen_up_dataset_export/)).toBeNull();
+        expect(screen.queryByText('export_dataset_link')).toBeNull();
+        expect(screen.queryByText('export_model_and_theme_link')).toBeNull();
     });
 
-    it('shows the export prompt when the theme is customized', () => {
+    it('offers the model and theme export when the theme is customized', () => {
+        const exportFields = jest.fn();
         renderDialog({
             config: {
                 theme: 'default',
                 front: { theme: { customCss: 'body {}' } },
             },
+            exportFields,
         });
-        expect(screen.getByText('export_fields')).toBeTruthy();
-        expect(screen.getByText('listen_up_dataset_export')).toBeTruthy();
+        expect(screen.getByText(/listen_up_dataset_export/)).toBeTruthy();
+        expect(screen.queryByText('export_dataset_link')).toBeNull();
+        fireEvent.click(screen.getByText('export_model_and_theme_link'));
+        expect(exportFields).toHaveBeenCalled();
     });
 
-    it('shows the export prompt when the model has fields', () => {
+    it('offers the model and theme export when the model has fields', () => {
         renderDialog({ hasModel: true });
-        expect(screen.getByText('export_fields')).toBeTruthy();
+        expect(screen.getByText('export_model_and_theme_link')).toBeTruthy();
+    });
+
+    it('offers the whole dataset export when a dataset is loaded', () => {
+        const dumpDataset = jest.fn();
+        renderDialog({ hasLoadedDataset: true, dumpDataset });
+        expect(screen.queryByText('export_model_and_theme_link')).toBeNull();
+        fireEvent.click(screen.getByText('export_dataset_link'));
+        expect(dumpDataset).toHaveBeenCalledWith([]);
     });
 });
