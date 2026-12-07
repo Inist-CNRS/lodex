@@ -4,10 +4,9 @@ import SearchAutocomplete from '@lodex/frontend-common/fields/SearchAutocomplete
 
 import {
     Button,
-    FormControl,
-    InputLabel,
-    MenuItem,
-    Select,
+    Paper,
+    ToggleButton,
+    ToggleButtonGroup,
     Typography,
 } from '@mui/material';
 import { Box } from '@mui/system';
@@ -19,6 +18,8 @@ import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 import { Overview, getFieldForSpecificScope, toast } from '@lodex/common';
 import withInitialData from '../withInitialData';
 import SearchFieldsTable, { type SearchField } from './SearchFieldsTable';
+import { ResultPreview } from './ResultPreview';
+import { fromPublicationPreview } from '../selectors';
 import { usePatchFieldOverview } from './usePatchFieldOverview';
 import { usePatchSortField } from './usePatchSortField';
 import { usePatchSortOrder } from './usePatchSortOrder';
@@ -62,10 +63,15 @@ const getResourceSortOrder = (fields) =>
 
 export type SearchFormProps = {
     fields: object[];
+    previewLines?: Record<string, unknown>[];
     loadField(...args: unknown[]): unknown;
 };
 
-export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
+export const SearchForm = ({
+    fields,
+    previewLines = [],
+    loadField,
+}: SearchFormProps) => {
     const { translate } = useTranslate();
     const fieldsResource = React.useMemo(
         () => getFieldForSpecificScope(fields, 'collection'),
@@ -258,13 +264,17 @@ export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
         });
     };
 
-    // @ts-expect-error TS7006
-    const handleResourceSortOrderChange = async (event) => {
-        setResourceSortOrder(event.target.value);
+    const handleResourceSortOrderChange = (
+        _event: unknown,
+        sortOrder: 'asc' | 'desc' | null,
+    ) => {
+        // a click on the selected button unselects it: keep the current order
+        if (!sortOrder) {
+            return;
+        }
+        setResourceSortOrder(sortOrder);
         // @ts-expect-error TS2345
-        patchSortOrderMutation.mutate({
-            sortOrder: event.target.value,
-        });
+        patchSortOrderMutation.mutate({ sortOrder });
     };
 
     // @ts-expect-error TS7006
@@ -364,30 +374,26 @@ export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
                         />
                     </Box>
 
-                    <Box
+                    <Paper
                         component="section"
                         id="result-display"
-                        display="flex"
-                        flexDirection="column"
-                        sx={{ scrollMarginTop: 16 }}
+                        variant="outlined"
+                        sx={{ padding: 2, scrollMarginTop: 16 }}
                     >
-                        <Typography variant="caption">
-                            {translate('search_syndication')}
+                        <Typography variant="h6" component="h2">
+                            {translate('result_display_section')}
                         </Typography>
-                        <Box
-                            display="flex"
-                            flexDirection="column"
-                            justifyContent={'space-between'}
-                            sx={{
-                                border: '1px dashed',
-                                padding: 2,
-                                flexGrow: 1,
-                                gap: 2,
-                            }}
+                        <Typography
+                            variant="body2"
+                            color="text.secondary"
+                            mb={2}
                         >
+                            {translate('result_display_help')}
+                        </Typography>
+                        <Box display="flex" flexDirection="column" gap={2}>
                             <SearchAutocomplete
                                 testId={`autocomplete_search_syndication_${Overview.RESOURCE_TITLE}`}
-                                translation={translate('resource_title')}
+                                translation={translate('slot_title')}
                                 fields={fieldsForResourceSyndication}
                                 onChange={handleSResourceTitle}
                                 value={resourceTitle}
@@ -397,7 +403,7 @@ export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
                             {/* Resource detail 3 is used as subtitle. */}
                             <SearchAutocomplete
                                 testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_3}`}
-                                translation={translate('resource_detail_third')}
+                                translation={translate('slot_subtitle')}
                                 fields={fieldsForResourceSyndication}
                                 onChange={handleSResourceDetailThird}
                                 value={resourceDetailThird}
@@ -406,19 +412,17 @@ export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
                             />
                             <SearchAutocomplete
                                 testId={`autocomplete_search_syndication_${Overview.RESOURCE_DESCRIPTION}`}
-                                translation={translate('resource_description')}
+                                translation={translate('slot_description')}
                                 fields={fieldsForResourceSyndication}
                                 onChange={handleSResourceDescription}
                                 value={resourceDescription}
                                 clearText={translate('clear')}
                                 isLoading={isPending}
                             />
-                            <Box display="flex" gap="2rem">
+                            <Box display="flex" gap={2}>
                                 <SearchAutocomplete
                                     testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_1}`}
-                                    translation={translate(
-                                        'resource_detail_first',
-                                    )}
+                                    translation={translate('slot_detail_1')}
                                     fields={fieldsForResourceSyndication}
                                     onChange={handleSResourceDetailFirst}
                                     value={resourceDetailFirst}
@@ -427,9 +431,7 @@ export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
                                 />
                                 <SearchAutocomplete
                                     testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_2}`}
-                                    translation={translate(
-                                        'resource_detail_second',
-                                    )}
+                                    translation={translate('slot_detail_2')}
                                     fields={fieldsForResourceSyndication}
                                     onChange={handleSResourceDetailSecond}
                                     value={resourceDetailSecond}
@@ -437,12 +439,11 @@ export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
                                     isLoading={isPending}
                                 />
                             </Box>
-
-                            <Box display="flex" gap="2rem">
+                            <Box display="flex" gap={2} alignItems="center">
                                 <SearchAutocomplete
-                                    testId={`autocomplete_resource_sort_field`}
+                                    testId="autocomplete_resource_sort_field"
                                     translation={translate(
-                                        'resource_sort_field',
+                                        'resource_sort_default',
                                     )}
                                     fields={sortableFields}
                                     onChange={handleResourceSortFieldChange}
@@ -450,29 +451,47 @@ export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
                                     clearText={translate('clear')}
                                     isLoading={isPending}
                                 />
-
-                                <FormControl fullWidth>
-                                    <InputLabel id="sort-order-label">
-                                        {translate('resource_sort_order')}
-                                    </InputLabel>
-                                    <Select
-                                        labelId="sort-order-label"
-                                        value={resourceSortOrder}
-                                        label={translate('resource_sort_order')}
-                                        onChange={handleResourceSortOrderChange}
-                                        disabled={isPending}
-                                    >
-                                        <MenuItem value="asc">
-                                            {translate('asc')}
-                                        </MenuItem>
-                                        <MenuItem value="desc">
-                                            {translate('desc')}
-                                        </MenuItem>
-                                    </Select>
-                                </FormControl>
+                                <ToggleButtonGroup
+                                    exclusive
+                                    size="small"
+                                    color="primary"
+                                    value={resourceSortOrder}
+                                    onChange={handleResourceSortOrderChange}
+                                    disabled={isPending}
+                                    aria-label={translate(
+                                        'resource_sort_order',
+                                    )}
+                                    sx={{ flexShrink: 0 }}
+                                >
+                                    <ToggleButton value="asc">
+                                        ↑ {translate('asc')}
+                                    </ToggleButton>
+                                    <ToggleButton value="desc">
+                                        ↓ {translate('desc')}
+                                    </ToggleButton>
+                                </ToggleButtonGroup>
                             </Box>
+                            <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                mt={-1}
+                            >
+                                {translate('resource_sort_hint')}
+                            </Typography>
                         </Box>
-                    </Box>
+                        <Box mt={3}>
+                            <ResultPreview
+                                lines={previewLines}
+                                slotFields={{
+                                    title: resourceTitle,
+                                    subtitle: resourceDetailThird,
+                                    description: resourceDescription,
+                                    detail1: resourceDetailFirst,
+                                    detail2: resourceDetailSecond,
+                                }}
+                            />
+                        </Box>
+                    </Paper>
                 </Box>
             </Box>
         </Box>
@@ -486,6 +505,7 @@ const mapStateToProps = (state) => {
         fields: [...fromFields.getFields(state)].sort((a, b) =>
             a.label.localeCompare(b.label),
         ),
+        previewLines: fromPublicationPreview.getPublicationPreview(state),
     };
 };
 

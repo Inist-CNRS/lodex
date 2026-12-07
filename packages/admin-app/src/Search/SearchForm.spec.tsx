@@ -1,4 +1,6 @@
 import { SearchForm, type SearchFormProps } from './SearchForm';
+// @ts-expect-error TS7016
+import { StyleSheetTestUtils } from 'aphrodite';
 
 import { Overview } from '@lodex/common';
 import { I18NContext } from '@lodex/frontend-common/i18n/I18NContext.tsx';
@@ -10,12 +12,17 @@ import { render } from '../test-utils';
 jest.mock('../api/field', () => ({
     patchSearchableFields: jest.fn(),
     patchOverview: jest.fn(),
+    patchSortOrder: jest.fn(),
 }));
 
 // eslint-disable-next-line react/display-name
 jest.mock('@lodex/frontend-common/fields/FieldRepresentation', () => () => (
     <div>FieldRepresentation</div>
 ));
+
+// the result preview card uses aphrodite, which injects styles after the test
+beforeEach(() => StyleSheetTestUtils.suppressStyleInjection());
+afterEach(() => StyleSheetTestUtils.clearBufferAndResumeStyleInjection());
 
 function TestSearchForm(props: SearchFormProps) {
     return (
@@ -290,5 +297,47 @@ describe('saveSyndication', () => {
             _id: '1',
             overview: 4,
         });
+    });
+});
+
+describe('sort order', () => {
+    const fields = [
+        { _id: '1', label: 'abstract', name: 'abstract', scope: 'document' },
+    ];
+
+    beforeEach(() => {
+        // @ts-expect-error TS2339
+        fieldApi.patchSortOrder.mockReset();
+        // @ts-expect-error TS2339
+        fieldApi.patchSortOrder.mockResolvedValue({ ok: true });
+    });
+
+    it('saves the order of the clicked button', async () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: '↓ desc' }));
+
+        await waitFor(() => {
+            expect(fieldApi.patchSortOrder).toHaveBeenCalledWith({
+                sortOrder: 'desc',
+            });
+        });
+    });
+
+    it('keeps the order when the selected button is clicked again', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: '↑ asc' }));
+
+        expect(fieldApi.patchSortOrder).not.toHaveBeenCalled();
+        expect(
+            screen
+                .getByRole('button', { name: '↑ asc' })
+                .getAttribute('aria-pressed'),
+        ).toBe('true');
     });
 });
