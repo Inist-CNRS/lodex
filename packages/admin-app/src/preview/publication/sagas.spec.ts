@@ -93,22 +93,28 @@ describe('publication saga', () => {
             );
         });
 
-        it('should end if no fields returned', () => {
+        it('should put an empty preview and end if no fields returned', () => {
             const it = handleComputePublicationPreview();
             expect(it.next().value).toEqual(select(fromFields.getFields));
             expect(it.next([]).value).toEqual(
                 select(fromParsing.getExcerptLines),
             );
-            expect(it.next(lines).done).toBe(true);
+            expect(it.next(lines).value).toEqual(
+                put(computePublicationPreviewSuccess([])),
+            );
+            expect(it.next().done).toBe(true);
         });
 
-        it('should end if no lines returned', () => {
+        it('should put an empty preview and end if no lines returned', () => {
             const it = handleComputePublicationPreview();
             expect(it.next().value).toEqual(select(fromFields.getFields));
             expect(it.next(fields).value).toEqual(
                 select(fromParsing.getExcerptLines),
             );
-            expect(it.next([]).done).toBe(true);
+            expect(it.next([]).value).toEqual(
+                put(computePublicationPreviewSuccess([])),
+            );
+            expect(it.next().done).toBe(true);
         });
     });
 });
