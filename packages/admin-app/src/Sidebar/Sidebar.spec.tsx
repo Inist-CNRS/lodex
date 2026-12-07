@@ -264,4 +264,20 @@ describe('Sidebar', () => {
         ).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Done' })).toBeInTheDocument();
     });
+
+    it('keeps the focus on the icon that unfolds it', async () => {
+        renderSidebar('/data/existing');
+        await userEvent.click(
+            screen.getByRole('button', { name: 'collapse_menu' }),
+        );
+        screen.getByRole('button', { name: /precomputed_data/ }).focus();
+        await userEvent.keyboard('{Enter}');
+
+        expect(
+            screen.getByRole('button', { name: 'collapse_menu' }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: /precomputed_data/ }),
+        ).toHaveFocus();
+    });
 });

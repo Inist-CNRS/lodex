@@ -60,7 +60,8 @@ const COLLAPSED_KEY = 'lodex-admin-sidebar-collapsed';
 // Folded, the sidebar shows its icons only, their names in tooltips
 const FoldContext = createContext({ isFolded: false, unfold: () => {} });
 
-// the label of an icon alone, on its right
+// the label of an icon alone, on its right. Always there, empty when unfolded:
+// a wrapper coming and going would remount the item, which loses the focus
 const FoldTooltip = ({
     title,
     children,
@@ -69,12 +70,10 @@ const FoldTooltip = ({
     children: ReactElement;
 }) => {
     const { isFolded } = useContext(FoldContext);
-    return isFolded ? (
-        <Tooltip title={title} placement="right">
+    return (
+        <Tooltip title={isFolded ? title : ''} placement="right">
             {children}
         </Tooltip>
-    ) : (
-        children
     );
 };
 
@@ -577,18 +576,20 @@ export const Sidebar = ({ top }: { top: number }) => {
                 top,
                 alignSelf: 'flex-start',
                 height: `calc(100vh - ${top}px)`,
-                overflowY: 'auto',
                 p: 0.75,
                 borderRight: 1,
                 borderColor: 'divider',
                 backgroundColor: 'background.default',
             }}
         >
-            <FoldContext.Provider
-                value={{ isFolded, unfold: () => fold(false) }}
-            >
-                <SidebarNavigation />
-            </FoldContext.Provider>
+            {/* scrolls alone: the fold button stays at the bottom */}
+            <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+                <FoldContext.Provider
+                    value={{ isFolded, unfold: () => fold(false) }}
+                >
+                    <SidebarNavigation />
+                </FoldContext.Provider>
+            </Box>
             <Tooltip title={toggleLabel} placement="right">
                 <IconButton
                     onClick={() => fold(!isFolded)}
