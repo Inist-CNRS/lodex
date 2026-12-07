@@ -2,27 +2,24 @@ import { TaskStatus, toast } from '@lodex/common';
 import { ConfirmPopup } from '@lodex/frontend-common/components/ConfirmPopup';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import AddIcon from '@mui/icons-material/Add';
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
 import HubIcon from '@mui/icons-material/Hub';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import ViewColumnIcon from '@mui/icons-material/ViewColumn';
-import {
-    alpha,
-    Box,
-    Button,
-    LinearProgress,
-    Stack,
-    Tooltip,
-} from '@mui/material';
+import { Box, Button, LinearProgress, Tooltip } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { connect } from 'react-redux';
 import { useHistory } from 'react-router';
 import { Link } from 'react-router-dom';
-import { DataGridToolbar, EmptyState, PageHeader } from '../ui';
+import {
+    DataGridToolbar,
+    EmptyState,
+    FlowIllustration,
+    PageHeader,
+} from '../ui';
 import { EnrichmentErrors } from './EnrichmentErrors';
 import EnrichmentStatus from './EnrichmentStatus';
 import {
@@ -72,90 +69,22 @@ const RunAllButton = ({
     );
 };
 
-const FlowStep = ({
-    icon,
-    label,
-    highlighted = false,
-}: {
-    icon: ReactNode;
-    label: string;
-    highlighted?: boolean;
-}) => (
-    <Stack
-        direction="row"
-        alignItems="center"
-        gap={0.75}
-        sx={{
-            px: 1.5,
-            py: 0.75,
-            borderRadius: 5,
-            fontSize: 13,
-            whiteSpace: 'nowrap',
-            border: 1,
-            borderColor: highlighted ? 'primary.main' : 'divider',
-            backgroundColor: (theme) =>
-                highlighted
-                    ? alpha(theme.palette.primary.main, 0.14)
-                    : theme.palette.common.white,
-            color: highlighted ? 'primary.dark' : 'text.primary',
-            fontWeight: highlighted ? 500 : 400,
-            '& svg': { fontSize: 18 },
-        }}
-    >
-        {icon}
-        {label}
-    </Stack>
-);
-
 // A row goes through a web service and comes back as a new column
 const EnrichmentIllustration = () => {
     const { translate } = useTranslate();
-    const arrow = (
-        <ArrowForwardIcon
-            sx={{
-                color: 'text.disabled',
-                transform: { xs: 'rotate(90deg)', sm: 'none' },
-            }}
-        />
-    );
     return (
-        <Stack alignItems="center" gap={2} aria-hidden sx={{ mb: 1 }}>
-            <Box
-                sx={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: '50%',
-                    display: 'grid',
-                    placeItems: 'center',
-                    backgroundColor: (theme) =>
-                        alpha(theme.palette.primary.main, 0.14),
-                    color: 'primary.dark',
-                    boxShadow: (theme) =>
-                        `0 0 0 10px ${alpha(theme.palette.primary.main, 0.06)}`,
-                }}
-            >
-                <AutoAwesomeIcon sx={{ fontSize: 32 }} />
-            </Box>
-            <Stack
-                direction={{ xs: 'column', sm: 'row' }}
-                alignItems="center"
-                gap={1}
-                sx={{ mt: 1 }}
-            >
-                <FlowStep
-                    icon={<ViewColumnIcon />}
-                    label={translate('sourceColumn')}
-                />
-                {arrow}
-                <FlowStep icon={<HubIcon />} label={translate('web_service')} />
-                {arrow}
-                <FlowStep
-                    icon={<AutoAwesomeIcon />}
-                    label={translate('enrichment_empty_result')}
-                    highlighted
-                />
-            </Stack>
-        </Stack>
+        <FlowIllustration
+            icon={<AutoAwesomeIcon />}
+            steps={[
+                { icon: <ViewColumnIcon />, label: translate('sourceColumn') },
+                { icon: <HubIcon />, label: translate('web_service') },
+                {
+                    icon: <AutoAwesomeIcon />,
+                    label: translate('enrichment_empty_result'),
+                    highlighted: true,
+                },
+            ]}
+        />
     );
 };
 

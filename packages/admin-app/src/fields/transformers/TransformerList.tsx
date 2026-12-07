@@ -3,10 +3,14 @@ import memoize from 'lodash/memoize';
 import pure from 'recompose/pure';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import TransformerListItem from './TransformerListItem.tsx';
-import TransformerUpsertDialog from './TransformerUpsertDialog.tsx';
+import OperationCatalog from './OperationCatalog.tsx';
 
-import { Box, Button, Typography } from '@mui/material';
-import { Delete as DeleteIcon } from '@mui/icons-material';
+import { Box, Button, Stack, Typography } from '@mui/material';
+import {
+    Delete as DeleteIcon,
+    Functions as FunctionsIcon,
+} from '@mui/icons-material';
+import { ChoiceCard } from '../../ui';
 import {
     DndContext,
     closestCenter,
@@ -87,15 +91,19 @@ export const TransformerListComponent = ({
     );
 
     const hideFirstTransformers = getHiddenTransformers(source);
+    const visibleCount = fields.filter(
+        (transformer, index) =>
+            SHOW_TRANSFORMER(transformer?.operation, type) &&
+            index >= hideFirstTransformers,
+    ).length;
 
     const transformersLocked = source === 'fromSubresource' && !value;
 
-    const [isTransformerUpsertDialogOpen, setIsTransformerUpsertDialogOpen] =
-        useState(false);
-    const [isRemoveAllDialogOpen, setIsRemoveAllDialogOpen] = useState(false);
-    const [indexFieldToEdit, setIndexFieldToEdit] = useState<number | null>(
+    // the catalog adds an operation, or replaces the one at this index
+    const [catalogTarget, setCatalogTarget] = useState<'new' | number | null>(
         null,
     );
+    const [isRemoveAllDialogOpen, setIsRemoveAllDialogOpen] = useState(false);
 
     useEffect(() => {
         setFieldsToDrag(fields.map((field) => field.id));
@@ -122,7 +130,8 @@ export const TransformerListComponent = ({
             }
         });
 
-        if (!oldItemIndex || !newItemIndex) {
+        // the first operation is at index 0
+        if (oldItemIndex === undefined || newItemIndex === undefined) {
             return;
         }
 
@@ -133,34 +142,31 @@ export const TransformerListComponent = ({
     };
 
     return (
-        <Box pt={5}>
-            <Box
-                display="flex"
+        <Box>
+            <Stack
+                direction="row"
                 justifyContent="space-between"
                 alignItems="center"
-                mb={2}
+                sx={{ mb: 0.75, minHeight: 28 }}
             >
-                <Box display="flex" alignItems="center">
-                    <Typography variant="subtitle1">
-                        {translate('transformers')}
-                    </Typography>
-                </Box>
-                {!transformersLocked && (
+                <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+                    {translate('transformers')}
+                </Typography>
+                {!transformersLocked && visibleCount > 0 && (
                     <Button
-                        variant="text"
-                        color="warning"
-                        disabled={fieldsToDrag?.length <= hideFirstTransformers}
+                        size="small"
+                        color="error"
                         onClick={() => setIsRemoveAllDialogOpen(true)}
                         startIcon={<DeleteIcon />}
                     >
                         {translate('delete_all')}
                     </Button>
                 )}
-            </Box>
+            </Stack>
             {transformersLocked ? (
                 translate('transformer_no_editable_with_subresource_uid_value')
             ) : (
-                <>
+                <Box sx={{ display: 'grid', gap: 1 }}>
                     <DndContext
                         sensors={sensors}
                         collisionDetection={closestCenter}
@@ -174,12 +180,12 @@ export const TransformerListComponent = ({
                                 <TransformerListItem
                                     key={fieldName}
                                     id={fieldName}
+                                    index={index}
                                     transformer={fields[index]}
                                     onRemove={() => remove(index)}
-                                    onEdit={() => {
-                                        setIndexFieldToEdit(index);
-                                        setIsTransformerUpsertDialogOpen(true);
-                                    }}
+                                    onChangeOperation={() =>
+                                        setCatalogTarget(index)
+                                    }
                                     show={
                                         SHOW_TRANSFORMER(
                                             fields[index]?.operation,
@@ -192,32 +198,39 @@ export const TransformerListComponent = ({
                             ))}
                         </SortableContext>
                     </DndContext>
-                    <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-                        <Button
-                            aria-label={translate('add_transformer')}
-                            color="primary"
-                            sx={{ borderWidth: '2px', borderStyle: 'dashed' }}
-                            onClick={() => {
-                                setIndexFieldToEdit(null);
-                                setIsTransformerUpsertDialogOpen(true);
-                            }}
-                        >
-                            {translate('add_transformer')}
-                        </Button>
-                    </Box>
+                    <ChoiceCard
+                        icon={<FunctionsIcon />}
+                        isEmpty
+                        title={translate(
+                            visibleCount ? 'other_operation' : 'no_operation',
+                        )}
+                        description={translate('no_operation_hint')}
+                        onBrowse={() => setCatalogTarget('new')}
+                        chooseLabel={translate('add_transformer')}
+                        browseTestId="add-operation"
+                    />
 
-                    {isTransformerUpsertDialogOpen && (
-                        <TransformerUpsertDialog
-                            // @ts-expect-error TS2322
-                            isOpen={isTransformerUpsertDialogOpen}
-                            handleClose={() =>
-                                setIsTransformerUpsertDialogOpen(false)
-                            }
-                            indexFieldToEdit={indexFieldToEdit}
-                            append={append}
-                            update={update}
-                            fields={fields}
+                    {catalogTarget !== null && (
+                        <OperationCatalog
                             type={type}
+                            selectedId={
+                                catalogTarget === 'new'
+                                    ? undefined
+                                    : fields[catalogTarget]?.operation
+                            }
+                            onClose={() => setCatalogTarget(null)}
+                            onSelect={(operation) => {
+                                if (catalogTarget === 'new') {
+                                    append({ operation });
+                                } else if (
+                                    operation !==
+                                    fields[catalogTarget]?.operation
+                                ) {
+                                    // the settings of the old one mean nothing here
+                                    update(catalogTarget, { operation });
+                                }
+                                setCatalogTarget(null);
+                            }}
                         />
                     )}
                     {isRemoveAllDialogOpen && (
@@ -234,7 +247,7 @@ export const TransformerListComponent = ({
                             }
                         />
                     )}
-                </>
+                </Box>
             )}
         </Box>
     );

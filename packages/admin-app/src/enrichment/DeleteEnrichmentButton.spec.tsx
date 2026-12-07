@@ -1,116 +1,65 @@
-import { shallow } from 'enzyme';
-import { DeleteEnrichmentButton } from './DeleteEnrichmentButton';
-import { Button } from '@mui/material';
-import { ConfirmPopup } from '@lodex/frontend-common/components/ConfirmPopup';
-import CancelButton from '@lodex/frontend-common/components/CancelButton';
+import '@testing-library/jest-dom';
+import { screen, waitFor } from '@testing-library/react';
 import { deleteEnrichment } from '../api/enrichment';
+import { render, userEvent } from '../test-utils';
+import { DeleteEnrichmentButton } from './DeleteEnrichmentButton';
 
 jest.mock('../api/enrichment', () => ({
-    deleteEnrichment: jest.fn(() => ({ response: jest.fn() })),
+    deleteEnrichment: jest.fn(() => Promise.resolve({ response: {} })),
 }));
 
 describe('DeleteEnrichmentButton', () => {
-    it('should render a Delete button with closed dialog', () => {
-        const wrapper = shallow(
-            <DeleteEnrichmentButton
-                disabled={false}
-                history={{ push: jest.fn() }}
-                id="id"
-                onDeleteStart={jest.fn()}
-                onDeleteEnd={jest.fn()}
-            />,
-        );
+    const setup = () => {
+        const props = {
+            history: { push: jest.fn() },
+            onDeleteStart: jest.fn(),
+            onDeleteEnd: jest.fn(),
+        };
+        render(<DeleteEnrichmentButton disabled={false} id="id" {...props} />);
+        return props;
+    };
 
-        const DeleteButton = wrapper.find(Button);
-        expect(DeleteButton).toHaveLength(1);
+    beforeEach(() => jest.clearAllMocks());
 
-        const ConfirmDialog = wrapper.find(ConfirmPopup);
-        expect(ConfirmDialog).toHaveLength(1);
-        expect(ConfirmDialog.props().isOpen).toBe(false);
-    });
-    it('should open dialog when clicking on delete button', () => {
-        const wrapper = shallow(
-            <DeleteEnrichmentButton
-                disabled={false}
-                history={{ push: jest.fn() }}
-                id="id"
-                onDeleteStart={jest.fn()}
-                onDeleteEnd={jest.fn()}
-            />,
-        );
+    it('should ask for a confirmation before deleting', async () => {
+        setup();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-        const DeleteButton = wrapper.find(Button);
-        expect(DeleteButton).toHaveLength(1);
-        DeleteButton.at(0).simulate('click');
+        await userEvent.click(screen.getByRole('button', { name: 'delete' }));
 
-        const ConfirmDialog = wrapper.find(ConfirmPopup);
-        expect(ConfirmDialog).toHaveLength(1);
-        expect(ConfirmDialog.props().isOpen).toBe(true);
+        expect(
+            screen.getByRole('dialog', {
+                name: 'confirm_enrichment_deletion_title',
+            }),
+        ).toBeInTheDocument();
+        expect(deleteEnrichment).not.toHaveBeenCalled();
     });
 
-    it('should close modal without doing anything when clicking on cancel', () => {
-        const onDeleteStart = jest.fn();
-        const onDeleteEnd = jest.fn();
-        const historyPush = jest.fn();
+    it('should delete nothing when cancelled', async () => {
+        const { onDeleteStart, history } = setup();
+        await userEvent.click(screen.getByRole('button', { name: 'delete' }));
 
-        const wrapper = shallow(
-            <DeleteEnrichmentButton
-                disabled={false}
-                history={{ push: historyPush }}
-                id="id"
-                onDeleteStart={onDeleteStart}
-                onDeleteEnd={onDeleteEnd}
-            />,
+        await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+        await waitFor(() =>
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
         );
-
-        const DeleteButton = wrapper.find(Button);
-        expect(DeleteButton).toHaveLength(1);
-        DeleteButton.at(0).simulate('click');
-
-        const ConfirmDialog = wrapper.find(ConfirmPopup);
-        expect(ConfirmDialog).toHaveLength(1);
-        expect(ConfirmDialog.props().isOpen).toBe(true);
-
-        const cancelButton = ConfirmDialog.shallow().find(CancelButton);
-        expect(cancelButton).toHaveLength(1);
-        cancelButton.at(0).simulate('click');
-        expect(wrapper.find(ConfirmPopup).props().isOpen).toBe(false);
-
-        expect(onDeleteStart).toHaveBeenCalledTimes(0);
-        expect(onDeleteEnd).toHaveBeenCalledTimes(0);
-        expect(historyPush).toHaveBeenCalledTimes(0);
-        expect(deleteEnrichment).toHaveBeenCalledTimes(0);
+        expect(onDeleteStart).not.toHaveBeenCalled();
+        expect(deleteEnrichment).not.toHaveBeenCalled();
+        expect(history.push).not.toHaveBeenCalled();
     });
 
-    it('should close modal and delete enrichment when clicking confirm button', () => {
-        const onDeleteStart = jest.fn();
-        const onDeleteEnd = jest.fn();
-        const historyPush = jest.fn();
+    it('should delete the enrichment and go back to the list when confirmed', async () => {
+        const { onDeleteStart, onDeleteEnd, history } = setup();
+        await userEvent.click(screen.getByRole('button', { name: 'delete' }));
 
-        const wrapper = shallow(
-            <DeleteEnrichmentButton
-                disabled={false}
-                history={{ push: historyPush }}
-                id="id"
-                onDeleteStart={onDeleteStart}
-                onDeleteEnd={onDeleteEnd}
-            />,
-        );
-
-        const DeleteButton = wrapper.find(Button);
-        expect(DeleteButton).toHaveLength(1);
-        DeleteButton.at(0).simulate('click');
-
-        const ConfirmDialog = wrapper.find(ConfirmPopup);
-        expect(ConfirmDialog).toHaveLength(1);
-        expect(ConfirmDialog.props().isOpen).toBe(true);
-
-        const confirmButton = ConfirmDialog.shallow().find(Button);
-        expect(confirmButton).toHaveLength(1);
-        confirmButton.at(0).simulate('click');
-        expect(wrapper.find(ConfirmPopup).props().isOpen).toBe(false);
+        await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
 
         expect(onDeleteStart).toHaveBeenCalledTimes(1);
-        expect(deleteEnrichment).toHaveBeenCalledTimes(1);
+        expect(deleteEnrichment).toHaveBeenCalledWith('id');
+        await waitFor(() =>
+            expect(history.push).toHaveBeenCalledWith('/data/enrichment'),
+        );
+        expect(onDeleteEnd).toHaveBeenCalledTimes(1);
     });
 });

@@ -8,11 +8,7 @@ import { default as FieldAnnotationKind } from '../FieldAnnotationKind';
 
 export const TabAnnotationsComponent = () => {
     return (
-        <Stack
-            sx={{
-                gap: 4,
-            }}
-        >
+        <Stack gap={2.5}>
             <FieldAnnotableInput />
             <FieldAnnotationKind />
             <FieldAnnotationFormat />

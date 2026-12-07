@@ -33,7 +33,7 @@ const SourceValueArbitrary = ({
     };
 
     return (
-        <Box mt={5} display="flex" alignItems="center">
+        <Box mt={1} display="flex" alignItems="center">
             <TextField
                 fullWidth
                 placeholder={translate('enter_an_arbitrary_value')}

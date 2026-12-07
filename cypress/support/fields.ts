@@ -3,7 +3,7 @@ export function setFieldLanguage(fieldName: string, languageCode: string) {
     cy.get(
         `[aria-label="edit-${fieldName}"] > [data-testid="SettingsIcon"]`,
     ).click();
-    cy.get('#tab-semantics').click();
+    cy.get('#tab-general').click();
     cy.findByLabelText('Language').click();
     cy.get(`[data-value="${languageCode}"]`).click();
     // wait for the save itself: it can take more than a fixed delay

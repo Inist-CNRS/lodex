@@ -19,13 +19,19 @@ type StatusChipProps = {
     status: Status;
     // appended to the label, e.g. the elapsed time of a running task
     detail?: string;
+    // instead of the label of the status, e.g. the precomputed ones
+    label?: string;
 };
 
 // Status of an enrichment or a precomputed task
-export const StatusChip = ({ status, detail }: StatusChipProps) => {
+export const StatusChip = ({
+    status,
+    detail,
+    label: customLabel,
+}: StatusChipProps) => {
     const { translate } = useTranslate();
     const key = status ?? '';
-    const label = translate(labelByStatus[key]);
+    const label = customLabel ?? translate(labelByStatus[key]);
     return (
         <Chip
             component="span"

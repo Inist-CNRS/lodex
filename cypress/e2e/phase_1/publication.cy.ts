@@ -352,19 +352,15 @@ describe('Dataset Publication', () => {
             cy.wait(1000);
 
             cy.contains('Arbitrary value').click();
-            cy.contains('Add an operation').click();
+            cy.get('[data-testid="add-operation"]').click();
 
-            cy.get('[aria-label="Select an operation"]').click();
-            cy.contains('BOOLEAN').click();
-            cy.contains('confirm').click();
+            cy.get('[role="dialog"] [data-value="BOOLEAN"]').click();
 
-            cy.get('[data-testid="EditIcon"]').click();
-            cy.get('[aria-label="Select an operation"]').click();
-            cy.contains('GET').click();
+            cy.get('[data-testid="change-operation"]').first().click();
+            cy.get('[role="dialog"] [data-value="GET"]').click();
             cy.get('input[placeholder="path"]').type('example');
-            cy.contains('confirm').click();
             cy.contains('GET');
-            cy.contains('example');
+            cy.get('input[placeholder="path"]').should('have.value', 'example');
             cy.get('.btn-save').click();
             cy.get('.wizard').should('not.exist');
         });
@@ -387,11 +383,9 @@ describe('Dataset Publication', () => {
                 'test',
             );
 
-            cy.contains('Add an operation').click();
+            cy.get('[data-testid="add-operation"]').click();
 
-            cy.get('[aria-label="Select an operation"]').click();
-            cy.contains('UPPERCASE').click();
-            cy.contains('confirm').click();
+            cy.get('[role="dialog"] [data-value="UPPERCASE"]').click();
 
             cy.get('textarea[placeholder="Enter an arbitrary value"]').type(
                 'updated',
@@ -429,16 +423,12 @@ describe('Dataset Publication', () => {
                 'test',
             );
 
-            cy.contains('Add an operation').click();
-            cy.get('[aria-label="Select an operation"]').click();
-            cy.contains('UPPERCASE').click();
-            cy.contains('confirm').click();
+            cy.get('[data-testid="add-operation"]').click();
+            cy.get('[role="dialog"] [data-value="UPPERCASE"]').click();
 
-            cy.contains('Add an operation').click();
-            cy.get('[aria-label="Select an operation"]').click();
-            cy.contains('SUFFIX').click();
+            cy.get('[data-testid="add-operation"]').click();
+            cy.get('[role="dialog"] [data-value="SUFFIX"]').click();
             cy.get('input[placeholder="with"]').type('suffix');
-            cy.contains('confirm').click();
 
             cy.contains('UPPERCASE').should('be.visible');
             cy.contains('SUFFIX').should('be.visible');

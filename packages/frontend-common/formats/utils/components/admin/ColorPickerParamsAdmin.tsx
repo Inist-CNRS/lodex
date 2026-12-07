@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Box, TextField, Typography } from '@mui/material';
+import { Box, TextField, FormLabel } from '@mui/material';
 import { useTranslate } from '../../../../i18n/I18NContext';
 
 const multichromatic_maxLength = 100 * 8 - 1; // "#RRGGBB " is 8 chars, minus the last space, so we can set 100 pickers
@@ -70,9 +70,9 @@ const ColorPickerParamsAdmin = ({
 
     return (
         <Box display="flex" flexWrap="wrap" width="100%">
-            <Typography>
+            <FormLabel component="legend">
                 {monochromatic ? translate('Color') : translate('colors_set')}
-            </Typography>
+            </FormLabel>
             <TextField
                 label={translate('colors_string')}
                 onChange={handleChangeText}

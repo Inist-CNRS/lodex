@@ -1,11 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { connect, useDispatch } from 'react-redux';
 import { compose, withProps } from 'recompose';
 
-import { Box, Tab, Tabs } from '@mui/material';
+import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
+import HubIcon from '@mui/icons-material/Hub';
+import FileCopyOutlinedIcon from '@mui/icons-material/FileCopyOutlined';
+import NavigateNextIcon from '@mui/icons-material/NavigateNext';
+import TextFieldsIcon from '@mui/icons-material/TextFields';
+import TuneIcon from '@mui/icons-material/Tune';
+import ViewQuiltIcon from '@mui/icons-material/ViewQuilt';
+import {
+    alpha,
+    Box,
+    Breadcrumbs,
+    Button,
+    ButtonBase,
+    InputBase,
+    Link,
+    Paper,
+    Stack,
+    Typography,
+} from '@mui/material';
+import isEqual from 'lodash/isEqual';
+import { Link as RouterLink } from 'react-router-dom';
 
 import {
+    loadField,
     lodexFieldFormChange,
+    removeField,
     saveField as saveFieldAction,
 } from '@lodex/frontend-common/fields/reducer';
 
@@ -16,21 +38,244 @@ import {
     SCOPE_GRAPHIC,
     toast,
 } from '@lodex/common';
+import { FORMATS } from '@lodex/frontend-common/formats/getFormat';
+import { isValidFormat } from '@lodex/frontend-common/formats/FormatSettings';
 import { hideAddColumns } from '../../parsing';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
-import Actions from './Actions';
 import TabAnnotations from './TabAnnotations';
 import TabDisplay from './TabDisplay';
 import TabGeneral from './TabGeneral';
-import { TabPanel } from './TabPanel';
 import TabSemantics from './TabSemantics';
-import ValuePreviewConnected from './ValuePreview';
-import { FormProvider, useForm } from 'react-hook-form';
+import {
+    FormProvider,
+    useController,
+    useForm,
+    useWatch,
+} from 'react-hook-form';
+import fieldApi from '../../api/field';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import type { Field } from '@lodex/frontend-common/fields/types';
+import type {
+    Field,
+    PreviewLine,
+    Transformer,
+} from '@lodex/frontend-common/fields/types';
+import { useSelector } from 'react-redux';
+import type { State } from '../../reducers';
+import { fromFieldPreview } from '../../selectors';
+import {
+    ActionDock,
+    DeleteButton,
+    FormPage,
+    PreviewSummary,
+    stackedFieldsSx,
+    ValuePreview,
+} from '../../ui';
+import { GET_SOURCE_VALUE_FROM_TRANSFORMERS } from '../sourceValue/SourceValueToggle';
 
-const ACTIONS_BAR_HEIGHT = 70;
-const PREVIEW_WIDTH = 320;
+// the values of the form: the field and what it is edited with
+export type FieldValues = Field & {
+    transformers?: Transformer[];
+    display?: boolean;
+    annotable?: boolean;
+};
+
+const labelBySource: Record<string, string> = {
+    arbitrary: 'arbitrary_value',
+    routine: 'routine_value',
+    precomputed: 'precomputed_processing',
+    fromColumns: 'from_columns',
+    fromColumnsForSubRessource: 'from_columns',
+    fromSubresource: 'from_subresource',
+};
+
+// What a section holds, under its name in the navigation
+export const getSectionSummaries = (
+    values: FieldValues,
+    translate: (key: string) => string,
+) => {
+    const { source, value } = GET_SOURCE_VALUE_FROM_TRANSFORMERS(
+        values.transformers ?? null,
+        !!values.subresourceId,
+    );
+    const columns =
+        source === 'fromColumns' || source === 'fromColumnsForSubRessource'
+            ? (value as string[] | null)?.filter(Boolean).join(', ')
+            : '';
+    const formatName =
+        FORMATS.find((format) => format.componentName === values.format?.name)
+            ?.name || 'no_format';
+    return {
+        general: [
+            translate(labelBySource[source] ?? 'no_value_source'),
+            columns,
+        ],
+        display: [
+            values.display === false ? translate('hidden') : '',
+            translate(formatName),
+            values.width ? `${values.width} %` : '',
+        ],
+        annotations: [
+            translate(
+                values.annotable === false
+                    ? 'annotations_disabled'
+                    : 'annotations_enabled',
+            ),
+        ],
+        semantics: [
+            values.scheme
+                ? values.scheme.split(/[/#]/).pop()
+                : translate('no_scheme'),
+        ],
+    };
+};
+
+type Section = {
+    key: 'general' | 'display' | 'annotations' | 'semantics';
+    // kept for the E2E tests
+    id: string;
+    label: string;
+    icon: ReactNode;
+    content: ReactNode;
+};
+
+// The sections of the field, each with a summary of what it holds: a column on
+// wide screens, a scrolling row on phones
+const SectionNav = ({
+    sections,
+    current,
+    onChange,
+    summaries,
+}: {
+    sections: Section[];
+    current: Section['key'];
+    onChange(key: Section['key']): void;
+    summaries: Record<Section['key'], (string | undefined)[]>;
+}) => {
+    const { translate } = useTranslate();
+    const summaryId = useId();
+    return (
+        <Stack
+            role="tablist"
+            aria-label={translate('field_sections')}
+            aria-orientation="vertical"
+            direction={{ xs: 'row', md: 'column' }}
+            gap={0.5}
+            sx={{
+                p: 0.75,
+                backgroundColor: 'grey.50',
+                borderRight: { xs: 0, md: 1 },
+                borderBottom: { xs: 1, md: 0 },
+                // per breakpoint, after the responsive borders that reset it
+                borderColor: { xs: 'divider', md: 'divider' },
+                overflowX: { xs: 'auto', md: 'visible' },
+            }}
+        >
+            {sections.map((section) => {
+                const isCurrent = section.key === current;
+                return (
+                    <ButtonBase
+                        key={section.key}
+                        id={section.id}
+                        role="tab"
+                        aria-selected={isCurrent}
+                        aria-label={section.label}
+                        aria-describedby={`${summaryId}-${section.key}`}
+                        onClick={() => onChange(section.key)}
+                        sx={{
+                            justifyContent: 'flex-start',
+                            alignItems: 'flex-start',
+                            gap: 1.25,
+                            px: 1.25,
+                            py: 1,
+                            borderRadius: 1.5,
+                            textAlign: 'left',
+                            flexShrink: 0,
+                            border: 1,
+                            borderColor: isCurrent ? 'divider' : 'transparent',
+                            backgroundColor: isCurrent
+                                ? 'common.white'
+                                : 'transparent',
+                            boxShadow: isCurrent
+                                ? '0 1px 2px rgba(0,0,0,.06)'
+                                : 'none',
+                            '&:hover': {
+                                backgroundColor: isCurrent
+                                    ? 'common.white'
+                                    : (theme) =>
+                                          alpha(
+                                              theme.palette.common.black,
+                                              0.04,
+                                          ),
+                            },
+                            '& > svg': {
+                                fontSize: 18,
+                                mt: 0.125,
+                                color: isCurrent
+                                    ? 'primary.dark'
+                                    : 'text.secondary',
+                            },
+                        }}
+                    >
+                        {section.icon}
+                        <Box sx={{ minWidth: 0 }}>
+                            <Typography
+                                sx={{
+                                    fontSize: 13,
+                                    fontWeight: 600,
+                                    color: 'text.primary',
+                                }}
+                            >
+                                {section.label}
+                            </Typography>
+                            <Typography
+                                id={`${summaryId}-${section.key}`}
+                                sx={{
+                                    display: { xs: 'none', md: 'block' },
+                                    fontSize: 11.5,
+                                    color: 'text.secondary',
+                                    maxWidth: 180,
+                                    whiteSpace: 'nowrap',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                }}
+                            >
+                                {summaries[section.key]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </Typography>
+                        </Box>
+                    </ButtonBase>
+                );
+            })}
+        </Stack>
+    );
+};
+
+// A value of the preview, as text: undefined is shown, not dropped
+const formatPreviewValue = (value: unknown) =>
+    value === undefined
+        ? 'undefined'
+        : JSON.stringify(value, (_key, v) =>
+              v === undefined ? '__undefined' : v,
+          ).replace(/"__undefined"/g, 'undefined');
+
+const useFieldPreviewLines = (fieldName: string, scope?: string) =>
+    useSelector((state: State) => {
+        const lines: PreviewLine[] = fromFieldPreview.getFieldPreview(state);
+        // a dataset field has one value
+        return (scope === SCOPE_DATASET ? lines.slice(0, 1) : lines).map(
+            (line) => formatPreviewValue(line[fieldName]),
+        );
+    }, isEqual);
+
+const pageLabelOf = (filter?: string, subresourceId?: string) => {
+    if (filter === SCOPE_DATASET) return 'home';
+    if (filter === SCOPE_GRAPHIC) return 'graph_pages';
+    if (filter === SCOPE_DOCUMENT) {
+        return subresourceId ? 'subresources' : 'main_resource';
+    }
+    return 'page_layout';
+};
 
 interface FieldEditionWizardComponentProps {
     currentEditedField?: Field;
@@ -48,25 +293,16 @@ interface FieldEditionWizardComponentProps {
 
 const FieldEditionWizardComponent = ({
     currentEditedField,
-
     fields,
-
     fieldsFromFilter,
-
     filter,
-
     saveField,
-
     handleHideExistingColumns,
-
     fieldName,
-
     history,
-
     isFieldsLoading,
 }: FieldEditionWizardComponentProps) => {
     const { translate } = useTranslate();
-    const [tabValue, setTabValue] = useState(0);
 
     // handle page loading before the field has started loading
     const [isInitialized, setIsInitialized] = useState(false);
@@ -133,26 +369,23 @@ const FieldEditionWizardComponent = ({
         [formMethods.subscribe],
     );
 
-    // @ts-expect-error TS7006
-    const handleChange = (_, newValue) => {
-        setTabValue(newValue);
-    };
+    const backPath = `/display/${filter}${
+        filter === SCOPE_DOCUMENT && currentEditedField?.subresourceId
+            ? `/subresource/${currentEditedField.subresourceId}`
+            : ''
+    }`;
 
     const handleCancel = () => {
         handleHideExistingColumns();
         // @ts-expect-error TS18048
-        history.push(
-            `/display/${filter}${
-                // @ts-expect-error TS18046
-                filter === SCOPE_DOCUMENT && currentEditedField.subresourceId
-                    ? // @ts-expect-error TS18046
-                      `/subresource/${currentEditedField.subresourceId}`
-                    : ''
-            }`,
-        );
+        history.push(backPath);
     };
 
     const handleSave = () => {
+        // Enter in a field submits too
+        if (!isValidFormat(formMethods.getValues('format'))) {
+            return;
+        }
         saveField({
             field: currentEditedField,
             filter,
@@ -162,13 +395,87 @@ const FieldEditionWizardComponent = ({
     };
 
     if (!currentEditedField) return null;
-    const tabs = [
+
+    return (
+        <FormProvider {...formMethods}>
+            <FieldForm
+                field={currentEditedField}
+                fields={fields}
+                filter={filter}
+                backPath={backPath}
+                onSubmit={formMethods.handleSubmit(handleSave)}
+                onSave={handleSave}
+                onCancel={handleCancel}
+                onReset={() => formMethods.reset()}
+                onRemove={() =>
+                    dispatch(removeField({ field: currentEditedField, filter }))
+                }
+                onDuplicate={async () => {
+                    const response = await fieldApi.duplicateField({
+                        fieldId: currentEditedField._id,
+                    });
+                    if (!response) {
+                        toast(translate('duplicate_field_error'), {
+                            type: 'error',
+                        });
+                        return;
+                    }
+                    dispatch(loadField());
+                    toast(translate('duplicate_field_success'), {
+                        type: 'success',
+                    });
+                }}
+            />
+        </FormProvider>
+    );
+};
+
+type FieldFormProps = {
+    field: Field;
+    fields?: Field[];
+    filter?: string;
+    backPath: string;
+    onSubmit(): void;
+    onSave(): void;
+    onCancel(): void;
+    onReset(): void;
+    onRemove(): void;
+    onDuplicate(): void;
+};
+
+// Inside the form provider: the summaries, the preview and the dock follow the
+// edited values
+const FieldForm = ({
+    field,
+    fields,
+    filter,
+    backPath,
+    onSubmit,
+    onSave,
+    onCancel,
+    onReset,
+    onRemove,
+    onDuplicate,
+}: FieldFormProps) => {
+    const { translate } = useTranslate();
+    const [currentSection, setCurrentSection] =
+        useState<Section['key']>('general');
+    const values = useWatch() as FieldValues;
+    const summaries = getSectionSummaries(values, translate);
+    const previewLines = useFieldPreviewLines(field.name, filter);
+    // a new field can be saved as it is
+    const isDirty = field.name === 'new' || !isEqual(field, values);
+
+    const sections: Section[] = [
         {
-            label: 'field_wizard_tab_identity',
+            key: 'general' as const,
             id: 'tab-general',
-            component: (
+            label: translate('field_wizard_tab_identity'),
+            icon: <TuneIcon />,
+            content: (
                 <TabGeneral
-                    subresourceUri={currentEditedField.subresourceId}
+                    field={field}
+                    subresourceUri={field.subresourceId}
                     arbitraryMode={[SCOPE_DATASET, SCOPE_GRAPHIC].includes(
                         // @ts-expect-error TS2345
                         filter,
@@ -177,148 +484,219 @@ const FieldEditionWizardComponent = ({
             ),
         },
         {
-            label: 'field_wizard_tab_display',
+            key: 'display' as const,
             id: 'tab-display',
-            component: (
+            label: translate('field_wizard_tab_display'),
+            icon: <ViewQuiltIcon />,
+            content: (
                 <TabDisplay
                     // @ts-expect-error TS2322
                     filter={filter}
                     // @ts-expect-error TS2322
                     fields={fields}
-                    subresourceId={currentEditedField.subresourceId}
+                    subresourceId={field.subresourceId}
                 />
             ),
         },
         {
-            label: 'field_wizard_tab_annotations',
+            key: 'annotations' as const,
             id: 'tab-annotations',
-            component: <TabAnnotations />,
+            label: translate('field_wizard_tab_annotations'),
+            icon: <ChatBubbleOutlineIcon />,
+            content: <TabAnnotations />,
         },
-        {
-            label: 'field_wizard_tab_semantic',
-            id: 'tab-semantics',
-            component: <TabSemantics currentEditedField={currentEditedField} />,
-        },
-    ].filter((x) => x);
+        // no semantics for a subresource field
+        ...(field.subresourceId
+            ? []
+            : [
+                  {
+                      key: 'semantics' as const,
+                      id: 'tab-semantics',
+                      label: translate('field_wizard_tab_semantic'),
+                      icon: <HubIcon />,
+                      content: <TabSemantics currentEditedField={field} />,
+                  },
+              ]),
+    ];
+    const section =
+        sections.find(({ key }) => key === currentSection) ?? sections[0];
 
     return (
-        <FormProvider {...formMethods}>
-            <form onSubmit={formMethods.handleSubmit(handleSave)}>
-                <Box
-                    className="wizard"
+        <FormPage
+            className="wizard"
+            onSubmit={onSubmit}
+            dock={
+                <ActionDock
+                    isDirty={isDirty}
+                    // a new field has nothing to go back to: cancel leaves
+                    onCancel={field.name === 'new' ? onCancel : onReset}
+                    onSave={onSave}
+                    // the format settings say what is wrong
+                    isSaveDisabled={!isValidFormat(values.format)}
+                    idleAction={
+                        <Button
+                            variant="outlined"
+                            className="btn-exit-column-edition"
+                            onClick={onCancel}
+                        >
+                            {translate('back')}
+                        </Button>
+                    }
+                    preview={{
+                        title: translate('value_preview_title'),
+                        summary: <PreviewSummary lines={previewLines} />,
+                        content: (
+                            <ValuePreview
+                                lines={previewLines}
+                                sourceColumn={values.label}
+                                description={translate(
+                                    'value_preview_description',
+                                )}
+                            />
+                        ),
+                    }}
+                />
+            }
+        >
+            <Breadcrumbs
+                separator={<NavigateNextIcon fontSize="small" />}
+                sx={{ mb: 1, fontSize: 13, color: 'text.secondary' }}
+            >
+                <Link
+                    component={RouterLink}
+                    to={backPath}
+                    underline="hover"
+                    color="primary.dark"
+                >
+                    {translate(pageLabelOf(filter, field.subresourceId))}
+                </Link>
+                <Typography
                     sx={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        height: '100%',
-                        width: {
-                            xs: '100%',
-                            md: `calc(100% - ${PREVIEW_WIDTH}px)`,
-                        },
+                        fontSize: 'inherit',
+                        color: 'text.primary',
+                        overflowWrap: 'anywhere',
                     }}
                 >
-                    {currentEditedField && (
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                paddingBottom: '1rem',
-                                flexGrow: 1,
-                            }}
-                        >
-                            <Box
-                                id="field_form"
-                                sx={{
-                                    marginRight: '1rem',
-                                    paddingRight: '1rem',
-                                    flexGrow: 1,
-                                    overflowY: 'auto',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                }}
-                            >
-                                <Tabs
-                                    value={tabValue}
-                                    onChange={handleChange}
-                                    variant="fullWidth"
-                                    sx={{
-                                        borderBottom: 1,
-                                        borderColor: 'divider',
-                                        marginBottom: 4,
-                                        '& button:hover': {
-                                            color: 'primary.main',
-                                        },
-                                    }}
-                                >
-                                    {tabs.map((tab, index) => (
-                                        <Tab
-                                            label={translate(tab.label)}
-                                            value={index}
-                                            key={index}
-                                            id={tab.id}
-                                        />
-                                    ))}
-                                </Tabs>
-                                <Box
-                                    flexGrow={1}
-                                    marginBottom={`${ACTIONS_BAR_HEIGHT}px`}
-                                >
-                                    {tabs.map((tab, index) => (
-                                        <TabPanel
-                                            value={tabValue}
-                                            index={index}
-                                            key={index}
-                                        >
-                                            {tab.component}
-                                        </TabPanel>
-                                    ))}
-                                </Box>
-                            </Box>
-                        </Box>
-                    )}
-                    <Box
-                        sx={{
-                            display: {
-                                xs: 'none',
-                                md: 'block',
-                            },
-                            width: `${PREVIEW_WIDTH}px`,
-                            boxSizing: 'content-box',
-                            position: 'fixed',
-                            right: 0,
-                            marginX: '1rem',
-                            height: `calc(100% - ${ACTIONS_BAR_HEIGHT * 2.5}px)`,
-                            overflowY: 'auto',
-                        }}
-                        className="mui-fixed"
-                    >
-                        {/*
-                         // @ts-expect-error TS2322 */}
-                        <ValuePreviewConnected scope={filter} />
-                    </Box>
-                    <Box
-                        sx={{
-                            position: 'fixed',
-                            bottom: 0,
-                            left: 0,
-                            right: 0,
-                            background: 'white',
-                            boxShadow: '-3px -12px 15px -3px rgba(0,0,0,0.1)',
-                            padding: '1rem',
-                            maxHeight: ACTIONS_BAR_HEIGHT,
-                            zIndex: 999,
-                        }}
-                        className="mui-fixed"
-                    >
-                        <Box className="container">
-                            <Actions
-                                currentEditedField={currentEditedField}
-                                onCancel={handleCancel}
-                                onSave={handleSave}
-                            />
-                        </Box>
-                    </Box>
+                    {field.label}
+                </Typography>
+            </Breadcrumbs>
+            <Stack direction="row" alignItems="center" gap={1.5} mb={2}>
+                <Box
+                    aria-hidden
+                    sx={{
+                        width: 40,
+                        height: 40,
+                        flexShrink: 0,
+                        display: 'grid',
+                        placeItems: 'center',
+                        borderRadius: 2,
+                        color: 'primary.dark',
+                        backgroundColor: (theme) =>
+                            alpha(theme.palette.primary.main, 0.14),
+                    }}
+                >
+                    <TextFieldsIcon />
                 </Box>
-            </form>
-        </FormProvider>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <TitleInput />
+                    <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+                        {field.name !== 'new' && (
+                            <>
+                                <Box component="span" sx={{ color: '#b22f90' }}>
+                                    [{field.name}]
+                                </Box>
+                                {' · '}
+                            </>
+                        )}
+                        {translate(pageLabelOf(filter, field.subresourceId))}
+                    </Typography>
+                </Box>
+                {field.name !== 'new' && (
+                    <Button
+                        color="inherit"
+                        variant="outlined"
+                        size="small"
+                        startIcon={<FileCopyOutlinedIcon />}
+                        onClick={onDuplicate}
+                        sx={{ borderColor: 'divider', flexShrink: 0 }}
+                    >
+                        {translate('duplicate')}
+                    </Button>
+                )}
+                {field.name !== 'uri' && field.name !== 'new' && (
+                    <DeleteButton
+                        onConfirm={onRemove}
+                        confirmTitle={translate('remove_field')}
+                    />
+                )}
+            </Stack>
+
+            <Paper
+                variant="outlined"
+                sx={{
+                    borderRadius: 2.5,
+                    overflow: 'hidden',
+                    display: 'grid',
+                    gridTemplateColumns: {
+                        xs: 'minmax(0, 1fr)',
+                        md: '220px minmax(0, 1fr)',
+                    },
+                }}
+            >
+                <SectionNav
+                    sections={sections}
+                    current={section.key}
+                    onChange={setCurrentSection}
+                    summaries={summaries}
+                />
+                <Box
+                    id="field_form"
+                    role="tabpanel"
+                    aria-labelledby={section.id}
+                    sx={{
+                        p: { xs: 1.5, sm: 2.5 },
+                        minWidth: 0,
+                        ...stackedFieldsSx,
+                    }}
+                >
+                    <Typography
+                        component="h2"
+                        sx={{ fontSize: 15, fontWeight: 600, mb: 2 }}
+                    >
+                        {section.label}
+                    </Typography>
+                    <Stack gap={2.5}>{section.content}</Stack>
+                </Box>
+            </Paper>
+        </FormPage>
+    );
+};
+
+// The label, edited in place as the title of the page
+const TitleInput = () => {
+    const { translate } = useTranslate();
+    const { field } = useController({ name: 'label' });
+    return (
+        <InputBase
+            {...field}
+            value={field.value ?? ''}
+            placeholder={translate('fieldLabel')}
+            fullWidth
+            inputProps={{ 'aria-label': translate('fieldLabel') }}
+            sx={{
+                ml: '-7px',
+                px: '6px',
+                py: '1px',
+                fontSize: 20,
+                fontWeight: 500,
+                border: 1,
+                borderColor: 'transparent',
+                borderRadius: 1.5,
+                '&:hover': { borderColor: 'divider' },
+                '&.Mui-focused': { borderColor: 'primary.main' },
+                '& input': { p: 0 },
+            }}
+        />
     );
 };
 

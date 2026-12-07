@@ -29,6 +29,8 @@ export function ColorPickerInput({
     return (
         <Stack
             direction="row"
+            // the label is above the text input only
+            alignItems="flex-end"
             sx={{
                 width: '100%',
                 minWidth: '192px',
@@ -47,10 +49,7 @@ export function ColorPickerInput({
                         borderTopRightRadius: 0,
                         borderBottomRightRadius: 0,
                         backgroundColor: fieldBackgroundColor,
-                        '& input': {
-                            height: '56px',
-                            padding: '0',
-                        },
+                        '& input': { padding: '16.5px 0' },
                         '& input::-webkit-color-swatch': {
                             borderColor: 'transparent',
                         },
@@ -64,6 +63,8 @@ export function ColorPickerInput({
                     'aria-label': translate('color_picker'),
                 }}
                 sx={{
+                    // as high as the text input, whatever its padding
+                    '&& input': { height: '1.4375em' },
                     '&:hover fieldset': {
                         borderRight: '1px solid',
                     },

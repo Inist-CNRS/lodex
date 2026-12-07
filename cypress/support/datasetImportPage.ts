@@ -72,14 +72,11 @@ export const importMoreDataset = (filename: string, mimeType = 'text/csv') => {
     cy.get('[aria-label="unpublish"]', { timeout: 2000 }).should('be.visible');
 };
 
-export const fillTabDisplayFormat = (format: string, save = true) => {
+// The format applies at once; its settings show under it, saved with the field
+export const fillTabDisplayFormat = (format: string) => {
     cy.get('[data-testid="open-format-catalog"]').click();
-    cy.get(`li[data-value="${format}"]`).click();
-    const editDialog = cy.get('#format-edit-dialog');
-    editDialog.should('be.visible');
-    if (save) {
-        editDialog.contains('confirm', { matchCase: false }).click();
-    }
+    cy.get(`[role="dialog"] [data-value="${format}"]`).click();
+    cy.get('#format-settings').should('exist');
 };
 
 export const fillSyndication = (syndication: string, columnName: string) => {
@@ -138,10 +135,8 @@ export const addColumn = (columnName: string, options: any = {}) => {
 export const setOperationTypeInWizard = (value = 'DEFAULT') => {
     cy.get('.wizard', { timeout: 5000 }).should('be.visible');
     cy.wait(1000);
-    cy.get('[data-testid="EditIcon"]').click();
-    cy.get('[aria-label="Select an operation"]').click();
-    cy.contains(value).click();
-    cy.contains('confirm').click();
+    cy.get('[data-testid="change-operation"]').first().click();
+    cy.get(`[role="dialog"] [data-value="${value}"]`).click();
     cy.get('.btn-save').click();
     cy.get('.wizard').should('not.exist');
 };

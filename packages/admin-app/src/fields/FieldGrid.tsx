@@ -415,6 +415,7 @@ const DraggableItemGrid = compose(
             toast(`${translate('duplicate_field_error')}`, {
                 type: 'error',
             });
+            return;
         }
 
         loadField();

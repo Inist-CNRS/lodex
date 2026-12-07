@@ -1,10 +1,7 @@
 import React, { useCallback, useEffect, type MouseEvent } from 'react';
 
-import PrecomputedCatalogConnected from './PrecomputedCatalog';
-import PrecomputedPreview from './PrecomputedPreview';
 import PrecomputedFormLogsDialogComponent from './PrecomputedLogsDialog';
-import SourceValueFromColumns from './SourceValueFromColumns';
-import { FormProvider, useForm } from 'react-hook-form';
+import { FormProvider, useController, useForm } from 'react-hook-form';
 import { TextField } from '@lodex/frontend-common/form-fields/TextField';
 import { type State } from '../reducers';
 
@@ -12,15 +9,15 @@ import { launchPrecomputed, loadPrecomputed } from './index';
 import { connect } from 'react-redux';
 import { compose } from 'recompose';
 import { fromPrecomputed, fromParsing } from '../selectors';
-import { ListAlt as ListAltIcon } from '@mui/icons-material';
 import { withRouter } from 'react-router';
-import {
-    Box,
-    Button,
-    Stack,
-    Typography,
-    type ButtonProps,
-} from '@mui/material';
+import DescriptionIcon from '@mui/icons-material/Description';
+import HubIcon from '@mui/icons-material/Hub';
+import InventoryIcon from '@mui/icons-material/Inventory2';
+import NavigateNextIcon from '@mui/icons-material/NavigateNext';
+import TableRowsIcon from '@mui/icons-material/TableRows';
+import TuneIcon from '@mui/icons-material/Tune';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import { Breadcrumbs, Button, Link, Stack, Typography } from '@mui/material';
 import {
     createPrecomputed,
     getPreviewPrecomputed,
@@ -36,14 +33,57 @@ import {
     toast,
 } from '@lodex/common';
 import { io } from 'socket.io-client';
-import CancelButton from '@lodex/frontend-common/components/CancelButton';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { PrecomputedStatus } from './PrecomputedStatus';
 import { RunButton } from './RunButton';
-import { Link } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
 import { DownloadPrecomputedResultButton } from './DownloadPrecomputedResultButton';
 import { ImportPrecomputedResult } from './ImportPrecomputedResult';
 import { useCancelPrecomputation } from './useCancelPrecomputation';
+import precomputers from '../../../../src/app/custom/precomputers/precomputers-catalog.json';
+import {
+    ActionDock,
+    ColumnAutocomplete,
+    DeleteButton,
+    FormPage,
+    FormSection,
+    FormSections,
+    PreviewSummary,
+    ServiceCard,
+    ServiceCatalogDialog,
+    useServiceCatalog,
+    ValuePreview,
+} from '../ui';
+
+const Hint = ({ children }: { children: React.ReactNode }) => (
+    <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+        {children}
+    </Typography>
+);
+
+const SourceColumnsField = ({ options }: { options: string[] }) => {
+    const { translate } = useTranslate();
+    const { field, fieldState } = useController({
+        name: 'sourceColumns',
+        rules: {
+            validate: (value?: string[]) =>
+                value?.length ? undefined : translate('error_field_required'),
+        },
+    });
+    return (
+        <ColumnAutocomplete
+            multiple
+            label={translate('sourceColumns')}
+            options={options}
+            required
+            value={field.value ?? []}
+            onChange={field.onChange}
+            error={fieldState.error?.message}
+        />
+    );
+};
+
+const neutralButtonSx = { borderColor: 'divider', color: 'text.primary' };
 
 export type PrecomputedFormProps = {
     datasetFields: string[];
@@ -82,11 +122,12 @@ export const PrecomputedForm = ({
 }: PrecomputedFormProps) => {
     const { translate } = useTranslate();
     const [openCatalog, setOpenCatalog] = React.useState(false);
+    const catalog = useServiceCatalog(precomputers, 'pc');
     const [openPrecomputedLogs, setOpenPrecomputedLogs] = React.useState(false);
     const [isLoading, setIsLoading] = React.useState(false);
-    const [dataPreviewPrecomputed, setDataPreviewPrecomputed] = React.useState(
-        [],
-    );
+    const [dataPreviewPrecomputed, setDataPreviewPrecomputed] = React.useState<
+        Record<string, unknown>[]
+    >([]);
     const [precomputedLogs, setPrecomputedLogs] = React.useState<string[]>([]);
     const [precomputedStatus, setPrecomputedStatus] = React.useState<
         TaskStatusType | undefined | ''
@@ -96,13 +137,13 @@ export const PrecomputedForm = ({
         defaultValues: {
             name: initialValues?.name,
             webServiceUrl: initialValues?.webServiceUrl,
-            sourceColumns: initialValues?.sourceColumns,
+            sourceColumns: initialValues?.sourceColumns ?? [],
             subPath: initialValues?.subPath,
         },
         mode: 'onChange',
     });
 
-    const { handleSubmit, getValues, watch, setValue } = formMethods;
+    const { handleSubmit, watch, reset, formState } = formMethods;
 
     const sourceColumns = watch('sourceColumns');
     const webServiceUrl = watch('webServiceUrl');
@@ -114,26 +155,6 @@ export const PrecomputedForm = ({
             setPrecomputedStatus(initialValues.status);
         }
     }, [initialValues?.status]);
-
-    const handleSourcePreview = async (formValues: {
-        name?: string;
-        webServiceUrl?: string;
-        sourceColumns: string[];
-        subPath?: string;
-    }) => {
-        if (!formValues?.sourceColumns) {
-            return;
-        }
-
-        const res = await getPreviewPrecomputed({
-            sourceColumns: formValues?.sourceColumns,
-        });
-        if (res.response) {
-            setDataPreviewPrecomputed(res.response);
-        } else {
-            setDataPreviewPrecomputed([]);
-        }
-    };
 
     const handleAddPrecomputed = async (formValues: NewPreComputation) => {
         const res = await createPrecomputed(formValues);
@@ -162,6 +183,8 @@ export const PrecomputedForm = ({
             toast(translate('precomputed_updated_success'), {
                 type: 'success',
             });
+            // the saved values are the new reference of the form
+            reset(formValues);
             onLoadPrecomputedData();
         } else {
             toast(`${res.error}`, {
@@ -268,233 +291,271 @@ export const PrecomputedForm = ({
     }, [handleGetLogs, initialValues?.jobId]);
 
     useEffect(() => {
-        const formValues = getValues();
-        handleSourcePreview(formValues);
-    }, [getValues, sourceColumns, webServiceUrl]);
+        if (!sourceColumns?.length) {
+            setDataPreviewPrecomputed([]);
+            return;
+        }
+        let isCurrent = true;
+        getPreviewPrecomputed({ sourceColumns }).then(
+            (res: { response?: Record<string, unknown>[] }) => {
+                // an older request must not overwrite a newer preview
+                if (isCurrent) {
+                    setDataPreviewPrecomputed(res.response ?? []);
+                }
+            },
+        );
+        return () => {
+            isCurrent = false;
+        };
+    }, [sourceColumns]);
 
     const cancelPrecomputation = useCancelPrecomputation();
+
+    const isRunning =
+        precomputedStatus === TaskStatus.IN_PROGRESS ||
+        precomputedStatus === TaskStatus.PENDING;
+    const isCancelable =
+        precomputedStatus === TaskStatus.IN_PROGRESS ||
+        precomputedStatus === TaskStatus.ON_HOLD;
+    // the values of the source columns, joined as the archive lines
+    const previewLines = dataPreviewPrecomputed.map((line) =>
+        Object.values(line)
+            .map((value) =>
+                value !== undefined ? JSON.stringify(value) : 'undefined',
+            )
+            .join(' | '),
+    );
+
     return (
         <FormProvider {...formMethods}>
-            <form onSubmit={handleSubmit(onSubmit)}>
-                <Box mt={3} display="flex" gap="6rem">
-                    <Box sx={{ flex: 2 }}>
-                        <Box>
-                            <Box
-                                display="flex"
-                                justifyContent="space-between"
-                                alignItems="center"
-                                gap="2rem"
-                                mb="2rem"
-                            >
-                                <TextField
-                                    name="name"
-                                    label={translate('fieldName')}
-                                    required
-                                    fullWidth
+            <FormPage
+                onSubmit={handleSubmit(onSubmit)}
+                dock={
+                    <ActionDock
+                        isDirty={formState.isDirty}
+                        onCancel={() => reset()}
+                        isSaveDisabled={submitting || isLoading || isRunning}
+                        idleAction={
+                            <Button variant="outlined" onClick={handleBack}>
+                                {translate('back')}
+                            </Button>
+                        }
+                        preview={{
+                            title: translate('value_preview_title'),
+                            summary: <PreviewSummary lines={previewLines} />,
+                            content: (
+                                <ValuePreview
+                                    lines={previewLines}
+                                    sourceColumn={sourceColumns?.join(' | ')}
+                                    description={translate(
+                                        'precomputed_preview_description',
+                                    )}
                                 />
-                                {isEditMode && (
-                                    <>
-                                        <RunButton
-                                            variant="outlined"
-                                            handleLaunchPrecomputed={
-                                                handleLaunchPrecomputed
-                                            }
-                                            precomputedStatus={
-                                                precomputedStatus
-                                            }
-                                        />
-                                        {[
-                                            TaskStatus.IN_PROGRESS,
-                                            TaskStatus.ON_HOLD,
-                                        ].includes(
-                                            precomputedStatus as any,
-                                        ) && (
-                                            <Button
-                                                onClick={() => {
-                                                    cancelPrecomputation(
-                                                        initialValues!._id,
-                                                    );
-                                                }}
-                                                variant="outlined"
-                                                color="error"
-                                                sx={{
-                                                    paddingX: '1.5rem',
-                                                }}
-                                            >
-                                                {translate(
-                                                    'cancel_precomputation',
-                                                )}
-                                            </Button>
-                                        )}
-                                        <ImportPrecomputedResult
-                                            precomputed={initialValues!}
-                                        />
-                                    </>
-                                )}
-                            </Box>
-                            {isEditMode && (
-                                <Box
-                                    display="flex"
-                                    justifyContent="space-between"
-                                    alignItems="center"
-                                    gap="2rem"
-                                    sx={{ marginBottom: 2 }}
-                                >
-                                    <Typography>
-                                        {translate('precomputed_status')} :
-                                        &nbsp;
-                                        <PrecomputedStatus
-                                            status={precomputedStatus}
-                                            startedAt={initialValues?.startedAt}
-                                        />
-                                    </Typography>
-                                    <Stack direction="row" spacing={2}>
-                                        <Button
-                                            variant={
-                                                'link' as ButtonProps['variant']
-                                            }
-                                            sx={{
-                                                paddingRight: 0,
-                                                paddingLeft: 0,
-                                                textDecoration: 'underline',
-                                            }}
-                                            onClick={() =>
-                                                setOpenPrecomputedLogs(true)
-                                            }
-                                        >
-                                            {translate('see_logs')}
-                                        </Button>
-                                        <PrecomputedFormLogsDialogComponent
-                                            isOpen={openPrecomputedLogs}
-                                            logs={precomputedLogs}
-                                            handleClose={() =>
-                                                setOpenPrecomputedLogs(false)
-                                            }
-                                        />
-                                        {isEditMode &&
-                                            precomputedStatus ===
-                                                TaskStatus.FINISHED && (
-                                                <>
-                                                    <Button
-                                                        variant={
-                                                            'link' as ButtonProps['variant']
-                                                        }
-                                                        component={Link}
-                                                        sx={{
-                                                            marginLeft: 2,
-                                                            paddingRight: 0,
-                                                            paddingLeft: 0,
-                                                            textDecoration:
-                                                                'underline',
-                                                        }}
-                                                        to={`/data/existing/precomputation?precomputation=${initialValues!._id}`}
-                                                    >
-                                                        {translate('see_data')}
-                                                    </Button>
-                                                    <DownloadPrecomputedResultButton
-                                                        precomputedId={
-                                                            initialValues!._id
-                                                        }
-                                                    />
-                                                </>
-                                            )}
-                                    </Stack>
-                                </Box>
-                            )}
-                        </Box>
-
-                        <Box>
-                            <Box
-                                display="flex"
-                                justifyContent="space-between"
-                                alignItems="center"
-                                gap="2rem"
-                                mb="2rem"
-                            >
-                                <TextField
-                                    name="webServiceUrl"
-                                    label={translate('webServiceUrl')}
-                                    required
-                                    fullWidth
-                                />
-                                <Button
-                                    variant="contained"
-                                    color="primary"
-                                    onClick={() => setOpenCatalog(true)}
-                                    style={{ height: '100%' }}
-                                >
-                                    <ListAltIcon fontSize="medium" />
-                                </Button>
-                                <PrecomputedCatalogConnected
-                                    isOpen={openCatalog}
-                                    handleClose={() => setOpenCatalog(false)}
-                                    selectedWebServiceUrl={webServiceUrl}
-                                    onChange={(value: string) => {
-                                        setValue('webServiceUrl', value);
-                                    }}
-                                />
-                            </Box>
-
-                            <Box display="flex" gap="2rem" mb="2rem">
-                                <SourceValueFromColumns
-                                    name="sourceColumns"
-                                    label={translate('sourceColumns')}
-                                    options={datasetFields}
-                                    required
-                                />
-                            </Box>
-                        </Box>
-
-                        <Box
-                            display="flex"
-                            justifyContent={
-                                isEditMode ? 'space-between' : 'flex-end'
-                            }
+                            ),
+                        }}
+                    />
+                }
+            >
+                <Stack
+                    direction="row"
+                    alignItems="center"
+                    flexWrap="wrap"
+                    gap={1.5}
+                    sx={{ mb: 1.5 }}
+                >
+                    <Breadcrumbs
+                        separator={<NavigateNextIcon fontSize="small" />}
+                        sx={{
+                            flex: '1 1 240px',
+                            minWidth: 0,
+                            fontSize: 13,
+                            color: 'text.secondary',
+                        }}
+                    >
+                        <Link
+                            component={RouterLink}
+                            to="/data/precomputed"
+                            underline="hover"
+                            color="primary.dark"
                         >
-                            {isEditMode && (
+                            {translate('precomputed')}
+                        </Link>
+                        <Typography
+                            component="h1"
+                            sx={{
+                                fontSize: 'inherit',
+                                fontWeight: 500,
+                                color: 'text.primary',
+                                overflowWrap: 'anywhere',
+                            }}
+                        >
+                            {initialValues?.name ||
+                                translate('new_precomputed')}
+                        </Typography>
+                    </Breadcrumbs>
+                    {isEditMode && (
+                        <Stack
+                            direction="row"
+                            alignItems="center"
+                            flexWrap="wrap"
+                            gap={1}
+                        >
+                            <PrecomputedStatus
+                                status={precomputedStatus}
+                                startedAt={initialValues.startedAt}
+                            />
+                            {isCancelable && (
                                 <Button
-                                    variant="contained"
-                                    color="warning"
-                                    sx={{ height: '100%' }}
-                                    onClick={handleDeletePrecomputed}
-                                    disabled={isLoading}
-                                >
-                                    {translate('delete')}
-                                </Button>
-                            )}
-                            <Box>
-                                <CancelButton
-                                    sx={{ height: '100%' }}
-                                    onClick={handleBack}
-                                >
-                                    {translate('back')}
-                                </CancelButton>
-                                <Button
-                                    variant="contained"
-                                    color="primary"
-                                    sx={{ height: '100%' }}
-                                    type="submit"
-                                    disabled={
-                                        submitting ||
-                                        isLoading ||
-                                        precomputedStatus ===
-                                            TaskStatus.IN_PROGRESS ||
-                                        precomputedStatus === TaskStatus.PENDING
+                                    size="small"
+                                    variant="outlined"
+                                    color="error"
+                                    onClick={() =>
+                                        cancelPrecomputation(initialValues._id)
                                     }
                                 >
-                                    {translate('save')}
+                                    {translate('cancel_precomputation')}
                                 </Button>
-                            </Box>
-                        </Box>
-                    </Box>
-                    <Box width="25rem">
-                        <PrecomputedPreview
-                            lines={dataPreviewPrecomputed}
-                            sourceColumns={sourceColumns}
+                            )}
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                color="inherit"
+                                startIcon={<DescriptionIcon />}
+                                onClick={() => setOpenPrecomputedLogs(true)}
+                                sx={neutralButtonSx}
+                            >
+                                {translate('see_logs')}
+                            </Button>
+                            <RunButton
+                                handleLaunchPrecomputed={
+                                    handleLaunchPrecomputed
+                                }
+                                precomputedStatus={precomputedStatus}
+                            />
+                            <DeleteButton
+                                onConfirm={handleDeletePrecomputed}
+                                disabled={isRunning || isLoading}
+                                confirmTitle={translate(
+                                    'confirm_precomputed_deletion_title',
+                                )}
+                                confirmDescription={translate(
+                                    'confirm_precomputed_deletion_description',
+                                )}
+                            />
+                            <PrecomputedFormLogsDialogComponent
+                                isOpen={openPrecomputedLogs}
+                                logs={precomputedLogs}
+                                handleClose={() =>
+                                    setOpenPrecomputedLogs(false)
+                                }
+                            />
+                        </Stack>
+                    )}
+                </Stack>
+
+                <FormSections>
+                    <FormSection
+                        title={translate('general')}
+                        icon={<TuneIcon />}
+                    >
+                        <TextField
+                            name="name"
+                            label={translate('fieldName')}
+                            required
+                            fullWidth
+                            validate={(value) => {
+                                if (!value) {
+                                    return translate('error_field_required');
+                                }
+                            }}
                         />
-                    </Box>
-                </Box>
-            </form>
+                    </FormSection>
+
+                    <FormSection
+                        title={translate('source_columns_section')}
+                        icon={<TableRowsIcon />}
+                    >
+                        <SourceColumnsField options={datasetFields} />
+                        <Hint>{translate('precomputed_sent_data_hint')}</Hint>
+                    </FormSection>
+
+                    <FormSection
+                        title={translate('web_service')}
+                        icon={<HubIcon />}
+                    >
+                        <ServiceCard
+                            url={webServiceUrl}
+                            catalog={catalog}
+                            onBrowse={() => setOpenCatalog(true)}
+                        />
+                        <TextField
+                            name="webServiceUrl"
+                            label={translate('webServiceUrl')}
+                            required
+                            fullWidth
+                            validate={(value) => {
+                                if (!value) {
+                                    return translate('error_field_required');
+                                }
+                            }}
+                        />
+                        <Hint>
+                            {translate('precomputed_callback_hint', {
+                                path: '/webhook/compute_webservice/',
+                            })}
+                        </Hint>
+                        <ServiceCatalogDialog
+                            isOpen={openCatalog}
+                            handleClose={() => setOpenCatalog(false)}
+                            title={translate('precomputed_catalog_title')}
+                            catalog={catalog}
+                        />
+                    </FormSection>
+
+                    {isEditMode && (
+                        <FormSection
+                            title={translate('precomputed_results')}
+                            icon={<InventoryIcon />}
+                        >
+                            {precomputedStatus === TaskStatus.FINISHED ? (
+                                <Stack direction="row" flexWrap="wrap" gap={1}>
+                                    <Button
+                                        size="small"
+                                        variant="outlined"
+                                        color="inherit"
+                                        startIcon={<VisibilityIcon />}
+                                        component={RouterLink}
+                                        to={`/data/existing/precomputation?precomputation=${initialValues._id}`}
+                                        sx={neutralButtonSx}
+                                    >
+                                        {translate('see_data')}
+                                    </Button>
+                                    <DownloadPrecomputedResultButton
+                                        precomputedId={initialValues._id}
+                                    />
+                                </Stack>
+                            ) : (
+                                <Hint>
+                                    {translate('precomputed_no_result')}
+                                </Hint>
+                            )}
+                            <Stack
+                                direction="row"
+                                alignItems="center"
+                                flexWrap="wrap"
+                                gap={1}
+                            >
+                                <Hint>
+                                    {translate('precomputed_import_hint')}
+                                </Hint>
+                                <ImportPrecomputedResult
+                                    precomputed={initialValues}
+                                />
+                            </Stack>
+                        </FormSection>
+                    )}
+                </FormSections>
+            </FormPage>
         </FormProvider>
     );
 };

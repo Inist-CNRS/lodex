@@ -4,7 +4,7 @@ import {
     RadioGroup,
     FormControlLabel,
     Radio,
-    Typography,
+    FormLabel,
     Box,
 } from '@mui/material';
 
@@ -136,7 +136,9 @@ const RoutineParamsAdmin = ({
             )}
             {showOrderBy && (
                 <Box>
-                    <Typography>{translate('order_by')}</Typography>
+                    <FormLabel component="legend">
+                        {translate('order_by')}
+                    </FormLabel>
                     <FormControl sx={{ display: 'flex', flexDirection: 'row' }}>
                         <RadioGroup
                             value={orderBy?.split('/')[0]}

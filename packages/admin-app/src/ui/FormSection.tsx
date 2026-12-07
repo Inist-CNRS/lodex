@@ -2,7 +2,7 @@ import { Box, Paper, Stack, Typography } from '@mui/material';
 import { useId, type ReactNode } from 'react';
 
 // Fields of the redesign: the label above a compact input, not inside its border
-const stackedFieldsSx = {
+export const stackedFieldsSx = {
     '& .MuiInputLabel-root': {
         position: 'static',
         transform: 'none',
@@ -14,6 +14,11 @@ const stackedFieldsSx = {
     },
     '& .MuiInputLabel-root.Mui-focused': { color: 'text.secondary' },
     '& .MuiInputLabel-root.Mui-error': { color: 'error.main' },
+    // an input waiting for another one must look it
+    '& .MuiInputLabel-root.Mui-disabled': { color: 'text.disabled' },
+    '& .MuiOutlinedInput-root.Mui-disabled': {
+        backgroundColor: 'action.hover',
+    },
     '& .MuiOutlinedInput-root': {
         fontSize: 13,
         borderRadius: 1.5,
@@ -32,6 +37,15 @@ const stackedFieldsSx = {
         px: '6px',
     },
     '& .MuiFormHelperText-root': { mx: 0, fontSize: 11.5 },
+    // switches, checkboxes and radios read as the inputs, their group as a label
+    '& .MuiFormControlLabel-label': { fontSize: 13 },
+    '& .MuiFormLabel-root:not(.MuiInputLabel-root)': {
+        mb: 0.5,
+        fontSize: 12,
+        color: 'text.secondary',
+    },
+    // the headings of the format settings ("Couleur"…)
+    '& .MuiTypography-h3': { fontSize: 13, fontWeight: 500 },
 };
 
 // A card holding the stacked sections of a form (enrichment, precomputed, config…)

@@ -57,6 +57,7 @@ interface SearchAutocompleteProps {
     clearText?: string;
     limitTags?: number;
     isLoading?: boolean;
+    disabled?: boolean;
 }
 
 const SearchAutocomplete = ({
@@ -74,11 +75,13 @@ const SearchAutocomplete = ({
     clearText = 'Clear',
     limitTags = 6,
     isLoading = false,
+    disabled = false,
 }: SearchAutocompleteProps) => {
     return (
         <Autocomplete
             data-testid={testId}
             fullWidth
+            disabled={disabled}
             // @ts-expect-error TS2322
             options={fields}
             // @ts-expect-error TS2322
@@ -92,7 +95,7 @@ const SearchAutocomplete = ({
                     {...params}
                     label={translation}
                     placeholder={translation}
-                    disabled={isLoading}
+                    disabled={disabled || isLoading}
                 />
             )}
             getOptionLabel={(option) =>
