@@ -160,7 +160,15 @@ const SidePanel = <T,>({
                             <CloseIcon />
                         </IconButton>
                     </Box>
-                    <Box sx={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
+                    <Box
+                        sx={{
+                            flex: 1,
+                            overflowY: 'auto',
+                            padding: '16px',
+                            // the white cards on grey, as in the charts side panel
+                            backgroundColor: 'var(--neutral-dark-very-light)',
+                        }}
+                    >
                         {renderList(list.items, true)}
                         <PaginationButtons
                             classPrefix={classPrefix}
