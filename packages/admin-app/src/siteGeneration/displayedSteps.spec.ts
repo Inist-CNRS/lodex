@@ -4,7 +4,11 @@ import type {
     SiteGenerationStepView,
     SiteGenerationView,
 } from '@lodex/common';
-import { getDisplayedSteps, getLaunchGroups } from './displayedSteps';
+import {
+    getDisplayedSteps,
+    getLaunchGroups,
+    getStepsProgress,
+} from './displayedSteps';
 
 const counter = (total: number) => ({ done: 0, total, error: 0 });
 
@@ -256,5 +260,24 @@ describe('getLaunchGroups', () => {
             running: 1,
             error: 1,
         });
+    });
+});
+
+describe('getStepsProgress', () => {
+    it('counts the done steps, and half of the running one', () => {
+        const step = (state: string) =>
+            ({ key: state, state }) as unknown as Parameters<
+                typeof getStepsProgress
+            >[0][number];
+        expect(getStepsProgress([])).toBe(0);
+        expect(
+            getStepsProgress([
+                step('done'),
+                step('done'),
+                step('done'),
+                step('running'),
+                step('waiting'),
+            ]),
+        ).toBe(70);
     });
 });

@@ -3,7 +3,6 @@ import {
     Checkbox,
     FormControl,
     FormHelperText,
-    Select,
     Stack,
     Tooltip,
     Typography,
@@ -26,7 +25,7 @@ import {
     useGetAvailableThemes,
     type AvailableTheme,
 } from './useGetAvailableThemes';
-import { renderThemeOptions, renderThemeValue } from './recommendedTheme';
+import { ThemeRadioCards } from './ThemeRadioCards';
 import { useSiteModelTheme } from './useSiteModelTheme';
 import { useGetConfigTenant } from './useGetConfigTenant';
 import { useUpdateConfigTenant } from './useUpdateConfigTenant';
@@ -98,7 +97,7 @@ export const ConfigTenantFormView = ({
     handleSave,
     isSubmitting,
 }: ConfigTenantFormViewProps) => {
-    const { translate, locale } = useTranslate();
+    const { translate } = useTranslate();
 
     const form = useForm<
         Config & {
@@ -343,47 +342,39 @@ export const ConfigTenantFormView = ({
             <h2 id="theme">{translate('theme')}</h2>
             <form.Field name="theme">
                 {(field) => (
-                    <Select
-                        value={field.state.value}
-                        style={{
-                            width: 'min(505px, 100%)',
-                        }}
-                        sx={{ mb: 2 }}
-                        inputProps={{
-                            'aria-labelledby': 'theme',
-                        }}
-                        renderValue={renderThemeValue(availableThemes, locale)}
-                        onChange={(event) => {
-                            field.handleChange(event.target.value);
+                    <Box sx={{ mb: 2 }}>
+                        <ThemeRadioCards
+                            themes={availableThemes}
+                            value={field.state.value}
+                            recommended={recommendedTheme}
+                            labelledBy="theme"
+                            onChange={(theme) => {
+                                field.handleChange(theme);
 
-                            const themeValue = availableThemes.find(
-                                (value) => value.value === event.target.value,
-                            );
+                                const themeValue = availableThemes.find(
+                                    (value) => value.value === theme,
+                                );
 
-                            const configToUpdate =
-                                // ConfigField stores 'invalid_json' when the JSON cannot be parsed
-                                (currentConfig as unknown) === 'invalid_json'
-                                    ? config
-                                    : currentConfig;
+                                const configToUpdate =
+                                    // ConfigField stores 'invalid_json' when the JSON cannot be parsed
+                                    (currentConfig as unknown) ===
+                                    'invalid_json'
+                                        ? config
+                                        : currentConfig;
 
-                            form.setFieldValue('config', {
-                                ...(configToUpdate || {}),
-                                front: {
-                                    // @ts-expect-error TS2339
-                                    ...(configToUpdate?.front || {}),
-                                    theme: themeValue!.defaultVariables,
-                                },
-                            });
-                            // @ts-expect-error TS2554
-                            form.validateField('config');
-                        }}
-                    >
-                        {renderThemeOptions(
-                            availableThemes,
-                            locale,
-                            recommendedTheme,
-                        )}
-                    </Select>
+                                form.setFieldValue('config', {
+                                    ...(configToUpdate || {}),
+                                    front: {
+                                        // @ts-expect-error TS2339
+                                        ...(configToUpdate?.front || {}),
+                                        theme: themeValue!.defaultVariables,
+                                    },
+                                });
+                                // @ts-expect-error TS2554
+                                form.validateField('config');
+                            }}
+                        />
+                    </Box>
                 )}
             </form.Field>
 

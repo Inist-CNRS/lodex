@@ -1,5 +1,8 @@
 import {
+    closeSiteWizardForThisLoad,
     forgetManualImportDismissal,
+    forgetSiteWizardClosedForThisLoad,
+    isSiteWizardClosedForThisLoad,
     isSiteWizardDismissed,
     rememberManualImportDismissal,
     rememberSiteWizardDismissed,
@@ -33,5 +36,14 @@ describe('wizardDismissal', () => {
 
         forgetManualImportDismissal();
         expect(isSiteWizardDismissed()).toBe(true);
+    });
+
+    it('closes the wizard for this load only, without remembering it', () => {
+        closeSiteWizardForThisLoad();
+        expect(isSiteWizardClosedForThisLoad()).toBe(true);
+        expect(isSiteWizardDismissed()).toBe(false);
+
+        forgetSiteWizardClosedForThisLoad();
+        expect(isSiteWizardClosedForThisLoad()).toBe(false);
     });
 });

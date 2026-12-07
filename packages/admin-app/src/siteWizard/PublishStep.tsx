@@ -1,6 +1,13 @@
-import { Box, FormControlLabel, Switch, Typography } from '@mui/material';
+import { useId } from 'react';
+import {
+    Box,
+    FormControlLabel,
+    Radio,
+    RadioGroup,
+    Typography,
+} from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { StepTitle } from './StepTitle';
 
 type PublishStepProps = {
     autoPublish: boolean;
@@ -12,22 +19,72 @@ export const PublishStep = ({
     onAutoPublishChange,
 }: PublishStepProps) => {
     const { translate } = useTranslate();
+    const questionId = useId();
+    const options = [
+        { value: true, key: 'auto' },
+        { value: false, key: 'review' },
+    ];
     return (
-        <Box>
-            <StepTitle>{translate('site_wizard_publish_title')}</StepTitle>
-            <Typography color="text.secondary" sx={{ mt: 2 }}>
-                {translate('site_wizard_publish_hint')}
+        <Box display="flex" flexDirection="column" gap={3}>
+            <Typography
+                id={questionId}
+                color="text.secondary"
+                fontSize={16}
+                lineHeight={1.55}
+                maxWidth={600}
+            >
+                {translate('site_wizard_publish_question')}
             </Typography>
-            <FormControlLabel
-                sx={{ mt: 3 }}
-                control={
-                    <Switch
-                        checked={autoPublish}
-                        onChange={(e) => onAutoPublishChange(e.target.checked)}
-                    />
-                }
-                label={translate('site_wizard_auto_publish')}
-            />
+            <RadioGroup
+                aria-labelledby={questionId}
+                value={String(autoPublish)}
+                onChange={(e) => onAutoPublishChange(e.target.value === 'true')}
+                sx={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2 }}
+            >
+                {options.map(({ value, key }) => {
+                    const isSelected = value === autoPublish;
+                    return (
+                        <Box
+                            key={key}
+                            sx={(theme) => ({
+                                flex: '1 1 260px',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 1,
+                                p: isSelected ? '19px' : '20px',
+                                borderRadius: `${theme.shape.borderRadius * 2}px`,
+                                border: isSelected ? 2 : 1,
+                                borderColor: isSelected
+                                    ? 'primary.main'
+                                    : 'divider',
+                                backgroundColor: isSelected
+                                    ? alpha(theme.palette.primary.main, 0.1)
+                                    : 'background.paper',
+                            })}
+                        >
+                            <FormControlLabel
+                                value={String(value)}
+                                control={<Radio size="small" />}
+                                label={translate(`site_wizard_publish_${key}`)}
+                                slotProps={{
+                                    typography: {
+                                        fontSize: 16,
+                                        fontWeight: 700,
+                                    },
+                                }}
+                                sx={{ m: 0, ml: -0.75 }}
+                            />
+                            <Typography
+                                color="text.secondary"
+                                fontSize={14}
+                                lineHeight={1.55}
+                            >
+                                {translate(`site_wizard_publish_${key}_desc`)}
+                            </Typography>
+                        </Box>
+                    );
+                })}
+            </RadioGroup>
         </Box>
     );
 };

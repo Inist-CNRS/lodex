@@ -34,3 +34,38 @@ describe('models catalog', () => {
             });
     });
 });
+
+describe('catalog model screenshot', () => {
+    const validModel = {
+        id: 'hal2lodex',
+        url: 'https://example.org/hal2lodex.tar',
+        loader: 'csv-hal2lodex',
+        importTypes: ['file', 'url', 'text'],
+    };
+
+    it('accepts an http(s) screenshot link', () => {
+        expect(
+            catalogModelSchema.parse({
+                ...validModel,
+                screenshot: 'https://example.org/demo.png',
+            }).screenshot,
+        ).toBe('https://example.org/demo.png');
+    });
+
+    it('drops an empty screenshot', () => {
+        expect(
+            Object.keys(
+                catalogModelSchema.parse({ ...validModel, screenshot: '' }),
+            ),
+        ).not.toContain('screenshot');
+    });
+
+    it('rejects a non http screenshot', () => {
+        expect(() =>
+            catalogModelSchema.parse({
+                ...validModel,
+                screenshot: 'javascript:alert(1)',
+            }),
+        ).toThrow();
+    });
+});

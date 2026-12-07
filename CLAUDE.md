@@ -8,6 +8,7 @@ Publishes a dataset (csv, json, xml…) as a website, with a back office to impo
 -   PR description: `Closes #<ticket number>` when the PR finishes the ticket.
 -   Before opening a PR, check that it is linked to a ticket: its number in the branch name, or `Closes #<ticket number>` in the description. If it is not, ask the author whether that is intended before creating the PR: a PR without a linked ticket moves no card, and adding the link afterwards only counts once the PR is closed and reopened.
 -   The ticket number in the branch name or the `Closes #N` moves the ticket on the [Project board](https://github.com/orgs/Inist-CNRS/projects/15) (see `.github/workflows/README.md`). Never write `Closes #N` / `Fixes #N` for a ticket the PR does not finish, even as an example.
+-   Every PR description ends with a `## Comment tester` section (anything after it, a footer for example, goes below a `---` line) (`.github/pull_request_template.md`), in French: numbered steps on the test instance, the data to use, the expected result. The release posts it on the ticket when the card moves to `To test`. Before creating the PR, draft it from the diff and the ticket, show it to the author, and create the PR only once they have validated or corrected it. Nothing to test by hand (CI, refactoring): leave it empty.
 -   Commit messages and PR titles follow [Conventional Commits](https://www.conventionalcommits.org): `feat(enrichment): …`, `fix(import): …`, `ci: …`.
 
 ## Commands

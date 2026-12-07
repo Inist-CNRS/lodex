@@ -1,7 +1,6 @@
 import { useContext } from 'react';
 import { compose, lifecycle } from 'recompose';
 import { connect } from 'react-redux';
-import { useHistory } from 'react-router';
 
 import { UploadPage } from '../upload/UploadPage';
 import { fromParsing } from '../selectors';
@@ -17,18 +16,12 @@ export const DataAddRouteComponent = ({
     canUploadFile,
 }: DataAddRouteComponentProps) => {
     const { openWizard } = useContext(SiteWizardContext);
-    const history = useHistory();
     // the dataset may be cleared while this page is open: the wizard is
-    // offered again. It shows on the data page only (SiteWizardHost active):
-    // go there, else it would pop up later, unprompted
-    const openWizardOnDataPage = () => {
-        history.push('/data/existing');
-        openWizard?.();
-    };
+    // offered again, on its own page
     return (
         <UploadPage
             isFirstFile={canUploadFile}
-            onOpenWizard={canUploadFile ? openWizardOnDataPage : undefined}
+            onOpenWizard={canUploadFile ? openWizard : undefined}
         />
     );
 };

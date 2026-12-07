@@ -95,8 +95,7 @@ describe('ConfigTenantForm', () => {
             'secret',
         );
 
-        expect(screen.getByLabelText('theme')).toBeInTheDocument();
-        expect(screen.getByLabelText('theme')).toHaveValue('default');
+        expect(screen.getByRole('radio', { name: /^System/ })).toBeChecked();
 
         expect(
             screen.getByLabelText('enrichment_batch_size'),
@@ -125,15 +124,10 @@ describe('ConfigTenantForm', () => {
             />,
         );
 
-        expect(screen.getByLabelText('theme')).toBeInTheDocument();
-        expect(screen.getByLabelText('theme')).toHaveValue('default');
+        expect(screen.getByRole('radio', { name: /^System/ })).toBeChecked();
 
-        await waitFor(() => {
-            fireEvent.change(screen.getByLabelText('theme'), {
-                target: { value: 'nougat' },
-            });
-        });
-        expect(screen.getByLabelText('theme')).toHaveValue('nougat');
+        await userEvent.click(screen.getByRole('radio', { name: /^Nougat/ }));
+        expect(screen.getByRole('radio', { name: /^Nougat/ })).toBeChecked();
 
         expect(screen.getByText('save')).toBeInTheDocument();
 
@@ -163,44 +157,29 @@ describe('ConfigTenantForm', () => {
                     handleSave={() => {}}
                 />,
             );
-        // the theme input is the hidden native input of the select
-        const themeSelect = (screen: ReturnType<typeof render>) =>
-            screen
-                .getByLabelText('theme')
-                .parentElement!.querySelector<HTMLElement>(
-                    '[role="combobox"]',
-                )!;
-        const openThemes = async (screen: ReturnType<typeof render>) => {
-            await userEvent.click(themeSelect(screen));
-            return within(screen.getByRole('listbox'));
-        };
+        const themeCard = (screen: ReturnType<typeof render>, name: RegExp) =>
+            screen.getByRole('radio', { name }).closest('label')!;
 
-        it('tags the recommended theme in the list', async () => {
-            const screen = renderWithRecommendedTheme('nougat');
-            const list = await openThemes(screen);
-            expect(
-                list.getByRole('option', { name: /Nougat/ }),
-            ).toHaveTextContent('site_wizard_theme_recommended');
-            expect(
-                list.getByRole('option', { name: /^System/ }),
-            ).not.toHaveTextContent('site_wizard_theme_recommended');
+        it('lists the themes as radio buttons in a group', () => {
+            const screen = renderWithRecommendedTheme();
+            const group = screen.getByRole('radiogroup', { name: 'theme' });
+            expect(within(group).getAllByRole('radio')).toHaveLength(2);
         });
 
-        it('does not tag the selected value', () => {
-            const screen = renderWithRecommendedTheme('default');
-            expect(themeSelect(screen)).toHaveTextContent(
-                'System - System theme',
+        it('tags the recommended theme', () => {
+            const screen = renderWithRecommendedTheme('nougat');
+            expect(themeCard(screen, /^Nougat/)).toHaveTextContent(
+                'site_wizard_theme_recommended',
             );
-            expect(themeSelect(screen)).not.toHaveTextContent(
+            expect(themeCard(screen, /^System/)).not.toHaveTextContent(
                 'site_wizard_theme_recommended',
             );
         });
 
-        it('tags no theme without recommendation', async () => {
+        it('tags no theme without recommendation', () => {
             const screen = renderWithRecommendedTheme();
-            const list = await openThemes(screen);
             expect(
-                list.queryByText('site_wizard_theme_recommended'),
+                screen.queryByText('site_wizard_theme_recommended'),
             ).not.toBeInTheDocument();
         });
     });
@@ -479,12 +458,8 @@ describe('ConfigTenantForm', () => {
             screen.getAllByLabelText('notification_email').at(0)!,
         ).toHaveValue('admin@inist.fr');
 
-        await waitFor(() => {
-            fireEvent.change(screen.getByLabelText('theme'), {
-                target: { value: 'nougat' },
-            });
-        });
-        expect(screen.getByLabelText('theme')).toHaveValue('nougat');
+        await userEvent.click(screen.getByRole('radio', { name: /^Nougat/ }));
+        expect(screen.getByRole('radio', { name: /^Nougat/ })).toBeChecked();
         await waitFor(() => {
             fireEvent.change(screen.getByLabelText('enrichment_batch_size'), {
                 target: { value: '20' },

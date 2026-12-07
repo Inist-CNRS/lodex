@@ -70,4 +70,13 @@ describe('AppBar', () => {
             window.matchMedia = matchMedia;
         }
     });
+
+    it('shows only the logo when minimal', () => {
+        render(<AppBar minimal />, { initialState: admin });
+        expect(
+            screen.getByRole('link', { name: 'back_to_dataset' }),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('button')).toBeNull();
+        expect(screen.queryByText('site_not_published')).toBeNull();
+    });
 });

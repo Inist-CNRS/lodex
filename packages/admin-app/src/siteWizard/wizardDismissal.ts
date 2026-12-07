@@ -58,3 +58,18 @@ export const forgetManualImportDismissal = () => {
         write(null);
     }
 };
+
+// the user left the wizard from a later step: the data screen must not send
+// them back to it, until the page is reloaded. A module variable on purpose:
+// not stored anywhere, a reload forgets it.
+let isClosedForThisLoad = false;
+
+export const closeSiteWizardForThisLoad = () => {
+    isClosedForThisLoad = true;
+};
+
+export const isSiteWizardClosedForThisLoad = () => isClosedForThisLoad;
+
+export const forgetSiteWizardClosedForThisLoad = () => {
+    isClosedForThisLoad = false;
+};

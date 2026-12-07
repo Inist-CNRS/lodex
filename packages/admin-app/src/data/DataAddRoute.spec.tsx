@@ -35,13 +35,13 @@ describe('DataAddRouteComponent', () => {
         expect(screen.queryByText('site_wizard_open')).not.toBeInTheDocument();
     });
 
-    it('should open the site wizard on the data page once the dataset is empty', async () => {
+    it('should open the site wizard once the dataset is empty', async () => {
         renderRoute(true);
 
         await userEvent.click(screen.getByText('site_wizard_open'));
 
-        // the wizard only shows on the data page
-        expect(screen.getByTestId('location')).toHaveTextContent(
+        // the wizard goes to its page by itself: no detour by the data page
+        expect(screen.getByTestId('location')).not.toHaveTextContent(
             '/data/existing',
         );
         expect(openWizard).toHaveBeenCalledTimes(1);
