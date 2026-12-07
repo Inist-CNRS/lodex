@@ -327,6 +327,11 @@ describe('result display', () => {
                 ),
             ).getByRole('combobox'),
         );
+        expect(screen.getByLabelText('resource_sort_default')).toBe(
+            within(
+                screen.getByTestId('autocomplete_resource_sort_field'),
+            ).getByRole('combobox'),
+        );
         expect(screen.container.querySelector('.MuiInputLabel-root')).toBe(
             null,
         );
