@@ -18,7 +18,7 @@ import {
 } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 
-// Images to replace in src/app/custom/assets/start/
+// Images à remplacer par des dessins avec le professeur lodex
 const WELCOME_IMAGE = '/start/welcome.svg';
 const SUCCESS_IMAGE = '/start/success.svg';
 
