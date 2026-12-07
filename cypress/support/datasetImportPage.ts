@@ -88,13 +88,11 @@ export const fillSyndication = (syndication: string, columnName: string) => {
 };
 
 export const addColumn = (columnName: string, options: any = {}) => {
-    const name = columnName.replaceAll(' ', '-');
     cy.get(`[data-testid="add-field-dropdown"]`).click();
     cy.contains('From a column').click();
-    cy.get(
-        ['.btn-excerpt-add-column', `.btn-excerpt-add-column-${name}`].join(''),
-        { timeout: 2000 },
-    ).click();
+    cy.get('#add-field-column').click();
+    cy.get('[role="listbox"]').contains(columnName).click();
+    cy.get('[role="dialog"]').contains('button', 'Add').click();
 
     if (options.composedOf && options.composedOf.length > 1) {
         cy.contains('Existing Column(s)').click();

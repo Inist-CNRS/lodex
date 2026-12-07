@@ -59,7 +59,6 @@ describe('SidebarNavigation', () => {
         expect(links().slice(3)).toEqual([
             'home',
             'main_resource',
-            'subresources',
             'graph_pages',
             'search_page',
         ]);
@@ -75,6 +74,75 @@ describe('SidebarNavigation', () => {
         const current = screen.getByRole('link', { current: 'page' });
         expect(current).toHaveTextContent('annotations');
         expect(within(current).queryByText('data')).toBeNull();
+    });
+
+    describe('subresources', () => {
+        const withSubresources = (subresources: object[]) => ({
+            subresource: {
+                error: null,
+                initialized: true,
+                loading: false,
+                subresources,
+            },
+        });
+        const toggle = () =>
+            screen.getByRole('button', { name: /^subresources/ });
+
+        it('lists the subresources by name once opened, then the add action', async () => {
+            renderAt(
+                '/display/document/main',
+                withSubresources([
+                    { _id: 'z1', name: 'Zeta', path: 'z', identifier: null },
+                    { _id: 'a1', name: 'Alpha', path: 'a', identifier: null },
+                ]),
+            );
+
+            expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+            expect(toggle()).toHaveTextContent('2');
+            await userEvent.click(toggle());
+
+            expect(links().slice(3)).toEqual([
+                'home',
+                'main_resource',
+                'Alpha',
+                'Zeta',
+                'graph_pages',
+                'search_page',
+            ]);
+            expect(screen.getByRole('link', { name: 'Alpha' })).toHaveAttribute(
+                'href',
+                '/display/document/subresource/a1',
+            );
+            expect(
+                screen.getByRole('button', { name: 'new_subresource' }),
+            ).toBeInTheDocument();
+        });
+
+        it('is open on a subresource page, which is marked', () => {
+            renderAt(
+                '/display/document/subresource/a1/edit/new',
+                withSubresources([
+                    { _id: 'a1', name: 'Alpha', path: 'a', identifier: null },
+                ]),
+            );
+
+            expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+            expect(
+                screen.getByRole('link', { current: 'page' }),
+            ).toHaveTextContent('Alpha');
+        });
+
+        it('opens the creation panel from the accordion', async () => {
+            renderAt('/display/document/main', withSubresources([]));
+            await userEvent.click(toggle());
+            await userEvent.click(
+                screen.getByRole('button', { name: 'new_subresource' }),
+            );
+
+            expect(
+                screen.getByRole('dialog', { name: 'new_subresource' }),
+            ).toBeInTheDocument();
+        });
     });
 
     describe('precomputed data', () => {

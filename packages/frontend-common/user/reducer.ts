@@ -1049,6 +1049,7 @@ export const selectors = {
     getSaveFieldRequest,
     getUpdateFieldRequest,
     getCreateFieldRequest,
+    getPatchOverviewRequest,
     getLoadSubresourcesRequest,
     getLoadEnrichmentsRequest,
     getCreateSubresourceRequest,

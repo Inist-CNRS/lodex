@@ -53,13 +53,13 @@ export const DatasetOverviewSelectComponent = ({
     };
 
     return (
-        <Box display="flex" gap="1rem">
+        <Box display="flex" flexWrap="wrap" gap={2}>
             <TextField
                 select
                 value={datasetTitle || ''}
                 label={translate('overviewDatasetTitle')}
                 onChange={handleDatasetTitleChange}
-                sx={{ minWidth: 220 }}
+                sx={{ flex: '1 1 220px', minWidth: 0 }}
                 SelectProps={{
                     renderValue: (option) => (
                         <FieldRepresentation
@@ -92,7 +92,7 @@ export const DatasetOverviewSelectComponent = ({
                 value={datasetDescription || ''}
                 label={translate('overviewDatasetDescription')}
                 onChange={handleDatasetDescriptionChange}
-                sx={{ minWidth: 220 }}
+                sx={{ flex: '1 1 220px', minWidth: 0 }}
                 SelectProps={{
                     renderValue: (option) => (
                         <FieldRepresentation

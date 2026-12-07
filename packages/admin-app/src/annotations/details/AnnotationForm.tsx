@@ -215,6 +215,8 @@ export const AnnotationForm = ({ annotation }: AnnotationFormProps) => {
                     <Stack direction="row" gap="1rem">
                         <Button
                             type="button"
+                            variant="outlined"
+                            color="inherit"
                             disabled={isSubmitting}
                             component={Link}
                             to="/annotations"

@@ -37,7 +37,10 @@ export const DataGridToolbar = ({
             </Tooltip>
             {/*
              // @ts-expect-error TS2739 */}
-            <GridToolbarFilterButton />
+            <GridToolbarFilterButton
+                // with its badge, as high as the other buttons
+                componentsProps={{ button: { sx: { height: 28 } } }}
+            />
             <Tooltip title={translate('density_tooltip')}>
                 {/*
                  // @ts-expect-error TS2741 */}

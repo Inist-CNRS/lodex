@@ -1,15 +1,21 @@
 import { SearchForm, type SearchFormProps } from './SearchForm';
 
-import { Overview } from '@lodex/common';
+import { Overview, toast } from '@lodex/common';
 import { I18NContext } from '@lodex/frontend-common/i18n/I18NContext.tsx';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, waitFor, within } from '@testing-library/dom';
+import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import fieldApi from '../api/field';
 import { render } from '../test-utils';
 
 jest.mock('../api/field', () => ({
     patchSearchableFields: jest.fn(),
     patchOverview: jest.fn(),
+    patchField: jest.fn(),
+}));
+
+jest.mock('@lodex/common', () => ({
+    ...jest.requireActual('@lodex/common'),
+    toast: jest.fn(),
 }));
 
 // eslint-disable-next-line react/display-name
@@ -297,5 +303,66 @@ describe('saveSyndication', () => {
             _id: '1',
             overview: 4,
         });
+    });
+});
+
+describe('facets', () => {
+    const fields = [
+        { _id: '1', label: 'abstract', name: 'abst', scope: 'collection' },
+        {
+            _id: '2',
+            label: 'year',
+            name: 'year',
+            scope: 'collection',
+            isFacet: true,
+        },
+    ];
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
+    it('shows the page title and how many facets are on', () => {
+        render(<TestSearchForm loadField={jest.fn()} fields={fields} />);
+
+        expect(
+            screen.getByRole('heading', { level: 1, name: 'search_page' }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('region', { name: 'facets 1' }),
+        ).toBeInTheDocument();
+    });
+
+    it('turns a field into a facet', async () => {
+        // @ts-expect-error TS2339
+        fieldApi.patchField.mockResolvedValue(true);
+        render(<TestSearchForm loadField={jest.fn()} fields={fields} />);
+
+        const facets = screen.getByRole('region', { name: 'facets 1' });
+        fireEvent.click(within(facets).getAllByRole('checkbox')[0]);
+
+        await waitFor(() =>
+            expect(fieldApi.patchField).toHaveBeenCalledWith({
+                _id: '1',
+                isFacet: true,
+            }),
+        );
+        expect(within(facets).getAllByRole('checkbox')[0]).toBeChecked();
+    });
+
+    it('unticks the facet again when the save fails', async () => {
+        // @ts-expect-error TS2339
+        fieldApi.patchField.mockResolvedValue(null);
+        render(<TestSearchForm loadField={jest.fn()} fields={fields} />);
+
+        const facets = screen.getByRole('region', { name: 'facets 1' });
+        fireEvent.click(within(facets).getAllByRole('checkbox')[0]);
+
+        await waitFor(() =>
+            expect(toast).toHaveBeenCalledWith('facet_error', {
+                type: 'error',
+            }),
+        );
+        expect(within(facets).getAllByRole('checkbox')[0]).not.toBeChecked();
     });
 });

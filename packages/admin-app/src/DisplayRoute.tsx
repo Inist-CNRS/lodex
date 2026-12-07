@@ -7,12 +7,11 @@ import {
 } from 'react-router';
 
 import withInitialData from './withInitialData';
-import { AddSubresource } from './subresource/AddSubresource';
 import { EditSubresource } from './subresource/EditSubresource';
 import { SCOPE_DOCUMENT } from '@lodex/common';
 import { FieldsEdit } from './fields/FieldsEdit';
 import FieldEditForm from './fields/wizard';
-import SubresourceListConnected from './subresource/SubresourceList';
+import { SubresourceIndex } from './subresource/SubresourceIndex';
 
 const DisplayRouteComponent = () => {
     // @ts-expect-error TS2339
@@ -33,15 +32,10 @@ const DisplayRouteComponent = () => {
                     <FieldEditForm filter={filter} />
                 </Route>
                 <Route exact path={`${path}/subresource`}>
-                    <SubresourceListConnected />
-                </Route>
-                <Route exact path={`${path}/subresource/add`}>
-                    <AddSubresource />
+                    <SubresourceIndex />
                 </Route>
                 <Route exact path={`${path}/subresource/:subresourceId`}>
-                    {/*
-                     // @ts-expect-error TS2322 */}
-                    <EditSubresource filter={filter} />
+                    <EditSubresource />
                 </Route>
                 <Route
                     exact

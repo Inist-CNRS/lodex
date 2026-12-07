@@ -16,6 +16,7 @@ import {
 import ExcerptHeader from './ExcerptHeader';
 import ExcerptRemoveColumn from './ExcerptRemoveColumn';
 import ExcerptLine from './ExcerptLine';
+import ExcerptLineCol from './ExcerptLineCol';
 import getFieldClassName from '@lodex/frontend-common/utils/getFieldClassName';
 import { URI_FIELD_NAME } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
@@ -43,6 +44,8 @@ interface ExcerptComponentProps {
     }[];
     colStyle?: SxProps;
     isPreview?: boolean;
+    // one line only (the home page): one row per field, its value on the right
+    singleLine?: boolean;
     lines: {
         uri: string;
     }[];
@@ -59,8 +62,52 @@ export const ExcerptComponent = ({
     onCellClick,
     onHeaderClick,
     isPreview = false,
+    singleLine = false,
 }: ExcerptComponentProps) => {
     const { translate } = useTranslate();
+    if (singleLine) {
+        const [line] = lines;
+        return (
+            <TableContainer>
+                <Table
+                    className="publication-excerpt"
+                    sx={styles.table(isPreview)}
+                >
+                    <TableBody>
+                        {columns.map((field) => (
+                            <TableRow key={field.name}>
+                                <TableCell
+                                    component="th"
+                                    scope="row"
+                                    className={`publication-excerpt-column publication-excerpt-column-${getFieldClassName(
+                                        field,
+                                    )}`}
+                                    sx={{
+                                        width: '35%',
+                                        '& p': { m: 0 },
+                                    }}
+                                >
+                                    {/*
+                                     // @ts-expect-error TS2322 */}
+                                    <ExcerptHeader field={field} />
+                                </TableCell>
+                                {line ? (
+                                    <ExcerptLineCol
+                                        // @ts-expect-error TS2322
+                                        field={field}
+                                        line={line}
+                                        readonly
+                                    />
+                                ) : (
+                                    <TableCell />
+                                )}
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </TableContainer>
+        );
+    }
     return (
         <TableContainer>
             <Table className="publication-excerpt" sx={styles.table(isPreview)}>

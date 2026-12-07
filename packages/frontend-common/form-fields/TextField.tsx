@@ -44,7 +44,7 @@ export const TextField = ({
             placeholder={label}
             label={label}
             error={!!fieldState.error}
-            helperText={fieldState.error?.message}
+            helperText={fieldState.error?.message ?? props.helperText}
             value={fieldValue}
             onChange={(e) => field.onChange(e.target.value)}
             required={required}

@@ -453,6 +453,23 @@ describe('field', () => {
             });
         });
 
+        describe('field.removeBySubresource', () => {
+            it('should remove every field of the subresource and only them', async () => {
+                const subresourceId = '64b7f0c2a1b2c3d4e5f60718';
+                await fieldCollection.insertMany([
+                    { name: 'a', subresourceId },
+                    { name: 'b', subresourceId },
+                    { name: 'c', subresourceId: new ObjectId(subresourceId) },
+                    { name: 'd', subresourceId: 'other' },
+                ]);
+
+                await fieldCollection.removeBySubresource(subresourceId);
+
+                const remaining = await fieldCollection.find({}).toArray();
+                expect(remaining.map(({ name }: any) => name)).toEqual(['d']);
+            });
+        });
+
         describe('findByName', () => {
             it('should find the field with the right name', async () => {
                 const field1 = await fieldCollection.create({

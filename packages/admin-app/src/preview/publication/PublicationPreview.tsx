@@ -1,8 +1,9 @@
 import { connect } from 'react-redux';
 import compose from 'recompose/compose';
 
-import PublicationExcerpt from './PublicationExcerpt';
+import { SCOPE_DATASET } from '@lodex/common';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
+import PublicationExcerpt from './PublicationExcerpt';
 
 const styles = {
     container: {
@@ -22,18 +23,24 @@ const styles = {
 
 interface PublicationPreviewComponentProps {
     fields: unknown[];
+    filter?: string;
 }
 
 // fields come from the publication loaded by DisplayRoute (withInitialData)
 const PublicationPreviewComponent = ({
     fields,
+    filter,
 }: PublicationPreviewComponentProps) => {
     return (
         // @ts-expect-error TS2322
         <div style={styles.container} className="publication-preview">
-            {/*
-             // @ts-expect-error TS2322 */}
-            <PublicationExcerpt onHeaderClick={null} fields={fields} />
+            <PublicationExcerpt
+                // @ts-expect-error TS2322
+                onHeaderClick={null}
+                fields={fields}
+                // the home page has one value per field, not one per line
+                singleLine={filter === SCOPE_DATASET}
+            />
         </div>
     );
 };

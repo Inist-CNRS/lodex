@@ -49,6 +49,7 @@ export const UploadProgressDialog = ({
             <DialogActions sx={{ px: 0, pb: 0 }}>
                 {canCancel && (
                     <Button
+                        variant="outlined"
                         color="inherit"
                         onClick={() => setIsStopConfirmOpen(true)}
                         disabled={isCancelling}

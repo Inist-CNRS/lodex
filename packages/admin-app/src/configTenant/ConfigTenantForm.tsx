@@ -483,10 +483,7 @@ export const ConfigTenantFormView = ({
                 className="mui-fixed"
             >
                 <Box className="container">
-                    <CancelButton
-                        sx={{ height: '100%' }}
-                        onClick={handleCancel}
-                    >
+                    <CancelButton sx={{ mr: 1 }} onClick={handleCancel}>
                         {translate('cancel')}
                     </CancelButton>
                     <SaveButton

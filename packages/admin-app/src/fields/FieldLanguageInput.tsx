@@ -31,6 +31,7 @@ export const FieldLanguageInputComponent = ({
             select
             name="language"
             label={translate('language')}
+            helperText={translate('language_hint')}
             fullWidth
             sx={{}}
         >

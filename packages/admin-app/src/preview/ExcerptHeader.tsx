@@ -118,7 +118,6 @@ const ExcerptHeaderComponent = ({
                 {field.internalScopes &&
                     // @ts-expect-error TS7006
                     field.internalScopes.map((internalScope) => (
-                        // @ts-expect-error TS2741
                         <FieldInternalIcon
                             key={internalScope}
                             scope={internalScope}

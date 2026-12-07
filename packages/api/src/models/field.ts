@@ -232,7 +232,7 @@ export default async (db: any) => {
         collection.deleteOne({ _id: new ObjectId(id), name: { $ne: 'uri' } });
 
     collection.removeBySubresource = (subresourceId: any) =>
-        collection.deleteOne({
+        collection.deleteMany({
             $or: [
                 { subresourceId: new ObjectId(subresourceId) },
                 { subresourceId },
