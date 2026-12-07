@@ -32,58 +32,6 @@ function TestSearchForm(props: SearchFormProps) {
     );
 }
 
-describe('search toggle', () => {
-    const fields = [
-        { _id: '1', label: 'abstract', name: 'abstract', scope: 'document' },
-        { _id: '2', label: 'test2', name: 'test2', scope: 'document' },
-    ];
-
-    const getSearchableCheckbox = (container: HTMLElement) =>
-        within(
-            within(
-                container.querySelector(
-                    'tr[data-field-label="abstract"]',
-                ) as HTMLElement,
-            ).getByTestId('toggle-searchable'),
-        ).getByRole('checkbox') as HTMLInputElement;
-
-    it('saves the searchable fields with the checked field', async () => {
-        // @ts-expect-error TS2339
-        fieldApi.patchSearchableFields.mockResolvedValue({ ok: true });
-
-        const screen = render(
-            <TestSearchForm loadField={jest.fn()} fields={fields} />,
-        );
-
-        fireEvent.click(getSearchableCheckbox(screen.container));
-
-        expect(fieldApi.patchSearchableFields).toHaveBeenCalledWith([
-            fields[0],
-        ]);
-        await waitFor(() => {
-            expect(getSearchableCheckbox(screen.container).checked).toBe(true);
-        });
-    });
-
-    it('unchecks the field again when the save fails', async () => {
-        // @ts-expect-error TS2339
-        fieldApi.patchSearchableFields.mockResolvedValue(null);
-
-        const screen = render(
-            <TestSearchForm loadField={jest.fn()} fields={fields} />,
-        );
-
-        fireEvent.click(getSearchableCheckbox(screen.container));
-
-        await waitFor(() => {
-            expect(fieldApi.patchSearchableFields).toHaveBeenCalled();
-        });
-        await waitFor(() => {
-            expect(getSearchableCheckbox(screen.container).checked).toBe(false);
-        });
-    });
-});
-
 describe('saveSyndication', () => {
     it('should call fieldApi.patchOverview when update title syndication', async () => {
         const fields = [

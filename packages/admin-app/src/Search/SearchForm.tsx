@@ -10,10 +10,14 @@ import {
     Typography,
 } from '@mui/material';
 import { Box } from '@mui/system';
-import { connect } from 'react-redux';
+import { connect, useDispatch, useStore } from 'react-redux';
 import { compose } from 'recompose';
-import { loadField } from '@lodex/frontend-common/fields/reducer';
+import {
+    configureFieldSuccess,
+    loadField,
+} from '@lodex/frontend-common/fields/reducer';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
+import type { SharedState } from '@lodex/frontend-common/sharedReducers';
 
 import { Overview, getFieldForSpecificScope, toast } from '@lodex/common';
 import withInitialData from '../withInitialData';
@@ -86,14 +90,6 @@ export const SearchForm = ({
         return filteredFields;
     }, [translate, fields]);
 
-    const [searchInFields, setSearchInFields] = React.useState(
-        getSearchableFields(fieldsResource),
-    );
-
-    const [facetChecked, setFacetChecked] = React.useState(
-        getFacetFields(fieldsResource),
-    );
-
     const {
         resourceTitle,
         resourceDescription,
@@ -147,39 +143,52 @@ export const SearchForm = ({
     }, [loadField]);
 
     useEffect(() => {
-        setFacetChecked(getFacetFields(fieldsResource));
-        setSearchInFields(getSearchableFields(fieldsResource));
-    }, [fieldsResource, setSearchInFields, setFacetChecked]);
-
-    useEffect(() => {
         setResourceSortOrder(initialResourceSortOrder);
     }, [initialResourceSortOrder, setResourceSortOrder]);
 
+    // The checkboxes read the fields of the store, which every toggle updates
+    // at once: a local copy would be reset by any store change.
     const searchableNames = useMemo(
         // @ts-expect-error TS7006
-        () => searchInFields.map((field) => field.name),
-        [searchInFields],
+        () => getSearchableFields(fieldsResource).map((field) => field.name),
+        [fieldsResource],
     );
     const facetNames = useMemo(
         // @ts-expect-error TS7006
-        () => facetChecked.map((field) => field.name),
-        [facetChecked],
+        () => getFacetFields(fieldsResource).map((field) => field.name),
+        [fieldsResource],
     );
 
-    const handleSearchableToggle = async (field: SearchField) => {
-        const oldSearchInFields = searchInFields;
-        const newSearchInFields = searchableNames.includes(field.name)
-            ? // @ts-expect-error TS7006
-              searchInFields.filter((item) => item.name !== field.name)
-            : [...searchInFields, field];
+    const dispatch = useDispatch();
+    const store = useStore<SharedState>();
+    // From the latest state, so that reverting a failed save of a field keeps
+    // what changed meanwhile on the other fields. No admin saga listens to
+    // configureFieldSuccess: it only replaces the field in the store.
+    const setFieldProps = (name: string, props: object) => {
+        const field = fromFields.getFieldByName(store.getState(), name);
+        dispatch(configureFieldSuccess({ field: { ...field, ...props } }));
+    };
 
-        setSearchInFields(newSearchInFields);
-        const res = await fieldApi.patchSearchableFields(newSearchInFields);
+    // The api takes the whole list: one save at a time keeps their order.
+    const [isSavingSearchable, setIsSavingSearchable] = React.useState(false);
+
+    const handleSearchableToggle = async (field: SearchField) => {
+        const searchable = !searchableNames.includes(field.name);
+        setFieldProps(field.name, { searchable });
+        setIsSavingSearchable(true);
+        const res = await fieldApi.patchSearchableFields(
+            fieldsResource.filter(
+                // @ts-expect-error TS7006
+                (item) =>
+                    item.name === field.name ? searchable : item.searchable,
+            ),
+        );
+        setIsSavingSearchable(false);
         if (!res) {
             toast(translate('searchable_error'), {
                 type: 'error',
             });
-            setSearchInFields(oldSearchInFields);
+            setFieldProps(field.name, { searchable: !searchable });
         }
     };
 
@@ -277,33 +286,15 @@ export const SearchForm = ({
         patchSortOrderMutation.mutate({ sortOrder });
     };
 
-    // @ts-expect-error TS7006
-    const handleFacetCheckedChange = async (value) => {
-        const currentIndex = facetChecked.findIndex(
-            // @ts-expect-error TS7006
-            (item) => item.name === value.name,
-        );
-        const oldChecked = [...facetChecked];
-        const newChecked = [...facetChecked];
-
-        if (currentIndex === -1) {
-            newChecked.push(value);
-        } else {
-            newChecked.splice(currentIndex, 1);
-        }
-
-        setFacetChecked(newChecked);
-
-        const { _id } = value;
-        const res = await fieldApi.patchField({
-            _id,
-            isFacet: currentIndex === -1,
-        });
+    const handleFacetToggle = async (field: SearchField) => {
+        const isFacet = !facetNames.includes(field.name);
+        setFieldProps(field.name, { isFacet });
+        const res = await fieldApi.patchField({ _id: field._id, isFacet });
         if (!res) {
             toast(translate('facet_error'), {
                 type: 'error',
             });
-            setFacetChecked(oldChecked);
+            setFieldProps(field.name, { isFacet: !isFacet });
         }
     };
 
@@ -370,7 +361,8 @@ export const SearchForm = ({
                             searchableNames={searchableNames}
                             facetNames={facetNames}
                             onToggleSearchable={handleSearchableToggle}
-                            onToggleFacet={handleFacetCheckedChange}
+                            onToggleFacet={handleFacetToggle}
+                            isSavingSearchable={isSavingSearchable}
                         />
                     </Box>
 

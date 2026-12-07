@@ -60,6 +60,13 @@ describe('filterSearchFields', () => {
         ).toEqual([title]);
     });
 
+    it('accepts fields with a null internal name', () => {
+        const imported = { ...title, internalName: null } as never;
+        expect(
+            filterSearchFields([imported], { ...noFilter, query: 'zzz' }),
+        ).toEqual([]);
+    });
+
     it('keeps fields having one of the selected scopes', () => {
         expect(
             filterSearchFields(fields, { ...noFilter, scopes: ['chart'] }),

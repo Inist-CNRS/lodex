@@ -31,8 +31,8 @@ export type FieldsTab = 'all' | 'search' | 'facet';
 
 export const SCOPES = ['home', 'document', 'subRessource', 'facet', 'chart'];
 
-const normalize = (text = '') =>
-    text
+const normalize = (text?: string | null) =>
+    (text ?? '')
         .normalize('NFD')
         .replace(/\p{Diacritic}/gu, '')
         .toLowerCase();
@@ -74,6 +74,7 @@ type SearchFieldsTableProps = {
     facetNames: string[];
     onToggleSearchable(field: SearchField): void;
     onToggleFacet(field: SearchField): void;
+    isSavingSearchable?: boolean;
 };
 
 export default function SearchFieldsTable({
@@ -82,6 +83,7 @@ export default function SearchFieldsTable({
     facetNames,
     onToggleSearchable,
     onToggleFacet,
+    isSavingSearchable = false,
 }: SearchFieldsTableProps) {
     const { translate } = useTranslate();
     const [query, setQuery] = useState('');
@@ -232,6 +234,7 @@ export default function SearchFieldsTable({
                             <TableCell align="center">
                                 <Checkbox
                                     data-testid="toggle-searchable"
+                                    disabled={isSavingSearchable}
                                     checked={searchableNames.includes(
                                         field.name,
                                     )}
