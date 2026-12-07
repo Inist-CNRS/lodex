@@ -1,6 +1,6 @@
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import FunctionsIcon from '@mui/icons-material/Functions';
-import { Box } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useFormContext, useWatch } from 'react-hook-form';
@@ -98,6 +98,20 @@ const TransformerListItem = ({
                         }
                     />
                 )}
+                {/* an operation that no longer exists (an old model): what it
+                    holds stays visible, to replace it */}
+                {!metas?.args?.length &&
+                    (args as { name: string; value?: unknown }[] | undefined)
+                        ?.filter(({ value }) => value !== undefined)
+                        .map(({ name, value }) => (
+                            <Typography
+                                key={name}
+                                variant="body2"
+                                sx={{ color: 'text.secondary' }}
+                            >
+                                {`${name}: ${value}`}
+                            </Typography>
+                        ))}
             </ChoiceCard>
         </Box>
     );
