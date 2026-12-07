@@ -47,5 +47,7 @@ export function useGetAnnotations({ page, perPage, sortBy, sortDir, filter }) {
 
             return response;
         },
+        // the grid stays on screen while the next page or sort loads
+        keepPreviousData: true,
     });
 }

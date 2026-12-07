@@ -9,7 +9,7 @@ jest.mock('./hooks/useGetAnnotations');
 
 const answer = (value: object) =>
     jest.mocked(useGetAnnotations).mockReturnValue({
-        isPending: false,
+        isLoading: false,
         isFetching: false,
         error: null,
         ...value,
@@ -23,6 +23,17 @@ const renderList = () =>
     );
 
 describe('AnnotationList', () => {
+    it('shows the loading bar, not the empty state, until the first answer', () => {
+        // react-query 4 has no isPending
+        answer({ isLoading: true, isFetching: true, data: undefined });
+        renderList();
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(
+            screen.queryByText('annotations_empty_title'),
+        ).not.toBeInTheDocument();
+    });
+
     it('explains annotations when there is none', () => {
         answer({ data: { data: [], fullTotal: 0 } });
         renderList();
