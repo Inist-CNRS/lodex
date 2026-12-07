@@ -25,62 +25,55 @@ function TestSearchForm(props: SearchFormProps) {
     );
 }
 
-describe('handleSearchInFieldsChange', () => {
-    it('should call fieldApi.patchSearchableFields with correct parameters', async () => {
-        const fields = [
-            {
-                _id: '1',
-                label: 'abstract',
-                name: 'abstract',
-                scope: 'document',
-            },
-            { _id: '2', label: 'test2', name: 'test2', scope: 'document' },
-        ];
+describe('search toggle', () => {
+    const fields = [
+        { _id: '1', label: 'abstract', name: 'abstract', scope: 'document' },
+        { _id: '2', label: 'test2', name: 'test2', scope: 'document' },
+    ];
 
-        const polyglot = {
-            translate: jest.fn().mockReturnValue('searchable_success'),
-            locale: 'en' as const,
-            setLanguage: jest.fn(),
-        };
+    const getSearchableCheckbox = (container: HTMLElement) =>
+        within(
+            within(
+                container.querySelector(
+                    'tr[data-field-label="abstract"]',
+                ) as HTMLElement,
+            ).getByTestId('toggle-searchable'),
+        ).getByRole('checkbox') as HTMLInputElement;
 
+    it('saves the searchable fields with the checked field', async () => {
         // @ts-expect-error TS2339
-        fieldApi.patchSearchableFields.mockResolvedValue(true);
+        fieldApi.patchSearchableFields.mockResolvedValue({ ok: true });
 
         const screen = render(
-            <I18NContext.Provider value={polyglot}>
-                <TestSearchForm loadField={jest.fn()} fields={fields} />
-            </I18NContext.Provider>,
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
         );
 
-        const autocomplete = screen.getByTestId(
-            'autocomplete_search_in_fields',
-        );
-        const input = within(autocomplete).getByRole('combobox');
-
-        await waitFor(() => {
-            autocomplete.focus();
-        });
-
-        await waitFor(() => {
-            fireEvent.change(input, { target: { value: 'a' } });
-        });
-
-        await waitFor(() => {
-            fireEvent.keyDown(autocomplete, { key: 'ArrowDown' });
-        });
-
-        await waitFor(() => {
-            fireEvent.keyDown(autocomplete, { key: 'Enter' });
-        });
+        fireEvent.click(getSearchableCheckbox(screen.container));
 
         expect(fieldApi.patchSearchableFields).toHaveBeenCalledWith([
-            {
-                _id: '1',
-                label: 'abstract',
-                name: 'abstract',
-                scope: 'document',
-            },
+            fields[0],
         ]);
+        await waitFor(() => {
+            expect(getSearchableCheckbox(screen.container).checked).toBe(true);
+        });
+    });
+
+    it('unchecks the field again when the save fails', async () => {
+        // @ts-expect-error TS2339
+        fieldApi.patchSearchableFields.mockResolvedValue(null);
+
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+
+        fireEvent.click(getSearchableCheckbox(screen.container));
+
+        await waitFor(() => {
+            expect(fieldApi.patchSearchableFields).toHaveBeenCalled();
+        });
+        await waitFor(() => {
+            expect(getSearchableCheckbox(screen.container).checked).toBe(false);
+        });
     });
 });
 

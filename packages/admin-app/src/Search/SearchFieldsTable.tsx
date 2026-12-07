@@ -221,10 +221,10 @@ export default function SearchFieldsTable({
                             </TableCell>
                             <TableCell sx={{ color: 'text.secondary' }}>
                                 {field.internalScopes?.map((scope) => (
-                                    // @ts-expect-error TS2322
                                     <FieldInternalIcon
                                         key={scope}
                                         scope={scope}
+                                        // @ts-expect-error TS2322
                                         fontSize="small"
                                     />
                                 ))}

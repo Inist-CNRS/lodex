@@ -3,14 +3,9 @@ import fieldApi from '../api/field';
 import SearchAutocomplete from '@lodex/frontend-common/fields/SearchAutocomplete';
 
 import {
-    Checkbox,
+    Button,
     FormControl,
     InputLabel,
-    List,
-    ListItem,
-    ListItemButton,
-    ListItemIcon,
-    ListItemText,
     MenuItem,
     Select,
     Typography,
@@ -22,8 +17,8 @@ import { loadField } from '@lodex/frontend-common/fields/reducer';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 
 import { Overview, getFieldForSpecificScope, toast } from '@lodex/common';
-import FieldRepresentation from '@lodex/frontend-common/fields/FieldRepresentation';
 import withInitialData from '../withInitialData';
+import SearchFieldsTable, { type SearchField } from './SearchFieldsTable';
 import { usePatchFieldOverview } from './usePatchFieldOverview';
 import { usePatchSortField } from './usePatchSortField';
 import { usePatchSortOrder } from './usePatchSortOrder';
@@ -154,16 +149,31 @@ export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
         setResourceSortOrder(initialResourceSortOrder);
     }, [initialResourceSortOrder, setResourceSortOrder]);
 
-    // We could lower the complexity with only one map. But it's more readable like this. And the performance is not a problem here.
+    const searchableNames = useMemo(
+        // @ts-expect-error TS7006
+        () => searchInFields.map((field) => field.name),
+        [searchInFields],
+    );
+    const facetNames = useMemo(
+        // @ts-expect-error TS7006
+        () => facetChecked.map((field) => field.name),
+        [facetChecked],
+    );
 
-    // @ts-expect-error TS7006
-    const handleSearchInFieldsChange = async (event, value) => {
-        setSearchInFields(value);
-        const res = await fieldApi.patchSearchableFields(value);
+    const handleSearchableToggle = async (field: SearchField) => {
+        const oldSearchInFields = searchInFields;
+        const newSearchInFields = searchableNames.includes(field.name)
+            ? // @ts-expect-error TS7006
+              searchInFields.filter((item) => item.name !== field.name)
+            : [...searchInFields, field];
+
+        setSearchInFields(newSearchInFields);
+        const res = await fieldApi.patchSearchableFields(newSearchInFields);
         if (!res) {
             toast(translate('searchable_error'), {
                 type: 'error',
             });
+            setSearchInFields(oldSearchInFields);
         }
     };
 
@@ -287,200 +297,180 @@ export const SearchForm = ({ fields, loadField }: SearchFormProps) => {
         }
     };
 
+    const sections = [
+        { id: 'search-fields', label: translate('search_fields_section') },
+        { id: 'result-display', label: translate('result_display_section') },
+    ];
+
     return (
         <Box>
-            <Box display="flex" flexDirection="column" mb={5}>
-                <Typography variant="caption">
-                    {translate('search_input')}
-                </Typography>
-                <Box sx={{ border: '1px dashed', padding: 2 }}>
-                    <SearchAutocomplete
-                        testId="autocomplete_search_in_fields"
-                        translation={translate('search_in_fields')}
-                        fields={fieldsResource}
-                        onChange={handleSearchInFieldsChange}
-                        value={searchInFields}
-                        multiple
-                        clearText={translate('clear')}
-                    />
-                </Box>
-            </Box>
+            <Typography
+                variant="overline"
+                color="primary"
+                fontWeight="bold"
+                component="p"
+            >
+                {translate('display')}
+            </Typography>
+            <Typography variant="h5" component="h1" mb={2}>
+                {translate('search_page')}
+            </Typography>
 
-            <Box display="flex" alignItems={'stretch'} gap="5rem">
+            <Box
+                display="grid"
+                gridTemplateColumns="200px minmax(0, 1fr)"
+                gap={3}
+                alignItems="start"
+            >
                 <Box
+                    component="nav"
+                    position="sticky"
+                    top={16}
                     display="flex"
-                    flex={3}
                     flexDirection="column"
-                    overflow="auto"
+                    aria-label={translate('search_page')}
                 >
-                    <Typography variant="caption">
-                        {translate('facets')}
-                    </Typography>
-                    <Box sx={{ border: '1px dashed' }}>
-                        <List
+                    {sections.map(({ id, label }) => (
+                        <Button
+                            key={id}
+                            color="inherit"
                             sx={{
-                                width: '100%',
-                                bgcolor: 'background.paper',
-                                maxHeight: 300,
-                                overflow: 'auto',
-                                padding: 0,
+                                justifyContent: 'flex-start',
+                                textTransform: 'none',
                             }}
+                            onClick={() =>
+                                document
+                                    .getElementById(id)
+                                    ?.scrollIntoView({ behavior: 'smooth' })
+                            }
                         >
-                            {/*
-                             // @ts-expect-error TS7006 */}
-                            {fieldsResource?.map((field) => {
-                                const labelId = `checkbox-list-label-${field.name}`;
-
-                                return (
-                                    <ListItem
-                                        key={field.name}
-                                        disablePadding
-                                        dense
-                                    >
-                                        <ListItemButton
-                                            onClick={() =>
-                                                handleFacetCheckedChange(field)
-                                            }
-                                        >
-                                            <ListItemIcon
-                                                sx={{
-                                                    minWidth: '30px',
-                                                    padding: 0,
-                                                }}
-                                            >
-                                                <Checkbox
-                                                    edge="start"
-                                                    checked={
-                                                        facetChecked.findIndex(
-                                                            // @ts-expect-error TS7006
-                                                            (item) =>
-                                                                item.name ===
-                                                                field.name,
-                                                        ) !== -1
-                                                    }
-                                                    tabIndex={-1}
-                                                    disableRipple
-                                                    inputProps={{
-                                                        'aria-labelledby':
-                                                            labelId,
-                                                    }}
-                                                    sx={{
-                                                        padding: 0,
-                                                    }}
-                                                />
-                                            </ListItemIcon>
-                                            <ListItemText
-                                                id={labelId}
-                                                primary={
-                                                    <FieldRepresentation
-                                                        field={field}
-                                                    />
-                                                }
-                                            />
-                                        </ListItemButton>
-                                    </ListItem>
-                                );
-                            })}
-                        </List>
-                    </Box>
+                            {label}
+                        </Button>
+                    ))}
                 </Box>
 
-                <Box display="flex" flex={7} flexDirection="column">
-                    <Typography variant="caption">
-                        {translate('search_syndication')}
-                    </Typography>
+                <Box display="flex" flexDirection="column" gap={3}>
                     <Box
+                        component="section"
+                        id="search-fields"
+                        sx={{ scrollMarginTop: 16 }}
+                    >
+                        <SearchFieldsTable
+                            fields={fieldsResource}
+                            searchableNames={searchableNames}
+                            facetNames={facetNames}
+                            onToggleSearchable={handleSearchableToggle}
+                            onToggleFacet={handleFacetCheckedChange}
+                        />
+                    </Box>
+
+                    <Box
+                        component="section"
+                        id="result-display"
                         display="flex"
                         flexDirection="column"
-                        justifyContent={'space-between'}
-                        sx={{
-                            border: '1px dashed',
-                            padding: 2,
-                            flexGrow: 1,
-                            gap: 2,
-                        }}
+                        sx={{ scrollMarginTop: 16 }}
                     >
-                        <SearchAutocomplete
-                            testId={`autocomplete_search_syndication_${Overview.RESOURCE_TITLE}`}
-                            translation={translate('resource_title')}
-                            fields={fieldsForResourceSyndication}
-                            onChange={handleSResourceTitle}
-                            value={resourceTitle}
-                            clearText={translate('clear')}
-                            isLoading={isPending}
-                        />
-                        {/* Resource detail 3 is used as subtitle. */}
-                        <SearchAutocomplete
-                            testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_3}`}
-                            translation={translate('resource_detail_third')}
-                            fields={fieldsForResourceSyndication}
-                            onChange={handleSResourceDetailThird}
-                            value={resourceDetailThird}
-                            clearText={translate('clear')}
-                            isLoading={isPending}
-                        />
-                        <SearchAutocomplete
-                            testId={`autocomplete_search_syndication_${Overview.RESOURCE_DESCRIPTION}`}
-                            translation={translate('resource_description')}
-                            fields={fieldsForResourceSyndication}
-                            onChange={handleSResourceDescription}
-                            value={resourceDescription}
-                            clearText={translate('clear')}
-                            isLoading={isPending}
-                        />
-                        <Box display="flex" gap="2rem">
+                        <Typography variant="caption">
+                            {translate('search_syndication')}
+                        </Typography>
+                        <Box
+                            display="flex"
+                            flexDirection="column"
+                            justifyContent={'space-between'}
+                            sx={{
+                                border: '1px dashed',
+                                padding: 2,
+                                flexGrow: 1,
+                                gap: 2,
+                            }}
+                        >
                             <SearchAutocomplete
-                                testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_1}`}
-                                translation={translate('resource_detail_first')}
+                                testId={`autocomplete_search_syndication_${Overview.RESOURCE_TITLE}`}
+                                translation={translate('resource_title')}
                                 fields={fieldsForResourceSyndication}
-                                onChange={handleSResourceDetailFirst}
-                                value={resourceDetailFirst}
+                                onChange={handleSResourceTitle}
+                                value={resourceTitle}
                                 clearText={translate('clear')}
                                 isLoading={isPending}
                             />
+                            {/* Resource detail 3 is used as subtitle. */}
                             <SearchAutocomplete
-                                testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_2}`}
-                                translation={translate(
-                                    'resource_detail_second',
-                                )}
+                                testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_3}`}
+                                translation={translate('resource_detail_third')}
                                 fields={fieldsForResourceSyndication}
-                                onChange={handleSResourceDetailSecond}
-                                value={resourceDetailSecond}
+                                onChange={handleSResourceDetailThird}
+                                value={resourceDetailThird}
                                 clearText={translate('clear')}
                                 isLoading={isPending}
                             />
-                        </Box>
-
-                        <Box display="flex" gap="2rem">
                             <SearchAutocomplete
-                                testId={`autocomplete_resource_sort_field`}
-                                translation={translate('resource_sort_field')}
-                                fields={sortableFields}
-                                onChange={handleResourceSortFieldChange}
-                                value={resourceSortField}
+                                testId={`autocomplete_search_syndication_${Overview.RESOURCE_DESCRIPTION}`}
+                                translation={translate('resource_description')}
+                                fields={fieldsForResourceSyndication}
+                                onChange={handleSResourceDescription}
+                                value={resourceDescription}
                                 clearText={translate('clear')}
                                 isLoading={isPending}
                             />
+                            <Box display="flex" gap="2rem">
+                                <SearchAutocomplete
+                                    testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_1}`}
+                                    translation={translate(
+                                        'resource_detail_first',
+                                    )}
+                                    fields={fieldsForResourceSyndication}
+                                    onChange={handleSResourceDetailFirst}
+                                    value={resourceDetailFirst}
+                                    clearText={translate('clear')}
+                                    isLoading={isPending}
+                                />
+                                <SearchAutocomplete
+                                    testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_2}`}
+                                    translation={translate(
+                                        'resource_detail_second',
+                                    )}
+                                    fields={fieldsForResourceSyndication}
+                                    onChange={handleSResourceDetailSecond}
+                                    value={resourceDetailSecond}
+                                    clearText={translate('clear')}
+                                    isLoading={isPending}
+                                />
+                            </Box>
 
-                            <FormControl fullWidth>
-                                <InputLabel id="sort-order-label">
-                                    {translate('resource_sort_order')}
-                                </InputLabel>
-                                <Select
-                                    labelId="sort-order-label"
-                                    value={resourceSortOrder}
-                                    label={translate('resource_sort_order')}
-                                    onChange={handleResourceSortOrderChange}
-                                    disabled={isPending}
-                                >
-                                    <MenuItem value="asc">
-                                        {translate('asc')}
-                                    </MenuItem>
-                                    <MenuItem value="desc">
-                                        {translate('desc')}
-                                    </MenuItem>
-                                </Select>
-                            </FormControl>
+                            <Box display="flex" gap="2rem">
+                                <SearchAutocomplete
+                                    testId={`autocomplete_resource_sort_field`}
+                                    translation={translate(
+                                        'resource_sort_field',
+                                    )}
+                                    fields={sortableFields}
+                                    onChange={handleResourceSortFieldChange}
+                                    value={resourceSortField}
+                                    clearText={translate('clear')}
+                                    isLoading={isPending}
+                                />
+
+                                <FormControl fullWidth>
+                                    <InputLabel id="sort-order-label">
+                                        {translate('resource_sort_order')}
+                                    </InputLabel>
+                                    <Select
+                                        labelId="sort-order-label"
+                                        value={resourceSortOrder}
+                                        label={translate('resource_sort_order')}
+                                        onChange={handleResourceSortOrderChange}
+                                        disabled={isPending}
+                                    >
+                                        <MenuItem value="asc">
+                                            {translate('asc')}
+                                        </MenuItem>
+                                        <MenuItem value="desc">
+                                            {translate('desc')}
+                                        </MenuItem>
+                                    </Select>
+                                </FormControl>
+                            </Box>
                         </Box>
                     </Box>
                 </Box>
