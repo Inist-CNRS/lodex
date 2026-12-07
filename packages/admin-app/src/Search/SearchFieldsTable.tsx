@@ -75,6 +75,7 @@ type SearchFieldsTableProps = {
     onToggleSearchable(field: SearchField): void;
     onToggleFacet(field: SearchField): void;
     isSavingSearchable?: boolean;
+    savingFacetNames?: string[];
 };
 
 export default function SearchFieldsTable({
@@ -84,6 +85,7 @@ export default function SearchFieldsTable({
     onToggleSearchable,
     onToggleFacet,
     isSavingSearchable = false,
+    savingFacetNames = [],
 }: SearchFieldsTableProps) {
     const { translate } = useTranslate();
     const [query, setQuery] = useState('');
@@ -240,6 +242,9 @@ export default function SearchFieldsTable({
                             <TableCell align="center">
                                 <Checkbox
                                     data-testid="toggle-facet"
+                                    disabled={savingFacetNames.includes(
+                                        field.name,
+                                    )}
                                     checked={facetNames.includes(field.name)}
                                     onChange={() => onToggleFacet(field)}
                                     inputProps={{

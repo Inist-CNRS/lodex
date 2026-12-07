@@ -264,7 +264,9 @@ export const SearchForm = ({
             toast(translate('searchable_error'), {
                 type: 'error',
             });
-            setFieldProps(field.name, { searchable: !searchable });
+            // the server saves the flags before indexing them: a failed save
+            // may have stored them anyway, so show what the server has
+            loadField();
         }
     };
 
@@ -362,10 +364,20 @@ export const SearchForm = ({
         patchSortOrderMutation.mutate({ sortOrder });
     };
 
+    // Each facet save republishes the facets of its field (delete, then
+    // insert): two saves of one field at once would store its values twice.
+    const [savingFacetNames, setSavingFacetNames] = React.useState<string[]>(
+        [],
+    );
+
     const handleFacetToggle = async (field: SearchField) => {
         const isFacet = !facetNames.includes(field.name);
         setFieldProps(field.name, { isFacet });
+        setSavingFacetNames((names) => [...names, field.name]);
         const res = await fieldApi.patchField({ _id: field._id, isFacet });
+        setSavingFacetNames((names) =>
+            names.filter((name) => name !== field.name),
+        );
         if (!res) {
             toast(translate('facet_error'), {
                 type: 'error',
@@ -485,6 +497,7 @@ export const SearchForm = ({
                             onToggleSearchable={handleSearchableToggle}
                             onToggleFacet={handleFacetToggle}
                             isSavingSearchable={isSavingSearchable}
+                            savingFacetNames={savingFacetNames}
                         />
                     </Box>
 

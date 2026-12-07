@@ -2,6 +2,7 @@ import { act, fireEvent, render, within } from '@testing-library/react';
 // @ts-expect-error TS7016
 import { StyleSheetTestUtils } from 'aphrodite';
 import {
+    LOAD_FIELD,
     loadFieldSuccess,
     saveFieldSuccess,
 } from '@lodex/frontend-common/fields/reducer';
@@ -51,9 +52,18 @@ const flush = () =>
         await new Promise((resolve) => setTimeout(resolve, 20));
     });
 
+let store: ReturnType<typeof getStore>;
+
+// how many times the page asked the server for the fields
+const fieldLoads = () =>
+    jest
+        .mocked(store.dispatch)
+        .mock.calls.filter(([action]) => action.type === LOAD_FIELD).length;
+
 const renderPage = () => {
-    const store = getStore();
+    store = getStore();
     store.dispatch(loadFieldSuccess(fields));
+    jest.spyOn(store, 'dispatch');
     // like the real api: a successful save dispatches saveFieldSuccess
     jest.mocked(fieldApi.patchSearchableFields).mockImplementation(async () => {
         store.dispatch(saveFieldSuccess());
@@ -88,19 +98,43 @@ describe('SearchForm with the store', () => {
         expect(sentNames).toEqual([['abstract'], ['abstract', 'test2']]);
     });
 
-    it('unchecks the field again and warns when the save fails', async () => {
+    it('reloads the fields from the server and warns when the save fails', async () => {
+        // the server may have saved the flags before failing: its state wins
         const container = renderPage();
         jest.mocked(fieldApi.patchSearchableFields).mockResolvedValue(null);
+        const loadsBefore = fieldLoads();
 
         fireEvent.click(checkbox(container, 'abstract', 'toggle-searchable'));
         await flush();
 
-        expect(
-            checkbox(container, 'abstract', 'toggle-searchable').checked,
-        ).toBe(false);
+        expect(fieldLoads()).toBe(loadsBefore + 1);
         expect(toast).toHaveBeenCalledWith('searchable_error', {
             type: 'error',
         });
+    });
+
+    it('locks the facet box of a field while its save runs', async () => {
+        let finishSave: (value: unknown) => void = () => {};
+        jest.mocked(fieldApi.patchField).mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    finishSave = resolve;
+                }),
+        );
+        const container = renderPage();
+
+        fireEvent.click(checkbox(container, 'abstract', 'toggle-facet'));
+
+        expect(checkbox(container, 'abstract', 'toggle-facet').disabled).toBe(
+            true,
+        );
+        expect(checkbox(container, 'test2', 'toggle-facet').disabled).toBe(
+            false,
+        );
+        await act(async () => finishSave({ ok: true }));
+        expect(checkbox(container, 'abstract', 'toggle-facet').disabled).toBe(
+            false,
+        );
     });
 
     it('keeps a saved facet checked after a searchable save', async () => {
