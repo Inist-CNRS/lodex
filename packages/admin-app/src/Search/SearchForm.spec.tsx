@@ -289,3 +289,144 @@ describe('sort order', () => {
         ).toBe('true');
     });
 });
+
+describe('result display', () => {
+    const fields = [
+        {
+            _id: '1',
+            label: 'Titre',
+            name: 'Q98n',
+            scope: 'collection',
+            overview: Overview.RESOURCE_TITLE,
+        },
+    ];
+
+    it('shows the field of a slot with its code apart', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+        const titleSlot = screen.getByTestId(
+            `autocomplete_search_syndication_${Overview.RESOURCE_TITLE}`,
+        );
+
+        expect(
+            (within(titleSlot).getByRole('combobox') as HTMLInputElement).value,
+        ).toBe('Titre');
+        expect(within(titleSlot).getByText('Q98n')).toBeTruthy();
+    });
+
+    it('labels each slot outside its field', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+
+        expect(screen.getByLabelText('slot_title')).toBe(
+            within(
+                screen.getByTestId(
+                    `autocomplete_search_syndication_${Overview.RESOURCE_TITLE}`,
+                ),
+            ).getByRole('combobox'),
+        );
+        expect(screen.container.querySelector('.MuiInputLabel-root')).toBe(
+            null,
+        );
+    });
+
+    it('sorts by relevance when no sort field is chosen', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+
+        expect(
+            within(screen.getByTestId('autocomplete_resource_sort_field'))
+                .getByRole('combobox')
+                .getAttribute('placeholder'),
+        ).toBe('resource_sort_none');
+    });
+});
+
+describe('side menu', () => {
+    const fields = [
+        {
+            _id: '1',
+            label: 'Titre',
+            name: 'Q98n',
+            scope: 'collection',
+            overview: Overview.RESOURCE_TITLE,
+            searchable: true,
+        },
+        {
+            _id: '2',
+            label: 'Note',
+            name: 'bZE+',
+            scope: 'collection',
+            isFacet: true,
+        },
+    ];
+
+    beforeEach(() => {
+        Element.prototype.scrollIntoView = jest.fn();
+    });
+
+    it('sums up each section under its title', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+        const nav = screen.getByRole('navigation');
+
+        expect(
+            within(nav).getByText(
+                'search_menu_fields_summary+{"count":2,"search":1,"facets":1}',
+            ),
+        ).toBeTruthy();
+        expect(
+            within(nav).getByText(
+                'search_menu_result_summary+{"count":1,"sort":"sort_relevance"}',
+            ),
+        ).toBeTruthy();
+    });
+
+    it('marks the clicked section as the current one', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+        const [fieldsEntry, resultEntry] = within(
+            screen.getByRole('navigation'),
+        ).getAllByRole('button');
+        expect(fieldsEntry.getAttribute('aria-current')).toBe('true');
+
+        fireEvent.click(resultEntry);
+
+        expect(resultEntry.getAttribute('aria-current')).toBe('true');
+        expect(fieldsEntry.getAttribute('aria-current')).toBe(null);
+    });
+});
+
+describe('page layout', () => {
+    it('puts the page title beside the menu, not above it', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={[]} />,
+        );
+        const title = screen.getByRole('heading', { level: 1 });
+
+        expect(title.textContent).toBe('search_page');
+        expect(
+            screen.getByRole('navigation').compareDocumentPosition(title) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('titles each section outside its box', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={[]} />,
+        );
+
+        ['search_fields_section', 'result_display_section'].forEach((name) =>
+            expect(
+                screen
+                    .getByRole('heading', { level: 2, name })
+                    .closest('.MuiPaper-root'),
+            ).toBe(null),
+        );
+    });
+});

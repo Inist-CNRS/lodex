@@ -107,13 +107,6 @@ export default function SearchFieldsTable({
 
     return (
         <Paper variant="outlined" sx={{ padding: 2 }}>
-            <Typography variant="h6" component="h2">
-                {translate('search_fields_section')}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" mb={2}>
-                {translate('search_fields_help')}
-            </Typography>
-
             <Box display="flex" gap={1} flexWrap="wrap" mb={1}>
                 <TextField
                     data-testid="search-fields-filter"

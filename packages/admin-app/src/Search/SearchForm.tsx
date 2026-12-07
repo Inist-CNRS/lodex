@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo } from 'react';
 import fieldApi from '../api/field';
-import SearchAutocomplete from '@lodex/frontend-common/fields/SearchAutocomplete';
 
 import {
-    Button,
+    ButtonBase,
     Paper,
     ToggleButton,
     ToggleButtonGroup,
     Typography,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { Box } from '@mui/system';
 import { connect, useDispatch, useStore } from 'react-redux';
 import { compose } from 'recompose';
@@ -23,6 +23,7 @@ import { Overview, getFieldForSpecificScope, toast } from '@lodex/common';
 import withInitialData from '../withInitialData';
 import SearchFieldsTable, { type SearchField } from './SearchFieldsTable';
 import { ResultPreview } from './ResultPreview';
+import { SlotAutocomplete } from './SlotAutocomplete';
 import { fromPublicationPreview } from '../selectors';
 import { usePatchFieldOverview } from './usePatchFieldOverview';
 import { usePatchSortField } from './usePatchSortField';
@@ -64,6 +65,81 @@ const getResourceSortField = (fields) =>
 // @ts-expect-error TS7006
 const getResourceSortOrder = (fields) =>
     getResourceSortField(fields)?.sortOrder || 'asc';
+
+const SECTION_IDS = ['search-fields', 'result-display'];
+
+// The section whose top went past the top of the page, or the last one once
+// the page is scrolled to its bottom.
+const useCurrentSection = () => {
+    const [currentSection, setCurrentSection] = React.useState(SECTION_IDS[0]);
+
+    useEffect(() => {
+        const onScroll = (event: Event) => {
+            const scroller =
+                event.target === document
+                    ? document.scrollingElement
+                    : event.target;
+            if (
+                !(scroller instanceof Element) ||
+                !scroller.contains(document.getElementById(SECTION_IDS[0]))
+            ) {
+                return;
+            }
+            if (
+                scroller.scrollTop + scroller.clientHeight >=
+                scroller.scrollHeight - 2
+            ) {
+                setCurrentSection(SECTION_IDS[SECTION_IDS.length - 1]);
+                return;
+            }
+            const passed = SECTION_IDS.filter(
+                (id) =>
+                    (document.getElementById(id)?.getBoundingClientRect().top ??
+                        Infinity) <= 120,
+            );
+            setCurrentSection(passed.at(-1) ?? SECTION_IDS[0]);
+        };
+        document.addEventListener('scroll', onScroll, {
+            capture: true,
+            passive: true,
+        });
+        return () =>
+            document.removeEventListener('scroll', onScroll, {
+                capture: true,
+            });
+    }, []);
+
+    return [currentSection, setCurrentSection] as const;
+};
+
+const SlotLabel = ({
+    htmlFor,
+    children,
+}: {
+    htmlFor: string;
+    children: React.ReactNode;
+}) => (
+    <Typography
+        component="label"
+        htmlFor={htmlFor}
+        variant="body2"
+        color="text.secondary"
+        sx={{ whiteSpace: 'nowrap' }}
+    >
+        {children}
+    </Typography>
+);
+
+const SectionHeading = ({ title, help }: { title: string; help: string }) => (
+    <Box mb={2}>
+        <Typography variant="h5" component="h2" fontWeight={400}>
+            {title}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+            {help}
+        </Typography>
+    </Box>
+);
 
 export type SearchFormProps = {
     fields: object[];
@@ -298,25 +374,29 @@ export const SearchForm = ({
         }
     };
 
+    const [currentSection, setCurrentSection] = useCurrentSection();
     const sections = [
-        { id: 'search-fields', label: translate('search_fields_section') },
-        { id: 'result-display', label: translate('result_display_section') },
+        {
+            id: 'search-fields',
+            label: translate('search_fields_section'),
+            summary: translate('search_menu_fields_summary', {
+                count: fieldsResource.length,
+                search: searchableNames.length,
+                facets: facetNames.length,
+            }),
+        },
+        {
+            id: 'result-display',
+            label: translate('result_display_section'),
+            summary: translate('search_menu_result_summary', {
+                count: sortableFields.length,
+                sort: resourceSortField?.label ?? translate('sort_relevance'),
+            }),
+        },
     ];
 
     return (
-        <Box>
-            <Typography
-                variant="overline"
-                color="primary"
-                fontWeight="bold"
-                component="p"
-            >
-                {translate('display')}
-            </Typography>
-            <Typography variant="h5" component="h1" mb={2}>
-                {translate('search_page')}
-            </Typography>
-
+        <Box paddingY={4}>
             <Box
                 display="grid"
                 gridTemplateColumns="200px minmax(0, 1fr)"
@@ -326,27 +406,56 @@ export const SearchForm = ({
                 <Box
                     component="nav"
                     position="sticky"
-                    top={16}
+                    top={80}
                     display="flex"
                     flexDirection="column"
+                    gap={0.5}
                     aria-label={translate('search_page')}
                 >
-                    {sections.map(({ id, label }) => (
-                        <Button
+                    {sections.map(({ id, label, summary }) => (
+                        <ButtonBase
                             key={id}
-                            color="inherit"
-                            sx={{
-                                justifyContent: 'flex-start',
-                                textTransform: 'none',
-                            }}
-                            onClick={() =>
+                            aria-current={
+                                id === currentSection ? 'true' : undefined
+                            }
+                            sx={(theme) => ({
+                                display: 'block',
+                                textAlign: 'left',
+                                borderRadius: 1,
+                                paddingX: 2,
+                                paddingY: 1,
+                                backgroundColor:
+                                    id === currentSection
+                                        ? alpha(
+                                              theme.palette.primary.main,
+                                              0.12,
+                                          )
+                                        : 'transparent',
+                                '&:hover': {
+                                    backgroundColor: alpha(
+                                        theme.palette.primary.main,
+                                        0.06,
+                                    ),
+                                },
+                            })}
+                            onClick={() => {
+                                setCurrentSection(id);
                                 document
                                     .getElementById(id)
-                                    ?.scrollIntoView({ behavior: 'smooth' })
-                            }
+                                    ?.scrollIntoView({ behavior: 'smooth' });
+                            }}
                         >
-                            {label}
-                        </Button>
+                            <Typography variant="body2" fontWeight={600}>
+                                {label}
+                            </Typography>
+                            <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                display="block"
+                            >
+                                {summary}
+                            </Typography>
+                        </ButtonBase>
                     ))}
                 </Box>
 
@@ -354,8 +463,21 @@ export const SearchForm = ({
                     <Box
                         component="section"
                         id="search-fields"
-                        sx={{ scrollMarginTop: 16 }}
+                        sx={{ scrollMarginTop: 80 }}
                     >
+                        <Typography
+                            variant="overline"
+                            color="primary"
+                            fontWeight="bold"
+                            component="h1"
+                            lineHeight={1.5}
+                        >
+                            {translate('search_page')}
+                        </Typography>
+                        <SectionHeading
+                            title={translate('search_fields_section')}
+                            help={translate('search_fields_help')}
+                        />
                         <SearchFieldsTable
                             fields={fieldsResource}
                             searchableNames={searchableNames}
@@ -366,124 +488,145 @@ export const SearchForm = ({
                         />
                     </Box>
 
-                    <Paper
+                    <Box
                         component="section"
                         id="result-display"
-                        variant="outlined"
-                        sx={{ padding: 2, scrollMarginTop: 16 }}
+                        sx={{ scrollMarginTop: 80 }}
                     >
-                        <Typography variant="h6" component="h2">
-                            {translate('result_display_section')}
-                        </Typography>
-                        <Typography
-                            variant="body2"
-                            color="text.secondary"
-                            mb={2}
-                        >
-                            {translate('result_display_help')}
-                        </Typography>
-                        <Box display="flex" flexDirection="column" gap={2}>
-                            <SearchAutocomplete
-                                testId={`autocomplete_search_syndication_${Overview.RESOURCE_TITLE}`}
-                                translation={translate('slot_title')}
-                                fields={fieldsForResourceSyndication}
-                                onChange={handleSResourceTitle}
-                                value={resourceTitle}
-                                clearText={translate('clear')}
-                                isLoading={isPending}
-                            />
-                            {/* Resource detail 3 is used as subtitle. */}
-                            <SearchAutocomplete
-                                testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_3}`}
-                                translation={translate('slot_subtitle')}
-                                fields={fieldsForResourceSyndication}
-                                onChange={handleSResourceDetailThird}
-                                value={resourceDetailThird}
-                                clearText={translate('clear')}
-                                isLoading={isPending}
-                            />
-                            <SearchAutocomplete
-                                testId={`autocomplete_search_syndication_${Overview.RESOURCE_DESCRIPTION}`}
-                                translation={translate('slot_description')}
-                                fields={fieldsForResourceSyndication}
-                                onChange={handleSResourceDescription}
-                                value={resourceDescription}
-                                clearText={translate('clear')}
-                                isLoading={isPending}
-                            />
-                            <Box display="flex" gap={2}>
-                                <SearchAutocomplete
-                                    testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_1}`}
-                                    translation={translate('slot_detail_1')}
-                                    fields={fieldsForResourceSyndication}
-                                    onChange={handleSResourceDetailFirst}
-                                    value={resourceDetailFirst}
-                                    clearText={translate('clear')}
-                                    isLoading={isPending}
-                                />
-                                <SearchAutocomplete
-                                    testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_2}`}
-                                    translation={translate('slot_detail_2')}
-                                    fields={fieldsForResourceSyndication}
-                                    onChange={handleSResourceDetailSecond}
-                                    value={resourceDetailSecond}
-                                    clearText={translate('clear')}
-                                    isLoading={isPending}
-                                />
-                            </Box>
-                            <Box display="flex" gap={2} alignItems="center">
-                                <SearchAutocomplete
-                                    testId="autocomplete_resource_sort_field"
-                                    translation={translate(
-                                        'resource_sort_default',
-                                    )}
-                                    fields={sortableFields}
-                                    onChange={handleResourceSortFieldChange}
-                                    value={resourceSortField}
-                                    clearText={translate('clear')}
-                                    isLoading={isPending}
-                                />
-                                <ToggleButtonGroup
-                                    exclusive
-                                    size="small"
-                                    color="primary"
-                                    value={resourceSortOrder}
-                                    onChange={handleResourceSortOrderChange}
-                                    disabled={isPending}
-                                    aria-label={translate(
-                                        'resource_sort_order',
-                                    )}
-                                    sx={{ flexShrink: 0 }}
-                                >
-                                    <ToggleButton value="asc">
-                                        ↑ {translate('asc')}
-                                    </ToggleButton>
-                                    <ToggleButton value="desc">
-                                        ↓ {translate('desc')}
-                                    </ToggleButton>
-                                </ToggleButtonGroup>
-                            </Box>
-                            <Typography
-                                variant="caption"
-                                color="text.secondary"
-                                mt={-1}
+                        <SectionHeading
+                            title={translate('result_display_section')}
+                            help={translate('result_display_help')}
+                        />
+                        <Paper variant="outlined" sx={{ padding: 2 }}>
+                            <Box
+                                display="grid"
+                                gridTemplateColumns="max-content minmax(0, 1fr)"
+                                columnGap={2}
+                                rowGap={1.5}
+                                alignItems="center"
                             >
-                                {translate('resource_sort_hint')}
-                            </Typography>
-                        </Box>
-                        <Box mt={3}>
-                            <ResultPreview
-                                lines={previewLines}
-                                slotFields={{
-                                    title: resourceTitle,
-                                    subtitle: resourceDetailThird,
-                                    description: resourceDescription,
-                                    detail1: resourceDetailFirst,
-                                    detail2: resourceDetailSecond,
-                                }}
-                            />
-                        </Box>
-                    </Paper>
+                                <SlotLabel htmlFor="slot-title">
+                                    {translate('slot_title')}
+                                </SlotLabel>
+                                <SlotAutocomplete
+                                    id="slot-title"
+                                    testId={`autocomplete_search_syndication_${Overview.RESOURCE_TITLE}`}
+                                    fields={fieldsForResourceSyndication}
+                                    onChange={handleSResourceTitle}
+                                    value={resourceTitle}
+                                    clearText={translate('clear')}
+                                    isLoading={isPending}
+                                />
+                                {/* Resource detail 3 is used as subtitle. */}
+                                <SlotLabel htmlFor="slot-subtitle">
+                                    {translate('slot_subtitle')}
+                                </SlotLabel>
+                                <SlotAutocomplete
+                                    id="slot-subtitle"
+                                    testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_3}`}
+                                    fields={fieldsForResourceSyndication}
+                                    onChange={handleSResourceDetailThird}
+                                    value={resourceDetailThird}
+                                    clearText={translate('clear')}
+                                    isLoading={isPending}
+                                />
+                                <SlotLabel htmlFor="slot-description">
+                                    {translate('slot_description')}
+                                </SlotLabel>
+                                <SlotAutocomplete
+                                    id="slot-description"
+                                    testId={`autocomplete_search_syndication_${Overview.RESOURCE_DESCRIPTION}`}
+                                    fields={fieldsForResourceSyndication}
+                                    onChange={handleSResourceDescription}
+                                    value={resourceDescription}
+                                    clearText={translate('clear')}
+                                    isLoading={isPending}
+                                />
+                                <SlotLabel htmlFor="slot-detail-1">
+                                    {translate('slot_detail_1')}
+                                </SlotLabel>
+                                <Box display="flex" gap={2} alignItems="center">
+                                    <SlotAutocomplete
+                                        id="slot-detail-1"
+                                        testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_1}`}
+                                        fields={fieldsForResourceSyndication}
+                                        onChange={handleSResourceDetailFirst}
+                                        value={resourceDetailFirst}
+                                        clearText={translate('clear')}
+                                        isLoading={isPending}
+                                    />
+                                    <SlotLabel htmlFor="slot-detail-2">
+                                        {translate('slot_detail_2')}
+                                    </SlotLabel>
+                                    <SlotAutocomplete
+                                        id="slot-detail-2"
+                                        testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_2}`}
+                                        fields={fieldsForResourceSyndication}
+                                        onChange={handleSResourceDetailSecond}
+                                        value={resourceDetailSecond}
+                                        clearText={translate('clear')}
+                                        isLoading={isPending}
+                                    />
+                                </Box>
+                                <SlotLabel htmlFor="slot-sort">
+                                    {translate('resource_sort_default')}
+                                </SlotLabel>
+                                <Box display="flex" gap={1} alignItems="center">
+                                    <SlotAutocomplete
+                                        id="slot-sort"
+                                        testId="autocomplete_resource_sort_field"
+                                        placeholder={translate(
+                                            'resource_sort_none',
+                                        )}
+                                        fields={sortableFields}
+                                        onChange={handleResourceSortFieldChange}
+                                        value={resourceSortField}
+                                        clearText={translate('clear')}
+                                        isLoading={isPending}
+                                    />
+                                    <ToggleButtonGroup
+                                        exclusive
+                                        size="small"
+                                        color="primary"
+                                        value={resourceSortOrder}
+                                        onChange={handleResourceSortOrderChange}
+                                        disabled={isPending}
+                                        aria-label={translate(
+                                            'resource_sort_order',
+                                        )}
+                                        sx={{ flexShrink: 0 }}
+                                    >
+                                        <ToggleButton value="asc">
+                                            ↑ {translate('asc')}
+                                        </ToggleButton>
+                                        <ToggleButton value="desc">
+                                            ↓ {translate('desc')}
+                                        </ToggleButton>
+                                    </ToggleButtonGroup>
+                                </Box>
+                                <Typography
+                                    variant="caption"
+                                    color="text.secondary"
+                                    gridColumn={2}
+                                    mt={-1}
+                                >
+                                    {translate('resource_sort_hint')}
+                                </Typography>
+                            </Box>
+                            <Box mt={3}>
+                                <ResultPreview
+                                    lines={previewLines}
+                                    slotFields={{
+                                        title: resourceTitle,
+                                        subtitle: resourceDetailThird,
+                                        description: resourceDescription,
+                                        detail1: resourceDetailFirst,
+                                        detail2: resourceDetailSecond,
+                                    }}
+                                />
+                            </Box>
+                        </Paper>
+                    </Box>
                 </Box>
             </Box>
         </Box>
