@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Box } from '@mui/material';
+import { useHistory } from 'react-router-dom';
 import type { AiSearchMessage } from '@lodex/common';
 import { renderAnswer } from './renderAnswer';
 import { useTypewriter } from './useTypewriter';
@@ -11,10 +12,16 @@ type AiSearchAnswerProps = {
 
 export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
     const revealed = useTypewriter(message.content, !!animate);
+    // undefined outside a Router (unit tests): the bare path then
+    const history = useHistory();
+    const toHref = useCallback(
+        (pathname: string) => history?.createHref({ pathname }) ?? pathname,
+        [history],
+    );
     // renderAnswer escapes every text: its output is the only HTML injected
-    const html = useMemo(
-        () => renderAnswer(revealed, message.documents ?? []),
-        [revealed, message.documents],
+    const { html } = useMemo(
+        () => renderAnswer(revealed, message.documents ?? [], { toHref }),
+        [revealed, message.documents, toHref],
     );
 
     return (
@@ -36,11 +43,13 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
                     bgcolor: 'grey.200',
                     color: 'text.secondary',
                     fontSize: '0.75rem',
-                    cursor: 'default',
+                    textDecoration: 'none',
+                    cursor: 'pointer',
                 },
                 '& .ai-search-citation-more': {
                     color: 'text.secondary',
                     fontSize: '0.75rem',
+                    cursor: 'pointer',
                 },
             }}
             dangerouslySetInnerHTML={{ __html: html }}
