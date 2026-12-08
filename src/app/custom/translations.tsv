@@ -1735,6 +1735,7 @@ Ex : https://api.openalex.org/works?filter=authorships.institutions.id:I12953458
 "upload_max_size"	"%{limit} GB maximum"	"%{limit} Go maximum"
 "upload_file_not_accepted"	"File not accepted: %{files}. Expected format: %{formats}"	"Fichier refusé : %{files}. Format attendu : %{formats}"
 "loader_unknown_format"	"Unknown format: choose a loader"	"Format non reconnu : choisissez un loader"
+"loader_zip_only"	"This loader only reads ISTEX zip archives: choose another one"	"Ce loader ne lit que les archives zip ISTEX : choisissez-en un autre"
 "loader_mixed_formats"	"Files of different formats: choose a loader"	"Fichiers de formats différents : choisissez un loader"
 "precomputed_no_response"	"No response from the web service within the allowed time"	"Pas de réponse du web service dans le délai imparti"
 "site_generation_title"	"Configuring the site…"	"Génération du site en cours…"

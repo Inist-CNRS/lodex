@@ -250,6 +250,9 @@ const DroppingLoader = ({ text }: DroppingLoaderProps) => {
 
 export type DatasetSourceTab = 'file' | 'url' | 'text';
 
+// the loaders of ISTEX zip archives (ISTEXUnzip): another file hangs them
+export const ZIP_LOADERS = ['zip', 'zip-raw'];
+
 export type DatasetSourceInputProps = {
     tab: DatasetSourceTab;
     onTabChange: (tab: DatasetSourceTab) => void;

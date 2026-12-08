@@ -14,6 +14,7 @@ import { ConfirmPopup } from '@lodex/frontend-common/components/ConfirmPopup';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import {
     getDatasetSource,
+    ZIP_LOADERS,
     type DatasetSourceTab,
 } from '../upload/DatasetSourceInput';
 import { DataHelp, DataStep } from './DataStep';
@@ -186,8 +187,9 @@ const DataStepContent = ({ state, onChange, model }: StepProps) => (
         onUrlChange={(url) => onChange({ url })}
         text={state.text}
         onTextChange={(text) => onChange({ text })}
-        // the zip loader reads ISTEX archives only: another file hangs it
-        acceptedFiles={model?.loader === 'zip' ? ['.zip'] : undefined}
+        acceptedFiles={
+            model && ZIP_LOADERS.includes(model.loader) ? ['.zip'] : undefined
+        }
     />
 );
 
