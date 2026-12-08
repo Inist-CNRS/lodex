@@ -731,14 +731,29 @@ describe('AiSearchPage', () => {
         it('keeps the panel out of the discussion column', async () => {
             storedDiscussion(() => [userMessage, citingMessage]);
             renderPage();
-            const button = await resourcesButton();
-            await userEvent.click(button);
+            await openResources();
             // the column spaces its children: the panel would add a gap
-            const column = button.parentElement!.parentElement!;
-            expect(column).toContainElement(
+            let column = screen.getByText('Hello there').parentElement!;
+            while (
+                !column.contains(
+                    screen.getByPlaceholderText(
+                        'ai_search_follow_up_placeholder',
+                    ),
+                )
+            ) {
+                column = column.parentElement!;
+            }
+            expect(column).not.toContainElement(panelRegion());
+        });
+
+        it('offers the resources next to the input, with their number', async () => {
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            const button = await resourcesButton();
+            expect(button.parentElement).toContainElement(
                 screen.getByPlaceholderText('ai_search_follow_up_placeholder'),
             );
-            expect(column).not.toContainElement(panelRegion());
+            expect(button).toHaveTextContent('2');
         });
 
         it('moves the focus into the resources and back to their button', async () => {

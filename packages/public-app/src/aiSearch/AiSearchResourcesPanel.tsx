@@ -6,7 +6,8 @@ import {
     type KeyboardEvent,
     type RefObject,
 } from 'react';
-import { Box, Button, Drawer, IconButton, Typography } from '@mui/material';
+import { Box, Drawer, IconButton, Tooltip, Typography } from '@mui/material';
+import FindInPageOutlinedIcon from '@mui/icons-material/FindInPageOutlined';
 import { Close as CloseIcon } from '@mui/icons-material';
 import type { AiSearchDocument } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
@@ -133,16 +134,25 @@ export const AiSearchResourcesPanel = ({
                         onPointerLeave={() => hover(null)}
                         onFocus={() => focus(document.uri)}
                         onBlur={handleBlur}
-                        sx={{ paddingBottom: '4px' }}
+                        sx={{ display: 'flex', alignItems: 'flex-start' }}
                     >
-                        <CitedResourceLink document={document} />
-                        <Button
-                            size="small"
-                            onClick={() => onShowInDiscussion(document.uri)}
-                            sx={{ marginLeft: '4px' }}
+                        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                            <CitedResourceLink document={document} />
+                        </Box>
+                        <Tooltip
+                            title={translate('ai_search_show_in_discussion')}
                         >
-                            {translate('ai_search_show_in_discussion')}
-                        </Button>
+                            <IconButton
+                                size="small"
+                                aria-label={translate(
+                                    'ai_search_show_in_discussion',
+                                )}
+                                onClick={() => onShowInDiscussion(document.uri)}
+                                sx={{ marginTop: '4px', marginRight: '4px' }}
+                            >
+                                <FindInPageOutlinedIcon fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
                     </Box>
                 ))}
             </Box>

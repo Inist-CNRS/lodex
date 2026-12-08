@@ -78,6 +78,11 @@ describe('AiSearchResourcesPanel', () => {
         expect(onHighlight).toHaveBeenLastCalledWith(null);
     });
 
+    it('shows a resource in the discussion from an icon', () => {
+        renderPanel();
+        expect(rows()[0]).not.toHaveTextContent('ai_search_show_in_discussion');
+    });
+
     it('shows a resource in the discussion', () => {
         const { onShowInDiscussion } = renderPanel();
         fireEvent.click(

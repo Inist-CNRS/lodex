@@ -1,13 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
     Alert,
+    Badge,
     Box,
-    Button,
     GlobalStyles,
+    IconButton,
     Link,
+    Tooltip,
     Typography,
     alpha,
 } from '@mui/material';
+import LibraryBooksOutlinedIcon from '@mui/icons-material/LibraryBooksOutlined';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { AiSearchInput } from './AiSearchInput';
 import { AiSearchMessageList } from './AiSearchMessageList';
@@ -223,32 +226,8 @@ export const AiSearchPage = () => {
                     }),
                 }}
             >
-                {(documentationLink || cited.length > 0) && (
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            justifyContent: 'flex-end',
-                            alignItems: 'center',
-                            gap: '16px',
-                        }}
-                    >
-                        {cited.length > 0 && (
-                            <Button
-                                ref={resourcesButtonRef}
-                                size="small"
-                                aria-expanded={resourcesOpen}
-                                aria-controls={AI_SEARCH_RESOURCES_ID}
-                                onClick={() =>
-                                    resourcesOpen
-                                        ? closeResources()
-                                        : setResourcesOpen(true)
-                                }
-                            >
-                                {translate('ai_search_see_all_resources')}
-                            </Button>
-                        )}
-                        {documentationLink}
-                    </Box>
+                {documentationLink && (
+                    <Box sx={{ textAlign: 'right' }}>{documentationLink}</Box>
                 )}
                 <Box ref={listRef} sx={{ ...column, flexGrow: 1 }}>
                     <AiSearchMessageList
@@ -271,16 +250,64 @@ export const AiSearchPage = () => {
                         padding: '16px 0',
                     }}
                 >
-                    <AiSearchInput
-                        placeholder={translate(
-                            'ai_search_follow_up_placeholder',
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'flex-end',
+                            gap: '8px',
+                        }}
+                    >
+                        <Box sx={{ flexGrow: 1 }}>
+                            <AiSearchInput
+                                placeholder={translate(
+                                    'ai_search_follow_up_placeholder',
+                                )}
+                                disabled={disabled}
+                                value={draft}
+                                onChange={setDraft}
+                                onSend={handleSend}
+                                maxLength={config.maxQuestionLength}
+                            />
+                        </Box>
+                        {cited.length > 0 && (
+                            // always at hand, however long the discussion
+                            <Tooltip
+                                title={translate('ai_search_see_all_resources')}
+                            >
+                                <IconButton
+                                    ref={resourcesButtonRef}
+                                    aria-label={translate(
+                                        'ai_search_see_all_resources',
+                                    )}
+                                    aria-expanded={resourcesOpen}
+                                    aria-controls={AI_SEARCH_RESOURCES_ID}
+                                    onClick={() =>
+                                        resourcesOpen
+                                            ? closeResources()
+                                            : setResourcesOpen(true)
+                                    }
+                                    sx={{
+                                        width: 56,
+                                        height: 56,
+                                        borderRadius: '4px',
+                                        border: 1,
+                                        borderColor: 'divider',
+                                        color: resourcesOpen
+                                            ? 'primary.main'
+                                            : 'text.secondary',
+                                    }}
+                                >
+                                    <Badge
+                                        badgeContent={cited.length}
+                                        color="primary"
+                                        max={99}
+                                    >
+                                        <LibraryBooksOutlinedIcon />
+                                    </Badge>
+                                </IconButton>
+                            </Tooltip>
                         )}
-                        disabled={disabled}
-                        value={draft}
-                        onChange={setDraft}
-                        onSend={handleSend}
-                        maxLength={config.maxQuestionLength}
-                    />
+                    </Box>
                 </Box>
             </Box>
             <GlobalStyles
