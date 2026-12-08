@@ -21,8 +21,8 @@ const renderPanel = (
                 <AiSearchCitationPanel
                     anchor={anchor}
                     documents={documents}
-                    onMouseEnter={jest.fn()}
-                    onMouseLeave={jest.fn()}
+                    onPointerEnter={jest.fn()}
+                    onPointerLeave={jest.fn()}
                     onKeyDown={jest.fn()}
                     onBlur={jest.fn()}
                     panelRef={jest.fn()}

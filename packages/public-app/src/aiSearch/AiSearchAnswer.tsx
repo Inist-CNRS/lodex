@@ -51,7 +51,11 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
         [history],
     );
     // renderAnswer escapes every text: its output is the only HTML injected
-    const moreLabel = translate('ai_search_show_cited_sources');
+    const moreLabel = useCallback(
+        (count: number) =>
+            translate('ai_search_show_cited_sources', { smart_count: count }),
+        [translate],
+    );
     const { html, citations } = useMemo(
         () =>
             renderAnswer(revealed, message.documents ?? [], {
@@ -80,6 +84,14 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
     // the chip now in the page, not on the one that was hovered
     useEnhancedEffect(() => {
         setAnchor(open === null ? null : chipOf(answerRef.current, open));
+        answerRef.current
+            ?.querySelectorAll('.ai-search-citation-more')
+            .forEach((more) =>
+                more.setAttribute(
+                    'aria-expanded',
+                    String(groupOf(more) === open),
+                ),
+            );
     }, [html, open]);
 
     useEffect(() => {
@@ -98,8 +110,13 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
         setOpen(group);
     };
 
+    // the mouse leaving does not close a panel that has the keyboard focus:
+    // the focus would drop to the page
     const scheduleClose = () => {
         cancelClose();
+        if (panel?.contains(document.activeElement)) {
+            return;
+        }
         closeTimer.current = setTimeout(() => setOpen(null), CLOSE_DELAY_MS);
     };
 
@@ -248,8 +265,8 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
             <AiSearchCitationPanel
                 anchor={anchor}
                 documents={open === null ? [] : citations[open] ?? []}
-                onMouseEnter={cancelClose}
-                onMouseLeave={scheduleClose}
+                onPointerEnter={cancelClose}
+                onPointerLeave={scheduleClose}
                 onKeyDown={handleKeyDown}
                 onBlur={handleBlur}
                 panelRef={setPanel}

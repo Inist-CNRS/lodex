@@ -63,7 +63,7 @@ describe('renderAnswer', () => {
         ]).html;
         expect(html.match(/class="ai-search-citation"/g)).toHaveLength(1);
         expect(html).toContain(
-            '<span class="ai-search-citation-more" data-citation="0" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Show the cited sources">+2</span>',
+            '<span class="ai-search-citation-more" data-citation="0" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" aria-label="Show the 3 cited sources">+2</span>',
         );
     });
 
@@ -177,7 +177,7 @@ describe('renderAnswer', () => {
     it('links a chip to the resource, in a new tab', () => {
         const { html } = renderAnswer('Une réponse [uid:/aaa].', documents);
         expect(html).toContain(
-            '<a class="ai-search-citation" href="/uid:/aaa" target="_blank" rel="noopener noreferrer" data-citation="0">Interruption volonta…</a>',
+            '<a class="ai-search-citation" href="/uid:/aaa" target="_blank" rel="noopener noreferrer" aria-label="Interruption volontaire de grossesse" data-citation="0">Interruption volonta…</a>',
         );
     });
 
@@ -214,13 +214,25 @@ describe('renderAnswer', () => {
         expect(html).toContain('data-citation="1">Culture du blé');
     });
 
-    it('marks "+N" as a button tied to its chip', () => {
+    it('marks "+N" as a button tied to its chip, labelled with the number of sources', () => {
         const { html } = renderAnswer('[uid:/aaa] [uid:/bbb]', documents, {
-            moreLabel: 'Afficher les sources citées',
+            moreLabel: (count) => `Afficher les ${count} sources citées`,
         });
         expect(html).toContain(
-            '<span class="ai-search-citation-more" data-citation="0" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Afficher les sources citées">+1</span>',
+            '<span class="ai-search-citation-more" data-citation="0" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" aria-label="Afficher les 2 sources citées">+1</span>',
         );
+    });
+
+    it('names a shortened chip after the full title', () => {
+        const { html } = renderAnswer('[uid:/aaa]', documents);
+        expect(html).toContain(
+            'aria-label="Interruption volontaire de grossesse" data-citation="0">Interruption volonta…</a>',
+        );
+    });
+
+    it('adds no name to a chip that shows the whole title', () => {
+        const { html } = renderAnswer('[uid:/ccc]', documents);
+        expect(html).not.toContain('aria-label');
     });
 
     it('returns no citations when no marker matches', () => {

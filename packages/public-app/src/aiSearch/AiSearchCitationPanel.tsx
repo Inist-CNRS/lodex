@@ -8,8 +8,10 @@ type AiSearchCitationPanelProps = {
     // closed when null
     anchor: HTMLElement | null;
     documents: AiSearchDocument[];
-    onMouseEnter: () => void;
-    onMouseLeave: () => void;
+    // pointer events, like the chips: a browser fires all the pointer events
+    // of a move before its mouse events
+    onPointerEnter: () => void;
+    onPointerLeave: () => void;
     onKeyDown: (event: KeyboardEvent) => void;
     onBlur: (event: FocusEvent) => void;
     panelRef: Ref<HTMLDivElement>;
@@ -19,8 +21,8 @@ type AiSearchCitationPanelProps = {
 export const AiSearchCitationPanel = ({
     anchor,
     documents,
-    onMouseEnter,
-    onMouseLeave,
+    onPointerEnter,
+    onPointerLeave,
     onKeyDown,
     onBlur,
     panelRef,
@@ -32,7 +34,8 @@ export const AiSearchCitationPanel = ({
             open={!!anchor}
             anchorEl={anchor}
             placement="bottom-start"
-            // right after the answer in the DOM: Tab reaches it after the last chip
+            // right after the answer in the DOM: Tab reaches it after the last
+            // chip of the answer, Enter on "+N" moves the focus into it
             disablePortal
             sx={{ zIndex: 'tooltip' }}
         >
@@ -41,8 +44,8 @@ export const AiSearchCitationPanel = ({
                 role="dialog"
                 aria-label={translate('ai_search_cited_sources')}
                 elevation={4}
-                onMouseEnter={onMouseEnter}
-                onMouseLeave={onMouseLeave}
+                onPointerEnter={onPointerEnter}
+                onPointerLeave={onPointerLeave}
                 onKeyDown={onKeyDown}
                 onBlur={onBlur}
                 sx={{

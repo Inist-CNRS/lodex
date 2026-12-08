@@ -68,7 +68,7 @@ describe('AiSearchAnswer citations', () => {
 
     it('opens the panel of a single chip on hover, with its title and uri', () => {
         renderAnswerOf('Texte [uid:/aaa].');
-        hover(chip('Interruption volonta…'));
+        hover(chip('Interruption volontaire de grossesse'));
         const dialog = screen.getByRole('dialog');
         expect(within(dialog).getByRole('link')).toHaveTextContent(
             'Interruption volontaire de grossesse',
@@ -86,21 +86,57 @@ describe('AiSearchAnswer citations', () => {
 
     it('keeps the panel open when the mouse moves from the chip to the panel', () => {
         renderAnswerOf('Texte [uid:/aaa].');
-        const link = chip('Interruption volonta…');
+        const link = chip('Interruption volontaire de grossesse');
         hover(link);
-        leave(link);
-        fireEvent.mouseEnter(screen.getByRole('dialog'));
+        leave(link, screen.getByRole('dialog'));
+        firePointer(screen.getByRole('dialog'), 'pointerover', 'mouse', link);
         wait(300);
         expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-        fireEvent.mouseLeave(screen.getByRole('dialog'));
+        leave(screen.getByRole('dialog'));
         wait(300);
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    it('keeps the panel open when the mouse goes straight from the panel back to its chip', () => {
+        renderAnswerOf('Texte [uid:/aaa].');
+        const link = chip('Interruption volontaire de grossesse');
+        hover(link);
+        const dialog = screen.getByRole('dialog');
+        leave(link, dialog);
+        firePointer(dialog, 'pointerover', 'mouse', link);
+        // a browser fires every pointer event of a move before its mouse events
+        leave(dialog, link);
+        hover(link);
+        fireEvent.mouseOut(dialog, { relatedTarget: link });
+        wait(300);
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('keeps the panel open when the mouse leaves while the focus is in it', () => {
+        renderAnswerOf('Texte [uid:/aaa] [uid:/bbb].');
+        const more = screen.getByText('+1');
+        hover(more);
+        fireEvent.keyDown(more, { key: 'Enter' });
+        leave(more);
+        wait(300);
+        const dialog = screen.getByRole('dialog');
+        expect(document.activeElement).toBe(
+            within(dialog).getAllByRole('link')[0],
+        );
+    });
+
+    it('tells whether the panel of "+N" is open', () => {
+        renderAnswerOf('Texte [uid:/aaa] [uid:/bbb].');
+        const more = screen.getByText('+1');
+        expect(more).toHaveAttribute('aria-expanded', 'false');
+        hover(more);
+        expect(more).toHaveAttribute('aria-expanded', 'true');
+    });
+
     it('closes the panel shortly after the mouse leaves the chip', () => {
         renderAnswerOf('Texte [uid:/aaa].');
-        const link = chip('Interruption volonta…');
+        const link = chip('Interruption volontaire de grossesse');
         hover(link);
         leave(link);
         wait(100);
@@ -111,8 +147,8 @@ describe('AiSearchAnswer citations', () => {
 
     it('switches to another group when hovering its chip', () => {
         renderAnswerOf('A [uid:/aaa]. B [uid:/bbb].');
-        hover(chip('Interruption volonta…'));
-        hover(chip('Les anneaux de Satur…'));
+        hover(chip('Interruption volontaire de grossesse'));
+        hover(chip('Les anneaux de Saturne'));
         const dialogs = screen.getAllByRole('dialog');
         expect(dialogs).toHaveLength(1);
         expect(dialogs[0]).toHaveTextContent('Les anneaux de Saturne');
@@ -120,9 +156,7 @@ describe('AiSearchAnswer citations', () => {
 
     it('opens the panel on Enter on "+N" and focuses its first link', () => {
         renderAnswerOf('Texte [uid:/aaa] [uid:/bbb].');
-        const more = screen.getByRole('button', {
-            name: 'ai_search_show_cited_sources',
-        });
+        const more = screen.getByText('+1');
         act(() => more.focus());
         fireEvent.keyDown(more, { key: 'Enter' });
         const dialog = screen.getByRole('dialog');
@@ -147,12 +181,14 @@ describe('AiSearchAnswer citations', () => {
         )[0];
         fireEvent.keyDown(first, { key: 'Escape' });
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(document.activeElement).toBe(chip('Interruption volonta…'));
+        expect(document.activeElement).toBe(
+            chip('Interruption volontaire de grossesse'),
+        );
     });
 
     it('opens the panel when tabbing onto a chip, closes when the focus leaves chip and panel', () => {
         renderAnswerOf('Texte [uid:/aaa]. Voir [ici](https://example.org).');
-        const link = chip('Interruption volonta…');
+        const link = chip('Interruption volontaire de grossesse');
         act(() => link.focus());
         expect(screen.getByRole('dialog')).toBeInTheDocument();
 
@@ -175,7 +211,7 @@ describe('AiSearchAnswer citations', () => {
         wait(40);
         wait(40);
         wait(40);
-        hover(chip('Interruption volonta…'));
+        hover(chip('Interruption volontaire de grossesse'));
         wait(40);
         wait(40);
         const dialog = screen.getByRole('dialog');
@@ -189,10 +225,10 @@ describe('AiSearchAnswer citations', () => {
 
     it('closes the panel of an answer when the focus goes to the chip of the same index in another answer', () => {
         renderAnswers(['X [uid:/aaa].', 'Y [uid:/bbb].']);
-        act(() => chip('Interruption volonta…').focus());
+        act(() => chip('Interruption volontaire de grossesse').focus());
         const inPanel = within(screen.getByRole('dialog')).getByRole('link');
         act(() => inPanel.focus());
-        act(() => chip('Les anneaux de Satur…').focus());
+        act(() => chip('Les anneaux de Saturne').focus());
         const dialogs = screen.getAllByRole('dialog');
         expect(dialogs).toHaveLength(1);
         expect(dialogs[0]).toHaveTextContent('Les anneaux de Saturne');
@@ -200,8 +236,8 @@ describe('AiSearchAnswer citations', () => {
 
     it('closes the panel of an answer when the mouse goes to the chip of the same index in another answer', () => {
         renderAnswers(['X [uid:/aaa].', 'Y [uid:/bbb].']);
-        const first = chip('Interruption volonta…');
-        const second = chip('Les anneaux de Satur…');
+        const first = chip('Interruption volontaire de grossesse');
+        const second = chip('Les anneaux de Saturne');
         hover(first);
         leave(first, second);
         hover(second);
@@ -213,7 +249,7 @@ describe('AiSearchAnswer citations', () => {
 
     it('does not open the panel on the hover a touch screen emulates for a tap on a chip', () => {
         renderAnswerOf('Texte [uid:/aaa].');
-        const link = chip('Interruption volonta…');
+        const link = chip('Interruption volontaire de grossesse');
         firePointer(link, 'pointerover', 'touch');
         firePointer(link, 'pointerdown', 'touch');
         fireEvent.mouseOver(link);
@@ -222,7 +258,7 @@ describe('AiSearchAnswer citations', () => {
 
     it('does not open the panel on the focus a tap gives a chip', () => {
         renderAnswerOf('Texte [uid:/aaa].');
-        const link = chip('Interruption volonta…');
+        const link = chip('Interruption volontaire de grossesse');
         firePointer(link, 'pointerdown', 'touch');
         act(() => link.focus());
         fireEvent.click(link);
@@ -243,7 +279,7 @@ describe('AiSearchAnswer citations', () => {
 
     it('links the chip and the panel to the resource, under the base of the site', () => {
         renderAnswerOf('Texte [uid:/aaa].');
-        const link = chip('Interruption volonta…');
+        const link = chip('Interruption volontaire de grossesse');
         expect(link).toHaveAttribute('href', '/instance/t1/uid:/aaa');
         hover(link);
         expect(
@@ -251,11 +287,11 @@ describe('AiSearchAnswer citations', () => {
         ).toHaveAttribute('href', '/instance/t1/uid:/aaa');
     });
 
-    it('gives "+N" the translated label', () => {
+    it('gives "+N" the translated label, with the number of sources', () => {
         renderAnswerOf('[uid:/aaa] [uid:/bbb]');
         expect(
             screen.getByRole('button', {
-                name: 'ai_search_show_cited_sources',
+                name: 'ai_search_show_cited_sources+{"smart_count":2}',
             }),
         ).toHaveTextContent('+1');
     });

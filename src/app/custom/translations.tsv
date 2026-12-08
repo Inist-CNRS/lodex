@@ -1835,4 +1835,4 @@ Ex : https://api.openalex.org/works?filter=authorships.institutions.id:I12953458
 "ai_search_how_it_works"	"How does it work?"	"Comment ça marche ?"
 "ai_search_thinking"	"Thinking"	"En cours de réflexion"
 "ai_search_cited_sources"	"Cited sources"	"Sources citées"
-"ai_search_show_cited_sources"	"Show the cited sources"	"Afficher les sources citées"
+"ai_search_show_cited_sources"	"Show the %{smart_count} cited sources"	"Afficher les %{smart_count} sources citées"

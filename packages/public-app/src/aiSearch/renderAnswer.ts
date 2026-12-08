@@ -34,8 +34,8 @@ const citedAt = (src: string, pos: number, documents: AiSearchDocument[]) => {
 export type RenderAnswerOptions = {
     // prefixes a resource path with the base of the site (/instance/<tenant>)
     toHref?: (pathname: string) => string;
-    // the accessible name of "+N"
-    moreLabel?: string;
+    // the accessible name of "+N", from the number of sources of its chip
+    moreLabel?: (count: number) => string;
 };
 
 export type RenderedAnswer = {
@@ -106,7 +106,7 @@ markdown.inline.ruler.before('link', 'ai_citation', citationRule);
 // before the escapes: \( and \[ open a formula, they are not escaped brackets
 markdown.inline.ruler.before('escape', 'ai_math', mathRule);
 markdown.renderer.rules.math = renderMath;
-const DEFAULT_MORE_LABEL = 'Show the cited sources';
+const defaultMoreLabel = (count: number) => `Show the ${count} cited sources`;
 const escape = (text: string): string => markdown.utils.escapeHtml(text);
 
 markdown.renderer.rules.ai_citation = (
@@ -126,12 +126,17 @@ markdown.renderer.rules.ai_citation = (
             : title;
     const toHref = env.toHref ?? ((pathname: string) => pathname);
     const href = toHref(getResourceUri({ uri: document.uri }) as string);
-    const chip = `<a class="ai-search-citation" href="${escape(href)}" target="_blank" rel="noopener noreferrer" data-citation="${index}">${escape(shown)}</a>`;
+    // a shortened chip is still named after the whole title
+    const name = shown === title ? '' : ` aria-label="${escape(title)}"`;
+    const chip = `<a class="ai-search-citation" href="${escape(href)}" target="_blank" rel="noopener noreferrer"${name} data-citation="${index}">${escape(shown)}</a>`;
     if (!others.length) {
         return chip;
     }
-    const label = escape(env.moreLabel ?? DEFAULT_MORE_LABEL);
-    return `${chip}<span class="ai-search-citation-more" data-citation="${index}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${label}">+${others.length}</span>`;
+    const label = escape(
+        (env.moreLabel ?? defaultMoreLabel)(others.length + 1),
+    );
+    // aria-expanded is kept up to date by AiSearchAnswer
+    return `${chip}<span class="ai-search-citation-more" data-citation="${index}" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" aria-label="${label}">+${others.length}</span>`;
 };
 
 // links of an LLM answer never replace the page
