@@ -21,6 +21,7 @@ import { dumpDataset as dumpDatasetAction } from '../dump';
 
 import {
     fromClear,
+    fromDump,
     fromEnrichments,
     fromParsing,
     fromPrecomputed,
@@ -63,6 +64,7 @@ interface ClearDialogComponentProps {
     hasPublishedDataset: boolean;
     hasModel: boolean;
     hasLoadedDataset: boolean;
+    isDumpLoading: boolean;
     loadSubResources(...args: unknown[]): unknown;
     exportFields(): unknown;
     dumpDataset(fields: string[]): unknown;
@@ -84,6 +86,7 @@ export const ClearDialogComponent = (props: ClearDialogComponentProps) => {
         hasPublishedDataset,
         hasModel,
         hasLoadedDataset,
+        isDumpLoading,
         exportFields,
         dumpDataset,
     } = props;
@@ -160,7 +163,8 @@ export const ClearDialogComponent = (props: ClearDialogComponentProps) => {
 
     // @ts-expect-error TS7006
     const handleKeyPress = (e, type) => {
-        if (e.key !== 'Enter' || !validName) {
+        // the clear would cut the dataset download short
+        if (e.key !== 'Enter' || !validName || isDumpLoading) {
             return null;
         }
 
@@ -185,7 +189,7 @@ export const ClearDialogComponent = (props: ClearDialogComponentProps) => {
             onClick={handleClear(type)}
             color="primary"
             error={hasFailed}
-            disabled={!validName}
+            disabled={!validName || isDumpLoading}
             loading={isLoading}
             success={undefined}
             progress={undefined}
@@ -220,9 +224,14 @@ export const ClearDialogComponent = (props: ClearDialogComponentProps) => {
                                         type="button"
                                         // no fields: the whole dataset
                                         onClick={() => dumpDataset([])}
+                                        disabled={isDumpLoading}
                                         sx={exportLinkSx}
                                     >
-                                        {translate('export_dataset_link')}
+                                        {translate(
+                                            isDumpLoading
+                                                ? 'export_dataset_link_loading'
+                                                : 'export_dataset_link',
+                                        )}
                                     </Link>
                                 )}
                                 {hasLoadedDataset && canExportModel && ', '}
@@ -282,6 +291,7 @@ const mapStateToProps = (state) => ({
     isLoading: fromClear.getIsLoading(state),
     hasPublishedDataset: fromPublication.hasPublishedDataset(state),
     hasLoadedDataset: fromParsing.hasUploadedFile(state),
+    isDumpLoading: fromDump.isDumpLoading(state),
     // what the model export saves; a new model only holds the uri field
     hasModel:
         fromFields.getFields(state).some((f) => f.name !== 'uri') ||
