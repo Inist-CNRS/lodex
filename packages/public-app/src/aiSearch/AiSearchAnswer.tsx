@@ -7,6 +7,7 @@ import {
     type FocusEvent,
     type KeyboardEvent,
     type MouseEvent,
+    type PointerEvent,
 } from 'react';
 import { Box } from '@mui/material';
 // a layout effect in the browser, a plain effect on the server
@@ -69,6 +70,21 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
     const [focusRequest, setFocusRequest] = useState(0);
     // the focus given back to a chip on Escape must not reopen its panel
     const ignoreFocus = useRef(false);
+    // a touch screen emulates a hover before a tap: the tap must follow the
+    // chip's link, not open the panel
+    const pointerType = useRef('mouse');
+    // between a touch and its click: the browser focuses the tapped chip
+    const tapping = useRef(false);
+    const trackPointer = (event: PointerEvent) => {
+        pointerType.current = event.pointerType;
+    };
+    const handlePointerDown = (event: PointerEvent) => {
+        trackPointer(event);
+        tapping.current = event.pointerType === 'touch';
+    };
+    const handlePointerCancel = () => {
+        tapping.current = false;
+    };
 
     const chipOf = useCallback(
         (group: number) =>
@@ -114,7 +130,19 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
         ignoreFocus.current = false;
     };
 
+    // a chip or "+N" of this answer: the other answers number their groups
+    // from 0 too
+    const ownCitationOf = (target: EventTarget | null) => {
+        const citation = citationOf(target);
+        return citation && answerRef.current?.contains(citation)
+            ? citation
+            : null;
+    };
+
     const handleMouseOver = (event: MouseEvent) => {
+        if (pointerType.current === 'touch') {
+            return;
+        }
         const citation = citationOf(event.target);
         if (citation) {
             show(groupOf(citation));
@@ -126,7 +154,7 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
         if (!citation) {
             return;
         }
-        const next = citationOf(event.relatedTarget);
+        const next = ownCitationOf(event.relatedTarget);
         if (next && groupOf(next) === groupOf(citation)) {
             return;
         }
@@ -135,7 +163,7 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
 
     const handleFocus = (event: FocusEvent) => {
         const citation = citationOf(event.target);
-        if (citation && !ignoreFocus.current) {
+        if (citation && !ignoreFocus.current && !tapping.current) {
             show(groupOf(citation));
         }
     };
@@ -147,7 +175,7 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
         if (next && panel?.contains(next)) {
             return;
         }
-        const citation = citationOf(next);
+        const citation = ownCitationOf(next);
         if (citation && groupOf(citation) === open) {
             return;
         }
@@ -162,6 +190,7 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
     };
 
     const handleClick = (event: MouseEvent) => {
+        tapping.current = false;
         const citation = citationOf(event.target);
         // a tap on "+N" opens the panel; one on the chip follows its link
         if (citation && isMore(citation)) {
@@ -198,6 +227,9 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
         <Box sx={{ alignSelf: 'flex-start' }}>
             <Box
                 ref={answerRef}
+                onPointerOver={trackPointer}
+                onPointerDown={handlePointerDown}
+                onPointerCancel={handlePointerCancel}
                 onMouseOver={handleMouseOver}
                 onMouseOut={handleMouseOut}
                 onFocus={handleFocus}

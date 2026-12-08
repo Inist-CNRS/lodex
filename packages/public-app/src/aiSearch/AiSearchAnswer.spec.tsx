@@ -28,6 +28,27 @@ const renderAnswerOf = (content: string, animate = false) =>
         </TestI18N>,
     );
 
+const answerMessage = (id: string, content: string) =>
+    ({
+        id,
+        role: 'assistant',
+        status: 'done',
+        createdAt: '2026-12-08T10:00:00.000Z',
+        content,
+        documents,
+    }) as AiSearchMessage;
+
+// jsdom has no PointerEvent: a plain event carrying the pointer type
+const firePointer = (
+    element: Element,
+    type: 'pointerover' | 'pointerdown',
+    pointerType: string,
+) => {
+    const event = new Event(type, { bubbles: true });
+    Object.defineProperty(event, 'pointerType', { value: pointerType });
+    fireEvent(element, event);
+};
+
 const chip = (name: string) => screen.getByRole('link', { name });
 const wait = (ms: number) =>
     act(() => {
@@ -157,6 +178,87 @@ describe('AiSearchAnswer citations', () => {
         expect(current).not.toBeNull();
         expect(current!.isConnected).toBe(true);
         expect(container).toHaveTextContent('then more');
+    });
+
+    it('closes the panel of an answer when the focus goes to the chip of the same index in another answer', () => {
+        render(
+            <TestI18N>
+                <AiSearchAnswer
+                    message={answerMessage('a1', 'X [uid:/aaa].')}
+                />
+                <AiSearchAnswer
+                    message={answerMessage('a2', 'Y [uid:/bbb].')}
+                />
+            </TestI18N>,
+        );
+        act(() => chip('Interruption volonta…').focus());
+        const inPanel = within(screen.getByRole('dialog')).getByRole('link');
+        act(() => inPanel.focus());
+        act(() => chip('Les anneaux de Satur…').focus());
+        const dialogs = screen.getAllByRole('dialog');
+        expect(dialogs).toHaveLength(1);
+        expect(dialogs[0]).toHaveTextContent('Les anneaux de Saturne');
+    });
+
+    it('closes the panel of an answer when the mouse goes to the chip of the same index in another answer', () => {
+        render(
+            <TestI18N>
+                <AiSearchAnswer
+                    message={answerMessage('a1', 'X [uid:/aaa].')}
+                />
+                <AiSearchAnswer
+                    message={answerMessage('a2', 'Y [uid:/bbb].')}
+                />
+            </TestI18N>,
+        );
+        const first = chip('Interruption volonta…');
+        const second = chip('Les anneaux de Satur…');
+        fireEvent.mouseOver(first);
+        fireEvent.mouseOut(first, { relatedTarget: second });
+        fireEvent.mouseOver(second);
+        wait(300);
+        const dialogs = screen.getAllByRole('dialog');
+        expect(dialogs).toHaveLength(1);
+        expect(dialogs[0]).toHaveTextContent('Les anneaux de Saturne');
+    });
+
+    it('does not open the panel on the hover a touch screen emulates for a tap on a chip', () => {
+        renderAnswerOf('Texte [uid:/aaa].');
+        const link = chip('Interruption volonta…');
+        firePointer(link, 'pointerover', 'touch');
+        firePointer(link, 'pointerdown', 'touch');
+        fireEvent.mouseOver(link);
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('does not open the panel on the focus a tap gives a chip', () => {
+        renderAnswerOf('Texte [uid:/aaa].');
+        const link = chip('Interruption volonta…');
+        firePointer(link, 'pointerdown', 'touch');
+        act(() => link.focus());
+        fireEvent.click(link);
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('opens the panel on a touch tap on "+N"', () => {
+        renderAnswerOf('Texte [uid:/aaa] [uid:/bbb].');
+        const more = screen.getByText('+1');
+        firePointer(more, 'pointerover', 'touch');
+        firePointer(more, 'pointerdown', 'touch');
+        fireEvent.mouseOver(more);
+        fireEvent.click(more);
+        expect(screen.getByRole('dialog')).toHaveTextContent(
+            'Les anneaux de Saturne',
+        );
+    });
+
+    it('opens the panel on hover again once a mouse is used', () => {
+        renderAnswerOf('Texte [uid:/aaa].');
+        const link = chip('Interruption volonta…');
+        firePointer(link, 'pointerover', 'touch');
+        firePointer(link, 'pointerover', 'mouse');
+        fireEvent.mouseOver(link);
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 
     it('gives "+N" the translated label', () => {
