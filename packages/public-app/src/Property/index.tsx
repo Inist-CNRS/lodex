@@ -137,6 +137,7 @@ export const PropertyComponent = ({
     parents = [],
 }: PropertyComponentProps) => {
     const portalContainer = useRef<HTMLDivElement | null>(null);
+    const titleActionContainer = useRef<HTMLSpanElement | null>(null);
     const canAnnotate = useCanAnnotate();
     const isAdmin = useSelector(fromUser.isAdmin);
     const fieldStatus = useSelector((state: State) =>
@@ -186,6 +187,7 @@ export const PropertyComponent = ({
     const formatChildren = [
         <GraphContextProvider
             portalContainer={portalContainer}
+            titleActionContainer={titleActionContainer}
             field={field}
             key="graph-context"
         >
@@ -264,6 +266,10 @@ export const PropertyComponent = ({
                             <CreateAnnotationButton
                                 field={field}
                                 resource={resource}
+                            />
+                            <span
+                                ref={titleActionContainer}
+                                style={{ display: 'contents' }}
                             />
                         </span>
                         <span

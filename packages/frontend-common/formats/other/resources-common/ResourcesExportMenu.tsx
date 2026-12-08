@@ -49,14 +49,28 @@ const ExportMenu = ({
     const title = translate('resources_export_menu_title');
 
     return (
-        <GraphAction>
-            <IconButton
-                size="small"
-                aria-label={title}
-                onClick={(event) => setAnchorEl(event.currentTarget)}
-            >
-                <MoreHorizIcon />
-            </IconButton>
+        <GraphAction placement="title">
+            <Tooltip title={translate('resources_export_button_tooltip')}>
+                {/* Same look as the "…" button of the charts (vega-embed) */}
+                {/* Same size as the settings and annotation buttons beside it */}
+                <IconButton
+                    aria-label={title}
+                    onClick={(event) => setAnchorEl(event.currentTarget)}
+                >
+                    <MoreHorizIcon
+                        sx={{
+                            fontSize: '1.2rem',
+                            padding: '1px',
+                            boxSizing: 'border-box',
+                            color: 'var(--text-main)',
+                            backgroundColor: 'var(--background-paper)',
+                            border: '1px solid #aaa',
+                            borderRadius: '50%',
+                            boxShadow: '1px 1px 3px rgba(0, 0, 0, 0.1)',
+                        }}
+                    />
+                </IconButton>
+            </Tooltip>
             <Menu
                 anchorEl={anchorEl}
                 open={!!anchorEl}
