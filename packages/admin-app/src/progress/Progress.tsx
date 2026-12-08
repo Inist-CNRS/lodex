@@ -86,8 +86,9 @@ export const ProgressComponent = (props: ProgressComponentProps) => {
     useEffect(() => {
         const socket = io();
         const tenant = sessionStorage.getItem('lodex-tenant') || DEFAULT_TENANT;
-        // log all messages
-        socket.on(`${tenant}-progress`, (data) => {
+        const dbName = sessionStorage.getItem('lodex-dbName');
+        // the server prefixes every room with the database name
+        socket.on(`${dbName}_${tenant}-progress`, (data) => {
             socketEventCount.current++;
             setUpdatedProgress(data);
         });

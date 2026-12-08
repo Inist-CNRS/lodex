@@ -19,6 +19,18 @@ describe('Progress', () => {
         expect(listener).not.toHaveBeenCalled();
     });
 
+    // a precomputation waits for the web service, maybe for hours: like an
+    // enrichment, it must not block the admin when the page is reloaded
+    it('should run a precomputation in the background', () => {
+        const other = new Progress();
+        other.start('lodex_test', {
+            status: ProgressStatus.PRECOMPUTING,
+            target: 100,
+            type: 'precomputer',
+        });
+        expect(other.getProgress('lodex_test').isBackground).toBe(true);
+    });
+
     it('should get default Progress', () => {
         expect(progress.getProgress('lodex_test')).toEqual({
             target: undefined,

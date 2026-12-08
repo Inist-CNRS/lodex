@@ -129,6 +129,7 @@ export class Progress {
                 ProgressStatus.PUBLISH_DOCUMENT,
                 ProgressStatus.UNPUBLISH_DOCUMENT,
                 ProgressStatus.ENRICHING,
+                ProgressStatus.PRECOMPUTING,
                 ProgressStatus.PUBLISH_FACET,
                 ProgressStatus.CREATE_INDEX,
                 ProgressStatus.SAVING_DATASET,
