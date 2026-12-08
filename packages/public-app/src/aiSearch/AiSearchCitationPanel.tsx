@@ -61,7 +61,7 @@ export const AiSearchCitationPanel = ({
                 >
                     {documents.map((document) => (
                         <li key={document.uri}>
-                            <CitedResourceLink {...document} />
+                            <CitedResourceLink document={document} />
                         </li>
                     ))}
                 </Box>

@@ -135,7 +135,7 @@ export const AiSearchResourcesPanel = ({
                         onBlur={handleBlur}
                         sx={{ paddingBottom: '4px' }}
                     >
-                        <CitedResourceLink {...document} />
+                        <CitedResourceLink document={document} />
                         <Button
                             size="small"
                             onClick={() => onShowInDiscussion(document.uri)}

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createBrowserHistory } from 'history';
 import { Router } from 'react-router-dom';
+import type { AiSearchDocument } from '@lodex/common';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import { AiSearchResourcesPanel } from './AiSearchResourcesPanel';
 
@@ -9,7 +10,7 @@ const documents = [
     { uri: 'uid:/bbb', title: 'Les anneaux de Saturne' },
 ];
 
-const renderPanel = () => {
+const renderPanel = (shown: AiSearchDocument[] = documents) => {
     const props = {
         onClose: jest.fn(),
         onHighlight: jest.fn(),
@@ -20,7 +21,7 @@ const renderPanel = () => {
         <Router history={createBrowserHistory({ basename: '/instance/t1' })}>
             <TestI18N>
                 <button>outside</button>
-                <AiSearchResourcesPanel open documents={documents} {...props} />
+                <AiSearchResourcesPanel open documents={shown} {...props} />
             </TestI18N>
         </Router>,
     );
@@ -30,6 +31,11 @@ const renderPanel = () => {
 const rows = () => screen.getAllByRole('listitem');
 
 describe('AiSearchResourcesPanel', () => {
+    it('lists resources that carry a ref, as the routine returns them', () => {
+        renderPanel([{ uri: 'uid:/aaa', title: 'Saturne', ref: 'uid:/aaa' }]);
+        expect(screen.getByRole('link')).toHaveTextContent('Saturne');
+    });
+
     it('lists each resource with its title, uri and a link in a new tab', () => {
         renderPanel();
         expect(

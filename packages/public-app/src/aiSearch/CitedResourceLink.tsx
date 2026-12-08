@@ -3,7 +3,13 @@ import { Link as RouterLink } from 'react-router-dom';
 import { getResourceUri, type AiSearchDocument } from '@lodex/common';
 
 // a resource cited by an answer: its title, its uri, opened in a new tab
-export const CitedResourceLink = ({ uri, title }: AiSearchDocument) => (
+// the resource as one prop, never spread: its `ref` field would become the
+// React ref of the element
+export const CitedResourceLink = ({
+    document: { uri, title },
+}: {
+    document: AiSearchDocument;
+}) => (
     <Box
         // the router adds the base of the site
         component={RouterLink}
