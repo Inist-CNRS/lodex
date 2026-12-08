@@ -108,6 +108,18 @@ describe('useCitationHighlight', () => {
         expect(highlighted()).toHaveLength(3);
     });
 
+    it('keeps the citation shown highlighted once the preview ends', () => {
+        const container = discussion();
+        const { result } = renderHook(() => useCitationHighlight(container));
+        act(() => result.current.showNext('uid:/aaa'));
+        act(() => result.current.highlight('uid:/bbb'));
+        expect(highlighted()).toHaveLength(1);
+        act(() => result.current.highlight(null));
+        expect(highlighted()).toHaveLength(3);
+        act(() => result.current.clear());
+        expect(g.CSS.highlights.has(HIGHLIGHT_NAME)).toBe(false);
+    });
+
     it('does nothing without the highlight API but still scrolls', () => {
         delete g.CSS;
         const container = discussion();

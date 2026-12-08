@@ -693,6 +693,54 @@ describe('AiSearchPage', () => {
             expect(panelRegion()).toBeVisible();
         });
 
+        it('keeps the citation shown highlighted when the mouse leaves its row', async () => {
+            mockHighlights();
+            screenWidth(1400);
+            Element.prototype.scrollIntoView = jest.fn();
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            await openResources();
+            const row = screen
+                .getAllByRole('listitem')
+                .find((item) => item.textContent?.includes('Ressource A'))!;
+            fireEvent.pointerEnter(row);
+            await showInDiscussion('Ressource A');
+            fireEvent.pointerLeave(row);
+            await waitFor(() =>
+                expect(g.CSS.highlights.has('ai-search-cited')).toBe(true),
+            );
+            await userEvent.click(
+                screen.getByRole('button', {
+                    name: 'ai_search_close_resources',
+                }),
+            );
+            expect(g.CSS.highlights.has('ai-search-cited')).toBe(false);
+        });
+
+        it('closes the resources from their button too', async () => {
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            const button = await resourcesButton();
+            await userEvent.click(button);
+            expect(panelRegion()).toBeVisible();
+            await userEvent.click(button);
+            expect(button).toHaveAttribute('aria-expanded', 'false');
+            await waitFor(() => expect(panelRegion()).toBeNull());
+        });
+
+        it('keeps the panel out of the discussion column', async () => {
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            const button = await resourcesButton();
+            await userEvent.click(button);
+            // the column spaces its children: the panel would add a gap
+            const column = button.parentElement!.parentElement!;
+            expect(column).toContainElement(
+                screen.getByPlaceholderText('ai_search_follow_up_placeholder'),
+            );
+            expect(column).not.toContainElement(panelRegion());
+        });
+
         it('moves the focus into the resources and back to their button', async () => {
             storedDiscussion(() => [userMessage, citingMessage]);
             renderPage();

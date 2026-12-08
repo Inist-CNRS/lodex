@@ -82,6 +82,23 @@ describe('AiSearchResourcesPanel', () => {
         expect(onShowInDiscussion).toHaveBeenCalledWith('uid:/bbb');
     });
 
+    it('falls back to the focused row when the mouse leaves another row', () => {
+        const { onHighlight } = renderPanel();
+        fireEvent.focus(within(rows()[0]).getByRole('link'));
+        fireEvent.pointerEnter(rows()[1]);
+        expect(onHighlight).toHaveBeenLastCalledWith('uid:/bbb');
+        fireEvent.pointerLeave(rows()[1]);
+        expect(onHighlight).toHaveBeenLastCalledWith('uid:/aaa');
+    });
+
+    it('closes on Escape', () => {
+        const { onClose } = renderPanel();
+        fireEvent.keyDown(within(rows()[0]).getByRole('link'), {
+            key: 'Escape',
+        });
+        expect(onClose).toHaveBeenCalled();
+    });
+
     it('closes', () => {
         const { onClose } = renderPanel();
         fireEvent.click(

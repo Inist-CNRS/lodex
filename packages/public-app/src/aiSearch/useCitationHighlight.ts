@@ -47,9 +47,16 @@ const paint = (container: HTMLElement | null, uri: string | null) => {
  * Highlights, in the discussion `container`, the sentences citing a
  * resource, and scrolls through them. The highlight follows the discussion
  * as it changes (an answer being typed replaces its HTML at each word).
+ *
+ * - `highlight(uri)` previews a resource (a hovered or focused row), null
+ *   to end the preview;
+ * - `showNext(uri)` scrolls to its next citation and keeps it highlighted,
+ *   under any preview, until `clear()`.
  */
 export const useCitationHighlight = (container: HTMLElement | null) => {
-    const [uri, setUri] = useState<string | null>(null);
+    const [preview, setPreview] = useState<string | null>(null);
+    const [pinned, setPinned] = useState<string | null>(null);
+    const uri = preview ?? pinned;
     // the chip last scrolled to, per resource: the next one follows it, the
     // first one once it is gone (another discussion)
     const shown = useRef(new Map<string, HTMLElement>());
@@ -87,10 +94,15 @@ export const useCitationHighlight = (container: HTMLElement | null) => {
                 block: 'center',
                 behavior: prefersReducedMotion() ? 'auto' : 'smooth',
             });
-            setUri(next);
+            setPinned(next);
         },
         [container],
     );
 
-    return { highlight: setUri, showNext };
+    const clear = useCallback(() => {
+        setPreview(null);
+        setPinned(null);
+    }, []);
+
+    return { highlight: setPreview, showNext, clear };
 };

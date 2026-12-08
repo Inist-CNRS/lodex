@@ -3,6 +3,7 @@ import {
     useId,
     useRef,
     type FocusEvent,
+    type KeyboardEvent,
     type RefObject,
 } from 'react';
 import { Box, Button, Drawer, IconButton, Typography } from '@mui/material';
@@ -53,11 +54,33 @@ export const AiSearchResourcesPanel = ({
         }
     }, [open, returnFocusRef]);
 
+    // the hovered row is previewed, else the focused one: the mouse passing
+    // over the rows does not lose the keyboard's
+    const hovered = useRef<string | null>(null);
+    const focused = useRef<string | null>(null);
+    const preview = () => onHighlight(hovered.current ?? focused.current);
+
+    const hover = (uri: string | null) => {
+        hovered.current = uri;
+        preview();
+    };
+
+    const focus = (uri: string | null) => {
+        focused.current = uri;
+        preview();
+    };
+
     // the focus moving between the link and the button of a row keeps it
     const handleBlur = (event: FocusEvent<HTMLElement>) => {
         const next = event.relatedTarget as Node | null;
         if (!next || !event.currentTarget.contains(next)) {
-            onHighlight(null);
+            focus(null);
+        }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+            onClose();
         }
     };
 
@@ -68,6 +91,7 @@ export const AiSearchResourcesPanel = ({
             open={open}
             PaperProps={{
                 ref: paperRef,
+                onKeyDown: handleKeyDown,
                 role: 'region',
                 'aria-labelledby': titleId,
                 id: AI_SEARCH_RESOURCES_ID,
@@ -105,9 +129,9 @@ export const AiSearchResourcesPanel = ({
                     <Box
                         component="li"
                         key={document.uri}
-                        onPointerEnter={() => onHighlight(document.uri)}
-                        onPointerLeave={() => onHighlight(null)}
-                        onFocus={() => onHighlight(document.uri)}
+                        onPointerEnter={() => hover(document.uri)}
+                        onPointerLeave={() => hover(null)}
+                        onFocus={() => focus(document.uri)}
                         onBlur={handleBlur}
                         sx={{ paddingBottom: '4px' }}
                     >

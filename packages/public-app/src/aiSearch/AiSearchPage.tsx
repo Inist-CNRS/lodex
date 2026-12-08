@@ -71,14 +71,14 @@ export const AiSearchPage = () => {
     const [resourcesOpen, setResourcesOpen] = useState(false);
 
     const { list, listRef, endRef } = useFollowDiscussion(messages.length);
-    const { highlight, showNext } = useCitationHighlight(list);
+    const { highlight, showNext, clear } = useCitationHighlight(list);
     const resourcesButtonRef = useRef<HTMLButtonElement>(null);
 
     // the resources belong to their discussion (forgotten when full or gone)
     useEffect(() => {
         setResourcesOpen(false);
-        highlight(null);
-    }, [discussionId, highlight]);
+        clear();
+    }, [discussionId, clear]);
 
     // the stored discussion does not exist anymore (already forgotten)
     useEffect(() => {
@@ -114,16 +114,8 @@ export const AiSearchPage = () => {
     }, [pending]);
 
     const closeResources = () => {
-        highlight(null);
+        clear();
         setResourcesOpen(false);
-    };
-
-    // a closed panel does not change the highlight: the focus or the mouse
-    // leaving its rows as it closes would clear the citation just shown
-    const highlightFromPanel = (uri: string | null) => {
-        if (resourcesOpen) {
-            highlight(uri);
-        }
     };
 
     // on a screen too narrow for both, the panel hides the citation shown
@@ -214,74 +206,82 @@ export const AiSearchPage = () => {
     }
 
     return (
-        <Box
-            sx={{
-                ...column,
-                paddingTop: '24px',
-                // the input stays at the bottom of the screen, even when the
-                // discussion is shorter than the screen
-                minHeight: `calc(100vh - ${NAV_BAR_HEIGHT}px)`,
-                // the resources panel is beside the discussion when both fit,
-                // over it on a narrow screen
-                ...(resourcesOpen && {
-                    [`@media ${BESIDE_DISCUSSION_QUERY}`]: {
-                        marginRight: `max(${RESOURCES_PANEL_WIDTH}px, calc((100% - ${COLUMN_WIDTH}px) / 2))`,
-                    },
-                }),
-            }}
-        >
-            {(documentationLink || cited.length > 0) && (
-                <Box
-                    sx={{
-                        display: 'flex',
-                        justifyContent: 'flex-end',
-                        alignItems: 'center',
-                        gap: '16px',
-                    }}
-                >
-                    {cited.length > 0 && (
-                        <Button
-                            ref={resourcesButtonRef}
-                            size="small"
-                            aria-expanded={resourcesOpen}
-                            aria-controls={AI_SEARCH_RESOURCES_ID}
-                            onClick={() => setResourcesOpen(true)}
-                        >
-                            {translate('ai_search_see_all_resources')}
-                        </Button>
-                    )}
-                    {documentationLink}
-                </Box>
-            )}
-            <Box ref={listRef} sx={{ ...column, flexGrow: 1 }}>
-                <AiSearchMessageList
-                    messages={messages}
-                    animateMessageId={animateMessageId}
-                />
-                {sendError && <Alert severity="error">{sendError}</Alert>}
-            </Box>
-            <Box
-                ref={endRef}
-                sx={{
-                    scrollMarginBottom: `${NAV_BAR_HEIGHT + INPUT_AREA_HEIGHT}px`,
-                }}
-            />
+        <>
             <Box
                 sx={{
-                    position: 'sticky',
-                    bottom: `${NAV_BAR_HEIGHT}px`,
-                    bgcolor: 'background.paper',
-                    padding: '16px 0',
+                    ...column,
+                    paddingTop: '24px',
+                    // the input stays at the bottom of the screen, even when the
+                    // discussion is shorter than the screen
+                    minHeight: `calc(100vh - ${NAV_BAR_HEIGHT}px)`,
+                    // the resources panel is beside the discussion when both fit,
+                    // over it on a narrow screen
+                    ...(resourcesOpen && {
+                        [`@media ${BESIDE_DISCUSSION_QUERY}`]: {
+                            marginRight: `max(${RESOURCES_PANEL_WIDTH}px, calc((100% - ${COLUMN_WIDTH}px) / 2))`,
+                        },
+                    }),
                 }}
             >
-                <AiSearchInput
-                    placeholder={translate('ai_search_follow_up_placeholder')}
-                    disabled={disabled}
-                    value={draft}
-                    onChange={setDraft}
-                    onSend={handleSend}
-                    maxLength={config.maxQuestionLength}
+                {(documentationLink || cited.length > 0) && (
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            justifyContent: 'flex-end',
+                            alignItems: 'center',
+                            gap: '16px',
+                        }}
+                    >
+                        {cited.length > 0 && (
+                            <Button
+                                ref={resourcesButtonRef}
+                                size="small"
+                                aria-expanded={resourcesOpen}
+                                aria-controls={AI_SEARCH_RESOURCES_ID}
+                                onClick={() =>
+                                    resourcesOpen
+                                        ? closeResources()
+                                        : setResourcesOpen(true)
+                                }
+                            >
+                                {translate('ai_search_see_all_resources')}
+                            </Button>
+                        )}
+                        {documentationLink}
+                    </Box>
+                )}
+                <Box ref={listRef} sx={{ ...column, flexGrow: 1 }}>
+                    <AiSearchMessageList
+                        messages={messages}
+                        animateMessageId={animateMessageId}
+                    />
+                    {sendError && <Alert severity="error">{sendError}</Alert>}
+                </Box>
+                <Box
+                    ref={endRef}
+                    sx={{
+                        scrollMarginBottom: `${NAV_BAR_HEIGHT + INPUT_AREA_HEIGHT}px`,
+                    }}
                 />
+                <Box
+                    sx={{
+                        position: 'sticky',
+                        bottom: `${NAV_BAR_HEIGHT}px`,
+                        bgcolor: 'background.paper',
+                        padding: '16px 0',
+                    }}
+                >
+                    <AiSearchInput
+                        placeholder={translate(
+                            'ai_search_follow_up_placeholder',
+                        )}
+                        disabled={disabled}
+                        value={draft}
+                        onChange={setDraft}
+                        onSend={handleSend}
+                        maxLength={config.maxQuestionLength}
+                    />
+                </Box>
             </Box>
             <GlobalStyles
                 styles={(theme) => ({
@@ -294,11 +294,11 @@ export const AiSearchPage = () => {
                 open={resourcesOpen}
                 onClose={closeResources}
                 documents={cited}
-                onHighlight={highlightFromPanel}
+                onHighlight={highlight}
                 onShowInDiscussion={showInDiscussion}
                 returnFocusRef={resourcesButtonRef}
             />
-        </Box>
+        </>
     );
 };
 
