@@ -30,6 +30,13 @@ describe('SiteRecap', () => {
         ).toBeInTheDocument();
     });
 
+    it('should no longer warn about the generation time once the site is generated', () => {
+        render(<SiteRecap choices={choices} models={models} isGenerated />);
+        expect(
+            screen.queryByText('site_wizard_generation_time'),
+        ).not.toBeInTheDocument();
+    });
+
     it('should display a dash for an empty site name and the review publication', () => {
         render(
             <SiteRecap

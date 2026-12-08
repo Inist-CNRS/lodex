@@ -140,11 +140,11 @@ const SectionHeading = ({ title, help }: { title: string; help: string }) => (
     <Box mb={1.5}>
         <Typography
             component="h2"
-            sx={{ fontSize: 16, fontWeight: 600, color: 'text.primary' }}
+            sx={{ fontSize: 18, fontWeight: 600, color: 'text.primary' }}
         >
             {title}
         </Typography>
-        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+        <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
             {help}
         </Typography>
     </Box>

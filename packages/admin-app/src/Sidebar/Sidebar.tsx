@@ -214,7 +214,7 @@ const NavAccordion = ({
                                 <Box
                                     component="span"
                                     sx={{
-                                        fontSize: 11,
+                                        fontSize: 13,
                                         px: 0.625,
                                         borderRadius: 2.5,
                                         bgcolor: 'action.hover',
@@ -291,7 +291,7 @@ const PrecomputedDataNav = ({ onNavigate }: { onNavigate?(): void }) => {
                         py: 0.75,
                         pr: 1.25,
                         pl: 1,
-                        fontSize: 12,
+                        fontSize: 13,
                         color: precomputationsError
                             ? 'error.main'
                             : 'text.secondary',
@@ -378,7 +378,7 @@ const NavGroup = ({
                     sx={{
                         backgroundColor: 'transparent',
                         lineHeight: '32px',
-                        fontSize: 11,
+                        fontSize: 13,
                         px: 1.25,
                     }}
                 >

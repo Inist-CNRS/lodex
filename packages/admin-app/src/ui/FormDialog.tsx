@@ -73,7 +73,7 @@ export const FormDialog = ({
                 <Typography
                     id={titleId}
                     component="h2"
-                    sx={{ fontSize: 15, fontWeight: 600, flex: 1 }}
+                    sx={{ fontSize: 18, fontWeight: 600, flex: 1 }}
                 >
                     {title}
                 </Typography>

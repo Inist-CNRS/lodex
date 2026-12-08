@@ -68,7 +68,7 @@ export const AddFromColumnDialogComponent = ({
                 );
             }}
         >
-            <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
+            <Typography sx={{ fontSize: 16, color: 'text.secondary' }}>
                 {translate('add_from_column_hint')}
             </Typography>
             <Box sx={stackedFieldsSx}>

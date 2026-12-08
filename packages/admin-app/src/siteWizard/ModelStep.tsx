@@ -15,7 +15,7 @@ import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 // the label of a choice card: '&&' wins over the compact labels of the
 // wizard's fields (stackedFieldsSx)
 export const choiceLabelSx = {
-    '&& .MuiFormControlLabel-label': { fontSize: 14, fontWeight: 600 },
+    '&& .MuiFormControlLabel-label': { fontSize: 16, fontWeight: 600 },
 };
 
 type ModelStepProps = {
@@ -54,7 +54,7 @@ export const ModelStep = ({
         <Box display="flex" flexDirection="column" gap={3}>
             <Typography
                 color="text.secondary"
-                fontSize={14}
+                fontSize={16}
                 lineHeight={1.55}
                 maxWidth={600}
             >
@@ -75,7 +75,7 @@ export const ModelStep = ({
                         <Typography
                             component="label"
                             htmlFor={searchId}
-                            fontSize={12}
+                            fontSize={14}
                             color="text.secondary"
                         >
                             {translate('site_wizard_model_search')}
@@ -143,7 +143,7 @@ export const ModelStep = ({
                     </RadioGroup>
                 </>
             )}
-            <Typography color="text.secondary" fontSize={14}>
+            <Typography color="text.secondary" fontSize={16}>
                 {translate('site_wizard_model_missing')}{' '}
                 <Link
                     component="button"

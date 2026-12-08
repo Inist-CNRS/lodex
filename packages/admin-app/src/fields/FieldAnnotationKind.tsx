@@ -54,7 +54,7 @@ export function FieldAnnotationKind() {
         <Stack gap={0.75}>
             <Typography
                 id={labelId}
-                sx={{ fontSize: 12, color: 'text.secondary' }}
+                sx={{ fontSize: 14, color: 'text.secondary' }}
             >
                 {translate('field_annotation_kind')}
             </Typography>

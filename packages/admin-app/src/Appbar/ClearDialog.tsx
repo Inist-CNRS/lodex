@@ -214,7 +214,7 @@ export const ClearDialogComponent = (props: ClearDialogComponentProps) => {
                 <Typography
                     component="label"
                     htmlFor={nameId}
-                    fontSize={13}
+                    fontSize={14}
                     color="text.secondary"
                 >
                     {translate('enter_name')} :{' '}

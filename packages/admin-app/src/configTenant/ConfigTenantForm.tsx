@@ -88,7 +88,7 @@ const twoFieldsSx = {
 };
 
 const Hint = ({ children }: { children: ReactNode }) => (
-    <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+    <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
         {children}
     </Typography>
 );
@@ -112,7 +112,7 @@ const SwitchRow = ({
             inputProps={{ 'aria-label': label }}
             sx={{ ml: -1 }}
         />
-        <Typography sx={{ fontSize: 13 }}>{description}</Typography>
+        <Typography sx={{ fontSize: 16 }}>{description}</Typography>
     </Stack>
 );
 
@@ -133,20 +133,9 @@ const AuthBlock = ({
     const { translate } = useTranslate();
     const labelId = useId();
     return (
-        <Stack
-            gap={1}
-            sx={{
-                px: 1.5,
-                py: 1.25,
-                border: 1,
-                borderColor: 'divider',
-                borderRadius: 2,
-                // a block that asks nothing recedes
-                backgroundColor: isActive
-                    ? 'common.white'
-                    : 'background.default',
-            }}
-        >
+        // no frame: the switch heads its fields, the gap of the section
+        // separates the two blocks
+        <Stack gap={1}>
             <Stack direction="row" alignItems="center" gap={0.5}>
                 <form.Field name={`${name}.active`}>
                     {(field: AnyField) => (
@@ -160,7 +149,7 @@ const AuthBlock = ({
                         />
                     )}
                 </form.Field>
-                <Typography id={labelId} sx={{ fontSize: 13, fontWeight: 600 }}>
+                <Typography id={labelId} sx={{ fontSize: 16, fontWeight: 600 }}>
                     {label}
                 </Typography>
                 <Tooltip title={help}>
@@ -358,24 +347,27 @@ export const ConfigTenantFormView = ({
                     title={translate('user_auth')}
                     icon={<LockOutlinedIcon fontSize="small" />}
                 >
-                    <AuthBlock
-                        form={form}
-                        name="userAuth"
-                        label={translate('user')}
-                        help={translate('user_auth_help')}
-                        isActive={userAuthActive}
-                    />
-                    <AuthBlock
-                        form={form}
-                        name="contributorAuth"
-                        label={translate('contributor')}
-                        help={translate('contributor_auth_help')}
-                        isActive={!!contributorAuthActive}
-                    />
+                    {/* two blocks: further apart than the fields of a block */}
+                    <Stack gap={3}>
+                        <AuthBlock
+                            form={form}
+                            name="userAuth"
+                            label={translate('user')}
+                            help={translate('user_auth_help')}
+                            isActive={userAuthActive}
+                        />
+                        <AuthBlock
+                            form={form}
+                            name="contributorAuth"
+                            label={translate('contributor')}
+                            help={translate('contributor_auth_help')}
+                            isActive={!!contributorAuthActive}
+                        />
+                    </Stack>
                     <Stack
                         direction="row"
                         gap={1}
-                        sx={{ fontSize: 13, color: 'text.secondary' }}
+                        sx={{ fontSize: 16, color: 'text.secondary' }}
                     >
                         {userAuthActive ? (
                             <LockOutlinedIcon sx={{ fontSize: 16, mt: 0.25 }} />
@@ -501,9 +493,10 @@ export const ConfigTenantFormView = ({
                     icon={<DataObjectOutlinedIcon fontSize="small" />}
                 >
                     <form.Field name="config">
-                        {/*
-                         // @ts-expect-error TS2322 */}
-                        {(field) => <ConfigField field={field} form={form} />}
+                        {(field) => (
+                            // @ts-expect-error TS2322
+                            <ConfigField field={field} form={form} />
+                        )}
                     </form.Field>
                 </FormSection>
             </FormSections>

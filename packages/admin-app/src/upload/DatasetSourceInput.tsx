@@ -69,7 +69,7 @@ const styles = {
             minHeight: 0,
             py: 0.75,
             px: 1.75,
-            fontSize: 13,
+            fontSize: 16,
         },
         '& .MuiTab-root + .MuiTab-root': {
             borderLeft: 1,

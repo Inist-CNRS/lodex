@@ -13,7 +13,7 @@ export const MAX_SHOWN_OPTIONS = 50;
 
 const monospace = {
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: 12.5,
+    fontSize: 14,
 };
 
 export const normalize = (value: string) =>
@@ -34,7 +34,7 @@ const OptionsPaper = ({ children, ...props }: PaperProps) => {
                 sx={{
                     px: 2,
                     pt: 1,
-                    fontSize: 12,
+                    fontSize: 14,
                     color: 'text.secondary',
                 }}
             >
@@ -47,7 +47,7 @@ const OptionsPaper = ({ children, ...props }: PaperProps) => {
                     sx={{
                         px: 2,
                         pb: 1,
-                        fontSize: 12,
+                        fontSize: 14,
                         color: 'text.secondary',
                     }}
                 >

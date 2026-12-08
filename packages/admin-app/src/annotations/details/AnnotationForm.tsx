@@ -140,7 +140,7 @@ export const AnnotationForm = ({ annotation }: AnnotationFormProps) => {
         >
             <Breadcrumbs
                 separator={<NavigateNextIcon fontSize="small" />}
-                sx={{ mb: 1.5, fontSize: 13, color: 'text.secondary' }}
+                sx={{ mb: 1.5, fontSize: 16, color: 'text.secondary' }}
             >
                 <MuiLink
                     component={Link}
@@ -150,7 +150,7 @@ export const AnnotationForm = ({ annotation }: AnnotationFormProps) => {
                 >
                     {translate('annotations')}
                 </MuiLink>
-                <Typography sx={{ fontSize: 13 }}>
+                <Typography sx={{ fontSize: 16 }}>
                     {/* the kind, as in the Type column of the list
                      // @ts-expect-error TS2339 */}
                     {translate(annotation.kind)}

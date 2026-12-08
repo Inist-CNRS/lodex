@@ -36,150 +36,133 @@ function FieldRepresentation({
         );
     }
 
+    // @ts-expect-error TS2339
+    const { internalScopes, internalName } = field;
+    const hasInternal =
+        !shortMode && (internalScopes?.length > 0 || !!internalName);
+
+    // One row, the same columns in every option of a list: the code on a
+    // fixed width so the labels line up, then the label, then the internal
+    // name and the scope icons, on the right so the icons line up too
     return (
-        <>
-            <Box
-                display="grid"
-                gridTemplateColumns={`${handleToggleSelectedField ? 'auto ' : ''}auto 1fr ${showNotAnnotableIcon ? ' auto' : ''}`}
-                alignItems="center"
-                gap="0.5rem"
-            >
-                {handleToggleSelectedField && (
-                    <Checkbox
-                        checked={isFieldSelected}
-                        size="small"
-                        onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            handleToggleSelectedField();
-                        }}
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onPointerDown={(e) => e.stopPropagation()}
-                        onTouchStart={(e) => e.stopPropagation()}
-                        sx={{
-                            paddingX: 0,
-                        }}
-                        disableRipple
-                        aria-label={translate('select_field')}
-                    />
-                )}
+        <Box
+            display="grid"
+            gridTemplateColumns={[
+                handleToggleSelectedField && 'auto',
+                field.name && 'auto',
+                'minmax(0, 1fr)',
+                showNotAnnotableIcon && 'auto',
+                hasInternal && 'auto',
+            ]
+                .filter(Boolean)
+                .join(' ')}
+            alignItems="center"
+            columnGap={1}
+            sx={{ flex: 1, minWidth: 0 }}
+        >
+            {handleToggleSelectedField && (
+                <Checkbox
+                    checked={isFieldSelected}
+                    size="small"
+                    onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleToggleSelectedField();
+                    }}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onTouchStart={(e) => e.stopPropagation()}
+                    sx={{
+                        paddingX: 0,
+                    }}
+                    disableRipple
+                    aria-label={translate('select_field')}
+                />
+            )}
 
-                {field.name && (
-                    <Typography variant="body2" sx={{ color: 'info.main' }}>
-                        [{field.name}]
-                    </Typography>
-                )}
+            {field.name && (
+                <Typography
+                    variant="body2"
+                    sx={{ color: 'info.main', minWidth: '7ch' }}
+                >
+                    [{field.name}]
+                </Typography>
+            )}
 
+            <Typography variant="body2" noWrap sx={{ textAlign: 'left' }}>
                 {field.label && (
-                    <Typography
-                        variant="body2"
-                        sx={{
-                            display: 'block',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            textWrap: 'nowrap',
-                            textAlign: 'left',
-                        }}
+                    <Tooltip
+                        title={field.label}
+                        enterDelay={300}
+                        placement="top"
+                        arrow
                     >
-                        <Tooltip
-                            title={field.label}
-                            enterDelay={300}
-                            placement="top"
-                            arrow
-                        >
-                            <span>{field.label}</span>
-                        </Tooltip>
-                    </Typography>
-                )}
-
-                {/*
-                 // @ts-expect-error TS2339 */}
-                {showNotAnnotableIcon && field.annotable === false && (
-                    <Tooltip title={translate('annotation_disabled_tooltip')}>
-                        <Box
-                            sx={{
-                                width: 20,
-                                height: 20,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                marginTop: -0.5,
-                            }}
-                        >
-                            <AnnotationDisabledIcon
-                                fill={theme.palette.grey[500]}
-                            />
-                        </Box>
+                        <span>{field.label}</span>
                     </Tooltip>
                 )}
-            </Box>
+            </Typography>
 
             {/*
              // @ts-expect-error TS2339 */}
-            {(field.internalScopes || field.internalName) && !shortMode && (
-                <Box
-                    display="grid"
-                    gridTemplateColumns={
-                        // @ts-expect-error TS2339
-                        field.internalScopes && field.internalName
-                            ? 'auto 1fr'
-                            : '1fr'
-                    }
-                    gap="0.5rem"
-                    color="text.secondary"
-                >
-                    {/*
-                     // @ts-expect-error TS2339 */}
-                    {field.internalScopes?.length > 0 && (
-                        <Box
-                            display="flex"
-                            flexDirection="row"
-                            alignItems="flex-end"
-                            marginRight={1}
-                        >
-                            {/*
-                             // @ts-expect-error TS7006 */}
-                            {field.internalScopes.map((internalScope) => (
-                                <FieldInternalIcon
-                                    key={internalScope}
-                                    scope={internalScope}
-                                    // @ts-expect-error TS2322
-                                    fontSize="small"
-                                />
-                            ))}
-                        </Box>
-                    )}
+            {showNotAnnotableIcon && field.annotable === false && (
+                <Tooltip title={translate('annotation_disabled_tooltip')}>
+                    <Box
+                        sx={{
+                            width: 20,
+                            height: 20,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                        }}
+                    >
+                        <AnnotationDisabledIcon
+                            fill={theme.palette.grey[500]}
+                        />
+                    </Box>
+                </Tooltip>
+            )}
+            {showNotAnnotableIcon &&
+                // @ts-expect-error TS2339
+                field.annotable !== false && <span />}
 
-                    {/*
-                     // @ts-expect-error TS2339 */}
-                    {field.internalName && (
+            {hasInternal && (
+                <Box
+                    display="flex"
+                    alignItems="center"
+                    justifyContent="flex-end"
+                    gap={0.5}
+                    color="text.secondary"
+                    minWidth={0}
+                >
+                    {internalName && (
                         <Typography
                             variant="body2"
-                            sx={{
-                                display: 'block',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                textWrap: 'nowrap',
-                                fontStyle: 'italic',
-                                textAlign: 'left',
-                            }}
+                            noWrap
+                            sx={{ fontStyle: 'italic', maxWidth: '16ch' }}
                         >
                             <Tooltip
-                                // @ts-expect-error TS2339
-                                title={field.internalName}
+                                title={internalName}
                                 enterDelay={300}
                                 placement="top"
                                 arrow
                             >
-                                {/*
-                                 // @ts-expect-error TS2339 */}
-                                <span>{field.internalName}</span>
+                                <span>{internalName}</span>
                             </Tooltip>
                         </Typography>
                     )}
+                    {/*
+                     // @ts-expect-error TS7006 */}
+                    {internalScopes?.map((internalScope) => (
+                        <FieldInternalIcon
+                            key={internalScope}
+                            scope={internalScope}
+                            // @ts-expect-error TS2322
+                            fontSize="small"
+                        />
+                    ))}
                 </Box>
             )}
-        </>
+        </Box>
     );
 }
 

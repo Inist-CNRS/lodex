@@ -3,7 +3,7 @@ import { Box, Stack, Typography } from '@mui/material';
 
 const mono = {
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: 12,
+    fontSize: 13,
 };
 
 type PreviewProps = {
@@ -15,7 +15,7 @@ type PreviewProps = {
 const Status = ({ isPending }: { isPending?: boolean }) => {
     const { translate } = useTranslate();
     return (
-        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+        <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
             {translate(isPending ? 'loading' : 'preview_no_data')}
         </Typography>
     );
@@ -40,7 +40,7 @@ export const PreviewSummary = ({ isPending, lines }: PreviewProps) => {
                     title={line}
                     sx={{
                         ...mono,
-                        fontSize: 11.5,
+                        fontSize: 13,
                         maxWidth: 190,
                         minWidth: 40,
                         px: 0.875,
@@ -155,7 +155,7 @@ export const ValuePreview = ({
         )}
         <Typography
             sx={{
-                fontSize: 11.5,
+                fontSize: 13,
                 color: 'text.secondary',
                 fontStyle: 'italic',
             }}

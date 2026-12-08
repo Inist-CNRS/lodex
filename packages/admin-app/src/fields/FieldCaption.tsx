@@ -20,7 +20,7 @@ const FieldCaption = ({
     return (
         <Box mt={1}>
             <Typography
-                sx={{ fontSize: 12, color: 'text.secondary', mb: 0.75 }}
+                sx={{ fontSize: 14, color: 'text.secondary', mb: 0.75 }}
             >
                 {translate('caption_field')}
             </Typography>

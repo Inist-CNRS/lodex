@@ -134,12 +134,12 @@ export const ServiceCard = ({
         >
             <ServiceIcon isMuted={!service} />
             <Stack gap={0.25} sx={{ flex: '1 1 200px', minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 500, fontSize: 13 }}>
+                <Typography sx={{ fontWeight: 500, fontSize: 16 }}>
                     {title}
                 </Typography>
                 <Typography
                     sx={{
-                        fontSize: 12,
+                        fontSize: 14,
                         color: 'text.secondary',
                         display: '-webkit-box',
                         WebkitLineClamp: 2,
@@ -150,7 +150,7 @@ export const ServiceCard = ({
                     {description}
                 </Typography>
                 {service && (
-                    <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
+                    <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
                         {
                             categories.find(({ id }) => id === service.category)
                                 ?.label

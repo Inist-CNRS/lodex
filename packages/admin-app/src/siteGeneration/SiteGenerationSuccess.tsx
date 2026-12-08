@@ -1,9 +1,9 @@
 import { Box, Button, Typography } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
-import VisibilityIcon from '@mui/icons-material/Visibility';
+import DashboardIcon from '@mui/icons-material/Dashboard';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import PublishIcon from '@mui/icons-material/Publish';
-import AspectRatioIcon from '@mui/icons-material/AspectRatio';
-import StorageIcon from '@mui/icons-material/Storage';
+import TableChartIcon from '@mui/icons-material/TableChart';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { getPublishedSiteUrl } from '../Appbar/GoToPublicationButton';
 import { asideCardSx } from '../siteWizard/ModelDetails';
@@ -20,10 +20,11 @@ export const SiteGenerationSuccess = ({
     const { translate } = useTranslate();
     const tips = [
         isPublished
-            ? { icon: <VisibilityIcon />, key: 'site_wizard_success_view' }
+            ? { icon: <OpenInNewIcon />, key: 'site_wizard_success_view' }
             : { icon: <PublishIcon />, key: 'site_wizard_success_publish' },
-        { icon: <AspectRatioIcon />, key: 'site_wizard_success_display' },
-        { icon: <StorageIcon />, key: 'site_wizard_success_data' },
+        // the icons of the app bar and of the sidebar sections
+        { icon: <DashboardIcon />, key: 'site_wizard_success_display' },
+        { icon: <TableChartIcon />, key: 'site_wizard_success_data' },
     ];
     return (
         <Box display="flex" flexDirection="column" gap={3.5}>
@@ -69,7 +70,7 @@ export const SiteGenerationSuccess = ({
                 </Typography>
             </Box>
             <Box component="section" sx={asideCardSx}>
-                <Typography variant="h2" fontSize={14} fontWeight={600}>
+                <Typography variant="h2" fontSize={18} fontWeight={600}>
                     {translate('site_wizard_success_next_title')}
                 </Typography>
                 <Box
@@ -95,18 +96,13 @@ export const SiteGenerationSuccess = ({
                                 aria-hidden
                                 sx={{
                                     flexShrink: 0,
-                                    width: 36,
-                                    height: 36,
-                                    borderRadius: 1,
-                                    display: 'grid',
-                                    placeItems: 'center',
+                                    display: 'flex',
                                     color: 'primary.main',
-                                    bgcolor: 'action.hover',
                                 }}
                             >
                                 {icon}
                             </Box>
-                            <Typography fontSize={13} lineHeight={1.5}>
+                            <Typography fontSize={16} lineHeight={1.5}>
                                 {translate(key)}
                             </Typography>
                         </Box>
@@ -123,7 +119,7 @@ export const SiteGenerationSuccess = ({
                         rel="noopener"
                         variant="contained"
                         onClick={onClose}
-                        startIcon={<VisibilityIcon />}
+                        startIcon={<OpenInNewIcon />}
                         sx={{ minHeight: 48, px: 3 }}
                     >
                         {translate('site_generation_view_site')}

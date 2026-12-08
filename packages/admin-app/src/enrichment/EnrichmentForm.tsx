@@ -69,7 +69,7 @@ import {
 } from './usePreviewDataSource.tsx';
 
 const Hint = ({ children }: { children: ReactNode }) => (
-    <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+    <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
         {children}
     </Typography>
 );
@@ -341,7 +341,7 @@ export const EnrichmentForm = ({
                         sx={{
                             flex: '1 1 240px',
                             minWidth: 0,
-                            fontSize: 13,
+                            fontSize: 16,
                             color: 'text.secondary',
                         }}
                     >
@@ -474,7 +474,7 @@ export const EnrichmentForm = ({
                         <Stack gap={0.625}>
                             <Typography
                                 id={modeLabelId}
-                                sx={{ fontSize: 12, color: 'text.secondary' }}
+                                sx={{ fontSize: 14, color: 'text.secondary' }}
                             >
                                 {translate('enrichment_mode')}
                             </Typography>
@@ -505,7 +505,7 @@ export const EnrichmentForm = ({
                                             m: 0,
                                             border: 0,
                                             borderRadius: '6px',
-                                            fontSize: 13,
+                                            fontSize: 16,
                                             py: 0.5,
                                             px: 1.5,
                                             color: 'text.secondary',
@@ -542,7 +542,7 @@ export const EnrichmentForm = ({
                                     borderColor: 'divider',
                                     borderRadius: 1.5,
                                     textAlign: 'center',
-                                    fontSize: 12,
+                                    fontSize: 14,
                                     color: 'text.secondary',
                                 }}
                             >

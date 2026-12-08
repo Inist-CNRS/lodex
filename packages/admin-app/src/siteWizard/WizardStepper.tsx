@@ -8,6 +8,8 @@ type WizardStepperProps = {
     steps: { label: string; summary?: string; optional?: boolean }[];
     current: number;
     onLeave: () => void;
+    // goes back to a step done
+    onStepClick?: (index: number) => void;
 };
 
 const MARK_SIZE = 20;
@@ -27,6 +29,7 @@ export const WizardStepper = ({
     steps,
     current,
     onLeave,
+    onStepClick,
 }: WizardStepperProps) => {
     const { translate } = useTranslate();
     return (
@@ -35,7 +38,7 @@ export const WizardStepper = ({
                 sx={{
                     px: 1.25,
                     lineHeight: '32px',
-                    fontSize: 11,
+                    fontSize: 13,
                     fontWeight: 500,
                     color: 'text.secondary',
                 }}
@@ -56,82 +59,108 @@ export const WizardStepper = ({
                 {steps.map(({ label, summary, optional }, index) => {
                     const isDone = index < current;
                     const isCurrent = index === current;
+                    const isClickable = isDone && !!onStepClick;
                     return (
                         <Box
                             component="li"
                             key={label}
                             aria-current={isCurrent ? 'step' : undefined}
-                            sx={(theme) => ({
-                                ...rowSx,
-                                color: isCurrent
-                                    ? 'primary.dark'
-                                    : isDone
-                                      ? 'text.primary'
-                                      : 'text.secondary',
-                                ...(isCurrent && {
-                                    backgroundColor: alpha(
-                                        theme.palette.primary.main,
-                                        theme.palette.action.selectedOpacity,
-                                    ),
-                                }),
-                            })}
                         >
                             <Box
-                                aria-hidden
-                                sx={{
-                                    mt: '1px',
-                                    width: MARK_SIZE,
-                                    height: MARK_SIZE,
-                                    flexShrink: 0,
-                                    boxSizing: 'border-box',
-                                    display: 'grid',
-                                    placeItems: 'center',
-                                    borderRadius: '50%',
-                                    fontSize: 11,
-                                    fontWeight: 600,
-                                    border: isDone ? 0 : 1.5,
-                                    borderColor: isCurrent
-                                        ? 'primary.main'
-                                        : 'divider',
-                                    backgroundColor: isDone
-                                        ? 'primary.main'
-                                        : 'common.white',
-                                    color: isDone
-                                        ? 'primary.contrastText'
-                                        : 'inherit',
-                                }}
+                                {...(isClickable && {
+                                    component: ButtonBase,
+                                    onClick: () => onStepClick(index),
+                                })}
+                                sx={(theme) => ({
+                                    ...rowSx,
+                                    color: isCurrent
+                                        ? 'primary.dark'
+                                        : isDone
+                                          ? 'text.primary'
+                                          : 'text.secondary',
+                                    ...(isCurrent && {
+                                        backgroundColor: alpha(
+                                            theme.palette.primary.main,
+                                            theme.palette.action
+                                                .selectedOpacity,
+                                        ),
+                                    }),
+                                    ...(isClickable && {
+                                        width: '100%',
+                                        textAlign: 'left',
+                                        '&:hover': {
+                                            backgroundColor:
+                                                theme.palette.action.hover,
+                                        },
+                                        '&.Mui-focusVisible': {
+                                            outline: `2px solid ${theme.palette.primary.main}`,
+                                            outlineOffset: -2,
+                                        },
+                                    }),
+                                })}
                             >
-                                {isDone ? (
-                                    <CheckIcon sx={{ fontSize: 14 }} />
-                                ) : (
-                                    index + 1
-                                )}
-                            </Box>
-                            <Box minWidth={0}>
-                                <Typography
-                                    fontSize={14}
-                                    fontWeight={isCurrent ? 500 : 400}
-                                    color="inherit"
+                                <Box
+                                    aria-hidden
+                                    sx={{
+                                        mt: '1px',
+                                        width: MARK_SIZE,
+                                        height: MARK_SIZE,
+                                        flexShrink: 0,
+                                        boxSizing: 'border-box',
+                                        display: 'grid',
+                                        placeItems: 'center',
+                                        borderRadius: '50%',
+                                        fontSize: 11,
+                                        fontWeight: 600,
+                                        border: isDone ? 0 : 1.5,
+                                        borderColor: isCurrent
+                                            ? 'primary.main'
+                                            : 'divider',
+                                        backgroundColor: isDone
+                                            ? 'primary.main'
+                                            : 'common.white',
+                                        color: isDone
+                                            ? 'primary.contrastText'
+                                            : 'inherit',
+                                    }}
                                 >
-                                    {label}
-                                </Typography>
-                                {isCurrent && (
-                                    <Typography fontSize={12} color="inherit">
-                                        {translate('site_wizard_step_current') +
-                                            (optional
-                                                ? ` · ${translate('site_wizard_optional')}`
-                                                : '')}
-                                    </Typography>
-                                )}
-                                {isDone && summary && (
+                                    {isDone ? (
+                                        <CheckIcon sx={{ fontSize: 14 }} />
+                                    ) : (
+                                        index + 1
+                                    )}
+                                </Box>
+                                <Box minWidth={0}>
                                     <Typography
-                                        fontSize={12}
-                                        color="text.secondary"
-                                        sx={{ overflowWrap: 'anywhere' }}
+                                        fontSize={16}
+                                        fontWeight={isCurrent ? 500 : 400}
+                                        color="inherit"
                                     >
-                                        {summary}
+                                        {label}
                                     </Typography>
-                                )}
+                                    {isCurrent && (
+                                        <Typography
+                                            fontSize={14}
+                                            color="inherit"
+                                        >
+                                            {translate(
+                                                'site_wizard_step_current',
+                                            ) +
+                                                (optional
+                                                    ? ` · ${translate('site_wizard_optional')}`
+                                                    : '')}
+                                        </Typography>
+                                    )}
+                                    {isDone && summary && (
+                                        <Typography
+                                            fontSize={14}
+                                            color="text.secondary"
+                                            sx={{ overflowWrap: 'anywhere' }}
+                                        >
+                                            {summary}
+                                        </Typography>
+                                    )}
+                                </Box>
                             </Box>
                         </Box>
                     );
@@ -144,7 +173,7 @@ export const WizardStepper = ({
                     alignItems: 'center',
                     mt: 1,
                     justifyContent: 'flex-start',
-                    fontSize: 14,
+                    fontSize: 16,
                     color: 'text.secondary',
                     '&:hover': { backgroundColor: theme.palette.action.hover },
                 })}

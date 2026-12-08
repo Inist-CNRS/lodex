@@ -49,6 +49,34 @@ describe('WizardStepper', () => {
         expect(screen.queryByText('never')).not.toBeInTheDocument();
     });
 
+    it('goes back to a step done on click', async () => {
+        const onStepClick = jest.fn();
+        render(
+            <WizardStepper
+                steps={steps}
+                current={2}
+                onLeave={jest.fn()}
+                onStepClick={onStepClick}
+            />,
+        );
+        await userEvent.click(screen.getByRole('button', { name: /Data/ }));
+        expect(onStepClick).toHaveBeenCalledWith(1);
+    });
+
+    it('offers no click on the current and next steps', () => {
+        render(
+            <WizardStepper
+                steps={steps}
+                current={2}
+                onLeave={jest.fn()}
+                onStepClick={jest.fn()}
+            />,
+        );
+        for (const name of [/Personalization/, /Publication/]) {
+            expect(screen.queryByRole('button', { name })).toBeNull();
+        }
+    });
+
     it('leaves on click', async () => {
         const onLeave = jest.fn();
         render(<WizardStepper steps={steps} current={0} onLeave={onLeave} />);

@@ -149,7 +149,7 @@ export const TransformerListComponent = ({
                 alignItems="center"
                 sx={{ mb: 0.75, minHeight: 28 }}
             >
-                <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+                <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
                     {translate('transformers')}
                 </Typography>
                 {!transformersLocked && visibleCount > 0 && (

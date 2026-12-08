@@ -1,17 +1,26 @@
 import { Box, Stack, Typography } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
+import { HelpTip } from './HelpTip';
 
 type PageHeaderProps = {
     icon: ReactElement;
     title: ReactNode;
     // next to the title, hidden on phones, e.g. "18 lignes · 11 colonnes"
     meta?: ReactNode;
+    // how the page works, in a "?" beside the title
+    help?: ReactNode;
     // pushed to the right
     actions?: ReactNode;
 };
 
 // Title of an admin page
-export const PageHeader = ({ icon, title, meta, actions }: PageHeaderProps) => (
+export const PageHeader = ({
+    icon,
+    title,
+    meta,
+    help,
+    actions,
+}: PageHeaderProps) => (
     <Stack
         direction="row"
         alignItems="baseline"
@@ -23,7 +32,7 @@ export const PageHeader = ({ icon, title, meta, actions }: PageHeaderProps) => (
         <Typography
             component="h1"
             sx={{
-                fontSize: { xs: 17, md: 20 },
+                fontSize: { xs: 20, md: 24 },
                 fontWeight: 600,
                 color: 'text.primary',
                 overflowWrap: 'anywhere',
@@ -33,10 +42,15 @@ export const PageHeader = ({ icon, title, meta, actions }: PageHeaderProps) => (
             {icon}
             {title}
         </Typography>
+        {help && (
+            <Box sx={{ alignSelf: 'center' }}>
+                <HelpTip>{help}</HelpTip>
+            </Box>
+        )}
         {meta && (
             <Typography
                 sx={{
-                    fontSize: 12,
+                    fontSize: 14,
                     color: 'text.secondary',
                     display: { xs: 'none', sm: 'block' },
                 }}

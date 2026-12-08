@@ -72,7 +72,7 @@ const PublicationStatus = () => {
             }
             sx={{
                 height: 22,
-                fontSize: 12,
+                fontSize: 13,
                 pl: 0.5,
                 color: isPublished ? 'success.dark' : 'text.secondary',
                 backgroundColor: isPublished

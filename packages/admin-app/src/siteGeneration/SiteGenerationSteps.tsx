@@ -132,7 +132,7 @@ const CardStepIcon = ({
                         border: '1px solid rgba(0,0,0,0.23)',
                         color: 'text.secondary',
                         opacity: 0.75,
-                        fontSize: 13,
+                        fontSize: 16,
                         display: 'grid',
                         placeItems: 'center',
                     }}
@@ -655,7 +655,7 @@ const Step = ({
                         sx={{
                             mt: 0.5,
                             ...(cards && {
-                                fontSize: 13,
+                                fontSize: 16,
                                 ...(step.state !== 'running' && {
                                     color: 'text.secondary',
                                 }),

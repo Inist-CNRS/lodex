@@ -19,10 +19,17 @@ type SiteRecapProps = {
     models: CatalogModel[];
     // without it, the recap is read only
     onEdit?: (step: EditableStep) => void;
+    // the generation is over: its duration no longer matters
+    isGenerated?: boolean;
 };
 
 // the aside of the publication step: what the generation will use
-export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
+export const SiteRecap = ({
+    choices,
+    models,
+    onEdit,
+    isGenerated,
+}: SiteRecapProps) => {
     const { translate } = useTranslate();
     const rows: { label: string; value: string; step?: EditableStep }[] = [
         {
@@ -58,7 +65,7 @@ export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
     ];
     return (
         <Box sx={(theme) => ({ ...asideCardSx(theme), gap: 2.5 })}>
-            <Typography variant="h2" fontSize={13} fontWeight={600}>
+            <Typography variant="h2" fontSize={16} fontWeight={600}>
                 {translate('site_wizard_recap_title')}
             </Typography>
             <Box
@@ -79,7 +86,7 @@ export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
                     >
                         <Typography
                             component="dt"
-                            fontSize={12}
+                            fontSize={14}
                             color="text.secondary"
                             sx={{ opacity: 0.75 }}
                         >
@@ -87,7 +94,7 @@ export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
                         </Typography>
                         <Typography
                             component="dd"
-                            fontSize={13}
+                            fontSize={16}
                             sx={{ m: 0, wordBreak: 'break-word' }}
                         >
                             {value}
@@ -111,14 +118,16 @@ export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
                     </Box>
                 ))}
             </Box>
-            <Typography
-                color="text.secondary"
-                fontSize={13}
-                lineHeight={1.6}
-                sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}
-            >
-                {translate('site_wizard_generation_time')}
-            </Typography>
+            {!isGenerated && (
+                <Typography
+                    color="text.secondary"
+                    fontSize={16}
+                    lineHeight={1.6}
+                    sx={{ pt: 1 }}
+                >
+                    {translate('site_wizard_generation_time')}
+                </Typography>
+            )}
         </Box>
     );
 };

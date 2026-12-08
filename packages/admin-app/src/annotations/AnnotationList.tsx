@@ -359,7 +359,6 @@ export const AnnotationList = () => {
         <PageHeader
             icon={<ChatBubbleOutlineIcon color="primary" />}
             title={translate('annotations')}
-            meta={translate('annotations_description')}
         />
     );
 

@@ -30,7 +30,7 @@ type ExportDatasetButtonComponentProps = {
     choices: string[];
 };
 
-const linkSx = { fontSize: 13, verticalAlign: 'baseline' };
+const linkSx = { fontSize: 14, verticalAlign: 'baseline' };
 
 export const ExportDatasetButtonComponent = ({
     dumpDataset,
@@ -116,7 +116,7 @@ export const ExportDatasetButtonComponent = ({
                     gap={1}
                     flexWrap="wrap"
                 >
-                    <Typography fontSize={13} color="text.secondary">
+                    <Typography fontSize={14} color="text.secondary">
                         {translate('export_columns_selected', {
                             smart_count: selectedFields.length,
                             total: choices.length,
@@ -173,7 +173,7 @@ export const ExportDatasetButtonComponent = ({
                     ))}
                     {shown.length === 0 && (
                         <Typography
-                            fontSize={13}
+                            fontSize={14}
                             color="text.secondary"
                             sx={{ px: 1.5, py: 1 }}
                         >

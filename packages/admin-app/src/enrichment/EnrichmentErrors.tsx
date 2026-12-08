@@ -22,7 +22,7 @@ export const EnrichmentErrors = ({
     }
     return (
         <Stack direction="row" alignItems="center" gap={1}>
-            <Box component="span" sx={{ color: 'error.main', fontSize: 13 }}>
+            <Box component="span" sx={{ color: 'error.main', fontSize: 16 }}>
                 {translate('enrichment_error_count', { errorCount })}
             </Box>
             <Button

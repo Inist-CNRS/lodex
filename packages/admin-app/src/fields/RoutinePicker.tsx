@@ -88,10 +88,10 @@ export const RoutinePicker = ({
                     routine?.recommendedWith?.length ? (
                         <Stack direction="row" alignItems="center" gap={0.5}>
                             <ThumbUpOutlinedIcon
-                                sx={{ fontSize: 14, color: 'text.secondary' }}
+                                sx={{ fontSize: 16, color: 'text.secondary' }}
                             />
                             <Typography
-                                sx={{ fontSize: 11, color: 'text.secondary' }}
+                                sx={{ fontSize: 13, color: 'text.secondary' }}
                             >
                                 {translate('tooltip_recommendedWith')} :{' '}
                                 {routine.recommendedWith.join(', ')}

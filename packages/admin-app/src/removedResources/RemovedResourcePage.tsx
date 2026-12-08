@@ -16,7 +16,6 @@ export const RemovedResourcePageComponent = () => {
             <PageHeader
                 icon={<VisibilityOffIcon color="primary" />}
                 title={translate('hidden_resources')}
-                meta={translate('hidden_resources_description')}
                 actions={
                     <>
                         <ImportButton />

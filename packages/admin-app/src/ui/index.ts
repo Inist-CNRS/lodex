@@ -19,6 +19,7 @@ export {
     sectionCardSx,
     stackedFieldsSx,
 } from './FormSection';
+export { HelpTip } from './HelpTip';
 export { PageHeader } from './PageHeader';
 export {
     ServiceCard,
