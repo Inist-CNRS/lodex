@@ -59,17 +59,6 @@ a:not(:empty):is(:hover, :focus) {
     padding-left: 5px;
 }
 
-div[class*='hero']
-    .property
-    a:not(
-        :empty,
-        div[class*='ButtonPrimary'] :is(button, a),
-        div[class*='ButtonSecondary'] :is(button, a),
-        div[class*='ButtonShadow'] :is(button, a)
-    )[target='_blank']::after {
-    filter: var(--filtreBlancLight);
-}
-
 .property
     a:not(:empty, .property_value):is(:hover, :focus)[target='_blank']::after {
     color: black;
@@ -83,11 +72,20 @@ div[class*='hero']
 /***************/
 /* Fond sombre */
 /***************/
+div[class*='hero']
+    .property
+    a:not(
+        :empty,
+        div[class*='ButtonPrimary'] :is(button, a),
+        div[class*='ButtonSecondary'] :is(button, a),
+        div[class*='ButtonShadow'] :is(button, a)
+    )[target='_blank']::after {
+    filter: var(--filtreBlancLight);
+}
 div[class*='hero'] a:not(:empty, .property_value) {
     color: var(--contrast-light);
- }
-div[class*='hero']
-    a:not(:empty, .property_value):is(:hover, :focus, :active) {
+}
+div[class*='hero'] a:not(:empty, .property_value):is(:hover, :focus, :active) {
     color: var(--contrast-main);
 }
 
@@ -308,4 +306,3 @@ button.MuiIconButton-root:focus {
 .property.istex-summary-embedButton button:is(:hover, :focus) {
     background-color: var(--canard0);
 }
-

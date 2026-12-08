@@ -21,7 +21,7 @@
             "title": "Corpus",
             "summary": "Des corpus de documents scientifiques issus de la bibliothèque ISTEX pour inspirer vos projets de recherche",
             "matomoID": "",
-            "matomoHost": "https://piwik2.inist.fr/",
+            "matomoHost": "https://matomo.inist.fr/",
             "info sous-theme": "deux sous-themes existent : a definir. Permet l'ajout d'une css spécifique",
             "sousTheme": "",
             "headerMenu": {
