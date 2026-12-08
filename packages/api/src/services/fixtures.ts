@@ -61,6 +61,7 @@ export async function clear() {
         db.publishedDataset.deleteMany(),
         db.publishedFacet.deleteMany(),
         db.annotation.deleteMany(),
+        db.aiSearchDiscussion.deleteMany(),
     ]);
 
     return db;

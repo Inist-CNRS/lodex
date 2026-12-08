@@ -3,12 +3,18 @@ import jwt from 'jsonwebtoken';
 
 import { postLogin as login } from './login';
 import { ADMIN_ROLE, CONTRIBUTOR_ROLE } from '@lodex/common';
+import { getAuthSecrets } from '../../services/authSecrets';
 
 const expDate = Date.now();
 
 const auth = config.get('auth');
 
 describe('login', () => {
+    let secrets: Awaited<ReturnType<typeof getAuthSecrets>>;
+    beforeAll(async () => {
+        secrets = await getAuthSecrets();
+    });
+
     // jwt.sign stamps each token with the current second (iat): the tokens
     // the tests sign again must get the same one as those of the login
     beforeEach(() => {
@@ -99,11 +105,11 @@ describe('login', () => {
                     {
                         username: 'admin',
                         role: ADMIN_ROLE,
+                        tenant: 'default',
                         // @ts-expect-error TS(18046): auth is of type unknown
                         exp: Math.ceil(expDate / 1000) + auth.expiresIn,
                     },
-                    // @ts-expect-error TS(18046): auth is of type unknown
-                    auth.headerSecret,
+                    secrets.headerSecret,
                 ),
                 role: ADMIN_ROLE,
             });
@@ -113,11 +119,11 @@ describe('login', () => {
                     {
                         username: 'admin',
                         role: ADMIN_ROLE,
+                        tenant: 'default',
                         // @ts-expect-error TS(18046): auth is of type unknown
                         exp: Math.ceil(expDate / 1000) + auth.expiresIn,
                     },
-                    // @ts-expect-error TS(18046): auth is of type unknown
-                    auth.cookieSecret,
+                    secrets.cookieSecret,
                 ),
                 { httpOnly: true },
             );
@@ -237,11 +243,11 @@ describe('login', () => {
                     {
                         username: 'user',
                         role: 'user',
+                        tenant: 'default',
                         // @ts-expect-error TS(18046): auth is of type unknown
                         exp: Math.ceil(expDate / 1000) + auth.expiresIn,
                     },
-                    // @ts-expect-error TS(18046): auth is of type unknown
-                    auth.headerSecret,
+                    secrets.headerSecret,
                 ),
                 role: 'user',
             });
@@ -251,11 +257,11 @@ describe('login', () => {
                     {
                         username: 'user',
                         role: 'user',
+                        tenant: 'default',
                         // @ts-expect-error TS(18046): auth is of type unknown
                         exp: Math.ceil(expDate / 1000) + auth.expiresIn,
                     },
-                    // @ts-expect-error TS(18046): auth is of type unknown
-                    auth.cookieSecret,
+                    secrets.cookieSecret,
                 ),
                 { httpOnly: true },
             );
@@ -392,11 +398,11 @@ describe('login', () => {
                     {
                         username: 'contributor',
                         role: CONTRIBUTOR_ROLE,
+                        tenant: 'default',
                         // @ts-expect-error TS(18046): auth is of type unknown
                         exp: Math.ceil(expDate / 1000) + auth.expiresIn,
                     },
-                    // @ts-expect-error TS(18046): auth is of type unknown
-                    auth.headerSecret,
+                    secrets.headerSecret,
                 ),
                 role: CONTRIBUTOR_ROLE,
             });
@@ -406,11 +412,11 @@ describe('login', () => {
                     {
                         username: 'contributor',
                         role: CONTRIBUTOR_ROLE,
+                        tenant: 'default',
                         // @ts-expect-error TS(18046): auth is of type unknown
                         exp: Math.ceil(expDate / 1000) + auth.expiresIn,
                     },
-                    // @ts-expect-error TS(18046): auth is of type unknown
-                    auth.cookieSecret,
+                    secrets.cookieSecret,
                 ),
                 { httpOnly: true },
             );

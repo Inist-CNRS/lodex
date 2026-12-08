@@ -13,6 +13,7 @@ import HomeIcon from '@mui/icons-material/Home';
 import KeyboardDoubleArrowLeftIcon from '@mui/icons-material/KeyboardDoubleArrowLeft';
 import KeyboardDoubleArrowRightIcon from '@mui/icons-material/KeyboardDoubleArrowRight';
 import ManageSearchIcon from '@mui/icons-material/ManageSearch';
+import QuestionAnswerIcon from '@mui/icons-material/QuestionAnswer';
 import MemoryIcon from '@mui/icons-material/Memory';
 import TableChartIcon from '@mui/icons-material/TableChart';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
@@ -473,6 +474,11 @@ export const SidebarNavigation = ({ onNavigate }: { onNavigate?(): void }) => {
             to: '/display/search',
             label: translate('search_page'),
             icon: <ManageSearchIcon fontSize="small" />,
+        },
+        {
+            to: '/display/ai-search',
+            label: translate('ai_search'),
+            icon: <QuestionAnswerIcon fontSize="small" />,
         },
     ];
 

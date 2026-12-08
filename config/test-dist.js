@@ -7,8 +7,6 @@ module.exports = {
         dbName: 'lodex_test',
     },
     auth: {
-        cookieSecret: 'cookie',
-        headerSecret: 'header',
         expiresIn: 10 * 3600, // 10 hours
     },
     cache: {

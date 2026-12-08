@@ -30,7 +30,7 @@ export function* handleComputePublicationPreview() {
         // @ts-expect-error TS7057
         const lines = yield select(fromParsing.getExcerptLines);
         if (!fields.length || !lines.length) {
-            // nothing to compute: an empty preview, which stops the loader
+            // ends the isComputing state set by the reducer, or the spinner never stops
             yield put(computePublicationPreviewSuccess([]));
             return;
         }

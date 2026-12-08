@@ -4,7 +4,7 @@ import Koa from 'koa';
 import koaBodyParser from 'koa-bodyparser';
 import route from 'koa-route';
 import jwt from 'koa-jwt';
-import config from 'config';
+import { cookieSecret, headerSecret } from '../services/authSecrets';
 import { ObjectId } from 'mongodb';
 import { getOrCreateWorkerQueue, deleteWorkerQueue } from '../workers';
 import {
@@ -18,8 +18,6 @@ import getLogger from '../services/logger';
 import mongoClient, { mongoDatabasePrefix } from '../services/mongoClient';
 import os from 'os';
 
-const auth = config.get('auth');
-
 const checkNameTooLong = (value: string) => {
     const prefix = mongoDatabasePrefix(value);
     if (!prefix) return;
@@ -29,15 +27,13 @@ const checkNameTooLong = (value: string) => {
 const app = new Koa();
 app.use(
     jwt({
-        // @ts-expect-error TS(18046): auth is of type unknown
-        secret: auth.cookieSecret,
+        secret: cookieSecret,
         cookie: 'lodex_token_root',
         key: 'cookie',
         passthrough: true,
     }),
 );
-// @ts-expect-error TS(18046): auth is of type unknown
-app.use(jwt({ secret: auth.headerSecret, key: 'header', passthrough: true }));
+app.use(jwt({ secret: headerSecret, key: 'header', passthrough: true }));
 
 app.use(async (ctx: any, next: any) => {
     if (!ctx.state.cookie) {

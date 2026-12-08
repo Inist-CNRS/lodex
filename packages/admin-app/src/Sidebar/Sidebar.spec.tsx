@@ -61,6 +61,7 @@ describe('SidebarNavigation', () => {
             'main_resource',
             'graph_pages',
             'search_page',
+            'ai_search',
         ]);
         expect(screen.getByRole('link', { current: 'page' })).toHaveTextContent(
             'main_resource',
@@ -108,6 +109,7 @@ describe('SidebarNavigation', () => {
                 'Zeta',
                 'graph_pages',
                 'search_page',
+                'ai_search',
             ]);
             expect(screen.getByRole('link', { name: 'Alpha' })).toHaveAttribute(
                 'href',

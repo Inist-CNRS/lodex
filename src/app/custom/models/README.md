@@ -37,6 +37,10 @@ Each model is a JSON object in the `models-catalog.json` array.
 | `launchEnrichments` | no       | `false`: no enrichment nor precomputation is launched once the model is applied, nor relaunched when data is added; `launchOrder` is then ignored. Missing or `true`: they are launched.  |
 | `tags`              | no       | List of tags. `"Disabled"` hides the model from the admin without removing it from the file (e.g. `"tags": ["Disabled"]`). Missing or `[]`: the model is shown.                           |
 
+### Screenshot
+
+The wizard shows a picture of the demonstration site of a model: the file `screenshots/<id>.png` (or `.webp`) of this folder, bundled with the admin. Add it to `packages/admin-app/src/siteWizard/modelScreenshots.ts`. No file: no picture.
+
 ## Name and description
 
 The name and the description of a model are **required**, but they are not in the JSON file.

@@ -50,6 +50,11 @@ export default defineConfig(({ mode }) => {
         server: {
             port: port,
             host: '0.0.0.0',
+            // the admin page is served by the API: imported files (images)
+            // are loaded from this server, like the admin script
+            origin: config.has('jsHosts.admin')
+                ? config.get<string>('jsHosts.admin')
+                : undefined,
             hmr: {
                 overlay: false,
             },

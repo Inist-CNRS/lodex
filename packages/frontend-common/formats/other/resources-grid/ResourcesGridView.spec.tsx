@@ -1,7 +1,7 @@
 import { MemoryRouter } from 'react-router';
 // @ts-expect-error TS7016
 import { StyleSheetTestUtils } from 'aphrodite';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TestI18N } from '../../../i18n/I18NContext';
 import { ResourcesGridView } from './ResourcesGridView';
@@ -488,6 +488,30 @@ describe('ResourcesGridView load more modes', () => {
             // 3 in the grid behind the panel, 6 in the panel
             expect(cards()).toHaveLength(9);
             expect(filterFormatData).not.toHaveBeenCalled();
+        });
+
+        it('shows the cards of the charts side panel', async () => {
+            renderGrid({
+                loadMoreMode: 'sidePanel',
+                data: makeItems(7, true),
+                total: 7,
+            });
+            await userEvent.click(
+                screen.getByRole('button', { name: /see_all_results/ }),
+            );
+            const panel = screen.getByRole('dialog');
+            // the themes style the grid cards as a grid: the panel lists the
+            // expandable cards of the charts, with their similarity degree
+            expect(
+                within(panel).getAllByRole('button', {
+                    name: /resource_card_expand/,
+                }),
+            ).toHaveLength(3);
+            expect(
+                within(panel).getAllByText(/similarity_degree/),
+            ).toHaveLength(3);
+            expect(panel.querySelector('.resources-grid-item')).toBeNull();
+            expect(panel.querySelector('.resources-grid-list')).toBeNull();
         });
 
         it('shows no panel button when loading more is not allowed', () => {
