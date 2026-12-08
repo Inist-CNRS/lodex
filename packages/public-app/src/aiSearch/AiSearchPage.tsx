@@ -1,5 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Box, Button, Link, Typography } from '@mui/material';
+import {
+    Alert,
+    Box,
+    Button,
+    GlobalStyles,
+    Link,
+    Typography,
+    alpha,
+} from '@mui/material';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { AiSearchInput } from './AiSearchInput';
 import { AiSearchMessageList } from './AiSearchMessageList';
@@ -8,18 +16,21 @@ import { useAiSearchConfig } from './useAiSearchConfig';
 import { isPending, useAiSearchDiscussion } from './useAiSearchDiscussion';
 import { useSendAiSearchQuestion } from './useSendAiSearchQuestion';
 import { useFollowDiscussion } from './useFollowDiscussion';
-import { NAV_BAR_HEIGHT, RESOURCES_PANEL_WIDTH } from './aiSearchLayout';
+import {
+    BESIDE_DISCUSSION_QUERY,
+    COLUMN_WIDTH,
+    NAV_BAR_HEIGHT,
+    RESOURCES_PANEL_WIDTH,
+} from './aiSearchLayout';
 import {
     AI_SEARCH_RESOURCES_ID,
     AiSearchResourcesPanel,
 } from './AiSearchResourcesPanel';
 import { citedDocuments } from './citedDocuments';
-import { useCitationHighlight } from './useCitationHighlight';
+import { HIGHLIGHT_NAME, useCitationHighlight } from './useCitationHighlight';
 
 // the input and its padding, kept above the menu
 const INPUT_AREA_HEIGHT = 88;
-
-const COLUMN_WIDTH = 720;
 
 // plain CSS values: the public theme does not scale the spacing shorthands
 // (mx, py, gap: 3…) like the default MUI theme
@@ -105,7 +116,6 @@ export const AiSearchPage = () => {
     const closeResources = () => {
         highlight(null);
         setResourcesOpen(false);
-        resourcesButtonRef.current?.focus();
     };
 
     // a closed panel does not change the highlight: the focus or the mouse
@@ -118,12 +128,8 @@ export const AiSearchPage = () => {
 
     // on a screen too narrow for both, the panel hides the citation shown
     const showInDiscussion = (uri: string) => {
-        const besideDiscussion = !!window.matchMedia?.(
-            `(min-width: ${COLUMN_WIDTH + RESOURCES_PANEL_WIDTH}px)`,
-        ).matches;
-        if (!besideDiscussion) {
+        if (!window.matchMedia?.(BESIDE_DISCUSSION_QUERY).matches) {
             setResourcesOpen(false);
-            resourcesButtonRef.current?.focus({ preventScroll: true });
         }
         showNext(uri);
     };
@@ -218,10 +224,9 @@ export const AiSearchPage = () => {
                 // the resources panel is beside the discussion when both fit,
                 // over it on a narrow screen
                 ...(resourcesOpen && {
-                    [`@media (min-width: ${COLUMN_WIDTH + RESOURCES_PANEL_WIDTH}px)`]:
-                        {
-                            marginRight: `max(${RESOURCES_PANEL_WIDTH}px, calc((100% - ${COLUMN_WIDTH}px) / 2))`,
-                        },
+                    [`@media ${BESIDE_DISCUSSION_QUERY}`]: {
+                        marginRight: `max(${RESOURCES_PANEL_WIDTH}px, calc((100% - ${COLUMN_WIDTH}px) / 2))`,
+                    },
                 }),
             }}
         >
@@ -278,12 +283,20 @@ export const AiSearchPage = () => {
                     maxLength={config.maxQuestionLength}
                 />
             </Box>
+            <GlobalStyles
+                styles={(theme) => ({
+                    [`::highlight(${HIGHLIGHT_NAME})`]: {
+                        backgroundColor: alpha(theme.palette.primary.main, 0.2),
+                    },
+                })}
+            />
             <AiSearchResourcesPanel
                 open={resourcesOpen}
                 onClose={closeResources}
                 documents={cited}
                 onHighlight={highlightFromPanel}
                 onShowInDiscussion={showInDiscussion}
+                returnFocusRef={resourcesButtonRef}
             />
         </Box>
     );

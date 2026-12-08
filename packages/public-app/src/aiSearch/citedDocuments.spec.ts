@@ -21,47 +21,38 @@ const answer = (
     ...overrides,
 });
 
-const urisOf = (cited: AiSearchDocument[]) => cited.map(({ uri }) => uri);
+const citedUris = (...answers: AiSearchMessage[]) =>
+    citedDocuments(answers).map(({ uri }) => uri);
 
 describe('citedDocuments', () => {
     it('lists the cited documents in reading order across answers', () => {
         expect(
-            urisOf(
-                citedDocuments([
-                    answer('B [uid:/bbb]. A [uid:/aaa].'),
-                    answer('C [uid:/ccc].'),
-                ]),
+            citedUris(
+                answer('B [uid:/bbb]. A [uid:/aaa].'),
+                answer('C [uid:/ccc].'),
             ),
         ).toEqual(['uid:/bbb', 'uid:/aaa', 'uid:/ccc']);
     });
 
     it('lists a document cited several times once, at its first citation', () => {
         expect(
-            urisOf(
-                citedDocuments([
-                    answer('B [uid:/bbb].'),
-                    answer('A [uid:/aaa]. B again [uid:/bbb].'),
-                ]),
+            citedUris(
+                answer('B [uid:/bbb].'),
+                answer('A [uid:/aaa]. B again [uid:/bbb].'),
             ),
         ).toEqual(['uid:/bbb', 'uid:/aaa']);
     });
 
     it('includes every document of a grouped marker', () => {
-        expect(
-            urisOf(
-                citedDocuments([answer('X [uid:/aaa, uid:/bbb] [uid:/ccc].')]),
-            ),
-        ).toEqual(['uid:/aaa', 'uid:/bbb', 'uid:/ccc']);
+        expect(citedUris(answer('X [uid:/aaa, uid:/bbb] [uid:/ccc].'))).toEqual(
+            ['uid:/aaa', 'uid:/bbb', 'uid:/ccc'],
+        );
     });
 
     it('ignores retrieved documents that are not cited', () => {
         expect(
-            urisOf(
-                citedDocuments([
-                    answer('A [uid:/aaa].', {
-                        documents: documents.slice(0, 2),
-                    }),
-                ]),
+            citedUris(
+                answer('A [uid:/aaa].', { documents: documents.slice(0, 2) }),
             ),
         ).toEqual(['uid:/aaa']);
     });

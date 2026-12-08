@@ -259,11 +259,6 @@ describe('renderAnswer', () => {
         expect(html).not.toContain('<img');
     });
 
-    it('lists the uri of a single citation on its chip', () => {
-        const { html } = renderAnswer('A [uid:/aaa].', documents);
-        expect(html).toContain('data-cites="uid:/aaa"');
-    });
-
     it('lists every uri of a group on its chip', () => {
         const { html } = renderAnswer(
             'A [uid:/aaa] [uid:/bbb, uid:/ccc].',

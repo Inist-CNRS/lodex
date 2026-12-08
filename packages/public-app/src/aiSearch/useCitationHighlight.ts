@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { citingSentence } from './citingSentence';
+import { prefersReducedMotion } from './prefersReducedMotion';
 
 // styled by `::highlight(ai-search-cited)`
 export const HIGHLIGHT_NAME = 'ai-search-cited';
@@ -70,8 +71,6 @@ export const useCitationHighlight = (container: HTMLElement | null) => {
         };
     }, [container, uri]);
 
-    const highlight = useCallback((next: string | null) => setUri(next), []);
-
     const showNext = useCallback(
         (next: string) => {
             if (!container) {
@@ -84,17 +83,14 @@ export const useCitationHighlight = (container: HTMLElement | null) => {
             const last = shown.current.get(next);
             const index = (last ? chips.indexOf(last) + 1 : 0) % chips.length;
             shown.current.set(next, chips[index]);
-            const reducedMotion = !!window.matchMedia?.(
-                '(prefers-reduced-motion: reduce)',
-            ).matches;
             chips[index].scrollIntoView?.({
                 block: 'center',
-                behavior: reducedMotion ? 'auto' : 'smooth',
+                behavior: prefersReducedMotion() ? 'auto' : 'smooth',
             });
             setUri(next);
         },
         [container],
     );
 
-    return { highlight, showNext };
+    return { highlight: setUri, showNext };
 };

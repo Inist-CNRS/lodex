@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from './prefersReducedMotion';
 
 // how close to the end of the discussion still counts as "reading the end"
 const FOLLOW_THRESHOLD_PX = 120;
@@ -46,10 +47,7 @@ export const useFollowDiscussion = (messageCount: number) => {
             return;
         }
         followRef.current = true;
-        const reducedMotion = !!window.matchMedia?.(
-            '(prefers-reduced-motion: reduce)',
-        ).matches;
-        scrollToEnd(reducedMotion ? 'auto' : 'smooth');
+        scrollToEnd(prefersReducedMotion() ? 'auto' : 'smooth');
     }, [messageCount, list]);
 
     // the discussion grows (typing, thinking): follow if reading the end

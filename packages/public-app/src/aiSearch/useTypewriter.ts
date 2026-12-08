@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { prefersReducedMotion } from './prefersReducedMotion';
 
 const TICK_MS = 40;
 
@@ -7,10 +8,7 @@ export const useTypewriter = (text: string, enabled: boolean): string => {
     const words = useMemo(() => text.match(/\S+\s*/g) ?? [], [text]);
     const [count, setCount] = useState(0);
     const total = words.length;
-    const reducedMotion =
-        typeof window !== 'undefined' &&
-        !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const active = enabled && !reducedMotion;
+    const active = enabled && !prefersReducedMotion();
 
     useEffect(() => {
         setCount(0);

@@ -1,19 +1,16 @@
-import { useEffect, useId, useRef, type FocusEvent } from 'react';
 import {
-    Box,
-    Button,
-    Drawer,
-    GlobalStyles,
-    IconButton,
-    Typography,
-    alpha,
-} from '@mui/material';
+    useEffect,
+    useId,
+    useRef,
+    type FocusEvent,
+    type RefObject,
+} from 'react';
+import { Box, Button, Drawer, IconButton, Typography } from '@mui/material';
 import { Close as CloseIcon } from '@mui/icons-material';
 import type { AiSearchDocument } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { CitedResourceLink } from './CitedResourceLink';
 import { NAV_BAR_HEIGHT, RESOURCES_PANEL_WIDTH } from './aiSearchLayout';
-import { HIGHLIGHT_NAME } from './useCitationHighlight';
 
 // the panel, for the aria-controls of the button opening it
 export const AI_SEARCH_RESOURCES_ID = 'ai-search-resources';
@@ -25,6 +22,8 @@ type AiSearchResourcesPanelProps = {
     // the resource whose citing sentences are highlighted, null for none
     onHighlight: (uri: string | null) => void;
     onShowInDiscussion: (uri: string) => void;
+    // where the focus goes back when the panel closes with it inside
+    returnFocusRef: RefObject<HTMLElement>;
 };
 
 /**
@@ -37,17 +36,22 @@ export const AiSearchResourcesPanel = ({
     documents,
     onHighlight,
     onShowInDiscussion,
+    returnFocusRef,
 }: AiSearchResourcesPanelProps) => {
     const { translate } = useTranslate();
     const titleId = useId();
     const closeRef = useRef<HTMLButtonElement>(null);
+    const paperRef = useRef<HTMLDivElement>(null);
 
-    // opened: the keyboard goes on from the panel, not from the button
+    // the keyboard goes on from the panel once opened, and from the button
+    // that opens it once closed (a hidden panel would drop the focus)
     useEffect(() => {
         if (open) {
             closeRef.current?.focus();
+        } else if (paperRef.current?.contains(document.activeElement)) {
+            returnFocusRef.current?.focus({ preventScroll: true });
         }
-    }, [open]);
+    }, [open, returnFocusRef]);
 
     // the focus moving between the link and the button of a row keeps it
     const handleBlur = (event: FocusEvent<HTMLElement>) => {
@@ -63,6 +67,7 @@ export const AiSearchResourcesPanel = ({
             variant="persistent"
             open={open}
             PaperProps={{
+                ref: paperRef,
                 role: 'region',
                 'aria-labelledby': titleId,
                 id: AI_SEARCH_RESOURCES_ID,
@@ -73,13 +78,6 @@ export const AiSearchResourcesPanel = ({
                 },
             }}
         >
-            <GlobalStyles
-                styles={(theme) => ({
-                    [`::highlight(${HIGHLIGHT_NAME})`]: {
-                        backgroundColor: alpha(theme.palette.primary.main, 0.2),
-                    },
-                })}
-            />
             <Box
                 sx={{
                     display: 'flex',

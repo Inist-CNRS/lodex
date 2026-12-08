@@ -14,6 +14,7 @@ const renderPanel = () => {
         onClose: jest.fn(),
         onHighlight: jest.fn(),
         onShowInDiscussion: jest.fn(),
+        returnFocusRef: { current: null },
     };
     render(
         <Router history={createBrowserHistory({ basename: '/instance/t1' })}>

@@ -166,3 +166,14 @@ export const renderAnswer = (
     const html = markdown.render(content, env);
     return { html, citations: env.citations };
 };
+
+// the documents of each chip, as renderAnswer finds them, without rendering
+// the HTML (nor the formulas)
+export const citationsOf = (
+    content: string,
+    documents: AiSearchDocument[],
+): AiSearchDocument[][] => {
+    const env: Env = { documents, citations: [] };
+    markdown.parse(content, env);
+    return env.citations;
+};

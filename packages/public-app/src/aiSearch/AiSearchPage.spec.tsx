@@ -539,27 +539,32 @@ describe('AiSearchPage', () => {
         };
         const g = globalThis as any;
 
-        const storedDiscussion = (messages: () => object[]) => {
+        const storedDiscussion = (
+            messages: () => object[],
+            api: { post?: Handler } = {},
+        ) => {
             window.localStorage.setItem(getStorageKey(), 'd1');
             setupApi({
+                ...api,
                 get: () => ({
                     response: { discussionId: 'd1', messages: messages() },
                 }),
             });
         };
 
+        const resourcesButton = () =>
+            screen.findByRole('button', {
+                name: 'ai_search_see_all_resources',
+            });
+
         const openResources = async () =>
-            userEvent.click(
-                await screen.findByRole('button', {
-                    name: 'ai_search_see_all_resources',
-                }),
-            );
+            userEvent.click(await resourcesButton());
+
+        const panelRegion = () =>
+            screen.queryByRole('region', { name: 'ai_search_cited_sources' });
 
         const listedTitles = () =>
-            within(
-                screen.getByRole('heading', { name: 'ai_search_cited_sources' })
-                    .parentElement!.parentElement!,
-            )
+            within(panelRegion()!)
                 .getAllByRole('listitem')
                 .map((row) => row.textContent);
 
@@ -585,11 +590,7 @@ describe('AiSearchPage', () => {
 
             storedDiscussion(() => [userMessage, citingMessage]);
             renderPage();
-            expect(
-                await screen.findByRole('button', {
-                    name: 'ai_search_see_all_resources',
-                }),
-            ).toBeVisible();
+            expect(await resourcesButton()).toBeVisible();
         });
 
         it('opens the cited resources in reading order', async () => {
@@ -648,20 +649,10 @@ describe('AiSearchPage', () => {
                 }),
             );
 
-        const panelRegion = () =>
-            screen.queryByRole('region', { name: 'ai_search_cited_sources' });
-
         it('closes the resources when the discussion is forgotten', async () => {
             mockHighlights();
-            window.localStorage.setItem(getStorageKey(), 'd1');
-            setupApi({
+            storedDiscussion(() => [userMessage, citingMessage], {
                 post: () => apiError(409, 'ai_search_discussion_full'),
-                get: () => ({
-                    response: {
-                        discussionId: 'd1',
-                        messages: [userMessage, citingMessage],
-                    },
-                }),
             });
             renderPage();
             await openResources();
@@ -705,9 +696,7 @@ describe('AiSearchPage', () => {
         it('moves the focus into the resources and back to their button', async () => {
             storedDiscussion(() => [userMessage, citingMessage]);
             renderPage();
-            const button = await screen.findByRole('button', {
-                name: 'ai_search_see_all_resources',
-            });
+            const button = await resourcesButton();
             expect(button).toHaveAttribute('aria-expanded', 'false');
             await userEvent.click(button);
             expect(button).toHaveAttribute('aria-expanded', 'true');
@@ -721,12 +710,7 @@ describe('AiSearchPage', () => {
         });
 
         it('clears the highlight when the panel closes', async () => {
-            g.CSS = { highlights: new Map() };
-            g.Highlight = class {
-                constructor(...ranges: Range[]) {
-                    Object.assign(this, { ranges });
-                }
-            };
+            mockHighlights();
             storedDiscussion(() => [userMessage, citingMessage]);
             renderPage();
             await openResources();
