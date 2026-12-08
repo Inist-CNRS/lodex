@@ -18,6 +18,7 @@ import {
 
 import FieldInternalIcon from '@lodex/frontend-common/fields/FieldInternalIcon';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { sectionCardSx } from '../ui';
 
 export type SearchField = {
     _id: string;
@@ -108,7 +109,7 @@ export default function SearchFieldsTable({
         fields.filter((field) => names.includes(field.name)).length;
 
     return (
-        <Paper variant="outlined" sx={{ padding: 2 }}>
+        <Paper variant="outlined" sx={{ ...sectionCardSx, padding: 2 }}>
             <Box display="flex" gap={1} flexWrap="wrap" mb={1}>
                 <TextField
                     data-testid="search-fields-filter"

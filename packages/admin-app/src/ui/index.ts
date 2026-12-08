@@ -13,7 +13,12 @@ export { DataGridToolbar } from './DataGridToolbar';
 export { DeleteButton } from './DeleteButton';
 export { EmptyState } from './EmptyState';
 export { FlowIllustration } from './FlowIllustration';
-export { FormSection, FormSections, stackedFieldsSx } from './FormSection';
+export {
+    FormSection,
+    FormSections,
+    sectionCardSx,
+    stackedFieldsSx,
+} from './FormSection';
 export { PageHeader } from './PageHeader';
 export {
     ServiceCard,

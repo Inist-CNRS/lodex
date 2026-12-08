@@ -22,7 +22,7 @@ import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 import type { SharedState } from '@lodex/frontend-common/sharedReducers';
 
 import { Overview, getFieldForSpecificScope, toast } from '@lodex/common';
-import { PageHeader } from '../ui';
+import { PageHeader, sectionCardSx } from '../ui';
 import { APPBAR_HEIGHT } from '../ui/layout';
 import withInitialData from '../withInitialData';
 import SearchFieldsTable, { type SearchField } from './SearchFieldsTable';
@@ -446,7 +446,7 @@ export const SearchForm = ({
                             sx={(theme) => ({
                                 display: 'block',
                                 textAlign: 'left',
-                                borderRadius: 1,
+                                borderRadius: 1.5,
                                 paddingX: 2,
                                 paddingY: 1,
                                 backgroundColor:
@@ -531,7 +531,10 @@ export const SearchForm = ({
                             title={translate('result_display_section')}
                             help={translate('result_display_help')}
                         />
-                        <Paper variant="outlined" sx={{ padding: 2 }}>
+                        <Paper
+                            variant="outlined"
+                            sx={{ ...sectionCardSx, padding: 2 }}
+                        >
                             <Box
                                 display="grid"
                                 gridTemplateColumns="max-content minmax(0, 1fr)"
