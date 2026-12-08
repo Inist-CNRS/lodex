@@ -177,7 +177,7 @@ describe('renderAnswer', () => {
     it('links a chip to the resource, in a new tab', () => {
         const { html } = renderAnswer('Une réponse [uid:/aaa].', documents);
         expect(html).toContain(
-            '<a class="ai-search-citation" href="/uid:/aaa" target="_blank" rel="noopener noreferrer" aria-label="Interruption volontaire de grossesse" data-citation="0">Interruption volonta…</a>',
+            '<a class="ai-search-citation" href="/uid:/aaa" target="_blank" rel="noopener noreferrer" aria-label="Interruption volontaire de grossesse" data-citation="0" data-cites="uid:/aaa">Interruption volonta…</a>',
         );
     });
 
@@ -210,8 +210,12 @@ describe('renderAnswer', () => {
 
     it('numbers the chips in order', () => {
         const { html } = renderAnswer('A [uid:/aaa]. B [uid:/ccc].', documents);
-        expect(html).toContain('data-citation="0">Interruption');
-        expect(html).toContain('data-citation="1">Culture du blé');
+        expect(html).toContain(
+            'data-citation="0" data-cites="uid:/aaa">Interruption',
+        );
+        expect(html).toContain(
+            'data-citation="1" data-cites="uid:/ccc">Culture du blé',
+        );
     });
 
     it('marks "+N" as a button tied to its chip, labelled with the number of sources', () => {
@@ -226,7 +230,7 @@ describe('renderAnswer', () => {
     it('names a shortened chip after the full title', () => {
         const { html } = renderAnswer('[uid:/aaa]', documents);
         expect(html).toContain(
-            'aria-label="Interruption volontaire de grossesse" data-citation="0">Interruption volonta…</a>',
+            'aria-label="Interruption volontaire de grossesse" data-citation="0" data-cites="uid:/aaa">Interruption volonta…</a>',
         );
     });
 
@@ -253,5 +257,26 @@ describe('renderAnswer', () => {
     it('does not render markdown images', () => {
         const html = renderAnswer('Look ![x](https://evil/?q=1)', []).html;
         expect(html).not.toContain('<img');
+    });
+
+    it('lists the uri of a single citation on its chip', () => {
+        const { html } = renderAnswer('A [uid:/aaa].', documents);
+        expect(html).toContain('data-cites="uid:/aaa"');
+    });
+
+    it('lists every uri of a group on its chip', () => {
+        const { html } = renderAnswer(
+            'A [uid:/aaa] [uid:/bbb, uid:/ccc].',
+            documents,
+        );
+        expect(html).toContain('data-cites="uid:/aaa uid:/bbb uid:/ccc"');
+        expect(html.match(/data-cites=/g)).toHaveLength(1);
+    });
+
+    it('escapes the uris on the chip', () => {
+        const { html } = renderAnswer('A [uid:/a"b].', [
+            { uri: 'uid:/a"b', title: 'X' },
+        ]);
+        expect(html).toContain('data-cites="uid:/a&quot;b"');
     });
 });
