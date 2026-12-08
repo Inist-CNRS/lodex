@@ -1950,6 +1950,7 @@ Ex : https://api.openalex.org/works?filter=authorships.institutions.id:I12953458
 "ai_search_enable"	"Offer AI Search on the site"	"Proposer la Recherche IA sur le site"
 "ai_search_description"	"Visitors ask their questions in plain words; the answers rely on a precomputed of the dataset."	"Les visiteurs posent leurs questions en langage courant ; les réponses s’appuient sur un précalcul du jeu de données."
 "ai_search_precomputed"	"Existing precomputed"	"Précalcul existant"
+"ai_search_no_precomputed"	"No vectors precomputed yet: create one from the Precomputed page."	"Aucun précalcul de vecteurs pour l’instant : créez-en un depuis la page Précalculs."
 "ai_search_saved"	"AI Search settings saved"	"Réglages de la Recherche IA enregistrés"
 "ai_search_save_error"	"AI Search settings could not be saved"	"Les réglages de la Recherche IA n'ont pas pu être enregistrés"
 "error_recaptcha_verification_failed"	"Anti-spam verification failed, please try again"	"La vérification anti-spam a échoué, veuillez réessayer"

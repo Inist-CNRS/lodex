@@ -113,6 +113,28 @@ describe('AiSearchConfigPage', () => {
         expect(within(listbox).queryByText('other')).toBeNull();
     });
 
+    it('greys out the precomputed select when no vectors precomputed exists', async () => {
+        setup(
+            stored({ enabled: true, precomputedName: null }, []),
+            Promise.resolve({
+                response: [
+                    {
+                        name: 'other',
+                        webServiceUrl:
+                            'https://data-computer.services.istex.fr/v1/lda',
+                    },
+                ],
+            }),
+        );
+        expect(
+            await screen.findByText('ai_search_no_precomputed'),
+        ).toBeTruthy();
+        expect(screen.getByRole('combobox')).toHaveAttribute(
+            'aria-disabled',
+            'true',
+        );
+    });
+
     it('adds the menu item the first time the AI search is enabled', async () => {
         setup(stored(null, [menuItem('home'), menuItem('admin', 'advanced')]));
         fireEvent.click(await screen.findByRole('checkbox'));

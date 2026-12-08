@@ -3,6 +3,7 @@ import {
     Box,
     FormControl,
     FormControlLabel,
+    FormHelperText,
     InputLabel,
     MenuItem,
     Select,
@@ -19,6 +20,8 @@ export const AiSearchConfigPage = () => {
     // a change before the config and the precomputed list are loaded would
     // save an incomplete config
     const disabled = isSaving || isLoading;
+    // nothing to choose: the routine needs a precomputed of the vectors script
+    const hasNoPrecomputed = !isLoading && precomputedNames.length === 0;
 
     const enabled = !!config?.enabled;
     const precomputedName = config?.precomputedName ?? '';
@@ -51,7 +54,10 @@ export const AiSearchConfigPage = () => {
                         label={translate('ai_search_enable')}
                     />
                     {enabled && (
-                        <FormControl fullWidth>
+                        <FormControl
+                            fullWidth
+                            disabled={disabled || hasNoPrecomputed}
+                        >
                             <InputLabel id="ai-search-precomputed-label">
                                 {translate('ai_search_precomputed')}
                             </InputLabel>
@@ -63,7 +69,6 @@ export const AiSearchConfigPage = () => {
                                         ? precomputedName
                                         : ''
                                 }
-                                disabled={disabled}
                                 onChange={(event) =>
                                     save({
                                         enabled: true,
@@ -78,6 +83,11 @@ export const AiSearchConfigPage = () => {
                                     </MenuItem>
                                 ))}
                             </Select>
+                            {hasNoPrecomputed && (
+                                <FormHelperText>
+                                    {translate('ai_search_no_precomputed')}
+                                </FormHelperText>
+                            )}
                         </FormControl>
                     )}
                 </FormSection>
