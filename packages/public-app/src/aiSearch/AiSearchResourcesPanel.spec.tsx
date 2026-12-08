@@ -1,0 +1,91 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { createBrowserHistory } from 'history';
+import { Router } from 'react-router-dom';
+import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
+import { AiSearchResourcesPanel } from './AiSearchResourcesPanel';
+
+const documents = [
+    { uri: 'uid:/aaa', title: 'Interruption volontaire de grossesse' },
+    { uri: 'uid:/bbb', title: 'Les anneaux de Saturne' },
+];
+
+const renderPanel = () => {
+    const props = {
+        onClose: jest.fn(),
+        onHighlight: jest.fn(),
+        onShowInDiscussion: jest.fn(),
+    };
+    render(
+        <Router history={createBrowserHistory({ basename: '/instance/t1' })}>
+            <TestI18N>
+                <button>outside</button>
+                <AiSearchResourcesPanel open documents={documents} {...props} />
+            </TestI18N>
+        </Router>,
+    );
+    return props;
+};
+
+const rows = () => screen.getAllByRole('listitem');
+
+describe('AiSearchResourcesPanel', () => {
+    it('lists each resource with its title, uri and a link in a new tab', () => {
+        renderPanel();
+        expect(
+            screen.getByRole('heading', { name: 'ai_search_cited_sources' }),
+        ).toBeVisible();
+        const links = screen.getAllByRole('link');
+        expect(links).toHaveLength(2);
+        expect(links[0]).toHaveAttribute('href', '/instance/t1/uid:/aaa');
+        expect(links[0]).toHaveAttribute('target', '_blank');
+        expect(links[0]).toHaveAttribute('rel', 'noopener noreferrer');
+        expect(links[0]).toHaveTextContent(
+            'Interruption volontaire de grossesse',
+        );
+        expect(links[0]).toHaveTextContent('uid:/aaa');
+    });
+
+    it('highlights a resource while its row is hovered', () => {
+        const { onHighlight } = renderPanel();
+        fireEvent.pointerEnter(rows()[0]);
+        expect(onHighlight).toHaveBeenLastCalledWith('uid:/aaa');
+        fireEvent.pointerLeave(rows()[0]);
+        expect(onHighlight).toHaveBeenLastCalledWith(null);
+    });
+
+    it('highlights a resource while its row has the focus', () => {
+        const { onHighlight } = renderPanel();
+        const row = rows()[0];
+        const link = within(row).getByRole('link');
+        const show = within(row).getByRole('button', {
+            name: 'ai_search_show_in_discussion',
+        });
+        fireEvent.focus(link);
+        expect(onHighlight).toHaveBeenLastCalledWith('uid:/aaa');
+        fireEvent.blur(link, { relatedTarget: show });
+        fireEvent.focus(show, { relatedTarget: link });
+        expect(onHighlight).not.toHaveBeenCalledWith(null);
+        fireEvent.blur(show, {
+            relatedTarget: screen.getByRole('button', { name: 'outside' }),
+        });
+        expect(onHighlight).toHaveBeenLastCalledWith(null);
+    });
+
+    it('shows a resource in the discussion', () => {
+        const { onShowInDiscussion } = renderPanel();
+        fireEvent.click(
+            within(rows()[1]).getByRole('button', {
+                name: 'ai_search_show_in_discussion',
+            }),
+        );
+        expect(onShowInDiscussion).toHaveBeenCalledWith('uid:/bbb');
+    });
+
+    it('closes', () => {
+        const { onClose } = renderPanel();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'ai_search_close_resources' }),
+        );
+        expect(onClose).toHaveBeenCalled();
+    });
+});

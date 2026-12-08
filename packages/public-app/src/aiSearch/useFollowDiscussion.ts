@@ -10,7 +10,7 @@ const FOLLOW_THRESHOLD_PX = 120;
  *   only a visitor who is reading the end: one who scrolled up to read an
  *   earlier answer is left where they are.
  *
- * Returns the refs to set: `listRef` on the discussion, `endRef` on an
+ * Returns the discussion element (`list`) and the refs to set: `listRef` on the discussion, `endRef` on an
  * element right after it (its scroll-margin-bottom keeps it above the fixed
  * input and menu). `listRef` is a callback ref: the discussion is rendered
  * after the page has loaded, not when the hook first runs.
@@ -66,5 +66,5 @@ export const useFollowDiscussion = (messageCount: number) => {
         return () => observer.disconnect();
     }, [list]);
 
-    return { listRef, endRef };
+    return { list, listRef, endRef };
 };

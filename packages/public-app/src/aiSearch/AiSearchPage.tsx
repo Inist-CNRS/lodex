@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Box, Link, Typography } from '@mui/material';
+import { Alert, Box, Button, Link, Typography } from '@mui/material';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { AiSearchInput } from './AiSearchInput';
 import { AiSearchMessageList } from './AiSearchMessageList';
@@ -8,11 +8,15 @@ import { useAiSearchConfig } from './useAiSearchConfig';
 import { isPending, useAiSearchDiscussion } from './useAiSearchDiscussion';
 import { useSendAiSearchQuestion } from './useSendAiSearchQuestion';
 import { useFollowDiscussion } from './useFollowDiscussion';
+import { NAV_BAR_HEIGHT, RESOURCES_PANEL_WIDTH } from './aiSearchLayout';
+import { AiSearchResourcesPanel } from './AiSearchResourcesPanel';
+import { citedDocuments } from './citedDocuments';
+import { useCitationHighlight } from './useCitationHighlight';
 
-// the public menu is fixed at the bottom of the page (NavBar)
-const NAV_BAR_HEIGHT = 80;
 // the input and its padding, kept above the menu
 const INPUT_AREA_HEIGHT = 88;
+
+const COLUMN_WIDTH = 720;
 
 // plain CSS values: the public theme does not scale the spacing shorthands
 // (mx, py, gap: 3…) like the default MUI theme
@@ -21,7 +25,7 @@ const column = {
     flexDirection: 'column',
     gap: '24px',
     width: '100%',
-    maxWidth: 720,
+    maxWidth: COLUMN_WIDTH,
     margin: '0 auto',
 } as const;
 
@@ -49,8 +53,11 @@ export const AiSearchPage = () => {
         [discussion.data],
     );
     const pending = isPending(messages);
+    const cited = useMemo(() => citedDocuments(messages), [messages]);
+    const [resourcesOpen, setResourcesOpen] = useState(false);
 
-    const { listRef, endRef } = useFollowDiscussion(messages.length);
+    const { list, listRef, endRef } = useFollowDiscussion(messages.length);
+    const { highlight, showNext } = useCitationHighlight(list);
 
     // the stored discussion does not exist anymore (already forgotten)
     useEffect(() => {
@@ -84,6 +91,11 @@ export const AiSearchPage = () => {
     useEffect(() => {
         setSendError(null);
     }, [pending]);
+
+    const closeResources = () => {
+        highlight(null);
+        setResourcesOpen(false);
+    };
 
     const handleSend = async (question: string) => {
         setSendError(null);
@@ -172,10 +184,35 @@ export const AiSearchPage = () => {
                 // the input stays at the bottom of the screen, even when the
                 // discussion is shorter than the screen
                 minHeight: `calc(100vh - ${NAV_BAR_HEIGHT}px)`,
+                // the resources panel is beside the discussion when both fit,
+                // over it on a narrow screen
+                ...(resourcesOpen && {
+                    [`@media (min-width: ${COLUMN_WIDTH + RESOURCES_PANEL_WIDTH}px)`]:
+                        {
+                            marginRight: `max(${RESOURCES_PANEL_WIDTH}px, calc((100% - ${COLUMN_WIDTH}px) / 2))`,
+                        },
+                }),
             }}
         >
-            {documentationLink && (
-                <Box sx={{ textAlign: 'right' }}>{documentationLink}</Box>
+            {(documentationLink || cited.length > 0) && (
+                <Box
+                    sx={{
+                        display: 'flex',
+                        justifyContent: 'flex-end',
+                        alignItems: 'center',
+                        gap: '16px',
+                    }}
+                >
+                    {cited.length > 0 && (
+                        <Button
+                            size="small"
+                            onClick={() => setResourcesOpen(true)}
+                        >
+                            {translate('ai_search_see_all_resources')}
+                        </Button>
+                    )}
+                    {documentationLink}
+                </Box>
             )}
             <Box ref={listRef} sx={{ ...column, flexGrow: 1 }}>
                 <AiSearchMessageList
@@ -207,6 +244,13 @@ export const AiSearchPage = () => {
                     maxLength={config.maxQuestionLength}
                 />
             </Box>
+            <AiSearchResourcesPanel
+                open={resourcesOpen}
+                onClose={closeResources}
+                documents={cited}
+                onHighlight={highlight}
+                onShowInDiscussion={showNext}
+            />
         </Box>
     );
 };

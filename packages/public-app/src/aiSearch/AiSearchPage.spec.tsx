@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryHistory } from 'history';
 import { Router } from 'react-router-dom';
@@ -518,5 +524,124 @@ describe('AiSearchPage', () => {
         await waitFor(() =>
             expect(window.localStorage.getItem(getStorageKey())).toBe('d2'),
         );
+    });
+
+    describe('cited resources', () => {
+        const documents = [
+            { uri: 'uid:/aaa', title: 'Ressource A' },
+            { uri: 'uid:/bbb', title: 'Ressource B' },
+            { uri: 'uid:/ccc', title: 'Ressource C' },
+        ];
+        const citingMessage = {
+            ...doneMessage,
+            content: 'B [uid:/bbb]. A [uid:/aaa].',
+            documents,
+        };
+        const g = globalThis as any;
+
+        const storedDiscussion = (messages: () => object[]) => {
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({
+                get: () => ({
+                    response: { discussionId: 'd1', messages: messages() },
+                }),
+            });
+        };
+
+        const openResources = async () =>
+            userEvent.click(
+                await screen.findByRole('button', {
+                    name: 'ai_search_see_all_resources',
+                }),
+            );
+
+        const listedTitles = () =>
+            within(
+                screen.getByRole('heading', { name: 'ai_search_cited_sources' })
+                    .parentElement!.parentElement!,
+            )
+                .getAllByRole('listitem')
+                .map((row) => row.textContent);
+
+        afterEach(() => {
+            delete g.CSS;
+            delete g.Highlight;
+        });
+
+        it('offers the resources only once a resource is cited', async () => {
+            storedDiscussion(() => [userMessage, doneMessage]);
+            const { unmount } = renderPage();
+            expect(await screen.findByText('The answer')).toBeVisible();
+            expect(
+                screen.queryByRole('button', {
+                    name: 'ai_search_see_all_resources',
+                }),
+            ).toBeNull();
+            unmount();
+
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            expect(
+                await screen.findByRole('button', {
+                    name: 'ai_search_see_all_resources',
+                }),
+            ).toBeVisible();
+        });
+
+        it('opens the cited resources in reading order', async () => {
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            await openResources();
+            const titles = listedTitles();
+            expect(titles).toHaveLength(2);
+            expect(titles[0]).toContain('Ressource B');
+            expect(titles[1]).toContain('Ressource A');
+        });
+
+        it('updates the resources when a new answer arrives', async () => {
+            let count = 0;
+            storedDiscussion(() => {
+                count += 1;
+                return [
+                    userMessage,
+                    citingMessage,
+                    { ...userMessage, id: 'm3' },
+                    count < 3
+                        ? { ...pendingMessage, id: 'm4' }
+                        : {
+                              ...citingMessage,
+                              id: 'm4',
+                              content: 'C [uid:/ccc].',
+                          },
+                ];
+            });
+            renderPage();
+            await openResources();
+            expect(listedTitles()).toHaveLength(2);
+            await waitFor(() => expect(listedTitles()).toHaveLength(3));
+            expect(listedTitles()[2]).toContain('Ressource C');
+        });
+
+        it('clears the highlight when the panel closes', async () => {
+            g.CSS = { highlights: new Map() };
+            g.Highlight = class {
+                constructor(...ranges: Range[]) {
+                    Object.assign(this, { ranges });
+                }
+            };
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            await openResources();
+            fireEvent.pointerEnter(screen.getAllByRole('listitem')[1]);
+            await waitFor(() =>
+                expect(g.CSS.highlights.has('ai-search-cited')).toBe(true),
+            );
+            await userEvent.click(
+                screen.getByRole('button', {
+                    name: 'ai_search_close_resources',
+                }),
+            );
+            expect(g.CSS.highlights.has('ai-search-cited')).toBe(false);
+        });
     });
 });

@@ -1,8 +1,8 @@
 import type { FocusEvent, KeyboardEvent, Ref } from 'react';
-import { Box, Paper, Popper, Typography } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
-import { getResourceUri, type AiSearchDocument } from '@lodex/common';
+import { Box, Paper, Popper } from '@mui/material';
+import type { AiSearchDocument } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { CitedResourceLink } from './CitedResourceLink';
 
 type AiSearchCitationPanelProps = {
     // closed when null
@@ -59,43 +59,9 @@ export const AiSearchCitationPanel = ({
                     component="ul"
                     sx={{ listStyle: 'none', margin: 0, padding: 0 }}
                 >
-                    {documents.map(({ uri, title }) => (
-                        <li key={uri}>
-                            <Box
-                                // the router adds the base of the site
-                                component={RouterLink}
-                                to={getResourceUri({ uri }) as string}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                sx={{
-                                    display: 'block',
-                                    padding: '6px 12px',
-                                    color: 'text.primary',
-                                    textDecoration: 'none',
-                                    overflowWrap: 'anywhere',
-                                    '&:hover, &:focus-visible': {
-                                        bgcolor: 'action.hover',
-                                    },
-                                }}
-                            >
-                                {title && (
-                                    <Typography
-                                        variant="body2"
-                                        component="span"
-                                        sx={{ display: 'block' }}
-                                    >
-                                        {title}
-                                    </Typography>
-                                )}
-                                <Typography
-                                    variant="caption"
-                                    component="span"
-                                    color="text.secondary"
-                                    sx={{ display: 'block' }}
-                                >
-                                    {uri}
-                                </Typography>
-                            </Box>
+                    {documents.map((document) => (
+                        <li key={document.uri}>
+                            <CitedResourceLink {...document} />
                         </li>
                     ))}
                 </Box>
