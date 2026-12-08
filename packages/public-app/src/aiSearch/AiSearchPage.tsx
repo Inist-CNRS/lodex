@@ -9,7 +9,10 @@ import { isPending, useAiSearchDiscussion } from './useAiSearchDiscussion';
 import { useSendAiSearchQuestion } from './useSendAiSearchQuestion';
 import { useFollowDiscussion } from './useFollowDiscussion';
 import { NAV_BAR_HEIGHT, RESOURCES_PANEL_WIDTH } from './aiSearchLayout';
-import { AiSearchResourcesPanel } from './AiSearchResourcesPanel';
+import {
+    AI_SEARCH_RESOURCES_ID,
+    AiSearchResourcesPanel,
+} from './AiSearchResourcesPanel';
 import { citedDocuments } from './citedDocuments';
 import { useCitationHighlight } from './useCitationHighlight';
 
@@ -58,6 +61,13 @@ export const AiSearchPage = () => {
 
     const { list, listRef, endRef } = useFollowDiscussion(messages.length);
     const { highlight, showNext } = useCitationHighlight(list);
+    const resourcesButtonRef = useRef<HTMLButtonElement>(null);
+
+    // the resources belong to their discussion (forgotten when full or gone)
+    useEffect(() => {
+        setResourcesOpen(false);
+        highlight(null);
+    }, [discussionId, highlight]);
 
     // the stored discussion does not exist anymore (already forgotten)
     useEffect(() => {
@@ -95,6 +105,27 @@ export const AiSearchPage = () => {
     const closeResources = () => {
         highlight(null);
         setResourcesOpen(false);
+        resourcesButtonRef.current?.focus();
+    };
+
+    // a closed panel does not change the highlight: the focus or the mouse
+    // leaving its rows as it closes would clear the citation just shown
+    const highlightFromPanel = (uri: string | null) => {
+        if (resourcesOpen) {
+            highlight(uri);
+        }
+    };
+
+    // on a screen too narrow for both, the panel hides the citation shown
+    const showInDiscussion = (uri: string) => {
+        const besideDiscussion = !!window.matchMedia?.(
+            `(min-width: ${COLUMN_WIDTH + RESOURCES_PANEL_WIDTH}px)`,
+        ).matches;
+        if (!besideDiscussion) {
+            setResourcesOpen(false);
+            resourcesButtonRef.current?.focus({ preventScroll: true });
+        }
+        showNext(uri);
     };
 
     const handleSend = async (question: string) => {
@@ -205,7 +236,10 @@ export const AiSearchPage = () => {
                 >
                     {cited.length > 0 && (
                         <Button
+                            ref={resourcesButtonRef}
                             size="small"
+                            aria-expanded={resourcesOpen}
+                            aria-controls={AI_SEARCH_RESOURCES_ID}
                             onClick={() => setResourcesOpen(true)}
                         >
                             {translate('ai_search_see_all_resources')}
@@ -248,8 +282,8 @@ export const AiSearchPage = () => {
                 open={resourcesOpen}
                 onClose={closeResources}
                 documents={cited}
-                onHighlight={highlight}
-                onShowInDiscussion={showNext}
+                onHighlight={highlightFromPanel}
+                onShowInDiscussion={showInDiscussion}
             />
         </Box>
     );

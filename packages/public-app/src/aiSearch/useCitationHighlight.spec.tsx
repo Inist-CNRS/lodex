@@ -118,4 +118,19 @@ describe('useCitationHighlight', () => {
         act(() => result.current.showNext('uid:/aaa'));
         expect(scrollIntoView).toHaveBeenCalledTimes(1);
     });
+
+    it('starts again at the first chip once the discussion changed', () => {
+        const container = discussion();
+        const { result } = renderHook(() => useCitationHighlight(container));
+        act(() => result.current.showNext('uid:/aaa'));
+        act(() => result.current.showNext('uid:/aaa'));
+        container.innerHTML = renderAnswer(
+            'New [uid:/aaa]. Again [uid:/aaa]. Once more [uid:/aaa].',
+            documents,
+        ).html;
+        act(() => result.current.showNext('uid:/aaa'));
+        expect(scrollIntoView.mock.contexts[2]).toBe(
+            container.querySelector('.ai-search-citation'),
+        );
+    });
 });

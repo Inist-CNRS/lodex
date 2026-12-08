@@ -1,4 +1,4 @@
-import type { FocusEvent } from 'react';
+import { useEffect, useId, useRef, type FocusEvent } from 'react';
 import {
     Box,
     Button,
@@ -14,6 +14,9 @@ import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { CitedResourceLink } from './CitedResourceLink';
 import { NAV_BAR_HEIGHT, RESOURCES_PANEL_WIDTH } from './aiSearchLayout';
 import { HIGHLIGHT_NAME } from './useCitationHighlight';
+
+// the panel, for the aria-controls of the button opening it
+export const AI_SEARCH_RESOURCES_ID = 'ai-search-resources';
 
 type AiSearchResourcesPanelProps = {
     open: boolean;
@@ -36,6 +39,15 @@ export const AiSearchResourcesPanel = ({
     onShowInDiscussion,
 }: AiSearchResourcesPanelProps) => {
     const { translate } = useTranslate();
+    const titleId = useId();
+    const closeRef = useRef<HTMLButtonElement>(null);
+
+    // opened: the keyboard goes on from the panel, not from the button
+    useEffect(() => {
+        if (open) {
+            closeRef.current?.focus();
+        }
+    }, [open]);
 
     // the focus moving between the link and the button of a row keeps it
     const handleBlur = (event: FocusEvent<HTMLElement>) => {
@@ -51,6 +63,9 @@ export const AiSearchResourcesPanel = ({
             variant="persistent"
             open={open}
             PaperProps={{
+                role: 'region',
+                'aria-labelledby': titleId,
+                id: AI_SEARCH_RESOURCES_ID,
                 sx: {
                     width: RESOURCES_PANEL_WIDTH,
                     maxWidth: '100vw',
@@ -73,10 +88,11 @@ export const AiSearchResourcesPanel = ({
                     padding: '8px 8px 8px 12px',
                 }}
             >
-                <Typography variant="h6" component="h2">
+                <Typography variant="h6" component="h2" id={titleId}>
                     {translate('ai_search_cited_sources')}
                 </Typography>
                 <IconButton
+                    ref={closeRef}
                     aria-label={translate('ai_search_close_resources')}
                     onClick={onClose}
                 >

@@ -566,6 +566,10 @@ describe('AiSearchPage', () => {
         afterEach(() => {
             delete g.CSS;
             delete g.Highlight;
+            // @ts-expect-error jsdom has none
+            delete window.matchMedia;
+            // @ts-expect-error jsdom has none
+            delete Element.prototype.scrollIntoView;
         });
 
         it('offers the resources only once a resource is cited', async () => {
@@ -599,27 +603,121 @@ describe('AiSearchPage', () => {
         });
 
         it('updates the resources when a new answer arrives', async () => {
-            let count = 0;
-            storedDiscussion(() => {
-                count += 1;
-                return [
-                    userMessage,
-                    citingMessage,
-                    { ...userMessage, id: 'm3' },
-                    count < 3
-                        ? { ...pendingMessage, id: 'm4' }
-                        : {
-                              ...citingMessage,
-                              id: 'm4',
-                              content: 'C [uid:/ccc].',
-                          },
-                ];
-            });
+            let answered = false;
+            storedDiscussion(() => [
+                userMessage,
+                citingMessage,
+                { ...userMessage, id: 'm3' },
+                answered
+                    ? { ...citingMessage, id: 'm4', content: 'C [uid:/ccc].' }
+                    : { ...pendingMessage, id: 'm4' },
+            ]);
             renderPage();
             await openResources();
             expect(listedTitles()).toHaveLength(2);
+            answered = true;
             await waitFor(() => expect(listedTitles()).toHaveLength(3));
             expect(listedTitles()[2]).toContain('Ressource C');
+        });
+
+        const mockHighlights = () => {
+            g.CSS = { highlights: new Map() };
+            g.Highlight = class {
+                constructor(...ranges: Range[]) {
+                    Object.assign(this, { ranges });
+                }
+            };
+        };
+
+        // the width of the screen, as the media queries see it
+        const screenWidth = (width: number) => {
+            window.matchMedia = jest.fn((query: string) => ({
+                matches:
+                    Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= width,
+            })) as any;
+        };
+
+        const showInDiscussion = (title: string) =>
+            userEvent.click(
+                within(
+                    screen
+                        .getAllByRole('listitem')
+                        .find((row) => row.textContent?.includes(title))!,
+                ).getByRole('button', {
+                    name: 'ai_search_show_in_discussion',
+                }),
+            );
+
+        const panelRegion = () =>
+            screen.queryByRole('region', { name: 'ai_search_cited_sources' });
+
+        it('closes the resources when the discussion is forgotten', async () => {
+            mockHighlights();
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({
+                post: () => apiError(409, 'ai_search_discussion_full'),
+                get: () => ({
+                    response: {
+                        discussionId: 'd1',
+                        messages: [userMessage, citingMessage],
+                    },
+                }),
+            });
+            renderPage();
+            await openResources();
+            fireEvent.pointerEnter(screen.getAllByRole('listitem')[0]);
+            await userEvent.type(
+                screen.getByPlaceholderText('ai_search_follow_up_placeholder'),
+                'One more{enter}',
+            );
+            expect(
+                await screen.findByText('ai_search_discussion_full'),
+            ).toBeVisible();
+            await waitFor(() => expect(panelRegion()).toBeNull());
+            expect(g.CSS.highlights.has('ai-search-cited')).toBe(false);
+        });
+
+        it('closes the resources to show a citation on a narrow screen', async () => {
+            mockHighlights();
+            screenWidth(400);
+            Element.prototype.scrollIntoView = jest.fn();
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            await openResources();
+            await showInDiscussion('Ressource A');
+            expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+            await waitFor(() => expect(panelRegion()).toBeNull());
+            // the citation shown stays highlighted
+            expect(g.CSS.highlights.has('ai-search-cited')).toBe(true);
+        });
+
+        it('keeps the resources open to show a citation on a wide screen', async () => {
+            screenWidth(1400);
+            Element.prototype.scrollIntoView = jest.fn();
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            await openResources();
+            await showInDiscussion('Ressource A');
+            expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+            expect(panelRegion()).toBeVisible();
+        });
+
+        it('moves the focus into the resources and back to their button', async () => {
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            const button = await screen.findByRole('button', {
+                name: 'ai_search_see_all_resources',
+            });
+            expect(button).toHaveAttribute('aria-expanded', 'false');
+            await userEvent.click(button);
+            expect(button).toHaveAttribute('aria-expanded', 'true');
+            const close = screen.getByRole('button', {
+                name: 'ai_search_close_resources',
+            });
+            expect(panelRegion()).toContainElement(close);
+            await waitFor(() => expect(close).toHaveFocus());
+            await userEvent.click(close);
+            await waitFor(() => expect(button).toHaveFocus());
         });
 
         it('clears the highlight when the panel closes', async () => {

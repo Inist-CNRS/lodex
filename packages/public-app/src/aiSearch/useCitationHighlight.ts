@@ -49,8 +49,9 @@ const paint = (container: HTMLElement | null, uri: string | null) => {
  */
 export const useCitationHighlight = (container: HTMLElement | null) => {
     const [uri, setUri] = useState<string | null>(null);
-    // the chip last scrolled to, per resource
-    const shown = useRef(new Map<string, number>());
+    // the chip last scrolled to, per resource: the next one follows it, the
+    // first one once it is gone (another discussion)
+    const shown = useRef(new Map<string, HTMLElement>());
 
     useEffect(() => {
         paint(container, uri);
@@ -80,8 +81,9 @@ export const useCitationHighlight = (container: HTMLElement | null) => {
             if (!chips.length) {
                 return;
             }
-            const index = ((shown.current.get(next) ?? -1) + 1) % chips.length;
-            shown.current.set(next, index);
+            const last = shown.current.get(next);
+            const index = (last ? chips.indexOf(last) + 1 : 0) % chips.length;
+            shown.current.set(next, chips[index]);
             const reducedMotion = !!window.matchMedia?.(
                 '(prefers-reduced-motion: reduce)',
             ).matches;
