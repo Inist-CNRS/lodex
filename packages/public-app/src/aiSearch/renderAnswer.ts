@@ -46,15 +46,15 @@ export type RenderedAnswer = {
 };
 
 type Env = RenderAnswerOptions & {
-    documents?: AiSearchDocument[];
-    citations?: AiSearchDocument[][];
+    documents: AiSearchDocument[];
+    citations: AiSearchDocument[][];
 };
 type Meta = { index: number };
 type Token = { meta: Meta; attrSet: (name: string, value: string) => void };
 type StateInline = {
     src: string;
     pos: number;
-    env?: Env;
+    env: Env;
     push: (type: string, tag: string, nesting: number) => Token;
 };
 
@@ -62,7 +62,7 @@ const citationRule = (state: StateInline, silent: boolean) => {
     if (state.src.charCodeAt(state.pos) !== 0x5b /* [ */) {
         return false;
     }
-    const documents: AiSearchDocument[] = state.env?.documents ?? [];
+    const { documents } = state.env;
     const first = citedAt(state.src, state.pos, documents);
     if (!first) {
         return false;
@@ -89,8 +89,8 @@ const citationRule = (state: StateInline, silent: boolean) => {
         end = next + marker.length;
     }
 
-    if (!silent && state.env) {
-        const citations = (state.env.citations ??= []);
+    if (!silent) {
+        const { citations } = state.env;
         const token = state.push('ai_citation', '', 0);
         token.meta = { index: citations.length };
         citations.push([...cited.values()]);
@@ -116,7 +116,7 @@ markdown.renderer.rules.ai_citation = (
     env: Env,
 ) => {
     const { index } = tokens[idx].meta;
-    const [document, ...others] = env.citations![index];
+    const [document, ...others] = env.citations[index];
     const title = document.title ?? document.uri;
     // by code point: never cut an emoji in two
     const characters = Array.from(title);
@@ -156,5 +156,5 @@ export const renderAnswer = (
 ): RenderedAnswer => {
     const env: Env = { ...options, documents, citations: [] };
     const html = markdown.render(content, env);
-    return { html, citations: env.citations! };
+    return { html, citations: env.citations };
 };

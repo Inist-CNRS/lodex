@@ -1,4 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
+import { createBrowserHistory } from 'history';
+import { Router } from 'react-router-dom';
 import type { AiSearchDocument } from '@lodex/common';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import { AiSearchCitationPanel } from './AiSearchCitationPanel';
@@ -14,16 +16,19 @@ const renderPanel = (
     anchor: HTMLElement | null = anchorInBody(),
 ) =>
     render(
-        <TestI18N>
-            <AiSearchCitationPanel
-                anchor={anchor}
-                documents={documents}
-                toHref={(pathname) => `/instance/t1${pathname}`}
-                onMouseEnter={jest.fn()}
-                onMouseLeave={jest.fn()}
-                onKeyDown={jest.fn()}
-            />
-        </TestI18N>,
+        <Router history={createBrowserHistory({ basename: '/instance/t1' })}>
+            <TestI18N>
+                <AiSearchCitationPanel
+                    anchor={anchor}
+                    documents={documents}
+                    onMouseEnter={jest.fn()}
+                    onMouseLeave={jest.fn()}
+                    onKeyDown={jest.fn()}
+                    onBlur={jest.fn()}
+                    panelRef={jest.fn()}
+                />
+            </TestI18N>
+        </Router>,
     );
 
 describe('AiSearchCitationPanel', () => {

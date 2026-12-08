@@ -32,6 +32,11 @@ const groupOf = (element: Element): number =>
 const isMore = (element: Element) =>
     element.classList.contains('ai-search-citation-more');
 
+const chipOf = (answer: HTMLElement | null, group: number) =>
+    answer?.querySelector<HTMLElement>(
+        `.ai-search-citation[data-citation="${group}"]`,
+    ) ?? null;
+
 type AiSearchAnswerProps = {
     message: AiSearchMessage;
     animate?: boolean;
@@ -40,10 +45,9 @@ type AiSearchAnswerProps = {
 export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
     const { translate } = useTranslate();
     const revealed = useTypewriter(message.content, !!animate);
-    // undefined outside a Router (unit tests): the bare path then
     const history = useHistory();
     const toHref = useCallback(
-        (pathname: string) => history?.createHref({ pathname }) ?? pathname,
+        (pathname: string) => history.createHref({ pathname }),
         [history],
     );
     // renderAnswer escapes every text: its output is the only HTML injected
@@ -63,70 +67,49 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
     const answerRef = useRef<HTMLDivElement>(null);
     // state, not a ref: the Popper mounts the panel one render after opening
     const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+    // opened from the keyboard: the focus goes to the panel's first link,
+    // once it is there (it may already be: focusing "+N" opens it)
+    const [focusPanel, setFocusPanel] = useState(false);
     const closeTimer = useRef<ReturnType<typeof setTimeout>>();
-    // opened from the keyboard: the focus goes to the panel's first link
-    // (the panel may already be open: focusing "+N" opens it)
-    const focusPanel = useRef(false);
-    const [focusRequest, setFocusRequest] = useState(0);
     // the focus given back to a chip on Escape must not reopen its panel
     const ignoreFocus = useRef(false);
-    // a touch screen emulates a hover before a tap: the tap must follow the
-    // chip's link, not open the panel
-    const pointerType = useRef('mouse');
     // between a touch and its click: the browser focuses the tapped chip
     const tapping = useRef(false);
-    const trackPointer = (event: PointerEvent) => {
-        pointerType.current = event.pointerType;
-    };
-    const handlePointerDown = (event: PointerEvent) => {
-        trackPointer(event);
-        tapping.current = event.pointerType === 'touch';
-    };
-    const handlePointerCancel = () => {
-        tapping.current = false;
-    };
-
-    const chipOf = useCallback(
-        (group: number) =>
-            answerRef.current?.querySelector<HTMLElement>(
-                `.ai-search-citation[data-citation="${group}"]`,
-            ) ?? null,
-        [],
-    );
 
     // the answer's HTML is replaced at each typed word: anchor the panel on
     // the chip now in the page, not on the one that was hovered
     useEnhancedEffect(() => {
-        setAnchor(open === null ? null : chipOf(open));
-    }, [html, open, chipOf]);
+        setAnchor(open === null ? null : chipOf(answerRef.current, open));
+    }, [html, open]);
 
     useEffect(() => {
-        if (panel && focusPanel.current) {
-            focusPanel.current = false;
+        if (panel && focusPanel) {
+            setFocusPanel(false);
             panel.querySelector<HTMLElement>('a')?.focus();
         }
-    }, [panel, focusRequest]);
+    }, [panel, focusPanel]);
 
     const cancelClose = useCallback(() => clearTimeout(closeTimer.current), []);
-    const scheduleClose = useCallback(() => {
-        clearTimeout(closeTimer.current);
-        closeTimer.current = setTimeout(() => setOpen(null), CLOSE_DELAY_MS);
-    }, []);
     useEffect(() => cancelClose, [cancelClose]);
 
-    const show = (group: number) => {
+    // every change of the open group cancels a pending close
+    const openGroup = (group: number | null) => {
         cancelClose();
         setOpen(group);
+    };
+
+    const scheduleClose = () => {
+        cancelClose();
+        closeTimer.current = setTimeout(() => setOpen(null), CLOSE_DELAY_MS);
     };
 
     const closeToChip = () => {
         if (open === null) {
             return;
         }
-        cancelClose();
-        setOpen(null);
+        openGroup(null);
         ignoreFocus.current = true;
-        chipOf(open)?.focus();
+        chipOf(answerRef.current, open)?.focus();
         ignoreFocus.current = false;
     };
 
@@ -139,17 +122,16 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
             : null;
     };
 
-    const handleMouseOver = (event: MouseEvent) => {
-        if (pointerType.current === 'touch') {
-            return;
-        }
+    // a touch screen emulates a hover before a tap: the tap must follow the
+    // chip's link, not open the panel
+    const handlePointerOver = (event: PointerEvent) => {
         const citation = citationOf(event.target);
-        if (citation) {
-            show(groupOf(citation));
+        if (citation && event.pointerType !== 'touch') {
+            openGroup(groupOf(citation));
         }
     };
 
-    const handleMouseOut = (event: MouseEvent) => {
+    const handlePointerOut = (event: PointerEvent) => {
         const citation = citationOf(event.target);
         if (!citation) {
             return;
@@ -161,10 +143,18 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
         scheduleClose();
     };
 
+    const handlePointerDown = (event: PointerEvent) => {
+        tapping.current = event.pointerType === 'touch';
+    };
+
+    const handlePointerCancel = () => {
+        tapping.current = false;
+    };
+
     const handleFocus = (event: FocusEvent) => {
         const citation = citationOf(event.target);
         if (citation && !ignoreFocus.current && !tapping.current) {
-            show(groupOf(citation));
+            openGroup(groupOf(citation));
         }
     };
 
@@ -179,8 +169,7 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
         if (citation && groupOf(citation) === open) {
             return;
         }
-        cancelClose();
-        setOpen(null);
+        openGroup(null);
     };
 
     const handleAnswerBlur = (event: FocusEvent) => {
@@ -195,10 +184,11 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
         // a tap on "+N" opens the panel; one on the chip follows its link
         if (citation && isMore(citation)) {
             event.preventDefault();
-            show(groupOf(citation));
+            openGroup(groupOf(citation));
         }
     };
 
+    // on the answer and on the panel, whose links are not citations
     const handleKeyDown = (event: KeyboardEvent) => {
         if (event.key === 'Escape') {
             closeToChip();
@@ -211,15 +201,8 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
             (event.key === 'Enter' || event.key === ' ')
         ) {
             event.preventDefault();
-            focusPanel.current = true;
-            setFocusRequest((request) => request + 1);
-            show(groupOf(citation));
-        }
-    };
-
-    const handlePanelKeyDown = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') {
-            closeToChip();
+            setFocusPanel(true);
+            openGroup(groupOf(citation));
         }
     };
 
@@ -227,11 +210,10 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
         <Box sx={{ alignSelf: 'flex-start' }}>
             <Box
                 ref={answerRef}
-                onPointerOver={trackPointer}
+                onPointerOver={handlePointerOver}
+                onPointerOut={handlePointerOut}
                 onPointerDown={handlePointerDown}
                 onPointerCancel={handlePointerCancel}
-                onMouseOver={handleMouseOver}
-                onMouseOut={handleMouseOut}
                 onFocus={handleFocus}
                 onBlur={handleAnswerBlur}
                 onClick={handleClick}
@@ -266,10 +248,9 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
             <AiSearchCitationPanel
                 anchor={anchor}
                 documents={open === null ? [] : citations[open] ?? []}
-                toHref={toHref}
                 onMouseEnter={cancelClose}
                 onMouseLeave={scheduleClose}
-                onKeyDown={handlePanelKeyDown}
+                onKeyDown={handleKeyDown}
                 onBlur={handleBlur}
                 panelRef={setPanel}
             />

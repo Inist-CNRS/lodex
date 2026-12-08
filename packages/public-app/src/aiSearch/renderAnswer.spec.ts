@@ -30,9 +30,7 @@ describe('renderAnswer', () => {
 
     it('turns a citation marker into a chip with the document title', () => {
         const html = renderAnswer('Une réponse [uid:/aaa].', documents).html;
-        expect(html).toContain(
-            '<a class="ai-search-citation" href="/uid:/aaa" target="_blank" rel="noopener noreferrer" data-citation="0">Interruption volonta…</a>',
-        );
+        expect(html).toContain('>Interruption volonta…</a>');
         expect(html).not.toContain('[uid:/aaa]');
     });
 

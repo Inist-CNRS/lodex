@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { createBrowserHistory } from 'history';
+import { Router } from 'react-router-dom';
 import type { AiSearchMessage } from '@lodex/common';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import { AiSearchAnswer } from './AiSearchAnswer';
@@ -8,25 +10,6 @@ const documents = [
     { uri: 'uid:/bbb', title: 'Les anneaux de Saturne' },
     { uri: 'uid:/ccc', title: null },
 ];
-
-const renderAnswerOf = (content: string, animate = false) =>
-    render(
-        <TestI18N>
-            <AiSearchAnswer
-                animate={animate}
-                message={
-                    {
-                        id: 'a1',
-                        role: 'assistant',
-                        status: 'done',
-                        createdAt: '2026-12-08T10:00:00.000Z',
-                        content,
-                        documents,
-                    } as AiSearchMessage
-                }
-            />
-        </TestI18N>,
-    );
 
 const answerMessage = (id: string, content: string) =>
     ({
@@ -38,16 +21,40 @@ const answerMessage = (id: string, content: string) =>
         documents,
     }) as AiSearchMessage;
 
+// the public site's router, with the base of an instance
+const renderAnswers = (contents: string[], animate = false) =>
+    render(
+        <Router history={createBrowserHistory({ basename: '/instance/t1' })}>
+            <TestI18N>
+                {contents.map((content, index) => (
+                    <AiSearchAnswer
+                        key={index}
+                        animate={animate}
+                        message={answerMessage(`a${index}`, content)}
+                    />
+                ))}
+            </TestI18N>
+        </Router>,
+    );
+
+const renderAnswerOf = (content: string, animate = false) =>
+    renderAnswers([content], animate);
+
 // jsdom has no PointerEvent: a plain event carrying the pointer type
 const firePointer = (
     element: Element,
-    type: 'pointerover' | 'pointerdown',
-    pointerType: string,
+    type: 'pointerover' | 'pointerout' | 'pointerdown',
+    pointerType = 'mouse',
+    relatedTarget: Element | null = null,
 ) => {
     const event = new Event(type, { bubbles: true });
     Object.defineProperty(event, 'pointerType', { value: pointerType });
+    Object.defineProperty(event, 'relatedTarget', { value: relatedTarget });
     fireEvent(element, event);
 };
+const hover = (element: Element) => firePointer(element, 'pointerover');
+const leave = (element: Element, to: Element = document.body) =>
+    firePointer(element, 'pointerout', 'mouse', to);
 
 const chip = (name: string) => screen.getByRole('link', { name });
 const wait = (ms: number) =>
@@ -61,7 +68,7 @@ describe('AiSearchAnswer citations', () => {
 
     it('opens the panel of a single chip on hover, with its title and uri', () => {
         renderAnswerOf('Texte [uid:/aaa].');
-        fireEvent.mouseOver(chip('Interruption volonta…'));
+        hover(chip('Interruption volonta…'));
         const dialog = screen.getByRole('dialog');
         expect(within(dialog).getByRole('link')).toHaveTextContent(
             'Interruption volontaire de grossesse',
@@ -71,7 +78,7 @@ describe('AiSearchAnswer citations', () => {
 
     it('lists every resource of a group when hovering "+N"', () => {
         renderAnswerOf('Texte [uid:/aaa] [uid:/bbb] [uid:/ccc].');
-        fireEvent.mouseOver(screen.getByText('+2'));
+        hover(screen.getByText('+2'));
         expect(
             within(screen.getByRole('dialog')).getAllByRole('link'),
         ).toHaveLength(3);
@@ -80,8 +87,8 @@ describe('AiSearchAnswer citations', () => {
     it('keeps the panel open when the mouse moves from the chip to the panel', () => {
         renderAnswerOf('Texte [uid:/aaa].');
         const link = chip('Interruption volonta…');
-        fireEvent.mouseOver(link);
-        fireEvent.mouseOut(link, { relatedTarget: document.body });
+        hover(link);
+        leave(link);
         fireEvent.mouseEnter(screen.getByRole('dialog'));
         wait(300);
         expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -94,8 +101,8 @@ describe('AiSearchAnswer citations', () => {
     it('closes the panel shortly after the mouse leaves the chip', () => {
         renderAnswerOf('Texte [uid:/aaa].');
         const link = chip('Interruption volonta…');
-        fireEvent.mouseOver(link);
-        fireEvent.mouseOut(link, { relatedTarget: document.body });
+        hover(link);
+        leave(link);
         wait(100);
         expect(screen.getByRole('dialog')).toBeInTheDocument();
         wait(200);
@@ -104,8 +111,8 @@ describe('AiSearchAnswer citations', () => {
 
     it('switches to another group when hovering its chip', () => {
         renderAnswerOf('A [uid:/aaa]. B [uid:/bbb].');
-        fireEvent.mouseOver(chip('Interruption volonta…'));
-        fireEvent.mouseOver(chip('Les anneaux de Satur…'));
+        hover(chip('Interruption volonta…'));
+        hover(chip('Les anneaux de Satur…'));
         const dialogs = screen.getAllByRole('dialog');
         expect(dialogs).toHaveLength(1);
         expect(dialogs[0]).toHaveTextContent('Les anneaux de Saturne');
@@ -168,7 +175,7 @@ describe('AiSearchAnswer citations', () => {
         wait(40);
         wait(40);
         wait(40);
-        fireEvent.mouseOver(chip('Interruption volonta…'));
+        hover(chip('Interruption volonta…'));
         wait(40);
         wait(40);
         const dialog = screen.getByRole('dialog');
@@ -181,16 +188,7 @@ describe('AiSearchAnswer citations', () => {
     });
 
     it('closes the panel of an answer when the focus goes to the chip of the same index in another answer', () => {
-        render(
-            <TestI18N>
-                <AiSearchAnswer
-                    message={answerMessage('a1', 'X [uid:/aaa].')}
-                />
-                <AiSearchAnswer
-                    message={answerMessage('a2', 'Y [uid:/bbb].')}
-                />
-            </TestI18N>,
-        );
+        renderAnswers(['X [uid:/aaa].', 'Y [uid:/bbb].']);
         act(() => chip('Interruption volonta…').focus());
         const inPanel = within(screen.getByRole('dialog')).getByRole('link');
         act(() => inPanel.focus());
@@ -201,21 +199,12 @@ describe('AiSearchAnswer citations', () => {
     });
 
     it('closes the panel of an answer when the mouse goes to the chip of the same index in another answer', () => {
-        render(
-            <TestI18N>
-                <AiSearchAnswer
-                    message={answerMessage('a1', 'X [uid:/aaa].')}
-                />
-                <AiSearchAnswer
-                    message={answerMessage('a2', 'Y [uid:/bbb].')}
-                />
-            </TestI18N>,
-        );
+        renderAnswers(['X [uid:/aaa].', 'Y [uid:/bbb].']);
         const first = chip('Interruption volonta…');
         const second = chip('Les anneaux de Satur…');
-        fireEvent.mouseOver(first);
-        fireEvent.mouseOut(first, { relatedTarget: second });
-        fireEvent.mouseOver(second);
+        hover(first);
+        leave(first, second);
+        hover(second);
         wait(300);
         const dialogs = screen.getAllByRole('dialog');
         expect(dialogs).toHaveLength(1);
@@ -252,13 +241,14 @@ describe('AiSearchAnswer citations', () => {
         );
     });
 
-    it('opens the panel on hover again once a mouse is used', () => {
+    it('links the chip and the panel to the resource, under the base of the site', () => {
         renderAnswerOf('Texte [uid:/aaa].');
         const link = chip('Interruption volonta…');
-        firePointer(link, 'pointerover', 'touch');
-        firePointer(link, 'pointerover', 'mouse');
-        fireEvent.mouseOver(link);
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(link).toHaveAttribute('href', '/instance/t1/uid:/aaa');
+        hover(link);
+        expect(
+            within(screen.getByRole('dialog')).getByRole('link'),
+        ).toHaveAttribute('href', '/instance/t1/uid:/aaa');
     });
 
     it('gives "+N" the translated label', () => {
@@ -272,7 +262,7 @@ describe('AiSearchAnswer citations', () => {
 
     it('shows the uri of a chip without title, once, in the panel', () => {
         renderAnswerOf('Texte [uid:/ccc].');
-        fireEvent.mouseOver(chip('uid:/ccc'));
+        hover(chip('uid:/ccc'));
         expect(
             within(screen.getByRole('dialog')).getAllByText('uid:/ccc'),
         ).toHaveLength(1);

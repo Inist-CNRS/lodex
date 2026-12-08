@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createMemoryHistory } from 'history';
+import { Router } from 'react-router-dom';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import fetch from '@lodex/frontend-common/fetch/fetch';
 import { AiSearchPage } from './AiSearchPage';
@@ -78,11 +80,13 @@ const renderPage = () => {
         logger: { log: () => {}, warn: console.warn, error: () => {} },
     });
     return render(
-        <TestI18N>
-            <QueryClientProvider client={queryClient}>
-                <AiSearchPage />
-            </QueryClientProvider>
-        </TestI18N>,
+        <Router history={createMemoryHistory()}>
+            <TestI18N>
+                <QueryClientProvider client={queryClient}>
+                    <AiSearchPage />
+                </QueryClientProvider>
+            </TestI18N>
+        </Router>,
     );
 };
 

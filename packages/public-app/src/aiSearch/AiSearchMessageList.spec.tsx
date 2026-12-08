@@ -1,4 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
+import { createMemoryHistory } from 'history';
+import { Router } from 'react-router-dom';
 import type { AiSearchMessage } from '@lodex/common';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import { AiSearchMessageList } from './AiSearchMessageList';
@@ -9,12 +11,14 @@ const renderList = (
     locale: 'en' | 'fr' = 'en',
 ) =>
     render(
-        <TestI18N locale={locale}>
-            <AiSearchMessageList
-                messages={messages}
-                animateMessageId={animateMessageId}
-            />
-        </TestI18N>,
+        <Router history={createMemoryHistory()}>
+            <TestI18N locale={locale}>
+                <AiSearchMessageList
+                    messages={messages}
+                    animateMessageId={animateMessageId}
+                />
+            </TestI18N>
+        </Router>,
     );
 
 const answer = (overrides: Partial<AiSearchMessage>): AiSearchMessage => ({
