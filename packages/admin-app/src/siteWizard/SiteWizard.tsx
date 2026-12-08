@@ -186,6 +186,8 @@ const DataStepContent = ({ state, onChange, model }: StepProps) => (
         onUrlChange={(url) => onChange({ url })}
         text={state.text}
         onTextChange={(text) => onChange({ text })}
+        // the zip loader reads ISTEX archives only: another file hangs it
+        acceptedFiles={model?.loader === 'zip' ? ['.zip'] : undefined}
     />
 );
 

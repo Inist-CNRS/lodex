@@ -1733,6 +1733,7 @@ Ex : https://api.openalex.org/works?filter=authorships.institutions.id:I12953458
 "upload_browse"	"browse"	"parcourez"
 "upload_formats_limit"	"CSV, TSV, JSON, XML… (%{limit} GB maximum in total)"	"CSV, TSV, JSON, XML… (%{limit} Go maximum au total)"
 "upload_max_size"	"%{limit} GB maximum"	"%{limit} Go maximum"
+"upload_file_not_accepted"	"File not accepted: %{files}. Expected format: %{formats}"	"Fichier refusé : %{files}. Format attendu : %{formats}"
 "loader_unknown_format"	"Unknown format: choose a loader"	"Format non reconnu : choisissez un loader"
 "loader_mixed_formats"	"Files of different formats: choose a loader"	"Fichiers de formats différents : choisissez un loader"
 "precomputed_no_response"	"No response from the web service within the allowed time"	"Pas de réponse du web service dans le délai imparti"
