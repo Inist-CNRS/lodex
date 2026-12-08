@@ -72,11 +72,6 @@ export const AppComponent = ({ children, tenant }: AppComponentProps) => {
                 <style type="text/css">{`
                 html, body { height: 100%; background: #efefef }
                 #root { height: 100%; }
-                /* stacked notifications keep the width of their message */
-                .Toastify__toast-container .Toastify__toast--stacked { width: fit-content; }
-                /* a text message is a bare text node, which the library's
-                   rule hiding the notifications behind the newest misses */
-                .Toastify__toast--stacked[data-collapsed='true']:not(:last-child) { color: transparent; }
             `}</style>
             </Helmet>
             {/*
@@ -111,17 +106,13 @@ export const AppComponent = ({ children, tenant }: AppComponentProps) => {
                         draggable
                         pauseOnHover
                         theme="colored"
-                        // several notifications pile up, hovering spreads them
-                        stacked
                         // as wide as its message, up to 420px for long errors.
                         // The cap is on the container: the error toasts of
-                        // `@lodex/common` replace `toastStyle` with their own.
-                        // A width, not a max: stacked notifications are
-                        // absolute, a `fit-content` container would be empty
+                        // `@lodex/common` replace `toastStyle` with their own
                         style={
                             {
                                 '--toastify-toast-width': 'fit-content',
-                                width: 'min(420px, 100vw)',
+                                maxWidth: 420,
                             } as React.CSSProperties
                         }
                     />
