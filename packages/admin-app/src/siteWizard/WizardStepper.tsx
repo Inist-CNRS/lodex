@@ -88,6 +88,8 @@ export const WizardStepper = ({
                                     ...(isClickable && {
                                         width: '100%',
                                         textAlign: 'left',
+                                        // a ButtonBase centres its content
+                                        justifyContent: 'flex-start',
                                         '&:hover': {
                                             backgroundColor:
                                                 theme.palette.action.hover,
