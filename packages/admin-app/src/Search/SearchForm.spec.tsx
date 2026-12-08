@@ -1,27 +1,28 @@
 import { SearchForm, type SearchFormProps } from './SearchForm';
+// @ts-expect-error TS7016
+import { StyleSheetTestUtils } from 'aphrodite';
 
-import { Overview, toast } from '@lodex/common';
+import { Overview } from '@lodex/common';
 import { I18NContext } from '@lodex/frontend-common/i18n/I18NContext.tsx';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
+import { fireEvent, waitFor, within } from '@testing-library/dom';
 import fieldApi from '../api/field';
 import { render } from '../test-utils';
 
 jest.mock('../api/field', () => ({
     patchSearchableFields: jest.fn(),
     patchOverview: jest.fn(),
-    patchField: jest.fn(),
-}));
-
-jest.mock('@lodex/common', () => ({
-    ...jest.requireActual('@lodex/common'),
-    toast: jest.fn(),
+    patchSortOrder: jest.fn(),
 }));
 
 // eslint-disable-next-line react/display-name
 jest.mock('@lodex/frontend-common/fields/FieldRepresentation', () => () => (
     <div>FieldRepresentation</div>
 ));
+
+// the result preview card uses aphrodite, which injects styles after the test
+beforeEach(() => StyleSheetTestUtils.suppressStyleInjection());
+afterEach(() => StyleSheetTestUtils.clearBufferAndResumeStyleInjection());
 
 function TestSearchForm(props: SearchFormProps) {
     return (
@@ -30,65 +31,6 @@ function TestSearchForm(props: SearchFormProps) {
         </QueryClientProvider>
     );
 }
-
-describe('handleSearchInFieldsChange', () => {
-    it('should call fieldApi.patchSearchableFields with correct parameters', async () => {
-        const fields = [
-            {
-                _id: '1',
-                label: 'abstract',
-                name: 'abstract',
-                scope: 'document',
-            },
-            { _id: '2', label: 'test2', name: 'test2', scope: 'document' },
-        ];
-
-        const polyglot = {
-            translate: jest.fn().mockReturnValue('searchable_success'),
-            locale: 'en' as const,
-            setLanguage: jest.fn(),
-        };
-
-        // @ts-expect-error TS2339
-        fieldApi.patchSearchableFields.mockResolvedValue(true);
-
-        const screen = render(
-            <I18NContext.Provider value={polyglot}>
-                <TestSearchForm loadField={jest.fn()} fields={fields} />
-            </I18NContext.Provider>,
-        );
-
-        const autocomplete = screen.getByTestId(
-            'autocomplete_search_in_fields',
-        );
-        const input = within(autocomplete).getByRole('combobox');
-
-        await waitFor(() => {
-            autocomplete.focus();
-        });
-
-        await waitFor(() => {
-            fireEvent.change(input, { target: { value: 'a' } });
-        });
-
-        await waitFor(() => {
-            fireEvent.keyDown(autocomplete, { key: 'ArrowDown' });
-        });
-
-        await waitFor(() => {
-            fireEvent.keyDown(autocomplete, { key: 'Enter' });
-        });
-
-        expect(fieldApi.patchSearchableFields).toHaveBeenCalledWith([
-            {
-                _id: '1',
-                label: 'abstract',
-                name: 'abstract',
-                scope: 'document',
-            },
-        ]);
-    });
-});
 
 describe('saveSyndication', () => {
     it('should call fieldApi.patchOverview when update title syndication', async () => {
@@ -306,63 +248,190 @@ describe('saveSyndication', () => {
     });
 });
 
-describe('facets', () => {
+describe('sort order', () => {
     const fields = [
-        { _id: '1', label: 'abstract', name: 'abst', scope: 'collection' },
+        { _id: '1', label: 'abstract', name: 'abstract', scope: 'document' },
+    ];
+
+    beforeEach(() => {
+        // @ts-expect-error TS2339
+        fieldApi.patchSortOrder.mockReset();
+        // @ts-expect-error TS2339
+        fieldApi.patchSortOrder.mockResolvedValue({ ok: true });
+    });
+
+    it('saves the order of the clicked button', async () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: '↓ desc' }));
+
+        await waitFor(() => {
+            expect(fieldApi.patchSortOrder).toHaveBeenCalledWith({
+                sortOrder: 'desc',
+            });
+        });
+    });
+
+    it('keeps the order when the selected button is clicked again', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: '↑ asc' }));
+
+        expect(fieldApi.patchSortOrder).not.toHaveBeenCalled();
+        expect(
+            screen
+                .getByRole('button', { name: '↑ asc' })
+                .getAttribute('aria-pressed'),
+        ).toBe('true');
+    });
+});
+
+describe('result display', () => {
+    const fields = [
+        {
+            _id: '1',
+            label: 'Titre',
+            name: 'Q98n',
+            scope: 'collection',
+            overview: Overview.RESOURCE_TITLE,
+        },
+    ];
+
+    it('shows the field of a slot with its code apart', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+        const titleSlot = screen.getByTestId(
+            `autocomplete_search_syndication_${Overview.RESOURCE_TITLE}`,
+        );
+
+        expect(
+            (within(titleSlot).getByRole('combobox') as HTMLInputElement).value,
+        ).toBe('Titre');
+        expect(within(titleSlot).getByText('Q98n')).toBeTruthy();
+    });
+
+    it('labels each slot outside its field', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+
+        expect(screen.getByLabelText('slot_title')).toBe(
+            within(
+                screen.getByTestId(
+                    `autocomplete_search_syndication_${Overview.RESOURCE_TITLE}`,
+                ),
+            ).getByRole('combobox'),
+        );
+        expect(screen.getByLabelText('resource_sort_default')).toBe(
+            within(
+                screen.getByTestId('autocomplete_resource_sort_field'),
+            ).getByRole('combobox'),
+        );
+        expect(screen.container.querySelector('.MuiInputLabel-root')).toBe(
+            null,
+        );
+    });
+
+    it('sorts by relevance when no sort field is chosen', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+
+        expect(
+            within(screen.getByTestId('autocomplete_resource_sort_field'))
+                .getByRole('combobox')
+                .getAttribute('placeholder'),
+        ).toBe('resource_sort_none');
+    });
+});
+
+describe('side menu', () => {
+    const fields = [
+        {
+            _id: '1',
+            label: 'Titre',
+            name: 'Q98n',
+            scope: 'collection',
+            overview: Overview.RESOURCE_TITLE,
+            searchable: true,
+        },
         {
             _id: '2',
-            label: 'year',
-            name: 'year',
+            label: 'Note',
+            name: 'bZE+',
             scope: 'collection',
             isFacet: true,
         },
     ];
 
     beforeEach(() => {
-        jest.clearAllMocks();
+        Element.prototype.scrollIntoView = jest.fn();
     });
 
-    it('shows the page title and how many facets are on', () => {
-        render(<TestSearchForm loadField={jest.fn()} fields={fields} />);
+    it('sums up each section under its title', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+        const nav = screen.getByRole('navigation');
 
         expect(
-            screen.getByRole('heading', { level: 1, name: 'search_page' }),
-        ).toBeInTheDocument();
+            within(nav).getByText(
+                'search_menu_fields_summary+{"count":2,"search":1,"facets":1}',
+            ),
+        ).toBeTruthy();
         expect(
-            screen.getByRole('region', { name: 'facets 1' }),
-        ).toBeInTheDocument();
+            within(nav).getByText(
+                'search_menu_result_summary+{"count":1,"sort":"sort_relevance"}',
+            ),
+        ).toBeTruthy();
     });
 
-    it('turns a field into a facet', async () => {
-        // @ts-expect-error TS2339
-        fieldApi.patchField.mockResolvedValue(true);
-        render(<TestSearchForm loadField={jest.fn()} fields={fields} />);
-
-        const facets = screen.getByRole('region', { name: 'facets 1' });
-        fireEvent.click(within(facets).getAllByRole('checkbox')[0]);
-
-        await waitFor(() =>
-            expect(fieldApi.patchField).toHaveBeenCalledWith({
-                _id: '1',
-                isFacet: true,
-            }),
+    it('marks the clicked section as the current one', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
         );
-        expect(within(facets).getAllByRole('checkbox')[0]).toBeChecked();
+        const [fieldsEntry, resultEntry] = within(
+            screen.getByRole('navigation'),
+        ).getAllByRole('button');
+        expect(fieldsEntry.getAttribute('aria-current')).toBe('true');
+
+        fireEvent.click(resultEntry);
+
+        expect(resultEntry.getAttribute('aria-current')).toBe('true');
+        expect(fieldsEntry.getAttribute('aria-current')).toBe(null);
+    });
+});
+
+describe('page layout', () => {
+    it('puts the page title beside the menu, not above it', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={[]} />,
+        );
+        const title = screen.getByRole('heading', { level: 1 });
+
+        expect(title.textContent).toBe('search_page');
+        expect(
+            screen.getByRole('navigation').compareDocumentPosition(title) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
     });
 
-    it('unticks the facet again when the save fails', async () => {
-        // @ts-expect-error TS2339
-        fieldApi.patchField.mockResolvedValue(null);
-        render(<TestSearchForm loadField={jest.fn()} fields={fields} />);
-
-        const facets = screen.getByRole('region', { name: 'facets 1' });
-        fireEvent.click(within(facets).getAllByRole('checkbox')[0]);
-
-        await waitFor(() =>
-            expect(toast).toHaveBeenCalledWith('facet_error', {
-                type: 'error',
-            }),
+    it('titles each section outside its box', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={[]} />,
         );
-        expect(within(facets).getAllByRole('checkbox')[0]).not.toBeChecked();
+
+        ['search_fields_section', 'result_display_section'].forEach((name) =>
+            expect(
+                screen
+                    .getByRole('heading', { level: 2, name })
+                    .closest('.MuiPaper-root'),
+            ).toBe(null),
+        );
     });
 });

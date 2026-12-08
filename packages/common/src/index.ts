@@ -31,3 +31,4 @@ export * from './uris';
 export * from './validateFields';
 export * from './siteGeneration';
 export * from './resourcesExport';
+export * from './aiSearch';

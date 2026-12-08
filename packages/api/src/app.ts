@@ -55,17 +55,6 @@ ezs.settings.cacheDelay = config.get('ezs.cacheDelay');
 // the ezs cache was created on import with EZS_CACHE_DELAY (1 hour by
 // default): the setting above does not reach it
 ezs.getCache().maxAge = Number(config.get('ezs.cacheDelay')) * 1000;
-// ezs adds the folder of each script it reads to the paths where it looks for
-// its plugins, even when it is already there: the scripts read on import add
-// about a hundred, and each plugin lookup tries every one of them (10 s)
-const ezsPaths: string[] = ezs.getPath();
-ezsPaths.splice(0, ezsPaths.length, ...new Set(ezsPaths));
-const addEzsPath = ezs.addPath;
-ezs.addPath = (path: string) => {
-    if (!ezsPaths.includes(path)) {
-        addEzsPath(path);
-    }
-};
 ezs.settings.mainStatement = config.get('ezs.mainStatement.workers');
 ezs.settings.encoding = config.get('ezs.encoding');
 ezs.use(Basics);
@@ -112,6 +101,18 @@ process.on('SIGTERM', () => {
 // https://github.com/ljharb/qs#parsing-arrays
 // @ts-expect-error The third argument of koaQs is not defined in the type definition, but it is supported.
 const app = koaQs(new Koa(), 'extended', { arrayLimit: 1000 });
+
+// Lodex is expected to run behind reverse proxies (ezmaster): ctx.ip is the
+// client address they appended to X-Forwarded-For, not a proxy's (the AI
+// search rate limit counts per ip). Only the last `proxyHops` addresses are
+// trusted (one per proxy, default 1): the ones before are sent by the client
+// and could be forged. With no proxy in front, set it to 0: X-Forwarded-For
+// is then ignored, since the client could write anything in it.
+const proxyHops = Number(config.get('proxyHops'));
+app.proxy = proxyHops > 0;
+if (app.proxy) {
+    app.maxIpsCount = proxyHops;
+}
 
 // names the request in the blocked event loop reports (no query string: it
 // can hold tokens)

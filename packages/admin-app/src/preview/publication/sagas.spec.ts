@@ -93,7 +93,7 @@ describe('publication saga', () => {
             );
         });
 
-        it('should put an empty preview if no fields returned', () => {
+        it('should put an empty preview and end if no fields returned', () => {
             const it = handleComputePublicationPreview();
             expect(it.next().value).toEqual(select(fromFields.getFields));
             expect(it.next([]).value).toEqual(
@@ -105,7 +105,7 @@ describe('publication saga', () => {
             expect(it.next().done).toBe(true);
         });
 
-        it('should put an empty preview if no lines returned', () => {
+        it('should put an empty preview and end if no lines returned', () => {
             const it = handleComputePublicationPreview();
             expect(it.next().value).toEqual(select(fromFields.getFields));
             expect(it.next(fields).value).toEqual(

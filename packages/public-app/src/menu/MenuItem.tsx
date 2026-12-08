@@ -1,11 +1,16 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import get from 'lodash/get';
 import { lazyComponent } from '@lodex/frontend-common/utils/lazyComponent';
 import classnames from 'classnames';
 import { Link, NavLink } from 'react-router-dom';
 
 import stylesToClassname from '@lodex/frontend-common/utils/stylesToClassName';
-import { ADMIN_ROLE, extractTenantFromUrl } from '@lodex/common';
+import {
+    ADMIN_ROLE,
+    AI_SEARCH_MENU_ROLE,
+    extractTenantFromUrl,
+} from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { ErrorBoundary } from '../ErrorBoundary';
 import type { ChangeEvent } from 'react';
@@ -57,6 +62,18 @@ const styles = stylesToClassname(
             margin: '0',
             height: '34px',
         },
+        // a Material icon has margins in its box: drawn larger to look the
+        // same size as the Font Awesome ones
+        menuItemMaterialIcon: {
+            margin: '-3px 0',
+            width: '40px',
+            height: '40px',
+        },
+        // a short label kept on one line ("Recherche IA")
+        noWrap: {
+            maxWidth: 'none',
+            whiteSpace: 'nowrap',
+        },
     },
     'menu-item',
 );
@@ -98,8 +115,20 @@ const MenuFontAwesomeIcon = lazyComponent(
     { fallback: null },
 );
 
+// Material icons available by name in the menu config, besides Font Awesome
+const MATERIAL_ICONS = {
+    AutoAwesome: AutoAwesomeIcon,
+};
+
 // @ts-expect-error TS7006
 const getIcon = (icon) => {
+    const MaterialIcon = MATERIAL_ICONS[icon as keyof typeof MATERIAL_ICONS];
+    if (MaterialIcon) {
+        return (
+            // @ts-expect-error TS2339
+            <MaterialIcon className={styles.menuItemMaterialIcon} />
+        );
+    }
     // Font Awesome icon names (faHome), otherwise an image url
     if (/^fa[A-Z0-9]\w*$/.test(icon)) {
         // a failed icon chunk must not take down the whole menu
@@ -119,6 +148,7 @@ export type ConfigRole =
     | 'resources'
     | 'advanced'
     | 'graphs'
+    | typeof AI_SEARCH_MENU_ROLE
     | 'search'
     | 'admin'
     | 'sign-in'
@@ -223,6 +253,27 @@ const MenuItem = ({
                         {label}
                     </NavLink>
                 )
+            );
+        case AI_SEARCH_MENU_ROLE:
+            return (
+                <NavLink
+                    to="/ai-search"
+                    onClick={onClick(config.role)}
+                    className={classnames(
+                        'nav-item',
+                        // @ts-expect-error TS2339
+                        styles.menuItem,
+                        // @ts-expect-error TS2339
+                        styles.link,
+                        // @ts-expect-error TS2339
+                        styles.noWrap,
+                    )}
+                    // @ts-expect-error TS2339
+                    activeClassName={styles.active}
+                >
+                    {icon}
+                    {label}
+                </NavLink>
             );
         case 'search':
             return (

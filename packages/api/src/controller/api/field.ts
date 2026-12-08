@@ -197,7 +197,8 @@ export const patchSearchableFields = async (ctx: any) => {
         );
 
         await indexSearchableFields(ctx);
-        ctx.body = 'ok';
+        // json: the admin reads the answer as json, a plain 'ok' fails to parse
+        ctx.body = { ok: true };
     } catch (error) {
         ctx.status = 403;
         // @ts-expect-error TS(2571): Object is of type 'unknown'.

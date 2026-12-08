@@ -34,7 +34,7 @@ describe('ModelDetails', () => {
             <ModelDetails
                 model={{
                     ...model,
-                    screenshot: 'http://a.png',
+                    id: 'hal2lodex',
                     doc: 'http://a.doc',
                     demo: 'http://a.demo',
                 }}
@@ -42,7 +42,7 @@ describe('ModelDetails', () => {
         );
         expect(
             screen.getByRole('img', { name: 'site_wizard_screenshot_alt' }),
-        ).toHaveAttribute('src', 'http://a.png');
+        ).toHaveAttribute('src', 'file-stub');
         for (const [name, href] of [
             ['site_wizard_documentation_link', 'http://a.doc'],
             ['site_wizard_demo_link', 'http://a.demo'],

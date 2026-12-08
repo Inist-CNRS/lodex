@@ -48,13 +48,18 @@ export const stackedFieldsSx = {
     '& .MuiTypography-h3': { fontSize: 13, fontWeight: 500 },
 };
 
+// The frame of the cards of the redesign, on the white page
+export const sectionCardSx = {
+    borderRadius: 2.5,
+    backgroundColor: 'common.white',
+};
+
 // A card holding the stacked sections of a form (enrichment, precomputed, config…)
 export const FormSections = ({ children }: { children: ReactNode }) => (
     <Paper
         variant="outlined"
         sx={{
-            borderRadius: 2.5,
-            backgroundColor: 'common.white',
+            ...sectionCardSx,
             '& > section + section': {
                 borderTop: 1,
                 borderColor: 'divider',
