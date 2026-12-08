@@ -1,9 +1,35 @@
-import { useCallback, useMemo } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type FocusEvent,
+    type KeyboardEvent,
+    type MouseEvent,
+} from 'react';
 import { Box } from '@mui/material';
+// a layout effect in the browser, a plain effect on the server
+import { unstable_useEnhancedEffect as useEnhancedEffect } from '@mui/material/utils';
 import { useHistory } from 'react-router-dom';
 import type { AiSearchMessage } from '@lodex/common';
+import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { AiSearchCitationPanel } from './AiSearchCitationPanel';
 import { renderAnswer } from './renderAnswer';
 import { useTypewriter } from './useTypewriter';
+
+// time to move the mouse from a chip to its panel
+const CLOSE_DELAY_MS = 200;
+
+// the chip or "+N" of a citation group, around an event target
+const citationOf = (target: EventTarget | null): Element | null =>
+    target instanceof Element ? target.closest('[data-citation]') : null;
+
+const groupOf = (element: Element): number =>
+    Number(element.getAttribute('data-citation'));
+
+const isMore = (element: Element) =>
+    element.classList.contains('ai-search-citation-more');
 
 type AiSearchAnswerProps = {
     message: AiSearchMessage;
@@ -11,6 +37,7 @@ type AiSearchAnswerProps = {
 };
 
 export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
+    const { translate } = useTranslate();
     const revealed = useTypewriter(message.content, !!animate);
     // undefined outside a Router (unit tests): the bare path then
     const history = useHistory();
@@ -19,40 +46,201 @@ export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
         [history],
     );
     // renderAnswer escapes every text: its output is the only HTML injected
-    const { html } = useMemo(
-        () => renderAnswer(revealed, message.documents ?? [], { toHref }),
-        [revealed, message.documents, toHref],
+    const moreLabel = translate('ai_search_show_cited_sources');
+    const { html, citations } = useMemo(
+        () =>
+            renderAnswer(revealed, message.documents ?? [], {
+                toHref,
+                moreLabel,
+            }),
+        [revealed, message.documents, toHref, moreLabel],
     );
 
+    // the group whose panel is open
+    const [open, setOpen] = useState<number | null>(null);
+    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+    const answerRef = useRef<HTMLDivElement>(null);
+    // state, not a ref: the Popper mounts the panel one render after opening
+    const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+    const closeTimer = useRef<ReturnType<typeof setTimeout>>();
+    // opened from the keyboard: the focus goes to the panel's first link
+    // (the panel may already be open: focusing "+N" opens it)
+    const focusPanel = useRef(false);
+    const [focusRequest, setFocusRequest] = useState(0);
+    // the focus given back to a chip on Escape must not reopen its panel
+    const ignoreFocus = useRef(false);
+
+    const chipOf = useCallback(
+        (group: number) =>
+            answerRef.current?.querySelector<HTMLElement>(
+                `.ai-search-citation[data-citation="${group}"]`,
+            ) ?? null,
+        [],
+    );
+
+    // the answer's HTML is replaced at each typed word: anchor the panel on
+    // the chip now in the page, not on the one that was hovered
+    useEnhancedEffect(() => {
+        setAnchor(open === null ? null : chipOf(open));
+    }, [html, open, chipOf]);
+
+    useEffect(() => {
+        if (panel && focusPanel.current) {
+            focusPanel.current = false;
+            panel.querySelector<HTMLElement>('a')?.focus();
+        }
+    }, [panel, focusRequest]);
+
+    const cancelClose = useCallback(() => clearTimeout(closeTimer.current), []);
+    const scheduleClose = useCallback(() => {
+        clearTimeout(closeTimer.current);
+        closeTimer.current = setTimeout(() => setOpen(null), CLOSE_DELAY_MS);
+    }, []);
+    useEffect(() => cancelClose, [cancelClose]);
+
+    const show = (group: number) => {
+        cancelClose();
+        setOpen(group);
+    };
+
+    const closeToChip = () => {
+        if (open === null) {
+            return;
+        }
+        cancelClose();
+        setOpen(null);
+        ignoreFocus.current = true;
+        chipOf(open)?.focus();
+        ignoreFocus.current = false;
+    };
+
+    const handleMouseOver = (event: MouseEvent) => {
+        const citation = citationOf(event.target);
+        if (citation) {
+            show(groupOf(citation));
+        }
+    };
+
+    const handleMouseOut = (event: MouseEvent) => {
+        const citation = citationOf(event.target);
+        if (!citation) {
+            return;
+        }
+        const next = citationOf(event.relatedTarget);
+        if (next && groupOf(next) === groupOf(citation)) {
+            return;
+        }
+        scheduleClose();
+    };
+
+    const handleFocus = (event: FocusEvent) => {
+        const citation = citationOf(event.target);
+        if (citation && !ignoreFocus.current) {
+            show(groupOf(citation));
+        }
+    };
+
+    // the focus left a chip or the panel: closed, unless it went to the
+    // other one
+    const handleBlur = (event: FocusEvent) => {
+        const next = event.relatedTarget as Node | null;
+        if (next && panel?.contains(next)) {
+            return;
+        }
+        const citation = citationOf(next);
+        if (citation && groupOf(citation) === open) {
+            return;
+        }
+        cancelClose();
+        setOpen(null);
+    };
+
+    const handleAnswerBlur = (event: FocusEvent) => {
+        if (citationOf(event.target)) {
+            handleBlur(event);
+        }
+    };
+
+    const handleClick = (event: MouseEvent) => {
+        const citation = citationOf(event.target);
+        // a tap on "+N" opens the panel; one on the chip follows its link
+        if (citation && isMore(citation)) {
+            event.preventDefault();
+            show(groupOf(citation));
+        }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+            closeToChip();
+            return;
+        }
+        const citation = citationOf(event.target);
+        if (
+            citation &&
+            isMore(citation) &&
+            (event.key === 'Enter' || event.key === ' ')
+        ) {
+            event.preventDefault();
+            focusPanel.current = true;
+            setFocusRequest((request) => request + 1);
+            show(groupOf(citation));
+        }
+    };
+
+    const handlePanelKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+            closeToChip();
+        }
+    };
+
     return (
-        <Box
-            aria-live="polite"
-            // screen readers wait for the whole answer instead of each word
-            aria-busy={revealed !== message.content}
-            sx={{
-                alignSelf: 'flex-start',
-                overflowWrap: 'anywhere',
-                '& > :first-of-type': { marginTop: 0 },
-                '& > :last-child': { marginBottom: 0 },
-                '& .ai-search-citation': {
-                    display: 'inline-block',
-                    verticalAlign: 'baseline',
-                    margin: '0 4px',
-                    padding: '0 8px',
-                    borderRadius: '12px',
-                    bgcolor: 'grey.200',
-                    color: 'text.secondary',
-                    fontSize: '0.75rem',
-                    textDecoration: 'none',
-                    cursor: 'pointer',
-                },
-                '& .ai-search-citation-more': {
-                    color: 'text.secondary',
-                    fontSize: '0.75rem',
-                    cursor: 'pointer',
-                },
-            }}
-            dangerouslySetInnerHTML={{ __html: html }}
-        />
+        <Box sx={{ alignSelf: 'flex-start' }}>
+            <Box
+                ref={answerRef}
+                onMouseOver={handleMouseOver}
+                onMouseOut={handleMouseOut}
+                onFocus={handleFocus}
+                onBlur={handleAnswerBlur}
+                onClick={handleClick}
+                onKeyDown={handleKeyDown}
+                aria-live="polite"
+                // screen readers wait for the whole answer instead of each word
+                aria-busy={revealed !== message.content}
+                sx={{
+                    overflowWrap: 'anywhere',
+                    '& > :first-of-type': { marginTop: 0 },
+                    '& > :last-child': { marginBottom: 0 },
+                    '& .ai-search-citation': {
+                        display: 'inline-block',
+                        verticalAlign: 'baseline',
+                        margin: '0 4px',
+                        padding: '0 8px',
+                        borderRadius: '12px',
+                        bgcolor: 'grey.200',
+                        color: 'text.secondary',
+                        fontSize: '0.75rem',
+                        textDecoration: 'none',
+                        cursor: 'pointer',
+                    },
+                    '& .ai-search-citation-more': {
+                        color: 'text.secondary',
+                        fontSize: '0.75rem',
+                        cursor: 'pointer',
+                    },
+                }}
+                dangerouslySetInnerHTML={{ __html: html }}
+            />
+            <AiSearchCitationPanel
+                anchor={anchor}
+                documents={open === null ? [] : citations[open] ?? []}
+                toHref={toHref}
+                onMouseEnter={cancelClose}
+                onMouseLeave={scheduleClose}
+                onKeyDown={handlePanelKeyDown}
+                onBlur={handleBlur}
+                panelRef={setPanel}
+            />
+        </Box>
     );
 };

@@ -1,4 +1,4 @@
-import type { KeyboardEvent, Ref } from 'react';
+import type { FocusEvent, KeyboardEvent, Ref } from 'react';
 import { Box, Paper, Popper, Typography } from '@mui/material';
 import { getResourceUri, type AiSearchDocument } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
@@ -11,6 +11,7 @@ type AiSearchCitationPanelProps = {
     onMouseEnter: () => void;
     onMouseLeave: () => void;
     onKeyDown: (event: KeyboardEvent) => void;
+    onBlur?: (event: FocusEvent) => void;
     panelRef?: Ref<HTMLDivElement>;
 };
 
@@ -22,6 +23,7 @@ export const AiSearchCitationPanel = ({
     onMouseEnter,
     onMouseLeave,
     onKeyDown,
+    onBlur,
     panelRef,
 }: AiSearchCitationPanelProps) => {
     const { translate } = useTranslate();
@@ -43,6 +45,7 @@ export const AiSearchCitationPanel = ({
                 onMouseEnter={onMouseEnter}
                 onMouseLeave={onMouseLeave}
                 onKeyDown={onKeyDown}
+                onBlur={onBlur}
                 sx={{
                     maxWidth: 360,
                     padding: '4px 0',
@@ -50,7 +53,10 @@ export const AiSearchCitationPanel = ({
                     borderRadius: '8px',
                 }}
             >
-                <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+                <Box
+                    component="ul"
+                    sx={{ listStyle: 'none', margin: 0, padding: 0 }}
+                >
                     {documents.map(({ uri, title }) => (
                         <li key={uri}>
                             <Box
