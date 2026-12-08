@@ -5,9 +5,10 @@ import { version } from '../../../../../package.json';
 
 export default async (ctx: any) => {
     const { fields } = ctx.query;
-    const fieldsArray = !Array.isArray(fields)
-        ? fields.split(',')
-        : fields ?? [];
+    // no fields: every field
+    const fieldsArray = Array.isArray(fields)
+        ? fields
+        : fields?.split(',') ?? [];
     const filename = `${ctx.tenant}_dataset_v${version}_${moment().format('YYYY-MM-DD-HHmmss')}.jsonl`;
 
     const stream = await ctx.dataset.dumpAsJsonLStream(fieldsArray);
