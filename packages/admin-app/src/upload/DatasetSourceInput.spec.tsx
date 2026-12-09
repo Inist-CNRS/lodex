@@ -166,4 +166,69 @@ describe('<DatasetSourceInput />', () => {
             );
         });
     });
+
+    describe('the accepted files', () => {
+        const addFiles = (container: HTMLElement, files: File[]) =>
+            fireEvent.change(container.querySelector('input[type=file]')!, {
+                target: { files },
+            });
+
+        beforeEach(() => {
+            (toast as unknown as jest.Mock).mockClear();
+        });
+
+        it('should only offer the accepted extensions in the file picker', () => {
+            const { container } = render(
+                <DatasetSourceInput {...props} acceptedFiles={['.zip']} />,
+            );
+
+            expect(container.querySelector('input[type=file]')).toHaveAttribute(
+                'accept',
+                '.zip',
+            );
+        });
+
+        it('should refuse the files of another extension, naming the accepted ones', async () => {
+            const onFilesChange = jest.fn();
+            const { container } = render(
+                <DatasetSourceInput
+                    {...props}
+                    acceptedFiles={['.zip']}
+                    onFilesChange={onFilesChange}
+                />,
+            );
+
+            addFiles(container, [
+                new File(['a'], 'a.zip'),
+                new File(['{}'], 'b.jsonl'),
+            ]);
+
+            await waitFor(() =>
+                expect(toast).toHaveBeenCalledWith(
+                    'upload_file_not_accepted+{"files":"b.jsonl","formats":".zip"}',
+                    { type: 'error' },
+                ),
+            );
+            expect(onFilesChange).not.toHaveBeenCalled();
+        });
+
+        it('should add the files of an accepted extension, whatever its case', async () => {
+            const onFilesChange = jest.fn();
+            const { container } = render(
+                <DatasetSourceInput
+                    {...props}
+                    acceptedFiles={['.zip']}
+                    onFilesChange={onFilesChange}
+                />,
+            );
+
+            addFiles(container, [new File(['a'], 'A.ZIP')]);
+
+            await waitFor(() => expect(onFilesChange).toHaveBeenCalled());
+            expect(toast).not.toHaveBeenCalledWith(
+                expect.stringContaining('upload_file_not_accepted'),
+                expect.anything(),
+            );
+        });
+    });
 });

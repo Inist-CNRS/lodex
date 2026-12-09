@@ -20,7 +20,7 @@ describe('VALUE', () => {
         );
     });
 
-    it('should return error if args value is an empty string', async () => {
+    it('should return empty if args value is an empty string', async () => {
         const transformer = VALUE(null, [
             {
                 name: 'value',
@@ -28,9 +28,7 @@ describe('VALUE', () => {
             },
         ]);
 
-        await expect(transformer()).rejects.toThrow(
-            'Invalid Argument for VALUE transformation',
-        );
+        expect(await transformer()).toEqual('');
     });
 
     it('should return error if args value is undefined', async () => {

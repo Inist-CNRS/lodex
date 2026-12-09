@@ -68,6 +68,12 @@ const models: CatalogModel[] = [
             { name: 'z', type: 'precomputed', position: 1 },
         ],
     },
+    {
+        id: 'f',
+        url: 'http://f.tar',
+        loader: 'zip',
+        importTypes: ['file'],
+    },
 ];
 
 const themes = [
@@ -391,6 +397,17 @@ describe('SiteWizard', () => {
         expect(screen.queryByRole('tab')).not.toBeInTheDocument();
         expect(screen.queryByText('upload_drop_file')).not.toBeInTheDocument();
         expect(screen.queryByLabelText('use_url')).not.toBeInTheDocument();
+    });
+
+    it('only offers zip files to a model with the zip loader', async () => {
+        const { container } = await renderStarted(
+            <SiteWizard onLeave={jest.fn()} />,
+        );
+        await goToDataStep('mc_f_title');
+        expect(container.querySelector('input[type=file]')).toHaveAttribute(
+            'accept',
+            '.zip',
+        );
     });
 
     it('displays the translated import help of the model above the input, without an aside when there is no link', async () => {

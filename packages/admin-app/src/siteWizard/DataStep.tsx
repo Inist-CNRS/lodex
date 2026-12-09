@@ -99,6 +99,7 @@ type DataStepProps = {
     lostFileNames?: string[];
     // its import help is shown above the input, where it is used
     model?: CatalogModel;
+    acceptedFiles?: string[];
 };
 
 export const DataStep = ({

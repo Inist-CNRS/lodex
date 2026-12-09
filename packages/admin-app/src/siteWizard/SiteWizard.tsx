@@ -14,6 +14,7 @@ import { ConfirmPopup } from '@lodex/frontend-common/components/ConfirmPopup';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import {
     getDatasetSource,
+    getModelAcceptedFiles,
     type DatasetSourceTab,
 } from '../upload/DatasetSourceInput';
 import { DataHelp, DataStep, hasDataHelp } from './DataStep';
@@ -187,6 +188,7 @@ const DataStepContent = ({ state, onChange, model }: StepProps) => (
         onUrlChange={(url) => onChange({ url })}
         text={state.text}
         onTextChange={(text) => onChange({ text })}
+        acceptedFiles={getModelAcceptedFiles(model?.loader)}
     />
 );
 
