@@ -105,6 +105,7 @@ type DataStepProps = {
     tabs?: DatasetSourceTab[];
     // the files of a failed generation, lost with a reload
     lostFileNames?: string[];
+    acceptedFiles?: string[];
 };
 
 export const DataStep = ({

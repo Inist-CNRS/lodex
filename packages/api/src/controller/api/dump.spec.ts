@@ -97,4 +97,30 @@ describe('API: Dump', () => {
 
         expect(data).toBe('{"name":"John Doe"}\n{"name":"Jane Doe"}\n');
     });
+
+    it('should dump every field when none is given', async () => {
+        const writableStream = new Writable();
+        let data = '';
+
+        writableStream._write = (chunk: any, _encoding: any, callback: any) => {
+            data += chunk.toString();
+            callback();
+        };
+        writableStream._final = (callback: any) => {
+            callback();
+        };
+
+        await dump({
+            query: {},
+            dataset: datasetModel,
+            set: jest.fn(),
+            status: 200,
+            res: writableStream,
+            tenant: 'instance-name',
+        });
+
+        expect(data).toBe(
+            '{"name":"John Doe","age":30,"job":"Software Engineer"}\n{"name":"Jane Doe","age":25,"job":"Data Scientist"}\n',
+        );
+    });
 });

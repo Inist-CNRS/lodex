@@ -20,6 +20,7 @@ import { useGenerateSite } from '../siteWizard/useGenerateSite';
 import {
     DatasetSourceInput,
     getDatasetSource,
+    getModelAcceptedFiles,
     type DatasetSourceTab,
 } from './DatasetSourceInput';
 import { importPageStyles, OpenWizardCard } from './importPage';
@@ -158,6 +159,7 @@ export const SimplifiedUpload = ({
                 tabs={model.importTypes}
                 // the model sets the loader: its formats are not the list
                 fileHintKey="upload_max_size"
+                acceptedFiles={getModelAcceptedFiles(model.loader)}
             >
                 {error && <GenerationError error={error} />}
             </DatasetSourceInput>

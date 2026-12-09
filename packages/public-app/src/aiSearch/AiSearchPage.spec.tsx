@@ -1,6 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createMemoryHistory } from 'history';
+import { Router } from 'react-router-dom';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import fetch from '@lodex/frontend-common/fetch/fetch';
 import { AiSearchPage } from './AiSearchPage';
@@ -78,11 +86,13 @@ const renderPage = () => {
         logger: { log: () => {}, warn: console.warn, error: () => {} },
     });
     return render(
-        <TestI18N>
-            <QueryClientProvider client={queryClient}>
-                <AiSearchPage />
-            </QueryClientProvider>
-        </TestI18N>,
+        <Router history={createMemoryHistory()}>
+            <TestI18N>
+                <QueryClientProvider client={queryClient}>
+                    <AiSearchPage />
+                </QueryClientProvider>
+            </TestI18N>
+        </Router>,
     );
 };
 
@@ -514,5 +524,299 @@ describe('AiSearchPage', () => {
         await waitFor(() =>
             expect(window.localStorage.getItem(getStorageKey())).toBe('d2'),
         );
+    });
+
+    describe('cited resources', () => {
+        const documents = [
+            { uri: 'uid:/aaa', title: 'Ressource A' },
+            { uri: 'uid:/bbb', title: 'Ressource B' },
+            { uri: 'uid:/ccc', title: 'Ressource C' },
+        ];
+        const citingMessage = {
+            ...doneMessage,
+            content: 'B [uid:/bbb]. A [uid:/aaa].',
+            documents,
+        };
+        const g = globalThis as any;
+
+        const storedDiscussion = (
+            messages: () => object[],
+            api: { post?: Handler } = {},
+        ) => {
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({
+                ...api,
+                get: () => ({
+                    response: { discussionId: 'd1', messages: messages() },
+                }),
+            });
+        };
+
+        const resourcesButton = () =>
+            screen.findByRole('button', {
+                name: 'ai_search_see_all_resources',
+            });
+
+        const openResources = async () =>
+            userEvent.click(await resourcesButton());
+
+        const panelRegion = () =>
+            screen.queryByRole('region', { name: 'ai_search_cited_sources' });
+
+        const listedTitles = () =>
+            within(panelRegion()!)
+                .getAllByRole('listitem')
+                .map((row) => row.textContent);
+
+        afterEach(() => {
+            delete g.CSS;
+            delete g.Highlight;
+            // @ts-expect-error jsdom has none
+            delete window.matchMedia;
+            // @ts-expect-error jsdom has none
+            delete Element.prototype.scrollIntoView;
+        });
+
+        it('offers the resources only once a resource is cited', async () => {
+            storedDiscussion(() => [userMessage, doneMessage]);
+            const { unmount } = renderPage();
+            expect(await screen.findByText('The answer')).toBeVisible();
+            expect(
+                screen.queryByRole('button', {
+                    name: 'ai_search_see_all_resources',
+                }),
+            ).toBeNull();
+            unmount();
+
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            expect(await resourcesButton()).toBeVisible();
+        });
+
+        it('opens the cited resources in reading order', async () => {
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            await openResources();
+            const titles = listedTitles();
+            expect(titles).toHaveLength(2);
+            expect(titles[0]).toContain('Ressource B');
+            expect(titles[1]).toContain('Ressource A');
+        });
+
+        it('updates the resources when a new answer arrives', async () => {
+            let answered = false;
+            storedDiscussion(() => [
+                userMessage,
+                citingMessage,
+                { ...userMessage, id: 'm3' },
+                answered
+                    ? { ...citingMessage, id: 'm4', content: 'C [uid:/ccc].' }
+                    : { ...pendingMessage, id: 'm4' },
+            ]);
+            renderPage();
+            await openResources();
+            expect(listedTitles()).toHaveLength(2);
+            answered = true;
+            await waitFor(() => expect(listedTitles()).toHaveLength(3));
+            expect(listedTitles()[2]).toContain('Ressource C');
+        });
+
+        it('lists the resources of an answer once it is typed', async () => {
+            let answered = false;
+            // typed one word every 40 ms: about 2 s
+            const words = Array.from({ length: 50 }, (_, i) => `mot${i}`);
+            storedDiscussion(() => [
+                userMessage,
+                citingMessage,
+                { ...userMessage, id: 'm3' },
+                answered
+                    ? {
+                          ...citingMessage,
+                          id: 'm4',
+                          content: `C [uid:/ccc]. ${words.join(' ')}`,
+                      }
+                    : { ...pendingMessage, id: 'm4' },
+            ]);
+            renderPage();
+            const button = await resourcesButton();
+            expect(button).toHaveTextContent('2');
+            answered = true;
+            await screen.findByText(/mot3/);
+            // being typed: not counted yet, its chip may not be there
+            expect(button).toHaveTextContent('2');
+            expect(screen.queryByText(/mot49/)).toBeNull();
+            await waitFor(() => expect(button).toHaveTextContent('3'), {
+                timeout: 5000,
+            });
+            expect(screen.getByText(/mot49/)).toBeVisible();
+        });
+
+        const mockHighlights = () => {
+            g.CSS = { highlights: new Map() };
+            g.Highlight = class {
+                constructor(...ranges: Range[]) {
+                    Object.assign(this, { ranges });
+                }
+            };
+        };
+
+        // the width of the screen, as the media queries see it
+        const screenWidth = (width: number) => {
+            window.matchMedia = jest.fn((query: string) => ({
+                matches:
+                    Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= width,
+            })) as any;
+        };
+
+        const showInDiscussion = (title: string) =>
+            userEvent.click(
+                within(
+                    screen
+                        .getAllByRole('listitem')
+                        .find((row) => row.textContent?.includes(title))!,
+                ).getByRole('button', {
+                    name: 'ai_search_show_in_discussion',
+                }),
+            );
+
+        it('closes the resources when the discussion is forgotten', async () => {
+            mockHighlights();
+            storedDiscussion(() => [userMessage, citingMessage], {
+                post: () => apiError(409, 'ai_search_discussion_full'),
+            });
+            renderPage();
+            await openResources();
+            fireEvent.pointerEnter(screen.getAllByRole('listitem')[0]);
+            await userEvent.type(
+                screen.getByPlaceholderText('ai_search_follow_up_placeholder'),
+                'One more{enter}',
+            );
+            expect(
+                await screen.findByText('ai_search_discussion_full'),
+            ).toBeVisible();
+            await waitFor(() => expect(panelRegion()).toBeNull());
+            expect(g.CSS.highlights.has('ai-search-cited')).toBe(false);
+        });
+
+        it('closes the resources to show a citation on a narrow screen', async () => {
+            mockHighlights();
+            screenWidth(400);
+            Element.prototype.scrollIntoView = jest.fn();
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            await openResources();
+            await showInDiscussion('Ressource A');
+            expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+            await waitFor(() => expect(panelRegion()).toBeNull());
+            // the citation shown stays highlighted
+            expect(g.CSS.highlights.has('ai-search-cited')).toBe(true);
+        });
+
+        it('keeps the resources open to show a citation on a wide screen', async () => {
+            screenWidth(1400);
+            Element.prototype.scrollIntoView = jest.fn();
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            await openResources();
+            await showInDiscussion('Ressource A');
+            expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+            expect(panelRegion()).toBeVisible();
+        });
+
+        it('keeps the citation shown highlighted when the mouse leaves its row', async () => {
+            mockHighlights();
+            screenWidth(1400);
+            Element.prototype.scrollIntoView = jest.fn();
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            await openResources();
+            const row = screen
+                .getAllByRole('listitem')
+                .find((item) => item.textContent?.includes('Ressource A'))!;
+            fireEvent.pointerEnter(row);
+            await showInDiscussion('Ressource A');
+            fireEvent.pointerLeave(row);
+            await waitFor(() =>
+                expect(g.CSS.highlights.has('ai-search-cited')).toBe(true),
+            );
+            await userEvent.click(
+                screen.getByRole('button', {
+                    name: 'ai_search_close_resources',
+                }),
+            );
+            expect(g.CSS.highlights.has('ai-search-cited')).toBe(false);
+        });
+
+        it('closes the resources from their button too', async () => {
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            const button = await resourcesButton();
+            await userEvent.click(button);
+            expect(panelRegion()).toBeVisible();
+            await userEvent.click(button);
+            expect(button).toHaveAttribute('aria-expanded', 'false');
+            await waitFor(() => expect(panelRegion()).toBeNull());
+        });
+
+        it('keeps the panel out of the discussion column', async () => {
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            await openResources();
+            // the column spaces its children: the panel would add a gap
+            let column = screen.getByText('Hello there').parentElement!;
+            while (
+                !column.contains(
+                    screen.getByPlaceholderText(
+                        'ai_search_follow_up_placeholder',
+                    ),
+                )
+            ) {
+                column = column.parentElement!;
+            }
+            expect(column).not.toContainElement(panelRegion());
+        });
+
+        it('offers the resources next to the input, with their number', async () => {
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            const button = await resourcesButton();
+            expect(button.parentElement).toContainElement(
+                screen.getByPlaceholderText('ai_search_follow_up_placeholder'),
+            );
+            expect(button).toHaveTextContent('2');
+        });
+
+        it('moves the focus into the resources and back to their button', async () => {
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            const button = await resourcesButton();
+            expect(button).toHaveAttribute('aria-expanded', 'false');
+            await userEvent.click(button);
+            expect(button).toHaveAttribute('aria-expanded', 'true');
+            const close = screen.getByRole('button', {
+                name: 'ai_search_close_resources',
+            });
+            expect(panelRegion()).toContainElement(close);
+            await waitFor(() => expect(close).toHaveFocus());
+            await userEvent.click(close);
+            await waitFor(() => expect(button).toHaveFocus());
+        });
+
+        it('clears the highlight when the panel closes', async () => {
+            mockHighlights();
+            storedDiscussion(() => [userMessage, citingMessage]);
+            renderPage();
+            await openResources();
+            fireEvent.pointerEnter(screen.getAllByRole('listitem')[1]);
+            await waitFor(() =>
+                expect(g.CSS.highlights.has('ai-search-cited')).toBe(true),
+            );
+            await userEvent.click(
+                screen.getByRole('button', {
+                    name: 'ai_search_close_resources',
+                }),
+            );
+            expect(g.CSS.highlights.has('ai-search-cited')).toBe(false);
+        });
     });
 });

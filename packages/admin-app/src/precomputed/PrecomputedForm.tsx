@@ -259,9 +259,8 @@ export const PrecomputedForm = ({
                 }
             },
         );
-        socket.on('${tenant}-connect_error', () => {
-            handleGetLogs();
-        });
+        // a log sent while disconnected is lost: read them again
+        socket.on('connect', handleGetLogs);
         return () => {
             socket.disconnect();
         };

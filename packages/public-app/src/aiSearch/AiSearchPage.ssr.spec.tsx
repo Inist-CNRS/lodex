@@ -1,6 +1,7 @@
 /** @jest-environment node */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToString } from 'react-dom/server';
+import { StaticRouter } from 'react-router';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import { AiSearchPage } from './AiSearchPage';
 
@@ -13,11 +14,13 @@ describe('AiSearchPage on the server', () => {
 
         expect(() =>
             renderToString(
-                <TestI18N>
-                    <QueryClientProvider client={queryClient}>
-                        <AiSearchPage />
-                    </QueryClientProvider>
-                </TestI18N>,
+                <StaticRouter location="/ai-search">
+                    <TestI18N>
+                        <QueryClientProvider client={queryClient}>
+                            <AiSearchPage />
+                        </QueryClientProvider>
+                    </TestI18N>
+                </StaticRouter>,
             ),
         ).not.toThrow();
     });

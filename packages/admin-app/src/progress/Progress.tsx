@@ -9,7 +9,7 @@ import { connect } from 'react-redux';
 import compose from 'recompose/compose';
 
 import { fromProgress } from '../selectors';
-import { loadProgress, clearProgress } from './reducer';
+import { clearProgress } from './reducer';
 import { DEFAULT_TENANT, ProgressStatus } from '@lodex/common';
 import { io } from 'socket.io-client';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
@@ -64,7 +64,6 @@ interface ProgressComponentProps {
         isBackground?: boolean;
         error?: boolean;
     };
-    loadProgress(...args: unknown[]): unknown;
     clearProgress(...args: unknown[]): unknown;
     // set when logged in
     progressRequest?: { url: string } | null;
@@ -73,7 +72,7 @@ interface ProgressComponentProps {
 
 export const ProgressComponent = (props: ProgressComponentProps) => {
     const { translate } = useTranslate();
-    const { clearProgress, loadProgress, progress, progressRequest } = props;
+    const { clearProgress, progress, progressRequest } = props;
 
     const [updatedProgress, setUpdatedProgress] = useState(progress);
     const isOpen =
@@ -81,19 +80,20 @@ export const ProgressComponent = (props: ProgressComponentProps) => {
         !updatedProgress.isBackground;
 
     const socketEventCount = useRef(0);
+    const [connectionCount, setConnectionCount] = useState(0);
 
     // @ts-expect-error TS2345
     useEffect(() => {
         const socket = io();
         const tenant = sessionStorage.getItem('lodex-tenant') || DEFAULT_TENANT;
-        // log all messages
-        socket.on(`${tenant}-progress`, (data) => {
+        const dbName = sessionStorage.getItem('lodex-dbName');
+        // the server prefixes every room with the database name
+        socket.on(`${dbName}_${tenant}-progress`, (data) => {
             socketEventCount.current++;
             setUpdatedProgress(data);
         });
-        socket.on(`${tenant}-connect_error`, () => {
-            loadProgress();
-        });
+        // an event sent while disconnected is lost: read the progress again
+        socket.on('connect', () => setConnectionCount((count) => count + 1));
         return () => socket.disconnect();
     }, []);
 
@@ -123,7 +123,7 @@ export const ProgressComponent = (props: ProgressComponentProps) => {
             isStale = true;
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isLoggedIn]);
+    }, [isLoggedIn, connectionCount]);
 
     if (updatedProgress.error) {
         return (
@@ -171,7 +171,6 @@ const mapStateToProps = (state) => ({
 });
 
 const mapDispatchToProps = {
-    loadProgress,
     clearProgress,
 };
 
