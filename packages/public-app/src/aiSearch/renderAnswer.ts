@@ -167,13 +167,29 @@ export const renderAnswer = (
     return { html, citations: env.citations };
 };
 
-// the documents of each chip, as renderAnswer finds them, without rendering
-// the HTML (nor the formulas)
+// a token of the parsed answer, as answerToText reads it
+export type AnswerToken = {
+    type: string;
+    content: string;
+    info: string;
+    markup: string;
+    meta: Meta | null;
+    children: AnswerToken[] | null;
+    attrGet: (name: string) => string | null;
+};
+
+// the tokens of an answer and the documents of each chip, as renderAnswer
+// finds them, without rendering the HTML (nor the formulas)
+export const parseAnswer = (
+    content: string,
+    documents: AiSearchDocument[],
+): { tokens: AnswerToken[]; citations: AiSearchDocument[][] } => {
+    const env: Env = { documents, citations: [] };
+    const tokens: AnswerToken[] = markdown.parse(content, env);
+    return { tokens, citations: env.citations };
+};
+
 export const citationsOf = (
     content: string,
     documents: AiSearchDocument[],
-): AiSearchDocument[][] => {
-    const env: Env = { documents, citations: [] };
-    markdown.parse(content, env);
-    return env.citations;
-};
+): AiSearchDocument[][] => parseAnswer(content, documents).citations;
