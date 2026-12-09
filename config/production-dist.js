@@ -17,6 +17,9 @@ module.exports = {
     ezs: {
         verbose: 'ezs:*,-ezs:debug,-ezs:trace',
         cacheEnable: true,
+        mainStatement: {
+            run: 'cache',
+        },
     },
     logger: {
         level: 'info',
