@@ -6,6 +6,7 @@ import { checkAiSearchRateLimit } from '../../services/aiSearch/rateLimit';
 import { runAiSearchRoutine } from '../../services/aiSearch/runAiSearchRoutine';
 import getLogger from '../../services/logger';
 import {
+    deleteDiscussion,
     getConfig,
     getDiscussion,
     postMessage,
@@ -536,6 +537,38 @@ describe('aiSearch controller', () => {
         });
     });
 
+    describe('deleteDiscussion', () => {
+        it('deletes the discussion', async () => {
+            const { _id } = await repository.create();
+
+            const ctx = createContext();
+            await deleteDiscussion(ctx, _id);
+
+            expect(ctx.status).toBe(204);
+            expect(await repository.findById(_id)).toBeNull();
+        });
+
+        it('returns 404 for an unknown discussion', async () => {
+            const ctx = createContext();
+            await deleteDiscussion(ctx, 'unknown');
+
+            expect(ctx.status).toBe(404);
+        });
+
+        it('drops an answer that arrives after the deletion', async () => {
+            const { _id } = await repository.create();
+            const added = await repository.addQuestion(_id, 'Hello?', 100);
+
+            await deleteDiscussion(createContext(), _id);
+            await repository.completeAnswer(_id, added!.assistant.id, {
+                content: 'Too late',
+                documents: [],
+            });
+
+            expect(await repository.findById(_id)).toBeNull();
+        });
+    });
+
     describe('getConfig', () => {
         it('returns the public config', async () => {
             const ctx = createContext();
@@ -546,6 +579,7 @@ describe('aiSearch controller', () => {
                 documentationUrl: null,
                 pollIntervalMs: 2000,
                 maxQuestionLength: 2000,
+                maxMessages: 100,
             });
         });
 

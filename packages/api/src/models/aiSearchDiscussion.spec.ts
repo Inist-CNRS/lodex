@@ -37,6 +37,17 @@ describe('aiSearchDiscussion', () => {
         expect(await repository.findById('unknown')).toBeNull();
     });
 
+    it('delete removes the discussion and returns true', async () => {
+        const { _id } = await repository.create();
+
+        expect(await repository.delete(_id)).toBe(true);
+        expect(await repository.findById(_id)).toBeNull();
+    });
+
+    it('delete returns false for an unknown id', async () => {
+        expect(await repository.delete('unknown')).toBe(false);
+    });
+
     it('addQuestion appends a user message and a pending assistant message', async () => {
         const { _id } = await repository.create();
 
