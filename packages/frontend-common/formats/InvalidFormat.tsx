@@ -1,95 +1,56 @@
-import Warning from '@mui/icons-material/Warning';
+import { Alert, AlertTitle, Box } from '@mui/material';
+import { useSelector } from 'react-redux';
 
-import AdminOnlyAlert from '../components/AdminOnlyAlert';
-import stylesToClassname from '../utils/stylesToClassName';
 import { translate } from '../i18n/I18NContext';
-
-// @ts-expect-error TS7006
-const capitalize = (str) =>
-    str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
-
-const styles = stylesToClassname(
-    {
-        titleRow: {
-            display: 'flex',
-        },
-        title: {
-            flex: '1 0 0',
-        },
-        titleLogo: {
-            flex: '1 0 0',
-            textAlign: 'right',
-        },
-        details: {
-            flex: '1 1 auto',
-        },
-    },
-    'invalid-format',
-);
-
-const iconStyle = {
-    width: 18,
-    height: 18,
-};
-
-// @ts-expect-error TS7006
-const renderDetails = (polyglot, format = {}, value) => {
-    // @ts-expect-error TS2339
-    if (format === null || !format.name) {
-        return null;
-    }
-
-    return (
-        <ul>
-            {/*
-             // @ts-expect-error TS2339 */}
-            {format.name ? (
-                <li>
-                    {capitalize(polyglot.t('format'))}:{' '}
-                    {/*
-                     // @ts-expect-error TS2339 */}
-                    {polyglot.t(format.name)}
-                </li>
-            ) : null}
-            <li>
-                {capitalize(polyglot.t('value'))}:{' '}
-                {value === undefined ? 'undefined' : JSON.stringify(value)}
-            </li>
-        </ul>
-    );
-};
+import { fromUser } from '../sharedSelectors';
 
 interface InvalidFormatProps {
-    p: unknown;
+    p: { t: (key: string) => string };
     format?: {
         name: string;
-    };
-    value?: any;
+    } | null;
+    value?: unknown;
 }
 
-const InvalidFormat = ({ p: polyglot, format, value }: InvalidFormatProps) => (
-    <AdminOnlyAlert className="invalid-format">
-        {/*
-         // @ts-expect-error TS2339 */}
-        <div className={styles.titleRow}>
-            {/*
-             // @ts-expect-error TS2339 */}
-            <span className={styles.title}>
-                {/*
-                 // @ts-expect-error TS18046 */}
-                <strong>{polyglot.t('bad_format_error')}</strong>
-            </span>
-            {/*
-             // @ts-expect-error TS2339 */}
-            <span className={styles.titleLogo}>
-                <Warning style={iconStyle} />
-            </span>
-        </div>
-        {/*
-         // @ts-expect-error TS2339 */}
-        <p className={styles.details}>{polyglot.t('bad_format_details')}</p>
-        {renderDetails(polyglot, format, value)}
-    </AdminOnlyAlert>
-);
+const capitalize = (str: string) =>
+    str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
+
+// A format that can't show its value: a compact warning, for the admins only
+const InvalidFormat = ({ p: polyglot, format, value }: InvalidFormatProps) => {
+    const isAdmin = useSelector(fromUser.isAdmin);
+    if (!isAdmin) {
+        return null;
+    }
+    return (
+        <Alert
+            severity="warning"
+            className="invalid-format"
+            sx={{
+                fontSize: 14,
+                py: 0.5,
+                '& .MuiAlert-message': { minWidth: 0 },
+            }}
+        >
+            <AlertTitle sx={{ fontSize: 14, fontWeight: 600, mb: 0.25 }}>
+                {polyglot.t('bad_format_error')}
+            </AlertTitle>
+            {polyglot.t('bad_format_details')}
+            {format?.name && (
+                <Box
+                    sx={{
+                        mt: 0.5,
+                        color: 'text.secondary',
+                        overflowWrap: 'anywhere',
+                    }}
+                >
+                    {capitalize(polyglot.t('format'))}:{' '}
+                    {polyglot.t(format.name)} ·{' '}
+                    {capitalize(polyglot.t('value'))}:{' '}
+                    {value === undefined ? 'undefined' : JSON.stringify(value)}
+                </Box>
+            )}
+        </Alert>
+    );
+};
 
 export default translate(InvalidFormat);

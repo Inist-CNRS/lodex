@@ -1,12 +1,5 @@
-import React, { useMemo } from 'react';
-import {
-    Box,
-    Typography,
-    Autocomplete,
-    TextField,
-    MenuItem,
-    Chip,
-} from '@mui/material';
+import React, { useId, useMemo } from 'react';
+import { Box, Autocomplete, TextField, MenuItem, Chip } from '@mui/material';
 import FieldRepresentation from '@lodex/frontend-common/fields/FieldRepresentation';
 import { getFieldForSpecificScope } from '@lodex/common';
 import {
@@ -30,6 +23,7 @@ import {
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import type { Field } from '@lodex/frontend-common/fields/types.ts';
 import { useController, useFormContext } from 'react-hook-form';
+import { LabelWithHelp } from '../ui';
 
 interface SortableItemProps {
     option: {
@@ -169,6 +163,7 @@ const FieldComposedOf = ({
     subresourceId?: string;
 }) => {
     const { translate } = useTranslate();
+    const inputId = useId();
 
     const { control } = useFormContext();
     const { field } = useController({
@@ -226,13 +221,14 @@ const FieldComposedOf = ({
     };
 
     return (
-        <Box mt={1}>
-            <Typography
-                sx={{ fontSize: 14, color: 'text.secondary', mb: 0.75 }}
-            >
-                {translate('wizard_composed_of')}
-            </Typography>
+        <Box>
+            <LabelWithHelp
+                htmlFor={inputId}
+                label={translate('composed_of')}
+                help={translate('composed_of_help')}
+            />
             <Autocomplete
+                id={inputId}
                 multiple
                 fullWidth
                 options={options}
@@ -243,7 +239,11 @@ const FieldComposedOf = ({
                 renderInput={(params) => (
                     <TextField
                         {...params}
-                        label={translate('fields_composed_of')}
+                        placeholder={
+                            columns.length
+                                ? undefined
+                                : translate('fields_composed_of_placeholder')
+                        }
                     />
                 )}
                 renderOption={(props, option) => (

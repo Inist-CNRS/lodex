@@ -1,10 +1,12 @@
-import { Box, MenuItem, Typography } from '@mui/material';
+import { Box, MenuItem } from '@mui/material';
+import { useId } from 'react';
 import { getFieldToCaptionForSpecificScope } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import getFieldClassName from '@lodex/frontend-common/utils/getFieldClassName.ts';
 import FieldRepresentation from '@lodex/frontend-common/fields/FieldRepresentation';
 import type { Field } from '@lodex/frontend-common/fields/types.ts';
 import { TextField } from '@lodex/frontend-common/form-fields/TextField.tsx';
+import { LabelWithHelp } from '../ui';
 
 const FieldCaption = ({
     fields,
@@ -16,27 +18,37 @@ const FieldCaption = ({
     subresourceId?: string;
 }) => {
     const { translate } = useTranslate();
+    const labelId = useId();
 
     return (
-        <Box mt={1}>
-            <Typography
-                sx={{ fontSize: 14, color: 'text.secondary', mb: 0.75 }}
-            >
-                {translate('caption_field')}
-            </Typography>
+        <Box>
+            <LabelWithHelp
+                id={labelId}
+                label={translate('caption_of')}
+                help={translate('caption_of_help')}
+            />
             <TextField
                 className="completes"
                 name="completes"
-                label={translate('field_to_caption')}
+                // labelled by LabelWithHelp, to hold the "?"
+                label=""
                 select
                 fullWidth
                 SelectProps={{
-                    renderValue: (option) => (
-                        <FieldRepresentation
-                            field={fields.find((f) => f.name === option)}
-                            shortMode
-                        />
-                    ),
+                    labelId,
+                    // "None" rather than an empty box
+                    displayEmpty: true,
+                    renderValue: (option) =>
+                        option ? (
+                            <FieldRepresentation
+                                field={fields.find((f) => f.name === option)}
+                                shortMode
+                            />
+                        ) : (
+                            <Box component="span" color="text.secondary">
+                                {translate('completes_field_none')}
+                            </Box>
+                        ),
                 }}
             >
                 {/* @ts-expect-error TS2769 */}
