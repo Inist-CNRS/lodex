@@ -1803,6 +1803,7 @@ Ex : https://api.openalex.org/works?filter=authorships.institutions.id:I12953458
 "min_similarity_sentence"	"The resources below have a similarity degree of at least"	"Les ressources ci-dessous ont un degré de similarité d'au moins"
 "see_more_result_count"	"More results (%{shown}/%{total})"	"Plus de résultats (%{shown}/%{total})"
 "resources_export_menu_title"	"Export these resources as:"	"Exporter ces ressources en :"
+"resources_export_button_tooltip"	"Export these resources"	"Exporter ces ressources"
 "resources_export_column_instance"	"Instance"	"Instance"
 "resources_export_column_instance_link"	"Instance link"	"Lien de l'instance"
 "resources_export_column_resource"	"Source resource"	"Ressource source"

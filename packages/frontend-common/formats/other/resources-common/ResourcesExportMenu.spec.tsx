@@ -60,7 +60,7 @@ describe('ResourcesExportMenu', () => {
         setup();
         await userEvent.click(
             screen.getByRole('button', {
-                name: 'resources_export_menu_title',
+                name: 'resources_export_button_tooltip',
             }),
         );
 
@@ -73,7 +73,7 @@ describe('ResourcesExportMenu', () => {
         setup();
         await userEvent.click(
             screen.getByRole('button', {
-                name: 'resources_export_menu_title',
+                name: 'resources_export_button_tooltip',
             }),
         );
         await userEvent.click(screen.getByText('JSONL'));
