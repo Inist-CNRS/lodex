@@ -51,7 +51,7 @@ const paint = (container: HTMLElement | null, uri: string | null) => {
  * - `highlight(uri)` previews a resource (a hovered or focused row), null
  *   to end the preview;
  * - `showNext(uri)` scrolls to its next citation and keeps it highlighted,
- *   under any preview, until `clear()`.
+ *   under any preview, until `clear()` or the next click in the discussion.
  */
 export const useCitationHighlight = (container: HTMLElement | null) => {
     const [preview, setPreview] = useState<string | null>(null);
@@ -77,6 +77,17 @@ export const useCitationHighlight = (container: HTMLElement | null) => {
             paint(container, null);
         };
     }, [container, uri]);
+
+    // the citation shown is read, then left: a click in the discussion
+    // forgets it (the panel may be closed, on a narrow screen)
+    useEffect(() => {
+        if (!container || !pinned) {
+            return;
+        }
+        const forget = () => setPinned(null);
+        container.addEventListener('pointerdown', forget);
+        return () => container.removeEventListener('pointerdown', forget);
+    }, [container, pinned]);
 
     const showNext = useCallback(
         (next: string) => {

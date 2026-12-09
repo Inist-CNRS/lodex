@@ -621,6 +621,36 @@ describe('AiSearchPage', () => {
             expect(listedTitles()[2]).toContain('Ressource C');
         });
 
+        it('lists the resources of an answer once it is typed', async () => {
+            let answered = false;
+            // typed one word every 40 ms: about 2 s
+            const words = Array.from({ length: 50 }, (_, i) => `mot${i}`);
+            storedDiscussion(() => [
+                userMessage,
+                citingMessage,
+                { ...userMessage, id: 'm3' },
+                answered
+                    ? {
+                          ...citingMessage,
+                          id: 'm4',
+                          content: `C [uid:/ccc]. ${words.join(' ')}`,
+                      }
+                    : { ...pendingMessage, id: 'm4' },
+            ]);
+            renderPage();
+            const button = await resourcesButton();
+            expect(button).toHaveTextContent('2');
+            answered = true;
+            await screen.findByText(/mot3/);
+            // being typed: not counted yet, its chip may not be there
+            expect(button).toHaveTextContent('2');
+            expect(screen.queryByText(/mot49/)).toBeNull();
+            await waitFor(() => expect(button).toHaveTextContent('3'), {
+                timeout: 5000,
+            });
+            expect(screen.getByText(/mot49/)).toBeVisible();
+        });
+
         const mockHighlights = () => {
             g.CSS = { highlights: new Map() };
             g.Highlight = class {

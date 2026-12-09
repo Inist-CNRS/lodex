@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import {
     Alert,
     Badge,
@@ -70,7 +77,14 @@ export const AiSearchPage = () => {
         [discussion.data],
     );
     const pending = isPending(messages);
-    const cited = useMemo(() => citedDocuments(messages), [messages]);
+    // not the answer being typed: its chips are not all in the page yet
+    const cited = useMemo(
+        () =>
+            citedDocuments(
+                messages.filter(({ id }) => id !== animateMessageId),
+            ),
+        [messages, animateMessageId],
+    );
     const [resourcesOpen, setResourcesOpen] = useState(false);
 
     const { list, listRef, endRef } = useFollowDiscussion(messages.length);
@@ -115,6 +129,8 @@ export const AiSearchPage = () => {
     useEffect(() => {
         setSendError(null);
     }, [pending]);
+
+    const endTyping = useCallback(() => setAnimateMessageId(null), []);
 
     const closeResources = () => {
         clear();
@@ -233,6 +249,7 @@ export const AiSearchPage = () => {
                     <AiSearchMessageList
                         messages={messages}
                         animateMessageId={animateMessageId}
+                        onTyped={endTyping}
                     />
                     {sendError && <Alert severity="error">{sendError}</Alert>}
                 </Box>

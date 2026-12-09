@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, fireEvent, renderHook, waitFor } from '@testing-library/react';
 import { renderAnswer } from './renderAnswer';
 import { HIGHLIGHT_NAME, useCitationHighlight } from './useCitationHighlight';
 
@@ -118,6 +118,27 @@ describe('useCitationHighlight', () => {
         expect(highlighted()).toHaveLength(3);
         act(() => result.current.clear());
         expect(g.CSS.highlights.has(HIGHLIGHT_NAME)).toBe(false);
+    });
+
+    it('forgets the citation shown on the next click in the discussion', () => {
+        const container = discussion();
+        const { result } = renderHook(() => useCitationHighlight(container));
+        act(() => result.current.showNext('uid:/aaa'));
+        expect(highlighted()).toHaveLength(3);
+        act(() => {
+            fireEvent.pointerDown(container.querySelector('p')!);
+        });
+        expect(g.CSS.highlights.has(HIGHLIGHT_NAME)).toBe(false);
+    });
+
+    it('keeps a preview on a click in the discussion', () => {
+        const container = discussion();
+        const { result } = renderHook(() => useCitationHighlight(container));
+        act(() => result.current.highlight('uid:/bbb'));
+        act(() => {
+            fireEvent.pointerDown(container);
+        });
+        expect(highlighted()).toHaveLength(1);
     });
 
     it('does nothing without the highlight API but still scrolls', () => {
