@@ -6,6 +6,8 @@ export type AiSearchPublicConfig = {
     documentationUrl: string | null;
     pollIntervalMs: number;
     maxQuestionLength: number;
+    // the messages a discussion holds at most (absent from an older API)
+    maxMessages?: number;
 };
 
 export const DEFAULT_POLL_INTERVAL_MS = 2000;

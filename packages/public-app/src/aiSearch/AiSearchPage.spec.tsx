@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -12,7 +13,12 @@ import { Router } from 'react-router-dom';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import fetch from '@lodex/frontend-common/fetch/fetch';
 import { AiSearchPage } from './AiSearchPage';
-import { getStorageKey } from './aiSearchStorage';
+import {
+    getDiscussionsStorageKey,
+    getStorageKey,
+    getStoredDiscussions,
+    storeDiscussions,
+} from './aiSearchStorage';
 
 // @ts-expect-error TS7017
 global.__DEBUG__ = false;
@@ -54,10 +60,12 @@ const setupApi = ({
     config = { enabled: true, documentationUrl: null, pollIntervalMs: 50 },
     get = () => apiError(404),
     post = () => apiError(500),
+    del = () => ({ response: null }),
 }: {
     config?: object;
     get?: Handler;
     post?: Handler;
+    del?: Handler;
 } = {}) => {
     mockFetch.mockImplementation(async (request: any) => {
         if (request.url === '/api/ai-search/config') {
@@ -66,9 +74,40 @@ const setupApi = ({
         if (request.method === 'POST') {
             return post(request);
         }
+        if (request.method === 'DELETE') {
+            return del(request);
+        }
         return get(request);
     });
 };
+
+// the width of the screen, as the media queries see it
+const screenWidth = (width: number) => {
+    window.matchMedia = jest.fn((query: string) => ({
+        matches: Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= width,
+        media: query,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+    })) as any;
+};
+
+// a GET answering each discussion with its own messages
+const discussionsApi =
+    (byId: Record<string, object[]>): Handler =>
+    (request) => {
+        const id = request.url.split('/').pop();
+        return byId[id]
+            ? { response: { discussionId: id, messages: byId[id] } }
+            : apiError(404);
+    };
+
+const entry = (id: string, title: string, createdAt: string) => ({
+    id,
+    title,
+    createdAt,
+});
 
 const calls = (method: string) =>
     mockFetch.mock.calls
@@ -459,45 +498,11 @@ describe('AiSearchPage', () => {
         expect(post).toHaveBeenCalledTimes(1);
     });
 
-    it('starts a new discussion after the current one is full', async () => {
+    it('keeps a full discussion and offers a new one when a question is refused', async () => {
         window.localStorage.setItem(getStorageKey(), 'd1');
-        const post = jest
-            .fn()
-            .mockImplementationOnce(() =>
-                apiError(409, 'ai_search_discussion_full'),
-            )
-            .mockImplementationOnce(() => ({
-                response: {
-                    discussionId: 'd2',
-                    messages: [
-                        { ...userMessage, id: 'm3', content: 'Fresh start' },
-                        { ...pendingMessage, id: 'm4' },
-                    ],
-                },
-            }));
         setupApi({
-            post,
-            get: (request) =>
-                request.url === '/api/ai-search/d1'
-                    ? {
-                          response: {
-                              discussionId: 'd1',
-                              messages: [userMessage, doneMessage],
-                          },
-                      }
-                    : {
-                          response: {
-                              discussionId: 'd2',
-                              messages: [
-                                  {
-                                      ...userMessage,
-                                      id: 'm3',
-                                      content: 'Fresh start',
-                                  },
-                                  { ...pendingMessage, id: 'm4' },
-                              ],
-                          },
-                      },
+            post: () => apiError(409, 'ai_search_discussion_full'),
+            get: discussionsApi({ d1: [userMessage, doneMessage] }),
         });
         renderPage();
 
@@ -507,23 +512,498 @@ describe('AiSearchPage', () => {
         await userEvent.type(input, 'One more{enter}');
 
         expect(
-            await screen.findByText('ai_search_discussion_full'),
+            await screen.findByText('ai_search_discussion_full_new'),
         ).toBeVisible();
+        expect(
+            screen.queryByPlaceholderText('ai_search_follow_up_placeholder'),
+        ).toBeNull();
+        expect(screen.getByText('The answer')).toBeVisible();
+        expect(window.localStorage.getItem(getStorageKey())).toBe('d1');
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'ai_search_new_discussion' }),
+        );
+
+        expect(await screen.findByText('ai_search_greeting')).toBeVisible();
         expect(window.localStorage.getItem(getStorageKey())).toBeNull();
+    });
 
-        const nextInput = screen.getByPlaceholderText(
-            'ai_search_follow_up_placeholder',
-        );
-        await userEvent.clear(nextInput);
-        await userEvent.type(nextInput, 'Fresh start{enter}');
+    it('shows a discussion as full as soon as it is opened', async () => {
+        window.localStorage.setItem(getStorageKey(), 'd1');
+        setupApi({
+            config: {
+                enabled: true,
+                documentationUrl: null,
+                pollIntervalMs: 50,
+                maxMessages: 3,
+            },
+            get: discussionsApi({ d1: [userMessage, doneMessage] }),
+        });
+        renderPage();
 
-        await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
-        expect(JSON.parse(calls('POST')[1].body)).not.toHaveProperty(
-            'discussionId',
-        );
-        await waitFor(() =>
-            expect(window.localStorage.getItem(getStorageKey())).toBe('d2'),
-        );
+        expect(
+            await screen.findByText('ai_search_discussion_full_new'),
+        ).toBeVisible();
+        expect(
+            screen.queryByPlaceholderText('ai_search_follow_up_placeholder'),
+        ).toBeNull();
+    });
+
+    describe('several discussions', () => {
+        const d1 = entry('d1', 'Hello there', '2026-12-03T12:35:00.000Z');
+        const d2Message = { ...userMessage, id: 'm3', content: 'Saturn?' };
+        const d2Answer = { ...doneMessage, id: 'm4', content: 'Its rings' };
+
+        beforeEach(() => screenWidth(1400));
+        afterEach(() => {
+            // @ts-expect-error jsdom has none
+            delete window.matchMedia;
+        });
+
+        const row = (name: string) => screen.findByRole('button', { name });
+
+        const rowTitles = () =>
+            within(
+                screen.getByRole('navigation', {
+                    name: 'ai_search_discussions_nav',
+                }),
+            )
+                .getAllByRole('listitem')
+                .map((item) => item.textContent);
+
+        it('reopens the last open discussion and lists it', async () => {
+            storeDiscussions([d1]);
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({
+                get: discussionsApi({ d1: [userMessage, doneMessage] }),
+            });
+            renderPage();
+
+            expect(await screen.findByText('The answer')).toBeVisible();
+            expect(await row('Hello there')).toHaveAttribute(
+                'aria-current',
+                'page',
+            );
+        });
+
+        it('names the discussion stored before the list existed after its first question', async () => {
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({
+                get: discussionsApi({ d1: [userMessage, doneMessage] }),
+            });
+            renderPage();
+
+            expect(await row('Hello there')).toBeVisible();
+            expect(getStoredDiscussions()).toEqual([d1]);
+        });
+
+        it('starts a new discussion with a greeting and what to ask', async () => {
+            storeDiscussions([d1]);
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({
+                get: discussionsApi({ d1: [userMessage, doneMessage] }),
+            });
+            renderPage();
+            await screen.findByText('The answer');
+
+            await userEvent.click(
+                screen.getByRole('button', {
+                    name: 'ai_search_new_discussion',
+                }),
+            );
+
+            expect(await screen.findByText('ai_search_greeting')).toBeVisible();
+            expect(screen.getByText('ai_search_greeting_hint')).toBeVisible();
+            expect(window.localStorage.getItem(getStorageKey())).toBeNull();
+            expect(await row('Hello there')).not.toHaveAttribute(
+                'aria-current',
+            );
+        });
+
+        it('lists a new discussion first, named after its question, and opens it', async () => {
+            storeDiscussions([d1]);
+            setupApi({
+                get: discussionsApi({ d2: [d2Message, d2Answer] }),
+                post: () => ({
+                    response: {
+                        discussionId: 'd2',
+                        messages: [d2Message, { ...pendingMessage, id: 'm4' }],
+                    },
+                }),
+            });
+            renderPage();
+
+            await userEvent.type(
+                await screen.findByPlaceholderText('ai_search_placeholder'),
+                'Saturn?{enter}',
+            );
+
+            expect(await screen.findByText('Its rings')).toBeVisible();
+            expect(await row('Saturn?')).toHaveAttribute(
+                'aria-current',
+                'page',
+            );
+            expect(rowTitles()).toEqual(['Saturn?', 'Hello there']);
+            expect(window.localStorage.getItem(getStorageKey())).toBe('d2');
+        });
+
+        it('opens a discussion of the list', async () => {
+            storeDiscussions([
+                d1,
+                entry('d2', 'Saturn?', '2026-12-04T00:00:00.000Z'),
+            ]);
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({
+                get: discussionsApi({
+                    d1: [userMessage, doneMessage],
+                    d2: [d2Message, d2Answer],
+                }),
+            });
+            renderPage();
+            await screen.findByText('The answer');
+
+            await userEvent.click(await row('Saturn?'));
+
+            expect(await screen.findByText('Its rings')).toBeVisible();
+            expect(screen.queryByText('The answer')).toBeNull();
+            expect(window.localStorage.getItem(getStorageKey())).toBe('d2');
+        });
+
+        it('stays on the discussion opened while a question was being sent', async () => {
+            storeDiscussions([d1]);
+            let answer: (value: unknown) => void = () => {};
+            setupApi({
+                get: discussionsApi({
+                    d1: [userMessage, doneMessage],
+                    d2: [d2Message, d2Answer],
+                }),
+                post: () =>
+                    new Promise((resolve) => {
+                        answer = resolve;
+                    }),
+            });
+            renderPage();
+            await userEvent.type(
+                await screen.findByPlaceholderText('ai_search_placeholder'),
+                'Saturn?{enter}',
+            );
+            await waitFor(() => expect(calls('POST')).toHaveLength(1));
+
+            await userEvent.click(await row('Hello there'));
+            expect(await screen.findByText('The answer')).toBeVisible();
+            answer({
+                response: {
+                    discussionId: 'd2',
+                    messages: [d2Message, { ...pendingMessage, id: 'm4' }],
+                },
+            });
+
+            expect(await row('Saturn?')).not.toHaveAttribute('aria-current');
+            expect(screen.getByText('The answer')).toBeVisible();
+            expect(window.localStorage.getItem(getStorageKey())).toBe('d1');
+        });
+
+        it('keeps the discussions while the one opened loads', async () => {
+            storeDiscussions([
+                d1,
+                entry('d2', 'Saturn?', '2026-12-04T00:00:00.000Z'),
+            ]);
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            let loadD2: (value: unknown) => void = () => {};
+            setupApi({
+                get: (request) =>
+                    request.url === '/api/ai-search/d2'
+                        ? new Promise((resolve) => {
+                              loadD2 = resolve;
+                          })
+                        : discussionsApi({ d1: [userMessage, doneMessage] })(
+                              request,
+                          ),
+            });
+            renderPage();
+            await screen.findByText('The answer');
+
+            const d2Row = await row('Saturn?');
+            await userEvent.click(d2Row);
+
+            expect(d2Row).toBeInTheDocument();
+            expect(d2Row).toHaveFocus();
+            loadD2({
+                response: {
+                    discussionId: 'd2',
+                    messages: [d2Message, d2Answer],
+                },
+            });
+            expect(await screen.findByText('Its rings')).toBeVisible();
+        });
+
+        it('stays on a new discussion started while a question was being sent', async () => {
+            storeDiscussions([d1]);
+            let answer: (value: unknown) => void = () => {};
+            setupApi({
+                get: discussionsApi({
+                    d1: [userMessage, doneMessage],
+                    d2: [d2Message, d2Answer],
+                }),
+                post: () =>
+                    new Promise((resolve) => {
+                        answer = resolve;
+                    }),
+            });
+            renderPage();
+            await userEvent.type(
+                await screen.findByPlaceholderText('ai_search_placeholder'),
+                'Saturn?{enter}',
+            );
+            await waitFor(() => expect(calls('POST')).toHaveLength(1));
+            await userEvent.click(await row('Hello there'));
+            await screen.findByText('The answer');
+            await userEvent.click(
+                screen.getByRole('button', {
+                    name: 'ai_search_new_discussion',
+                }),
+            );
+            await screen.findByText('ai_search_greeting');
+
+            answer({
+                response: {
+                    discussionId: 'd2',
+                    messages: [d2Message, { ...pendingMessage, id: 'm4' }],
+                },
+            });
+
+            expect(await row('Saturn?')).not.toHaveAttribute('aria-current');
+            expect(screen.getByText('ai_search_greeting')).toBeVisible();
+            expect(window.localStorage.getItem(getStorageKey())).toBeNull();
+        });
+
+        it('keeps the draft when the open discussion is chosen again', async () => {
+            storeDiscussions([d1]);
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({
+                get: discussionsApi({ d1: [userMessage, doneMessage] }),
+            });
+            renderPage();
+            const input = await screen.findByPlaceholderText(
+                'ai_search_follow_up_placeholder',
+            );
+            await userEvent.type(input, 'Half a question');
+
+            await userEvent.click(await row('Hello there'));
+
+            expect(
+                screen.getByPlaceholderText('ai_search_follow_up_placeholder'),
+            ).toHaveValue('Half a question');
+        });
+
+        it('clears the draft once a follow-up question is sent', async () => {
+            storeDiscussions([d1]);
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({
+                get: discussionsApi({ d1: [userMessage, doneMessage] }),
+                post: () => ({
+                    response: {
+                        discussionId: 'd1',
+                        messages: [
+                            { ...userMessage, id: 'm3', content: 'More?' },
+                            { ...pendingMessage, id: 'm4' },
+                        ],
+                    },
+                }),
+            });
+            renderPage();
+            const input = await screen.findByPlaceholderText(
+                'ai_search_follow_up_placeholder',
+            );
+
+            await userEvent.type(input, 'More?{enter}');
+
+            await waitFor(() => expect(input).toHaveValue(''));
+        });
+
+        it('does not list again a discussion deleted while a question was being sent', async () => {
+            storeDiscussions([d1]);
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            let answer: (value: unknown) => void = () => {};
+            setupApi({
+                get: discussionsApi({ d1: [userMessage, doneMessage] }),
+                post: () =>
+                    new Promise((resolve) => {
+                        answer = resolve;
+                    }),
+            });
+            renderPage();
+            await userEvent.type(
+                await screen.findByPlaceholderText(
+                    'ai_search_follow_up_placeholder',
+                ),
+                'More?{enter}',
+            );
+            await waitFor(() => expect(calls('POST')).toHaveLength(1));
+
+            await deleteDiscussion('Hello there');
+            await screen.findByText('ai_search_greeting');
+            answer({
+                response: {
+                    discussionId: 'd1',
+                    messages: [
+                        { ...userMessage, id: 'm3', content: 'More?' },
+                        { ...pendingMessage, id: 'm4' },
+                    ],
+                },
+            });
+
+            await waitFor(() => expect(calls('POST')).toHaveLength(1));
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            expect(
+                screen.queryByRole('button', { name: 'Hello there' }),
+            ).toBeNull();
+            expect(screen.queryByRole('button', { name: 'More?' })).toBeNull();
+            expect(getStoredDiscussions()).toEqual([]);
+        });
+
+        it('starts over after a first question that failed', async () => {
+            setupApi({
+                post: () => apiError(429, 'ai_search_too_many_questions'),
+            });
+            renderPage();
+            await userEvent.type(
+                await screen.findByPlaceholderText('ai_search_placeholder'),
+                'Saturn?{enter}',
+            );
+            expect(
+                await screen.findByText('ai_search_too_many_questions'),
+            ).toBeVisible();
+
+            await userEvent.click(
+                screen.getByRole('button', {
+                    name: 'ai_search_new_discussion',
+                }),
+            );
+
+            expect(await screen.findByText('ai_search_greeting')).toBeVisible();
+            expect(
+                screen.queryByText('ai_search_too_many_questions'),
+            ).toBeNull();
+        });
+
+        it('opens the new discussion the API created for a deleted one', async () => {
+            storeDiscussions([d1]);
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({
+                get: discussionsApi({
+                    d1: [userMessage, doneMessage],
+                    d2: [d2Message, d2Answer],
+                }),
+                post: () => ({
+                    response: {
+                        discussionId: 'd2',
+                        messages: [d2Message, { ...pendingMessage, id: 'm4' }],
+                    },
+                }),
+            });
+            renderPage();
+
+            await userEvent.type(
+                await screen.findByPlaceholderText(
+                    'ai_search_follow_up_placeholder',
+                ),
+                'Saturn?{enter}',
+            );
+
+            expect(await screen.findByText('Its rings')).toBeVisible();
+            expect(await row('Saturn?')).toHaveAttribute(
+                'aria-current',
+                'page',
+            );
+        });
+
+        const deleteDiscussion = async (title: string) => {
+            const item = (await row(title)).closest('li') as HTMLElement;
+            await userEvent.click(
+                within(item).getByRole('button', {
+                    name: 'ai_search_discussion_actions',
+                }),
+            );
+            await userEvent.click(
+                screen.getByRole('menuitem', { name: 'delete' }),
+            );
+            await userEvent.click(
+                within(screen.getByRole('dialog')).getByRole('button', {
+                    name: 'delete',
+                }),
+            );
+        };
+
+        it('deletes the open discussion and starts a new one', async () => {
+            storeDiscussions([d1]);
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({
+                get: discussionsApi({ d1: [userMessage, doneMessage] }),
+            });
+            renderPage();
+            await screen.findByText('The answer');
+
+            await deleteDiscussion('Hello there');
+
+            expect(await screen.findByText('ai_search_greeting')).toBeVisible();
+            expect(calls('DELETE').map(({ url }) => url)).toEqual([
+                '/api/ai-search/d1',
+            ]);
+            expect(
+                screen.queryByRole('button', { name: 'Hello there' }),
+            ).toBeNull();
+            expect(getStoredDiscussions()).toEqual([]);
+        });
+
+        it('stops following a pending answer once its discussion is deleted', async () => {
+            storeDiscussions([d1]);
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({
+                get: discussionsApi({ d1: [userMessage, pendingMessage] }),
+            });
+            renderPage();
+            await row('Hello there');
+
+            await deleteDiscussion('Hello there');
+            expect(await screen.findByText('ai_search_greeting')).toBeVisible();
+            const gets = calls('GET').length;
+            await new Promise((resolve) => setTimeout(resolve, 200));
+
+            expect(calls('GET')).toHaveLength(gets);
+            expect(screen.queryByRole('alert')).toBeNull();
+        });
+
+        it('starts a new discussion when another tab deletes the open one', async () => {
+            storeDiscussions([d1]);
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({
+                get: discussionsApi({ d1: [userMessage, doneMessage] }),
+            });
+            renderPage();
+            await screen.findByText('The answer');
+
+            act(() => {
+                window.dispatchEvent(
+                    new StorageEvent('storage', {
+                        key: getDiscussionsStorageKey(),
+                        newValue: '[]',
+                    }),
+                );
+            });
+
+            expect(await screen.findByText('ai_search_greeting')).toBeVisible();
+        });
+
+        it('forgets a discussion of the list that does not exist anymore', async () => {
+            storeDiscussions([d1]);
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({ get: () => apiError(404) });
+            renderPage();
+
+            expect(await screen.findByText('ai_search_greeting')).toBeVisible();
+            await waitFor(() => expect(getStoredDiscussions()).toEqual([]));
+        });
     });
 
     describe('cited resources', () => {
@@ -660,14 +1140,6 @@ describe('AiSearchPage', () => {
             };
         };
 
-        // the width of the screen, as the media queries see it
-        const screenWidth = (width: number) => {
-            window.matchMedia = jest.fn((query: string) => ({
-                matches:
-                    Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= width,
-            })) as any;
-        };
-
         const showInDiscussion = (title: string) =>
             userEvent.click(
                 within(
@@ -679,21 +1151,25 @@ describe('AiSearchPage', () => {
                 }),
             );
 
-        it('closes the resources when the discussion is forgotten', async () => {
+        it('closes the resources when a new discussion starts', async () => {
             mockHighlights();
             storedDiscussion(() => [userMessage, citingMessage], {
                 post: () => apiError(409, 'ai_search_discussion_full'),
             });
             renderPage();
             await openResources();
-            fireEvent.pointerEnter(screen.getAllByRole('listitem')[0]);
+            fireEvent.pointerEnter(
+                within(panelRegion()!).getAllByRole('listitem')[0],
+            );
             await userEvent.type(
                 screen.getByPlaceholderText('ai_search_follow_up_placeholder'),
                 'One more{enter}',
             );
-            expect(
-                await screen.findByText('ai_search_discussion_full'),
-            ).toBeVisible();
+            await userEvent.click(
+                await screen.findByRole('button', {
+                    name: 'ai_search_new_discussion',
+                }),
+            );
             await waitFor(() => expect(panelRegion()).toBeNull());
             expect(g.CSS.highlights.has('ai-search-cited')).toBe(false);
         });

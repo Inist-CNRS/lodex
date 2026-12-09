@@ -10,6 +10,7 @@ import {
     Alert,
     Badge,
     Box,
+    Button,
     GlobalStyles,
     IconButton,
     Link,
@@ -21,15 +22,30 @@ import LibraryBooksOutlinedIcon from '@mui/icons-material/LibraryBooksOutlined';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { AiSearchInput } from './AiSearchInput';
 import { AiSearchMessageList } from './AiSearchMessageList';
-import { forgetDiscussionId, getStoredDiscussionId } from './aiSearchStorage';
+import {
+    forgetDiscussionId,
+    getStoredDiscussionId,
+    storeDiscussionId,
+} from './aiSearchStorage';
+import { deleteAiSearchDiscussion } from './aiSearchRequest';
 import { useAiSearchConfig } from './useAiSearchConfig';
-import { isPending, useAiSearchDiscussion } from './useAiSearchDiscussion';
+import {
+    isFull,
+    isPending,
+    useAiSearchDiscussion,
+} from './useAiSearchDiscussion';
 import { useSendAiSearchQuestion } from './useSendAiSearchQuestion';
+import { useAiSearchDiscussions } from './useAiSearchDiscussions';
+import { AiSearchDiscussionsNav } from './AiSearchDiscussionsNav';
+import { discussionTitle } from './discussionTitle';
 import { useFollowDiscussion } from './useFollowDiscussion';
 import {
     BESIDE_DISCUSSION_QUERY,
     COLUMN_WIDTH,
+    DISCUSSIONS_NAV_WIDTH,
+    DRAWER_BUTTON_AREA_HEIGHT,
     NAV_BAR_HEIGHT,
+    NAV_BESIDE_DISCUSSION_QUERY,
     RESOURCES_PANEL_WIDTH,
 } from './aiSearchLayout';
 import {
@@ -55,6 +71,17 @@ const column = {
 
 const centeredColumn = { ...column, justifyContent: 'center' } as const;
 
+// the column of the discussions is beside the page when both fit: the page
+// keeps clear of it, centred in the rest of the screen; else the page keeps
+// the top free for the button of the drawer
+const besideDiscussionsNav = {
+    paddingTop: `${DRAWER_BUTTON_AREA_HEIGHT}px`,
+    [`@media ${NAV_BESIDE_DISCUSSION_QUERY}`]: {
+        paddingTop: '24px',
+        marginLeft: `max(${DISCUSSIONS_NAV_WIDTH}px, calc((100% - ${COLUMN_WIDTH}px) / 2))`,
+    },
+} as const;
+
 // no layout effect on the server (React warns): the page is server-rendered too
 const useClientLayoutEffect =
     typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -62,9 +89,21 @@ const useClientLayoutEffect =
 export const AiSearchPage = () => {
     const { translate } = useTranslate();
     const { data: config, isLoading: isConfigLoading } = useAiSearchConfig();
+    const { discussions, add, rename, fill, remove } = useAiSearchDiscussions();
     const [discussionId, setDiscussionId] = useState(getStoredDiscussionId);
+    // counts the discussions opened: an answer to a send opens its discussion
+    // only if the visitor has not opened another one meanwhile (an id would not
+    // tell two new discussions apart)
+    const openCountRef = useRef(0);
+    const openIdRef = useRef(discussionId);
+    // deleted in this page: an answer to a question sent before the deletion
+    // must not list it again
+    const deletedIdsRef = useRef(new Set<string>());
     const [draft, setDraft] = useState('');
     const [sendError, setSendError] = useState<string | null>(null);
+    // the API refused a question: no room left in the open discussion
+    const [refusedFull, setRefusedFull] = useState(false);
+    const inputRef = useRef<HTMLTextAreaElement>(null);
     const [animateMessageId, setAnimateMessageId] = useState<string | null>(
         null,
     );
@@ -77,6 +116,7 @@ export const AiSearchPage = () => {
         [discussion.data],
     );
     const pending = isPending(messages);
+    const full = refusedFull || isFull(messages, config?.maxMessages);
     // not the answer being typed: its chips are not all in the page yet
     const cited = useMemo(
         () =>
@@ -91,18 +131,81 @@ export const AiSearchPage = () => {
     const { highlight, showNext, clear } = useCitationHighlight(list);
     const resourcesButtonRef = useRef<HTMLButtonElement>(null);
 
-    // the resources belong to their discussion (forgotten when full or gone)
+    // the resources belong to their discussion
     useEffect(() => {
         setResourcesOpen(false);
         clear();
     }, [discussionId, clear]);
 
-    // the stored discussion does not exist anymore (already forgotten)
-    useEffect(() => {
-        if (discussion.error?.code === 404) {
-            setDiscussionId(null);
+    // null: a new discussion, which exists once its first question is sent
+    const openDiscussion = useCallback((id: string | null) => {
+        // already open: its draft and its answer on the way are kept
+        if (id === openIdRef.current) {
+            return;
         }
-    }, [discussion.error]);
+        openIdRef.current = id;
+        openCountRef.current += 1;
+        setDiscussionId(id);
+        if (id) {
+            storeDiscussionId(id);
+        } else {
+            forgetDiscussionId();
+        }
+        setDraft('');
+        setSendError(null);
+        setRefusedFull(false);
+    }, []);
+
+    const startNewDiscussion = useCallback(() => {
+        if (!discussionId) {
+            // a first question that failed: back to the greeting
+            setSendError(null);
+            inputRef.current?.focus();
+            return;
+        }
+        openDiscussion(null);
+    }, [discussionId, openDiscussion]);
+
+    // the open discussion is not listed anymore: deleted here, in another tab
+    // or on the server (404 below)
+    const isListed = discussions.some(({ id }) => id === discussionId);
+    useEffect(() => {
+        if (discussionId && !isListed) {
+            openDiscussion(null);
+        }
+    }, [discussionId, isListed, openDiscussion]);
+
+    // the open discussion does not exist anymore on the server
+    useEffect(() => {
+        if (discussion.error?.code === 404 && discussionId) {
+            remove(discussionId);
+        }
+    }, [discussion.error, discussionId, remove]);
+
+    // a discussion listed before its title was known (opened before the list
+    // existed) is named after its first question once loaded
+    useEffect(() => {
+        const first = discussion.data?.messages.find(
+            ({ role }) => role === 'user',
+        );
+        if (discussion.data && first) {
+            fill(discussion.data.discussionId, {
+                title: discussionTitle(first.content),
+                createdAt: new Date(first.createdAt).toISOString(),
+            });
+        }
+    }, [discussion.data, fill]);
+
+    // rejects when not deleted: the dialog says so
+    const handleDelete = useCallback(
+        async (id: string) => {
+            await deleteAiSearchDiscussion(id);
+            deletedIdsRef.current.add(id);
+            // the open one too: no longer listed, a new discussion opens
+            remove(id);
+        },
+        [remove],
+    );
 
     // the assistant message that just went from pending to done in this session
     // (layout effect: the answer must never be painted in full before it is typed)
@@ -124,8 +227,6 @@ export const AiSearchPage = () => {
     }, [messages]);
 
     // an error belongs to the moment it happened
-    // (not cleared when the discussion id changes: a full discussion is
-    // forgotten while its error is shown)
     useEffect(() => {
         setSendError(null);
     }, [pending]);
@@ -147,25 +248,42 @@ export const AiSearchPage = () => {
 
     const handleSend = async (question: string) => {
         setSendError(null);
+        const sentFrom = openCountRef.current;
         const result = await sendQuestion(question);
         if (!result) {
             // a question is already being sent
             return;
         }
         if ('error' in result) {
-            setSendError(translate(result.error));
+            // the error belongs to the discussion it was sent from
+            if (openCountRef.current !== sentFrom) {
+                return;
+            }
             if (result.error === 'ai_search_discussion_full') {
-                // the next question starts a new discussion
-                forgetDiscussionId();
-                setDiscussionId(null);
+                setRefusedFull(true);
+            } else {
+                setSendError(translate(result.error));
             }
             return;
         }
-        setDraft('');
-        setDiscussionId(result.discussionId);
+        if (deletedIdsRef.current.has(result.discussionId)) {
+            return;
+        }
+        // a new discussion, or the one the API created for a discussion
+        // deleted meanwhile (already listed for a follow-up question)
+        add({
+            id: result.discussionId,
+            title: discussionTitle(question),
+            createdAt: new Date().toISOString(),
+        });
+        // the visitor may have opened another discussion meanwhile
+        if (openCountRef.current === sentFrom) {
+            setDraft('');
+            openDiscussion(result.discussionId);
+        }
     };
 
-    if (isConfigLoading || (discussionId && discussion.isLoading)) {
+    if (isConfigLoading) {
         return null;
     }
 
@@ -184,7 +302,8 @@ export const AiSearchPage = () => {
         );
     }
 
-    const hasDiscussion = messages.length > 0 || !!sendError;
+    const isOpening = !!discussionId && discussion.isLoading;
+    const hasDiscussion = messages.length > 0 || !!sendError || refusedFull;
     const disabled = pending || isSending;
 
     const documentationLink = config.documentationUrl ? (
@@ -197,39 +316,69 @@ export const AiSearchPage = () => {
         </Link>
     ) : null;
 
+    const discussionsNav = (
+        <AiSearchDiscussionsNav
+            discussions={discussions}
+            openId={discussionId}
+            onNew={startNewDiscussion}
+            onOpen={openDiscussion}
+            onRename={rename}
+            onDelete={handleDelete}
+        />
+    );
+
+    // the discussions stay while the one opened loads: no flash, and the
+    // keyboard stays on the row just chosen
+    if (isOpening) {
+        return discussionsNav;
+    }
+
     if (!hasDiscussion) {
         return (
-            <Box
-                sx={{
-                    ...centeredColumn,
-                    minHeight: '60vh',
-                    alignItems: 'center',
-                }}
-            >
-                <Typography variant="h2" component="h1" fontWeight="bold">
-                    {translate('ai_search_greeting')}
-                </Typography>
-                <Box sx={{ width: '100%' }}>
-                    <AiSearchInput
-                        placeholder={translate('ai_search_placeholder')}
-                        disabled={disabled}
-                        value={draft}
-                        onChange={setDraft}
-                        onSend={handleSend}
-                        maxLength={config.maxQuestionLength}
-                    />
+            <>
+                {discussionsNav}
+                <Box
+                    sx={{
+                        ...centeredColumn,
+                        width: 'auto',
+                        minHeight: '60vh',
+                        alignItems: 'center',
+                        ...besideDiscussionsNav,
+                    }}
+                >
+                    <Typography variant="h5" component="h1" fontWeight="500">
+                        {translate('ai_search_greeting')}
+                    </Typography>
+                    <Typography color="text.secondary" textAlign="center">
+                        {translate('ai_search_greeting_hint')}
+                    </Typography>
+                    <Box sx={{ width: '100%' }}>
+                        <AiSearchInput
+                            placeholder={translate('ai_search_placeholder')}
+                            disabled={disabled}
+                            value={draft}
+                            onChange={setDraft}
+                            onSend={handleSend}
+                            maxLength={config.maxQuestionLength}
+                            inputRef={inputRef}
+                        />
+                    </Box>
+                    {documentationLink}
                 </Box>
-                {documentationLink}
-            </Box>
+            </>
         );
     }
 
     return (
         <>
+            {discussionsNav}
             <Box
                 sx={{
                     ...column,
-                    paddingTop: '24px',
+                    // auto: the margins beside the columns of the discussions and
+                    // of the resources narrow it instead of pushing it out
+                    width: 'auto',
+                    ...besideDiscussionsNav,
                     // the input stays at the bottom of the screen, even when the
                     // discussion is shorter than the screen
                     minHeight: `calc(100vh - ${NAV_BAR_HEIGHT}px)`,
@@ -275,16 +424,44 @@ export const AiSearchPage = () => {
                         }}
                     >
                         <Box sx={{ flexGrow: 1 }}>
-                            <AiSearchInput
-                                placeholder={translate(
-                                    'ai_search_follow_up_placeholder',
-                                )}
-                                disabled={disabled}
-                                value={draft}
-                                onChange={setDraft}
-                                onSend={handleSend}
-                                maxLength={config.maxQuestionLength}
-                            />
+                            {full ? (
+                                // no room for another question: the discussion
+                                // stays readable
+                                <Box
+                                    sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: '16px',
+                                        minHeight: '56px',
+                                    }}
+                                >
+                                    <Typography color="text.secondary">
+                                        {translate(
+                                            'ai_search_discussion_full_new',
+                                        )}
+                                    </Typography>
+                                    <Button
+                                        variant="contained"
+                                        onClick={() => openDiscussion(null)}
+                                        sx={{ flexShrink: 0 }}
+                                    >
+                                        {translate('ai_search_new_discussion')}
+                                    </Button>
+                                </Box>
+                            ) : (
+                                <AiSearchInput
+                                    placeholder={translate(
+                                        'ai_search_follow_up_placeholder',
+                                    )}
+                                    disabled={disabled}
+                                    value={draft}
+                                    onChange={setDraft}
+                                    onSend={handleSend}
+                                    maxLength={config.maxQuestionLength}
+                                    inputRef={inputRef}
+                                />
+                            )}
                         </Box>
                         {cited.length > 0 && (
                             // always at hand, however long the discussion

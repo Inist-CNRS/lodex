@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
 import { useReCaptcha } from '../annotation/useReCaptacha';
 import { aiSearchRequest, type AiSearchError } from './aiSearchRequest';
-import { storeDiscussionId } from './aiSearchStorage';
 import type { AiSearchDiscussion } from './useAiSearchDiscussion';
 
 const DEFAULT_ERROR = 'ai_search_answer_error';
@@ -24,8 +23,9 @@ export const useSendAiSearchQuestion = (discussionId: string | null) => {
                 },
             );
         },
+        // the page decides whether it opens the discussion: the visitor may
+        // have opened another one meanwhile
         onSuccess: async (data) => {
-            storeDiscussionId(data.discussionId);
             const queryKey = ['ai-search', data.discussionId];
             // an in-flight GET must not overwrite the new messages
             await queryClient.cancelQueries(queryKey);
