@@ -74,9 +74,13 @@ const centeredColumn = { ...column, justifyContent: 'center' } as const;
 // the column of the discussions is beside the page when both fit, else the
 // button of its drawer is above it: in the flow, so both start below the
 // header of the theme, if any
+// opaque: some themes (cnrs, inist…) put an illustration behind the whole page,
+// and the discussion is unreadable over it
 const discussionsLayout = {
     display: 'flex',
     flexDirection: 'column',
+    bgcolor: 'background.default',
+    minHeight: `calc(100vh - ${NAV_BAR_HEIGHT}px)`,
     [`@media ${NAV_BESIDE_DISCUSSION_QUERY}`]: {
         flexDirection: 'row',
         alignItems: 'flex-start',
