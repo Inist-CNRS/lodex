@@ -30,6 +30,21 @@ describe('SiteRecap', () => {
         ).toBeInTheDocument();
     });
 
+    it('should give the whole value on hover', () => {
+        render(<SiteRecap choices={choices} models={models} />);
+        expect(screen.getByText('data.csv')).toHaveAttribute(
+            'title',
+            'data.csv',
+        );
+    });
+
+    it('should not mention the generation time once it is done', () => {
+        render(<SiteRecap choices={choices} models={models} isDone />);
+        expect(
+            screen.queryByText('site_wizard_generation_time'),
+        ).not.toBeInTheDocument();
+    });
+
     it('should display a dash for an empty site name and the review publication', () => {
         render(
             <SiteRecap

@@ -19,10 +19,17 @@ type SiteRecapProps = {
     models: CatalogModel[];
     // without it, the recap is read only
     onEdit?: (step: EditableStep) => void;
+    // the generation is over: no word about its duration
+    isDone?: boolean;
 };
 
 // the aside of the publication step: what the generation will use
-export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
+export const SiteRecap = ({
+    choices,
+    models,
+    onEdit,
+    isDone = false,
+}: SiteRecapProps) => {
     const { translate } = useTranslate();
     const rows: { label: string; value: string; step?: EditableStep }[] = [
         {
@@ -90,7 +97,25 @@ export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
                             fontSize={15}
                             sx={{ m: 0, wordBreak: 'break-word' }}
                         >
-                            {value}
+                            {/* a long value (a query URL) stops at 5 lines
+                                and "…", the whole value on hover. Inline: the
+                                edit link stays next to it */}
+                            <Box
+                                component="span"
+                                title={value}
+                                sx={{
+                                    display: '-webkit-inline-box',
+                                    WebkitBoxOrient: 'vertical',
+                                    WebkitLineClamp: 5,
+                                    overflow: 'hidden',
+                                    // hidden overflow moves its baseline to
+                                    // its bottom edge: the link would sit
+                                    // lower than the text
+                                    verticalAlign: 'top',
+                                }}
+                            >
+                                {value}
+                            </Box>
                             {onEdit && step && (
                                 <>
                                     {' · '}
@@ -111,14 +136,16 @@ export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
                     </Box>
                 ))}
             </Box>
-            <Typography
-                color="text.secondary"
-                fontSize={14}
-                lineHeight={1.6}
-                sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}
-            >
-                {translate('site_wizard_generation_time')}
-            </Typography>
+            {!isDone && (
+                <Typography
+                    color="text.secondary"
+                    fontSize={14}
+                    lineHeight={1.6}
+                    sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}
+                >
+                    {translate('site_wizard_generation_time')}
+                </Typography>
+            )}
         </Box>
     );
 };

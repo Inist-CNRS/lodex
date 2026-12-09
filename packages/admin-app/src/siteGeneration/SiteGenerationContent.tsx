@@ -28,7 +28,11 @@ import { Fireworks } from './Fireworks';
 import { SiteGenerationHeader } from './SiteGenerationHeader';
 import { SiteGenerationSteps } from './SiteGenerationSteps';
 import { SiteGenerationSuccess } from './SiteGenerationSuccess';
-import { useImportProgress, useSiteGeneration } from './useSiteGeneration';
+import {
+    useImportProgress,
+    useJobProgress,
+    useSiteGeneration,
+} from './useSiteGeneration';
 
 const SUPPORT_EMAIL = 'support-lodex@listes.istex.fr';
 
@@ -78,6 +82,7 @@ export const SiteGenerationContent = ({
     const history = useHistory();
     const { relaunch, stop, isActing, isStopping } = useSiteGeneration();
     const importProgress = useImportProgress();
+    const jobProgress = useJobProgress();
     const [isStopConfirmOpen, setIsStopConfirmOpen] = useState(false);
     const status = generation.status;
     const isOpen = isSiteGenerationActive(status);
@@ -191,6 +196,7 @@ export const SiteGenerationContent = ({
                     steps={steps}
                     view={generation}
                     importProgress={importProgress}
+                    jobProgress={jobProgress}
                     onRetry={handleRetry}
                     retryLabel={
                         isDataError

@@ -38,7 +38,9 @@ export const ModelDetails = ({ model }: { model: CatalogModel }) => {
             </Typography>
             <Box component="dl" sx={{ m: 0 }}>
                 <Typography component="dt" fontSize={12} color="text.secondary">
-                    {translate('site_wizard_expected_data')}
+                    {translate('site_wizard_import_mode', {
+                        smart_count: model.importTypes.length,
+                    })}
                 </Typography>
                 <Typography component="dd" fontSize={15} sx={{ m: 0 }}>
                     {model.importTypes
