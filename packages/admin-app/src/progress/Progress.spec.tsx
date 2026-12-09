@@ -23,7 +23,6 @@ const identity = (x) => x;
 
 describe('Progress', () => {
     const defaultProps = {
-        loadProgress: () => null,
         clearProgress: () => null,
         progress: {
             status: ProgressStatus.STARTING,
@@ -124,7 +123,6 @@ describe('Progress on load', () => {
     });
 
     const props = {
-        loadProgress: () => null,
         clearProgress: () => null,
         progress: { status: ProgressStatus.PENDING },
     };

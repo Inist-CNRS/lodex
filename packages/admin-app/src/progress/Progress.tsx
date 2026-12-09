@@ -9,7 +9,7 @@ import { connect } from 'react-redux';
 import compose from 'recompose/compose';
 
 import { fromProgress } from '../selectors';
-import { loadProgress, clearProgress } from './reducer';
+import { clearProgress } from './reducer';
 import { DEFAULT_TENANT, ProgressStatus } from '@lodex/common';
 import { io } from 'socket.io-client';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
@@ -64,7 +64,6 @@ interface ProgressComponentProps {
         isBackground?: boolean;
         error?: boolean;
     };
-    loadProgress(...args: unknown[]): unknown;
     clearProgress(...args: unknown[]): unknown;
     // set when logged in
     progressRequest?: { url: string } | null;
@@ -73,7 +72,7 @@ interface ProgressComponentProps {
 
 export const ProgressComponent = (props: ProgressComponentProps) => {
     const { translate } = useTranslate();
-    const { clearProgress, loadProgress, progress, progressRequest } = props;
+    const { clearProgress, progress, progressRequest } = props;
 
     const [updatedProgress, setUpdatedProgress] = useState(progress);
     const isOpen =
@@ -95,9 +94,6 @@ export const ProgressComponent = (props: ProgressComponentProps) => {
         });
         // an event sent while disconnected is lost: read the progress again
         socket.on('connect', () => setConnectionCount((count) => count + 1));
-        socket.on(`${tenant}-connect_error`, () => {
-            loadProgress();
-        });
         return () => socket.disconnect();
     }, []);
 
@@ -175,7 +171,6 @@ const mapStateToProps = (state) => ({
 });
 
 const mapDispatchToProps = {
-    loadProgress,
     clearProgress,
 };
 
