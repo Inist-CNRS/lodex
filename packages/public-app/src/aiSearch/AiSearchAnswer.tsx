@@ -16,6 +16,10 @@ import { useHistory } from 'react-router-dom';
 import type { AiSearchMessage } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { AiSearchCitationPanel } from './AiSearchCitationPanel';
+import {
+    AI_SEARCH_ANSWER_CLASS,
+    AiSearchCopyAnswerButton,
+} from './AiSearchCopyAnswerButton';
 import { renderAnswer } from './renderAnswer';
 import { useTypewriter } from './useTypewriter';
 
@@ -236,7 +240,10 @@ export const AiSearchAnswer = ({
     };
 
     return (
-        <Box sx={{ alignSelf: 'flex-start' }}>
+        <Box
+            className={AI_SEARCH_ANSWER_CLASS}
+            sx={{ alignSelf: 'flex-start' }}
+        >
             <Box
                 ref={answerRef}
                 onPointerOver={handlePointerOver}
@@ -283,6 +290,9 @@ export const AiSearchAnswer = ({
                 onBlur={handleBlur}
                 panelRef={setPanel}
             />
+            {typed && (
+                <AiSearchCopyAnswerButton message={message} toHref={toHref} />
+            )}
         </Box>
     );
 };
