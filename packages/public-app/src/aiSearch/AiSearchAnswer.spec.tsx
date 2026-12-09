@@ -202,6 +202,26 @@ describe('AiSearchAnswer citations', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    it('tells once the answer is typed', () => {
+        const onTyped = jest.fn();
+        render(
+            <Router history={createBrowserHistory()}>
+                <TestI18N>
+                    <AiSearchAnswer
+                        animate
+                        onTyped={onTyped}
+                        message={answerMessage('a0', 'One two [uid:/aaa].')}
+                    />
+                </TestI18N>
+            </Router>,
+        );
+        wait(40);
+        wait(40);
+        expect(onTyped).not.toHaveBeenCalled();
+        wait(40);
+        expect(onTyped).toHaveBeenCalledTimes(1);
+    });
+
     it('keeps the panel on the same group while the answer is typed', () => {
         const { container } = renderAnswerOf(
             'A [uid:/aaa] [uid:/bbb] then more words here',

@@ -20,11 +20,13 @@ const formatTime = (
 type AiSearchMessageListProps = {
     messages: AiSearchMessage[];
     animateMessageId?: string | null;
+    onTyped?: () => void;
 };
 
 export const AiSearchMessageList = ({
     messages,
     animateMessageId,
+    onTyped,
 }: AiSearchMessageListProps) => {
     const { translate, locale } = useTranslate();
 
@@ -69,6 +71,7 @@ export const AiSearchMessageList = ({
                         key={message.id}
                         message={message}
                         animate={message.id === animateMessageId}
+                        onTyped={onTyped}
                     />
                 ),
             )}

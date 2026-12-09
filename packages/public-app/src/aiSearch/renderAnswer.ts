@@ -128,7 +128,10 @@ markdown.renderer.rules.ai_citation = (
     const href = toHref(getResourceUri({ uri: document.uri }) as string);
     // a shortened chip is still named after the whole title
     const name = shown === title ? '' : ` aria-label="${escape(title)}"`;
-    const chip = `<a class="ai-search-citation" href="${escape(href)}" target="_blank" rel="noopener noreferrer"${name} data-citation="${index}">${escape(shown)}</a>`;
+    // every resource of the group, to find the chips citing a resource
+    // (uris never contain spaces: see URI)
+    const cites = escape(env.citations[index].map(({ uri }) => uri).join(' '));
+    const chip = `<a class="ai-search-citation" href="${escape(href)}" target="_blank" rel="noopener noreferrer"${name} data-citation="${index}" data-cites="${cites}">${escape(shown)}</a>`;
     if (!others.length) {
         return chip;
     }
@@ -162,4 +165,15 @@ export const renderAnswer = (
     const env: Env = { ...options, documents, citations: [] };
     const html = markdown.render(content, env);
     return { html, citations: env.citations };
+};
+
+// the documents of each chip, as renderAnswer finds them, without rendering
+// the HTML (nor the formulas)
+export const citationsOf = (
+    content: string,
+    documents: AiSearchDocument[],
+): AiSearchDocument[][] => {
+    const env: Env = { documents, citations: [] };
+    markdown.parse(content, env);
+    return env.citations;
 };

@@ -32,6 +32,11 @@ const renderPanel = (
     );
 
 describe('AiSearchCitationPanel', () => {
+    it('lists documents that carry a ref, as the routine returns them', () => {
+        renderPanel([{ uri: 'uid:/aaa', title: 'Saturne', ref: 'uid:/aaa' }]);
+        expect(screen.getByRole('link')).toHaveTextContent('Saturne');
+    });
+
     it('lists each document with its title, uri and a link in a new tab', () => {
         renderPanel([
             { uri: 'uid:/aaa', title: 'Interruption volontaire de grossesse' },

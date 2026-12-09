@@ -40,11 +40,23 @@ const chipOf = (answer: HTMLElement | null, group: number) =>
 type AiSearchAnswerProps = {
     message: AiSearchMessage;
     animate?: boolean;
+    // the answer is fully revealed (at once when it is not animated)
+    onTyped?: () => void;
 };
 
-export const AiSearchAnswer = ({ message, animate }: AiSearchAnswerProps) => {
+export const AiSearchAnswer = ({
+    message,
+    animate,
+    onTyped,
+}: AiSearchAnswerProps) => {
     const { translate } = useTranslate();
     const revealed = useTypewriter(message.content, !!animate);
+    const typed = revealed === message.content;
+    useEffect(() => {
+        if (animate && typed) {
+            onTyped?.();
+        }
+    }, [animate, typed, onTyped]);
     const history = useHistory();
     const toHref = useCallback(
         (pathname: string) => history.createHref({ pathname }),
