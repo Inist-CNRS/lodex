@@ -65,6 +65,20 @@ describe('AiSearchDiscussionsNav', () => {
         window.matchMedia = originalMatchMedia;
     });
 
+    // sticky, not fixed: a fixed column covered the header that some themes
+    // put above the page
+    it('scrolls with the page until the top of the screen, below the header of the theme', () => {
+        renderNav();
+
+        expect(
+            getComputedStyle(
+                screen.getByRole('navigation', {
+                    name: 'ai_search_discussions_nav',
+                }),
+            ).position,
+        ).toBe('sticky');
+    });
+
     it('starts a new discussion', async () => {
         const { onNew } = renderNav();
 
@@ -251,6 +265,18 @@ describe('AiSearchDiscussionsNav', () => {
 
     describe('on a narrow screen', () => {
         beforeEach(() => setWideScreen(false));
+
+        it('keeps the button of the drawer below the header of the theme', () => {
+            renderNav();
+
+            expect(
+                getComputedStyle(
+                    screen.getByRole('button', {
+                        name: 'ai_search_discussions_open',
+                    }),
+                ).position,
+            ).toBe('sticky');
+        });
 
         it('shows the discussions in a drawer, closed once one is chosen', async () => {
             const { onOpen } = renderNav();

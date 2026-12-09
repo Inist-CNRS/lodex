@@ -319,11 +319,14 @@ export const AiSearchDiscussionsNav = memo(function AiSearchDiscussionsNav(
             <Box
                 component="nav"
                 aria-label={translate('ai_search_discussions_nav')}
+                // sticky, not fixed: it starts below the header of the theme,
+                // if any, and stays in view once the page scrolls
                 sx={{
-                    position: 'fixed',
+                    position: 'sticky',
                     top: 0,
-                    left: 0,
-                    bottom: `${NAV_BAR_HEIGHT}px`,
+                    alignSelf: 'flex-start',
+                    flexShrink: 0,
+                    height: `calc(100vh - ${NAV_BAR_HEIGHT}px)`,
                     width: `${DISCUSSIONS_NAV_WIDTH}px`,
                     overflowY: 'auto',
                     borderRight: 1,
@@ -342,10 +345,12 @@ export const AiSearchDiscussionsNav = memo(function AiSearchDiscussionsNav(
             <IconButton
                 aria-label={translate('ai_search_discussions_open')}
                 onClick={() => setDrawerOpen(true)}
+                // sticky, not fixed: below the header of the theme, if any
                 sx={{
-                    position: 'fixed',
+                    position: 'sticky',
                     top: '4px',
-                    left: '4px',
+                    alignSelf: 'flex-start',
+                    margin: '4px 0 12px 4px',
                     zIndex: 1,
                     // over the discussion scrolling beneath it
                     bgcolor: 'background.paper',

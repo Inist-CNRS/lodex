@@ -1,4 +1,5 @@
 import {
+    type ReactNode,
     useCallback,
     useEffect,
     useLayoutEffect,
@@ -43,7 +44,6 @@ import {
     BESIDE_DISCUSSION_QUERY,
     COLUMN_WIDTH,
     DISCUSSIONS_NAV_WIDTH,
-    DRAWER_BUTTON_AREA_HEIGHT,
     NAV_BAR_HEIGHT,
     NAV_BESIDE_DISCUSSION_QUERY,
     RESOURCES_PANEL_WIDTH,
@@ -71,14 +71,25 @@ const column = {
 
 const centeredColumn = { ...column, justifyContent: 'center' } as const;
 
-// the column of the discussions is beside the page when both fit: the page
-// keeps clear of it, centred in the rest of the screen; else the page keeps
-// the top free for the button of the drawer
+// the column of the discussions is beside the page when both fit, else the
+// button of its drawer is above it: in the flow, so both start below the
+// header of the theme, if any
+const discussionsLayout = {
+    display: 'flex',
+    flexDirection: 'column',
+    [`@media ${NAV_BESIDE_DISCUSSION_QUERY}`]: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+    },
+} as const;
+
+// beside the column, the page stays centred on the screen when it can
 const besideDiscussionsNav = {
-    paddingTop: `${DRAWER_BUTTON_AREA_HEIGHT}px`,
     [`@media ${NAV_BESIDE_DISCUSSION_QUERY}`]: {
         paddingTop: '24px',
-        marginLeft: `max(${DISCUSSIONS_NAV_WIDTH}px, calc((100% - ${COLUMN_WIDTH}px) / 2))`,
+        flexGrow: 1,
+        minWidth: 0,
+        marginLeft: `max(0px, calc((100% - ${COLUMN_WIDTH}px) / 2 - ${DISCUSSIONS_NAV_WIDTH}px))`,
     },
 } as const;
 
@@ -316,194 +327,203 @@ export const AiSearchPage = () => {
         </Link>
     ) : null;
 
-    const discussionsNav = (
-        <AiSearchDiscussionsNav
-            discussions={discussions}
-            openId={discussionId}
-            onNew={startNewDiscussion}
-            onOpen={openDiscussion}
-            onRename={rename}
-            onDelete={handleDelete}
-        />
+    const withDiscussionsNav = (page?: ReactNode) => (
+        <Box sx={discussionsLayout}>
+            <AiSearchDiscussionsNav
+                discussions={discussions}
+                openId={discussionId}
+                onNew={startNewDiscussion}
+                onOpen={openDiscussion}
+                onRename={rename}
+                onDelete={handleDelete}
+            />
+            {page}
+        </Box>
     );
 
     // the discussions stay while the one opened loads: no flash, and the
     // keyboard stays on the row just chosen
     if (isOpening) {
-        return discussionsNav;
+        return withDiscussionsNav();
     }
 
     if (!hasDiscussion) {
-        return (
-            <>
-                {discussionsNav}
-                <Box
-                    sx={{
-                        ...centeredColumn,
-                        width: 'auto',
-                        minHeight: '60vh',
-                        alignItems: 'center',
-                        ...besideDiscussionsNav,
-                    }}
-                >
-                    <Typography variant="h5" component="h1" fontWeight="500">
-                        {translate('ai_search_greeting')}
-                    </Typography>
-                    <Typography color="text.secondary" textAlign="center">
-                        {translate('ai_search_greeting_hint')}
-                    </Typography>
-                    <Box sx={{ width: '100%' }}>
-                        <AiSearchInput
-                            placeholder={translate('ai_search_placeholder')}
-                            disabled={disabled}
-                            value={draft}
-                            onChange={setDraft}
-                            onSend={handleSend}
-                            maxLength={config.maxQuestionLength}
-                            inputRef={inputRef}
-                        />
-                    </Box>
-                    {documentationLink}
+        return withDiscussionsNav(
+            <Box
+                sx={{
+                    ...centeredColumn,
+                    width: 'auto',
+                    minHeight: '60vh',
+                    alignItems: 'center',
+                    ...besideDiscussionsNav,
+                }}
+            >
+                <Typography variant="h5" component="h1" fontWeight="500">
+                    {translate('ai_search_greeting')}
+                </Typography>
+                <Typography color="text.secondary" textAlign="center">
+                    {translate('ai_search_greeting_hint')}
+                </Typography>
+                <Box sx={{ width: '100%' }}>
+                    <AiSearchInput
+                        placeholder={translate('ai_search_placeholder')}
+                        disabled={disabled}
+                        value={draft}
+                        onChange={setDraft}
+                        onSend={handleSend}
+                        maxLength={config.maxQuestionLength}
+                        inputRef={inputRef}
+                    />
                 </Box>
-            </>
+                {documentationLink}
+            </Box>,
         );
     }
 
     return (
         <>
-            {discussionsNav}
-            <Box
-                sx={{
-                    ...column,
-                    // auto: the margins beside the columns of the discussions and
-                    // of the resources narrow it instead of pushing it out
-                    width: 'auto',
-                    ...besideDiscussionsNav,
-                    // the input stays at the bottom of the screen, even when the
-                    // discussion is shorter than the screen
-                    minHeight: `calc(100vh - ${NAV_BAR_HEIGHT}px)`,
-                    // the resources panel is beside the discussion when both fit,
-                    // over it on a narrow screen
-                    ...(resourcesOpen && {
-                        [`@media ${BESIDE_DISCUSSION_QUERY}`]: {
-                            marginRight: `max(${RESOURCES_PANEL_WIDTH}px, calc((100% - ${COLUMN_WIDTH}px) / 2))`,
-                        },
-                    }),
-                }}
-            >
-                {documentationLink && (
-                    <Box sx={{ textAlign: 'right' }}>{documentationLink}</Box>
-                )}
-                <Box ref={listRef} sx={{ ...column, flexGrow: 1 }}>
-                    <AiSearchMessageList
-                        messages={messages}
-                        animateMessageId={animateMessageId}
-                        onTyped={endTyping}
-                    />
-                    {sendError && <Alert severity="error">{sendError}</Alert>}
-                </Box>
-                <Box
-                    ref={endRef}
-                    sx={{
-                        scrollMarginBottom: `${NAV_BAR_HEIGHT + INPUT_AREA_HEIGHT}px`,
-                    }}
-                />
+            {withDiscussionsNav(
                 <Box
                     sx={{
-                        position: 'sticky',
-                        bottom: `${NAV_BAR_HEIGHT}px`,
-                        bgcolor: 'background.paper',
-                        padding: '16px 0',
+                        ...column,
+                        // auto: the margins beside the columns of the discussions and
+                        // of the resources narrow it instead of pushing it out
+                        width: 'auto',
+                        ...besideDiscussionsNav,
+                        // the input stays at the bottom of the screen, even when the
+                        // discussion is shorter than the screen
+                        minHeight: `calc(100vh - ${NAV_BAR_HEIGHT}px)`,
+                        // the resources panel is beside the discussion when both fit,
+                        // over it on a narrow screen
+                        ...(resourcesOpen && {
+                            [`@media ${BESIDE_DISCUSSION_QUERY}`]: {
+                                marginRight: `max(${RESOURCES_PANEL_WIDTH}px, calc((100% - ${COLUMN_WIDTH}px) / 2))`,
+                            },
+                        }),
                     }}
                 >
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            alignItems: 'flex-end',
-                            gap: '8px',
-                        }}
-                    >
-                        <Box sx={{ flexGrow: 1 }}>
-                            {full ? (
-                                // no room for another question: the discussion
-                                // stays readable
-                                <Box
-                                    sx={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                        gap: '16px',
-                                        minHeight: '56px',
-                                    }}
-                                >
-                                    <Typography color="text.secondary">
-                                        {translate(
-                                            'ai_search_discussion_full_new',
-                                        )}
-                                    </Typography>
-                                    <Button
-                                        variant="contained"
-                                        onClick={() => openDiscussion(null)}
-                                        sx={{ flexShrink: 0 }}
-                                    >
-                                        {translate('ai_search_new_discussion')}
-                                    </Button>
-                                </Box>
-                            ) : (
-                                <AiSearchInput
-                                    placeholder={translate(
-                                        'ai_search_follow_up_placeholder',
-                                    )}
-                                    disabled={disabled}
-                                    value={draft}
-                                    onChange={setDraft}
-                                    onSend={handleSend}
-                                    maxLength={config.maxQuestionLength}
-                                    inputRef={inputRef}
-                                />
-                            )}
+                    {documentationLink && (
+                        <Box sx={{ textAlign: 'right' }}>
+                            {documentationLink}
                         </Box>
-                        {cited.length > 0 && (
-                            // always at hand, however long the discussion
-                            <Tooltip
-                                title={translate('ai_search_see_all_resources')}
-                            >
-                                <IconButton
-                                    ref={resourcesButtonRef}
-                                    aria-label={translate(
-                                        'ai_search_see_all_resources',
-                                    )}
-                                    aria-expanded={resourcesOpen}
-                                    aria-controls={AI_SEARCH_RESOURCES_ID}
-                                    onClick={() =>
-                                        resourcesOpen
-                                            ? closeResources()
-                                            : setResourcesOpen(true)
-                                    }
-                                    sx={{
-                                        width: 56,
-                                        height: 56,
-                                        borderRadius: '4px',
-                                        border: 1,
-                                        borderColor: 'divider',
-                                        color: resourcesOpen
-                                            ? 'primary.main'
-                                            : 'text.secondary',
-                                    }}
-                                >
-                                    <Badge
-                                        badgeContent={cited.length}
-                                        color="primary"
-                                        max={99}
-                                    >
-                                        <LibraryBooksOutlinedIcon />
-                                    </Badge>
-                                </IconButton>
-                            </Tooltip>
+                    )}
+                    <Box ref={listRef} sx={{ ...column, flexGrow: 1 }}>
+                        <AiSearchMessageList
+                            messages={messages}
+                            animateMessageId={animateMessageId}
+                            onTyped={endTyping}
+                        />
+                        {sendError && (
+                            <Alert severity="error">{sendError}</Alert>
                         )}
                     </Box>
-                </Box>
-            </Box>
+                    <Box
+                        ref={endRef}
+                        sx={{
+                            scrollMarginBottom: `${NAV_BAR_HEIGHT + INPUT_AREA_HEIGHT}px`,
+                        }}
+                    />
+                    <Box
+                        sx={{
+                            position: 'sticky',
+                            bottom: `${NAV_BAR_HEIGHT}px`,
+                            bgcolor: 'background.paper',
+                            padding: '16px 0',
+                        }}
+                    >
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                alignItems: 'flex-end',
+                                gap: '8px',
+                            }}
+                        >
+                            <Box sx={{ flexGrow: 1 }}>
+                                {full ? (
+                                    // no room for another question: the discussion
+                                    // stays readable
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            gap: '16px',
+                                            minHeight: '56px',
+                                        }}
+                                    >
+                                        <Typography color="text.secondary">
+                                            {translate(
+                                                'ai_search_discussion_full_new',
+                                            )}
+                                        </Typography>
+                                        <Button
+                                            variant="contained"
+                                            onClick={() => openDiscussion(null)}
+                                            sx={{ flexShrink: 0 }}
+                                        >
+                                            {translate(
+                                                'ai_search_new_discussion',
+                                            )}
+                                        </Button>
+                                    </Box>
+                                ) : (
+                                    <AiSearchInput
+                                        placeholder={translate(
+                                            'ai_search_follow_up_placeholder',
+                                        )}
+                                        disabled={disabled}
+                                        value={draft}
+                                        onChange={setDraft}
+                                        onSend={handleSend}
+                                        maxLength={config.maxQuestionLength}
+                                        inputRef={inputRef}
+                                    />
+                                )}
+                            </Box>
+                            {cited.length > 0 && (
+                                // always at hand, however long the discussion
+                                <Tooltip
+                                    title={translate(
+                                        'ai_search_see_all_resources',
+                                    )}
+                                >
+                                    <IconButton
+                                        ref={resourcesButtonRef}
+                                        aria-label={translate(
+                                            'ai_search_see_all_resources',
+                                        )}
+                                        aria-expanded={resourcesOpen}
+                                        aria-controls={AI_SEARCH_RESOURCES_ID}
+                                        onClick={() =>
+                                            resourcesOpen
+                                                ? closeResources()
+                                                : setResourcesOpen(true)
+                                        }
+                                        sx={{
+                                            width: 56,
+                                            height: 56,
+                                            borderRadius: '4px',
+                                            border: 1,
+                                            borderColor: 'divider',
+                                            color: resourcesOpen
+                                                ? 'primary.main'
+                                                : 'text.secondary',
+                                        }}
+                                    >
+                                        <Badge
+                                            badgeContent={cited.length}
+                                            color="primary"
+                                            max={99}
+                                        >
+                                            <LibraryBooksOutlinedIcon />
+                                        </Badge>
+                                    </IconButton>
+                                </Tooltip>
+                            )}
+                        </Box>
+                    </Box>
+                </Box>,
+            )}
             <GlobalStyles
                 styles={(theme) => ({
                     [`::highlight(${HIGHLIGHT_NAME})`]: {
