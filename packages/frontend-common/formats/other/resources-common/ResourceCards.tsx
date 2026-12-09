@@ -1,10 +1,8 @@
 import memoize from 'lodash/memoize';
 import { isLocalURL, getResourceUri } from '@lodex/common';
 
-import ExpandableResourceCard, {
-    ellipsis,
-    expandedSx,
-} from '../../utils/components/ExpandableResourceCard';
+import ExpandableResourceCard from '../../utils/components/ExpandableResourceCard';
+import { clampLines, type Lines } from '../../utils/lines';
 import {
     ResourceDetails,
     ResourceSubtitle,
@@ -37,6 +35,7 @@ interface ResourceCardsProps {
     openInNewTab: boolean;
     useSearchSyndication?: boolean;
     isKnownSource: boolean;
+    lines?: Lines;
 }
 
 // The expandable cards of the charts side panel: the cards of the resources
@@ -48,6 +47,7 @@ export const ResourceCards = ({
     openInNewTab,
     useSearchSyndication,
     isKnownSource,
+    lines,
 }: ResourceCardsProps) => {
     // a class of its own for the panel list: a theme styling the list of a
     // format (.resources-grid-list) leaves the panel alone
@@ -77,21 +77,21 @@ export const ResourceCards = ({
                                 ? { to: getResourceUri({ uri: id }) }
                                 : { href: url })}
                             target={openInNewTab ? '_blank' : undefined}
-                            beforeDescription={
+                            lines={lines}
+                            beforeDescription={(cardLines) => (
                                 <ResourceSubtitle
                                     classPrefix={classPrefix}
                                     subtitle={subtitle}
+                                    sx={clampLines(cardLines.subtitle)}
                                 />
-                            }
-                            afterDescription={(expanded) => (
+                            )}
+                            afterDescription={(cardLines) => (
                                 <>
                                     <ResourceDetails
                                         classPrefix={classPrefix}
                                         detail1={detail1}
                                         detail2={detail2}
-                                        detailSx={
-                                            expanded ? expandedSx : ellipsis
-                                        }
+                                        detailSx={clampLines(cardLines.details)}
                                     />
                                     {hasSimilarity(entry) && (
                                         <SimilarityDegree

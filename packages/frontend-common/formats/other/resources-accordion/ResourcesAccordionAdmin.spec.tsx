@@ -54,15 +54,11 @@ describe('ResourcesAccordionAdmin', () => {
         expect(screen.getByLabelText('allow_to_load_more')).toBeInTheDocument();
     });
 
-    it('has no width, title size or summary size settings', () => {
+    it('has no width setting', () => {
         setup(other);
-        for (const label of [
-            'list_format_select_image_width',
-            'number_of_char_title',
-            'number_of_char_summary',
-        ]) {
-            expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
-        }
+        expect(
+            screen.queryByLabelText('list_format_select_image_width'),
+        ).not.toBeInTheDocument();
     });
 
     it('stores items per page in pageSize and params.maxSize', () => {

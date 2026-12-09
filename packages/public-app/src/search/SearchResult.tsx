@@ -3,10 +3,11 @@ import classnames from 'classnames';
 
 import { isURL, getResourceUri } from '@lodex/common';
 import stylesToClassname from '@lodex/frontend-common/utils/stylesToClassName';
-import ExpandableResourceCard, {
-    ellipsis,
-    expandedSx,
-} from '@lodex/frontend-common/formats/utils/components/ExpandableResourceCard';
+import ExpandableResourceCard from '@lodex/frontend-common/formats/utils/components/ExpandableResourceCard';
+import {
+    clampLines,
+    toLines,
+} from '@lodex/frontend-common/formats/utils/lines';
 import { Box } from '@mui/material';
 import { useIsVisited } from '../resource/useRememberVisit';
 
@@ -27,7 +28,7 @@ const styles: Record<string, CSSProperties> = stylesToClassname(
 );
 
 type SearchResultProps = {
-    fields: { name: string }[];
+    fields: { name: string; overviewLines?: number }[];
     fieldNames: {
         title?: string;
         description?: string;
@@ -65,6 +66,14 @@ const SearchResult = ({
         (firstDetailField && result[firstDetailField.name]) ||
         (secondDetailField && result[secondDetailField.name]);
 
+    // set on the page Search of the admin, the details share their lines
+    const lines = toLines({
+        title: titleField?.overviewLines,
+        subtitle: thirdDetailField?.overviewLines,
+        summary: descriptionField?.overviewLines,
+        details: (firstDetailField ?? secondDetailField)?.overviewLines,
+    });
+
     const linkProps = isURL(result.uri)
         ? { href: result.uri }
         : { to: getResourceUri(result) };
@@ -77,7 +86,8 @@ const SearchResult = ({
             domId={`search-result-${result.uri}`}
             title={titleField && result[titleField.name]}
             description={descriptionField && result[descriptionField.name]}
-            beforeDescription={
+            lines={lines}
+            beforeDescription={(cardLines) =>
                 thirdDetailField &&
                 result[thirdDetailField.name] && (
                     <div
@@ -86,19 +96,20 @@ const SearchResult = ({
                             styles.details,
                         )}
                     >
-                        <div
+                        <Box
                             className={classnames(
                                 'search-result-detail-3',
                                 styles.detailsColumn,
                             )}
                             title={result[thirdDetailField.name]}
+                            sx={clampLines(cardLines.subtitle)}
                         >
                             {result[thirdDetailField.name]}
-                        </div>
+                        </Box>
                     </div>
                 )
             }
-            afterDescription={(expanded) =>
+            afterDescription={(cardLines) =>
                 shouldDisplayDetails && (
                     <div
                         className={classnames(
@@ -113,7 +124,7 @@ const SearchResult = ({
                                     styles.detailsColumn,
                                 )}
                                 title={result[firstDetailField.name]}
-                                sx={expanded ? expandedSx : ellipsis}
+                                sx={clampLines(cardLines.details)}
                             >
                                 {result[firstDetailField.name]}
                             </Box>
@@ -126,7 +137,7 @@ const SearchResult = ({
                                         styles.detailsColumn,
                                     )}
                                     title={result[secondDetailField.name]}
-                                    sx={expanded ? expandedSx : ellipsis}
+                                    sx={clampLines(cardLines.details)}
                                 >
                                     {result[secondDetailField.name]}
                                 </Box>

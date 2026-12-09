@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
+import { Box } from '@mui/material';
 import { isLocalURL, getResourceUri } from '@lodex/common';
 import Link from '../../../components/Link';
 import stylesToClassname from '../../../utils/stylesToClassName';
-import { truncateByWords } from '../../stringUtils';
+import { clampLines, toLines, type Lines } from '../lines';
 import { ResourceDetails, ResourceSubtitle } from './ResourceDetails';
 
 // The card fills its grid cell and the footer (the similarity degree) is
@@ -56,9 +57,9 @@ interface LodexResourceProps {
     id?: string;
     url?: string;
     title?: string;
-    titleSize?: number;
     summary?: string;
-    summarySize?: number;
+    // the most lines of each information
+    lines?: Lines;
     subtitle?: string;
     detail1?: string;
     detail2?: string;
@@ -72,17 +73,16 @@ const LodexResource = ({
     id,
     url,
     openInNewTab = false,
-    summary: summaryProps = '',
-    titleSize = -1,
-    summarySize = -1,
+    summary = '',
+    lines: linesProps,
     subtitle,
     detail1,
     detail2,
     footer,
 }: LodexResourceProps) => {
-    const summary = truncateByWords(summaryProps, summarySize);
     // an empty title falls back to n/a too, so the card stays clickable
-    const title = truncateByWords(titleProps || 'n/a', titleSize);
+    const title = titleProps || 'n/a';
+    const lines = toLines(linesProps);
 
     if (!id) {
         return null;
@@ -91,20 +91,35 @@ const LodexResource = ({
     const content = (
         // @ts-expect-error TS2339
         <div className={styles.content}>
-            {/*
-             // @ts-expect-error TS2339 */}
-            <div className={styles.contentTitle}>{title}</div>
+            <Box
+                // @ts-expect-error TS2339
+                className={styles.contentTitle}
+                title={title}
+                sx={clampLines(lines.title)}
+            >
+                {title}
+            </Box>
             <ResourceSubtitle
                 classPrefix="lodex-resource"
                 subtitle={subtitle}
+                sx={clampLines(lines.subtitle)}
             />
+            {/* a wrapper: the paragraph grows, its text is clamped */}
             {/*
              // @ts-expect-error TS2339 */}
-            <div className={styles.contentParagraph}>{summary}</div>
+            <div className={styles.contentParagraph}>
+                <Box
+                    title={summary || undefined}
+                    sx={clampLines(lines.summary)}
+                >
+                    {summary}
+                </Box>
+            </div>
             <ResourceDetails
                 classPrefix="lodex-resource"
                 detail1={detail1}
                 detail2={detail2}
+                detailSx={clampLines(lines.details)}
             />
             {footer && (
                 // @ts-expect-error TS2339

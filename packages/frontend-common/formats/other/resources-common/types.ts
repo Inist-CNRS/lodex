@@ -1,3 +1,5 @@
+import type { Lines } from '../../utils/lines';
+
 export type DisplayedFieldKey =
     | 'title'
     | 'subtitle'
@@ -59,4 +61,6 @@ export type ResourcesListArgs = {
     useSearchSyndication?: boolean;
     // Names of the fields chosen in the format, kept when the toggle is on.
     displayedFields?: Partial<Record<DisplayedFieldKey, string>>;
+    // The most lines of each information of a card. Absent: the defaults.
+    lines?: Lines;
 };

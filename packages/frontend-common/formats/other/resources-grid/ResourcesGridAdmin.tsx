@@ -22,19 +22,27 @@ import { useResourcesListHandlers } from '../resources-common/useResourcesListHa
 import withSimilarSource from '../resources-common/withSimilarSource';
 import { DisplayedInfoSettingsFromStore } from '../resources-common/DisplayedInfoSettings';
 import { LoadMoreModeSelect } from '../resources-common/LoadMoreModeSelect';
+import { LinesSettings } from '../resources-common/LinesSettings';
 
 export const defaultArgs = {
     allowToLoadMore: true,
     pageSize: DEFAULT_PAGE_SIZE,
     itemsPerRow: 3,
     spaceWidth: '30%',
-    titleSize: 100,
-    summarySize: 400,
     openInNewTab: false,
     params: {
         maxSize: DEFAULT_PAGE_SIZE,
         orderBy: 'value/asc',
     },
+};
+
+// A grid card is narrower than a search result: a longer title and summary,
+// about the 100 and 400 characters it was cut to before the lines setting.
+export const GRID_DEFAULT_LINES = {
+    title: 3,
+    subtitle: 0,
+    summary: 6,
+    details: 0,
 };
 
 export const ITEMS_PER_ROW_CHOICES = [1, 2, 3, 5, 10];
@@ -86,8 +94,6 @@ const withPageSize = <A extends ResourcesListArgs>(
 type ResourcesGridArgs = ResourcesListArgs & {
     itemsPerRow?: number;
     spaceWidth?: string;
-    titleSize?: number;
-    summarySize?: number;
 };
 
 type ResourcesGridAdminProps = {
@@ -161,27 +167,7 @@ const ResourcesGridAdminContent = ({
         [onChange, args, itemsPerRow],
     );
 
-    const handleSummarySize = useCallback(
-        (event: ChangeEvent<HTMLInputElement>) => {
-            onChange({
-                ...args,
-                summarySize: parseInt(event.target.value, 10),
-            });
-        },
-        [onChange, args],
-    );
-
-    const handleTitleSize = useCallback(
-        (event: ChangeEvent<HTMLInputElement>) => {
-            onChange({
-                ...args,
-                titleSize: parseInt(event.target.value, 10),
-            });
-        },
-        [onChange, args],
-    );
-
-    const { allowToLoadMore, titleSize, summarySize, openInNewTab } = args;
+    const { allowToLoadMore, openInNewTab } = args;
     // similar resources always paginate, the checkbox is hidden for them
     const canLoadMore = appliesMaxResources(
         isSimilar,
@@ -281,19 +267,10 @@ const ResourcesGridAdminContent = ({
                     }
                     label={translate('open_in_new_tab')}
                 />
-                <TextField
-                    label={translate('number_of_char_title')}
-                    onChange={handleTitleSize}
-                    value={titleSize || defaultArgs.titleSize}
-                    type="number"
-                    fullWidth
-                />
-                <TextField
-                    label={translate('number_of_char_summary')}
-                    onChange={handleSummarySize}
-                    value={summarySize || defaultArgs.summarySize}
-                    type="number"
-                    fullWidth
+                <LinesSettings
+                    args={args}
+                    onChange={onChange}
+                    defaults={GRID_DEFAULT_LINES}
                 />
             </FormatDefaultParamsFieldSet>
             {isSimilar && (
