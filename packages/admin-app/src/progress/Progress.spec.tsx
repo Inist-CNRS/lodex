@@ -174,6 +174,33 @@ describe('Progress on load', () => {
         );
     });
 
+    // an event sent while the socket was disconnected is lost
+    it('should ask for the progress again when the socket reconnects', async () => {
+        fetchMock.mockResolvedValue({
+            response: {
+                status: ProgressStatus.UPLOADING_DATASET,
+                target: 1000,
+                progress: 700,
+                isBackground: false,
+            },
+        });
+        const screen = render(
+            <Progress {...props} progressRequest={{ url: '/api/progress' }} />,
+        );
+        expect(await screen.findByText('700 / 1000')).toBeInTheDocument();
+
+        fetchMock.mockResolvedValue({
+            response: { status: ProgressStatus.PENDING },
+        });
+        act(() => {
+            mockSocketHandlers.get('connect')?.(undefined);
+        });
+
+        await waitFor(() =>
+            expect(screen.queryByText('700 / 1000')).not.toBeInTheDocument(),
+        );
+    });
+
     it('should not ask for the progress when logged out', () => {
         render(<Progress {...props} />);
 

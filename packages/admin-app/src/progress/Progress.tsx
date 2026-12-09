@@ -81,6 +81,7 @@ export const ProgressComponent = (props: ProgressComponentProps) => {
         !updatedProgress.isBackground;
 
     const socketEventCount = useRef(0);
+    const [connectionCount, setConnectionCount] = useState(0);
 
     // @ts-expect-error TS2345
     useEffect(() => {
@@ -92,6 +93,8 @@ export const ProgressComponent = (props: ProgressComponentProps) => {
             socketEventCount.current++;
             setUpdatedProgress(data);
         });
+        // an event sent while disconnected is lost: read the progress again
+        socket.on('connect', () => setConnectionCount((count) => count + 1));
         socket.on(`${tenant}-connect_error`, () => {
             loadProgress();
         });
@@ -124,7 +127,7 @@ export const ProgressComponent = (props: ProgressComponentProps) => {
             isStale = true;
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isLoggedIn]);
+    }, [isLoggedIn, connectionCount]);
 
     if (updatedProgress.error) {
         return (
