@@ -267,10 +267,13 @@ export const PropertyComponent = ({
                                 field={field}
                                 resource={resource}
                             />
-                            <span
-                                ref={titleActionContainer}
-                                style={{ display: 'contents' }}
-                            />
+                            {/* not without a title: an empty label must stay :empty for the themes */}
+                            {field.label && (
+                                <span
+                                    ref={titleActionContainer}
+                                    style={{ display: 'contents' }}
+                                />
+                            )}
                         </span>
                         <span
                             className={classnames(

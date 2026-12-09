@@ -53,8 +53,8 @@ const ExportMenu = ({
             <Tooltip title={translate('resources_export_button_tooltip')}>
                 {/* Same look as the "…" button of the charts (vega-embed) */}
                 {/* Same size as the settings and annotation buttons beside it */}
+                {/* the Tooltip gives the accessible name */}
                 <IconButton
-                    aria-label={title}
                     onClick={(event) => setAnchorEl(event.currentTarget)}
                 >
                     <MoreHorizIcon

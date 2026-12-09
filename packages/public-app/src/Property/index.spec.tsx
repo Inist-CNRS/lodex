@@ -299,6 +299,24 @@ describe('Property', () => {
             expect(screen.getByText('My label')).toBeInTheDocument();
         });
 
+        // the themes hide the border of an empty label with :empty
+        it('should keep an empty label empty', () => {
+            // the store keeps the user of the admin tests in localStorage
+            localStorage.clear();
+            const screen = render(
+                <PropertyComponent
+                    {...defaultProps}
+                    field={{ ...defaultProps.field, label: '' }}
+                    resource={{ field: 'value' }}
+                />,
+                { initialState: { user: { role: USER_ROLE } } },
+            );
+
+            expect(
+                screen.container.querySelector('span.property_label'),
+            ).toBeEmptyDOMElement();
+        });
+
         it('should render something if resource[field.name] and field format is list is a list of value', () => {
             const screen = render(
                 <PropertyComponent
