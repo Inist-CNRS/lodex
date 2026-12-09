@@ -63,7 +63,7 @@ export const ConfigField = ({ form }: ConfigFieldProps) => {
                         editor.textInput.getElement().ariaLabel =
                             translate('config');
                     }}
-                    fontSize={13}
+                    fontSize={16}
                     theme="textmate"
                     showPrintMargin={false}
                     wrapEnabled={true}
@@ -80,7 +80,7 @@ export const ConfigField = ({ form }: ConfigFieldProps) => {
             {error && (
                 <Typography
                     role="alert"
-                    sx={{ fontSize: 12, color: 'error.main' }}
+                    sx={{ fontSize: 14, color: 'error.main' }}
                 >
                     {translate(error)}
                 </Typography>

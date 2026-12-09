@@ -5,7 +5,7 @@ import {
     useState,
     type ComponentType,
 } from 'react';
-import { Box, Button, Divider, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import type { FileObject } from 'mui-file-dropzone';
@@ -653,7 +653,11 @@ export const SiteWizard = ({
                 maxWidth={1120}
                 aside={
                     generationRecap && (
-                        <SiteRecap choices={generationRecap} models={models} />
+                        <SiteRecap
+                            choices={generationRecap}
+                            models={models}
+                            isGenerated={generationDisplay.isSuccess}
+                        />
                     )
                 }
             >
@@ -707,6 +711,8 @@ export const SiteWizard = ({
                         )}
                         current={index}
                         onLeave={() => handleLeave('cancelled')}
+                        // as the previous button
+                        onStepClick={isGenerating ? undefined : setIndex}
                     />
                 }
                 aside={
@@ -721,7 +727,7 @@ export const SiteWizard = ({
                 <Box mb={3}>
                     <Typography
                         color="primary"
-                        fontSize={13}
+                        fontSize={16}
                         fontWeight={500}
                         letterSpacing="0.08em"
                         textTransform="uppercase"
@@ -733,7 +739,7 @@ export const SiteWizard = ({
                     </Typography>
                     <Typography
                         variant="h1"
-                        fontSize={{ xs: 17, md: 20 }}
+                        fontSize={{ xs: 20, md: 24 }}
                         fontWeight={600}
                         lineHeight={1.334}
                         mt={1}
@@ -745,11 +751,11 @@ export const SiteWizard = ({
                     <GenerationError error={error} />
                 )}
                 <Component {...stepProps} />
-                <Divider sx={{ my: 3 }} />
                 <Box
                     display="flex"
                     justifyContent="space-between"
                     alignItems="center"
+                    mt={4}
                 >
                     <Box>
                         {index > 0 && (

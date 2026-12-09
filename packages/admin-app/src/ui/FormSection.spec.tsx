@@ -16,6 +16,21 @@ describe('FormSection', () => {
         const section = screen.getByRole('region', { name: 'Service web' });
         expect(section).toContainElement(screen.getByLabelText('URL'));
     });
+    it('keeps its description in a "?" next to the title, shown on hover', async () => {
+        render(
+            <FormSection
+                title="Service web"
+                description="Où envoyer les lignes"
+            >
+                <input aria-label="URL" />
+            </FormSection>,
+        );
+        expect(screen.queryByText('Où envoyer les lignes')).toBeNull();
+        fireEvent.mouseOver(screen.getByRole('button', { name: 'help' }));
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(
+            'Où envoyer les lignes',
+        );
+    });
 });
 
 describe('StatusChip', () => {

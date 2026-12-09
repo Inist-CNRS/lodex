@@ -46,7 +46,7 @@ const PrecomputedIllustration = () => {
                 { icon: <HubIcon />, label: translate('web_service') },
                 {
                     icon: <InventoryIcon />,
-                    label: translate('precomputed_results'),
+                    label: translate('precomputed_new_dataset'),
                     highlighted: true,
                 },
             ]}
@@ -56,7 +56,7 @@ const PrecomputedIllustration = () => {
 
 const monospace = {
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: 12.5,
+    fontSize: 14,
 };
 
 interface PrecomputedListProps {

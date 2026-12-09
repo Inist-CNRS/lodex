@@ -46,7 +46,7 @@ const Text = ({ children }: { children: ReactNode }) => (
 );
 
 const Hint = ({ children }: { children: ReactNode }) => (
-    <Typography color="text.secondary" fontSize={14} sx={{ opacity: 0.75 }}>
+    <Typography color="text.secondary" fontSize={16} sx={{ opacity: 0.75 }}>
         {children}
     </Typography>
 );
@@ -66,7 +66,7 @@ export const WizardWelcome = ({
             <Box display="flex" flexDirection="column" gap={1.5}>
                 <Typography
                     color="primary"
-                    fontSize={13}
+                    fontSize={16}
                     fontWeight={500}
                     letterSpacing="0.08em"
                     textTransform="uppercase"
@@ -131,7 +131,7 @@ export const WizardWelcome = ({
                 <Card flex="2 1 300px">
                     <Typography
                         variant="h2"
-                        fontSize={20}
+                        fontSize={24}
                         lineHeight={1.3}
                         fontWeight={600}
                     >

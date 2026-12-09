@@ -220,7 +220,7 @@ const SectionNav = ({
                         <Box sx={{ minWidth: 0 }}>
                             <Typography
                                 sx={{
-                                    fontSize: 13,
+                                    fontSize: 16,
                                     fontWeight: 600,
                                     color: 'text.primary',
                                 }}
@@ -231,7 +231,7 @@ const SectionNav = ({
                                 id={`${summaryId}-${section.key}`}
                                 sx={{
                                     display: { xs: 'none', md: 'block' },
-                                    fontSize: 11.5,
+                                    fontSize: 13,
                                     color: 'text.secondary',
                                     maxWidth: 180,
                                     whiteSpace: 'nowrap',
@@ -560,7 +560,7 @@ const FieldForm = ({
         >
             <Breadcrumbs
                 separator={<NavigateNextIcon fontSize="small" />}
-                sx={{ mb: 1, fontSize: 13, color: 'text.secondary' }}
+                sx={{ mb: 1, fontSize: 16, color: 'text.secondary' }}
             >
                 <Link
                     component={RouterLink}
@@ -599,7 +599,7 @@ const FieldForm = ({
                 </Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                     <TitleInput />
-                    <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+                    <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
                         {field.name !== 'new' && (
                             <>
                                 <Box component="span" sx={{ color: '#b22f90' }}>
@@ -661,7 +661,7 @@ const FieldForm = ({
                 >
                     <Typography
                         component="h2"
-                        sx={{ fontSize: 15, fontWeight: 600, mb: 2 }}
+                        sx={{ fontSize: 18, fontWeight: 600, mb: 2 }}
                     >
                         {section.label}
                     </Typography>

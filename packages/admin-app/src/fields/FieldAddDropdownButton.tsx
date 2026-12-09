@@ -153,11 +153,11 @@ export const FieldAddDropdownButtonComponent = ({
                                                             option.hint ?? '',
                                                         )}
                                                         primaryTypographyProps={{
-                                                            fontSize: 13,
+                                                            fontSize: 16,
                                                             fontWeight: 500,
                                                         }}
                                                         secondaryTypographyProps={{
-                                                            fontSize: 12,
+                                                            fontSize: 14,
                                                         }}
                                                     />
                                                 </MenuItem>

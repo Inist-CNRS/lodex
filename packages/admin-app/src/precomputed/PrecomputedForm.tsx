@@ -56,7 +56,7 @@ import {
 } from '../ui';
 
 const Hint = ({ children }: { children: React.ReactNode }) => (
-    <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+    <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
         {children}
     </Typography>
 );
@@ -368,7 +368,7 @@ export const PrecomputedForm = ({
                         sx={{
                             flex: '1 1 240px',
                             minWidth: 0,
-                            fontSize: 13,
+                            fontSize: 16,
                             color: 'text.secondary',
                         }}
                     >

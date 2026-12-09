@@ -1,8 +1,6 @@
 import ArticleIcon from '@mui/icons-material/Article';
 import DashboardCustomizeOutlinedIcon from '@mui/icons-material/DashboardCustomizeOutlined';
 import DocumentScannerIcon from '@mui/icons-material/DocumentScanner';
-import SwapVertIcon from '@mui/icons-material/SwapVert';
-import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import EqualizerIcon from '@mui/icons-material/Equalizer';
 import HomeIcon from '@mui/icons-material/Home';
 import { Box, CircularProgress, Paper, Stack, Typography } from '@mui/material';
@@ -21,6 +19,7 @@ import {
     ActionDock,
     DockPage,
     EmptyState,
+    HelpTip,
     PageHeader,
     stackedFieldsSx,
 } from '../ui';
@@ -149,6 +148,18 @@ export const FieldsEditComponent = ({
             />
         ) : null;
 
+    // how to move and resize the fields, phones moving them with arrows (FieldGrid)
+    const layoutHint = fields.length > 0 && (
+        <>
+            <Box component="span" sx={{ display: phoneHidden }}>
+                {translate('layout_hint')}
+            </Box>
+            <Box component="span" sx={{ display: phoneOnly }}>
+                {translate('layout_hint_phone')}
+            </Box>
+        </>
+    );
+
     return (
         <DockPage
             dock={
@@ -162,7 +173,7 @@ export const FieldsEditComponent = ({
                                 direction="row"
                                 alignItems="center"
                                 gap={1}
-                                sx={{ fontSize: 12, color: 'text.secondary' }}
+                                sx={{ fontSize: 14, color: 'text.secondary' }}
                             >
                                 <Box
                                     component="span"
@@ -217,6 +228,7 @@ export const FieldsEditComponent = ({
                     icon={header.icon}
                     title={header.title}
                     meta={header.meta}
+                    help={layoutHint}
                     actions={
                         <>
                             {header.settings}
@@ -225,42 +237,17 @@ export const FieldsEditComponent = ({
                     }
                 />
             )}
-            {fields.length > 0 && (
+            {!header && fields.length > 0 && (
                 <Stack
                     direction="row"
                     alignItems="center"
-                    flexWrap="wrap"
                     gap={1}
-                    sx={{ mt: header ? -0.5 : 0, mb: 1.5 }}
+                    sx={{ mb: 1.5 }}
                 >
-                    <Typography
-                        sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 0.75,
-                            fontSize: 12,
-                            color: 'text.secondary',
-                        }}
-                    >
-                        {/* phones move a field with its arrows (FieldGrid) */}
-                        <DragIndicatorIcon
-                            sx={{ fontSize: 16, display: phoneHidden }}
-                        />
-                        <SwapVertIcon
-                            sx={{ fontSize: 16, display: phoneOnly }}
-                        />
-                        <Box component="span" sx={{ display: phoneHidden }}>
-                            {translate('layout_hint')}
-                        </Box>
-                        <Box component="span" sx={{ display: phoneOnly }}>
-                            {translate('layout_hint_phone')}
-                        </Box>
-                    </Typography>
-                    {!header && (
-                        <Box sx={{ ml: 'auto', display: 'flex', gap: 1 }}>
-                            {actions}
-                        </Box>
-                    )}
+                    <HelpTip>{layoutHint}</HelpTip>
+                    <Box sx={{ ml: 'auto', display: 'flex', gap: 1 }}>
+                        {actions}
+                    </Box>
                 </Stack>
             )}
             {overview && (
@@ -274,25 +261,30 @@ export const FieldsEditComponent = ({
                         ...stackedFieldsSx,
                     }}
                 >
-                    <Typography
-                        component="h2"
-                        sx={{ fontSize: 14, fontWeight: 600 }}
+                    <Stack
+                        direction="row"
+                        alignItems="center"
+                        gap={1}
+                        sx={{ mb: 1.5 }}
                     >
-                        {translate(
-                            subresourceId
-                                ? 'overview_subresource_card'
-                                : 'overview_dataset_card',
-                        )}
-                    </Typography>
-                    <Typography
-                        sx={{ mb: 1.5, fontSize: 12, color: 'text.secondary' }}
-                    >
-                        {translate(
-                            subresourceId
-                                ? 'overview_subresource_hint'
-                                : 'overview_dataset_hint',
-                        )}
-                    </Typography>
+                        <Typography
+                            component="h2"
+                            sx={{ fontSize: 18, fontWeight: 600 }}
+                        >
+                            {translate(
+                                subresourceId
+                                    ? 'overview_subresource_card'
+                                    : 'overview_dataset_card',
+                            )}
+                        </Typography>
+                        <HelpTip>
+                            {translate(
+                                subresourceId
+                                    ? 'overview_subresource_hint'
+                                    : 'overview_dataset_hint',
+                            )}
+                        </HelpTip>
+                    </Stack>
                     <Box sx={{ display: 'flex', '& > *': { flex: 1 } }}>
                         {overview}
                     </Box>

@@ -8,7 +8,6 @@ import {
     DialogActions,
     DialogContent,
 } from '@mui/material';
-import VisibilityIcon from '@mui/icons-material/Visibility';
 import {
     isSiteGenerationActive,
     toast,
@@ -201,15 +200,7 @@ export const SiteGenerationContent = ({
                     cards={isPage}
                 />
                 {isSuccess && (
-                    <Alert
-                        severity="success"
-                        icon={
-                            isPublished ? (
-                                <VisibilityIcon fontSize="inherit" />
-                            ) : undefined
-                        }
-                        sx={{ mt: 3 }}
-                    >
+                    <Alert severity="success" sx={{ mt: 3 }}>
                         {translate(
                             isPublished
                                 ? 'site_generation_done_hint'

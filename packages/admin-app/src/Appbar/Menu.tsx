@@ -29,7 +29,7 @@ const MenuGroupTitle = ({ children }: { children: ReactNode }) => (
         disableSticky
         sx={{
             lineHeight: '30px',
-            fontSize: 11,
+            fontSize: 13,
             backgroundColor: 'transparent',
         }}
     >

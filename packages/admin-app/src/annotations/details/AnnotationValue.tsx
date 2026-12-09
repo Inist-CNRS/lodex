@@ -21,7 +21,7 @@ export const AnnotationValue = ({ value, label }: AnnotationValueProps) => {
                 <Typography
                     id={label}
                     sx={{
-                        fontSize: 13,
+                        fontSize: 16,
                         color: theme.palette.text.secondary,
                     }}
                 >
@@ -33,7 +33,7 @@ export const AnnotationValue = ({ value, label }: AnnotationValueProps) => {
                 xs={ANNOTATION_GRID_COLUMNS}
                 sm={ANNOTATION_GRID_COLUMNS - 1}
             >
-                <Typography sx={{ fontSize: 14 }} aria-labelledby={label}>
+                <Typography sx={{ fontSize: 16 }} aria-labelledby={label}>
                     {value}
                 </Typography>
             </Grid>

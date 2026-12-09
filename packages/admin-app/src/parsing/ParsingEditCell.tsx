@@ -120,7 +120,7 @@ const codeSx = {
     backgroundColor: '#272822',
     color: '#f8f8f2',
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: 13,
+    fontSize: 14,
     whiteSpace: 'pre-wrap',
     overflowWrap: 'anywhere',
     alignItems: 'flex-start',

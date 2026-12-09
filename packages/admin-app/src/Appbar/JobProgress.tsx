@@ -261,7 +261,7 @@ const JobProgressComponent = (props: JobProgressComponentProps) => {
                         px: 1.25,
                         py: 0.5,
                         borderRadius: 4,
-                        fontSize: 12,
+                        fontSize: 13,
                         whiteSpace: 'nowrap',
                         maxWidth: { xs: 150, sm: 260 },
                         color: current.isJobError

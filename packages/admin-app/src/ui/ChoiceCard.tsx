@@ -96,7 +96,7 @@ export const ChoiceCard = ({
                     <Typography
                         sx={{
                             fontWeight: 500,
-                            fontSize: 13,
+                            fontSize: 16,
                             overflowWrap: 'anywhere',
                         }}
                     >
@@ -105,7 +105,7 @@ export const ChoiceCard = ({
                     {description && (
                         <Typography
                             sx={{
-                                fontSize: 12,
+                                fontSize: 14,
                                 color: 'text.secondary',
                                 display: '-webkit-box',
                                 WebkitLineClamp: 2,

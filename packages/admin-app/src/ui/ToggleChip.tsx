@@ -27,7 +27,7 @@ export const ToggleChip = ({
         onClick={onToggle}
         sx={{
             height: 28,
-            fontSize: 12,
+            fontSize: 13,
             borderRadius: 3.5,
             borderColor: isSelected ? 'primary.main' : 'divider',
             color: isSelected ? 'primary.dark' : 'text.primary',

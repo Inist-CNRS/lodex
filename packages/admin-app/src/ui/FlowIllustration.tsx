@@ -18,7 +18,7 @@ const FlowStep = ({ icon, label, highlighted = false }: FlowStepProps) => (
             px: 1.5,
             py: 0.75,
             borderRadius: 5,
-            fontSize: 13,
+            fontSize: 14,
             whiteSpace: 'nowrap',
             border: 1,
             borderColor: highlighted ? 'primary.main' : 'divider',

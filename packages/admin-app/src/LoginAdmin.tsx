@@ -39,7 +39,7 @@ const LoginAdmin = () => {
             <Typography
                 component="label"
                 htmlFor={id}
-                sx={{ fontSize: 13, fontWeight: 500 }}
+                sx={{ fontSize: 14, fontWeight: 500 }}
             >
                 {translate(label)} *
             </Typography>
@@ -88,11 +88,11 @@ const LoginAdmin = () => {
                     <Typography
                         id="login_title"
                         component="h1"
-                        sx={{ fontSize: 20, fontWeight: 600 }}
+                        sx={{ fontSize: 24, fontWeight: 600 }}
                     >
                         {translate('Login')}
                     </Typography>
-                    <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
+                    <Typography sx={{ fontSize: 16, color: 'text.secondary' }}>
                         {translate('admin_subheader')}
                     </Typography>
                 </Box>
@@ -126,7 +126,7 @@ const LoginAdmin = () => {
                     underline="hover"
                     sx={{
                         alignSelf: 'center',
-                        fontSize: 13,
+                        fontSize: 14,
                         color: 'text.secondary',
                     }}
                 >

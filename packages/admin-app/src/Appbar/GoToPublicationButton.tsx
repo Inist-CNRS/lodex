@@ -36,7 +36,8 @@ const GoToPublicationButtonComponent = ({
     return (
         <Button
             className="go-published-button"
-            variant="outlined"
+            // a main action of the admin: in solid green
+            variant="contained"
             onClick={handleGoToPublication}
             startIcon={<OpenInNewIcon />}
             sx={{

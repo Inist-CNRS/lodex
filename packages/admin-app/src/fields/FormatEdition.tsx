@@ -83,7 +83,7 @@ const FormatEdition = () => {
                         <Chip
                             size="small"
                             label={translate(format.type)}
-                            sx={{ height: 20, fontSize: 11 }}
+                            sx={{ height: 20, fontSize: 13 }}
                         />
                     )
                 }

@@ -52,7 +52,7 @@ export const ThemeStep = ({
                     {translate('site_wizard_theme_title')}
                 </StepTitle>
                 <Typography
-                    fontSize={13}
+                    fontSize={16}
                     lineHeight={1.5}
                     color="text.secondary"
                     sx={{ opacity: 0.75 }}

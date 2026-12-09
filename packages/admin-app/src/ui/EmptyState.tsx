@@ -29,11 +29,11 @@ export const EmptyState = ({
         }}
     >
         {illustration}
-        <Typography component="h2" sx={{ fontSize: 17, fontWeight: 600 }}>
+        <Typography component="h2" sx={{ fontSize: 20, fontWeight: 600 }}>
             {title}
         </Typography>
         <Typography
-            sx={{ fontSize: 14, color: 'text.secondary', maxWidth: 480 }}
+            sx={{ fontSize: 16, color: 'text.secondary', maxWidth: 480 }}
         >
             {description}
         </Typography>

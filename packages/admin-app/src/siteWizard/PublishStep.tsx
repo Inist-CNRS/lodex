@@ -1,14 +1,7 @@
 import { useId } from 'react';
-import {
-    Box,
-    FormControlLabel,
-    Radio,
-    RadioGroup,
-    Typography,
-} from '@mui/material';
+import { Box, Radio, RadioGroup, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { choiceLabelSx } from './ModelStep';
 
 type PublishStepProps = {
     autoPublish: boolean;
@@ -30,7 +23,7 @@ export const PublishStep = ({
             <Typography
                 id={questionId}
                 color="text.secondary"
-                fontSize={14}
+                fontSize={16}
                 lineHeight={1.55}
                 maxWidth={600}
             >
@@ -44,10 +37,15 @@ export const PublishStep = ({
             >
                 {options.map(({ value, key }) => {
                     const isSelected = value === autoPublish;
+                    const titleId = `${questionId}-${key}`;
+                    const descriptionId = `${titleId}-description`;
                     return (
+                        // a label: a click anywhere on the card picks it
                         <Box
+                            component="label"
                             key={key}
                             sx={(theme) => ({
+                                cursor: 'pointer',
                                 flex: '1 1 260px',
                                 display: 'flex',
                                 flexDirection: 'column',
@@ -63,15 +61,27 @@ export const PublishStep = ({
                                     : 'background.paper',
                             })}
                         >
-                            <FormControlLabel
-                                value={String(value)}
-                                control={<Radio size="small" />}
-                                label={translate(`site_wizard_publish_${key}`)}
-                                sx={{ m: 0, ml: -0.75, ...choiceLabelSx }}
-                            />
+                            <Box display="flex" alignItems="center" ml={-0.75}>
+                                <Radio
+                                    size="small"
+                                    value={String(value)}
+                                    inputProps={{
+                                        'aria-labelledby': titleId,
+                                        'aria-describedby': descriptionId,
+                                    }}
+                                />
+                                <Typography
+                                    id={titleId}
+                                    fontSize={16}
+                                    fontWeight={600}
+                                >
+                                    {translate(`site_wizard_publish_${key}`)}
+                                </Typography>
+                            </Box>
                             <Typography
+                                id={descriptionId}
                                 color="text.secondary"
-                                fontSize={13}
+                                fontSize={16}
                                 lineHeight={1.55}
                             >
                                 {translate(`site_wizard_publish_${key}_desc`)}

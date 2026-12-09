@@ -105,13 +105,7 @@ const DeleteFieldsButtonComponent = ({
                     </DialogContentText>
                     <List>
                         {fieldsToDelete.map((field) => (
-                            <ListItem
-                                key={field._id}
-                                sx={{
-                                    display: 'grid',
-                                    gridTemplateRows: 'repeat(2, 1fr)',
-                                }}
-                            >
+                            <ListItem key={field._id}>
                                 <FieldRepresentation field={field} />
                             </ListItem>
                         ))}

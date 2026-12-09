@@ -54,7 +54,7 @@ const ProgressText = ({
             direction="row"
             justifyContent="space-between"
             gap={2}
-            sx={{ fontSize: 13, color: 'text.secondary' }}
+            sx={{ fontSize: 16, color: 'text.secondary' }}
         >
             <span>{text}</span>
             {/* a progress already in percent says it once */}
@@ -170,7 +170,7 @@ export const ProgressComponent = (props: ProgressComponentProps) => {
                 <Typography
                     id={titleId}
                     component="h2"
-                    sx={{ fontSize: 15, fontWeight: 600 }}
+                    sx={{ fontSize: 18, fontWeight: 600 }}
                 >
                     {translate(updatedProgress.status)}
                 </Typography>

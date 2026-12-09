@@ -399,7 +399,7 @@ export const SourceValueToggle = ({
         <Stack gap={1.5} sx={{ mt: 1 }}>
             <Typography
                 id={labelId}
-                sx={{ fontSize: 12, color: 'text.secondary' }}
+                sx={{ fontSize: 14, color: 'text.secondary' }}
             >
                 {translate('source_value')}
             </Typography>
@@ -424,14 +424,14 @@ export const SourceValueToggle = ({
                     }
                 >
                     <FromColumnsIcon />
-                    <Typography sx={{ fontSize: 12.5 }}>
+                    <Typography sx={{ fontSize: 14 }}>
                         {translate('from_columns')}
                     </Typography>
                 </ToggleButton>
                 {/* Raw value */}
                 <ToggleButton value="arbitrary">
                     <ArbitraryIcon />
-                    <Typography sx={{ fontSize: 12.5 }}>
+                    <Typography sx={{ fontSize: 14 }}>
                         {translate('arbitrary_value')}
                     </Typography>
                 </ToggleButton>
@@ -443,14 +443,14 @@ export const SourceValueToggle = ({
                         disabled={!subresources.length > 0 || arbitraryMode}
                     >
                         <FromSubRessourceIcon />
-                        <Typography sx={{ fontSize: 12.5 }}>
+                        <Typography sx={{ fontSize: 14 }}>
                             {translate('from_subresource')}
                         </Typography>
                     </ToggleButton>
                 )}
                 <ToggleButton value="precomputed">
                     <ProcessingIcon />
-                    <Typography sx={{ fontSize: 12.5 }}>
+                    <Typography sx={{ fontSize: 14 }}>
                         {translate('precomputed_processing')}
                     </Typography>
                 </ToggleButton>
@@ -458,7 +458,7 @@ export const SourceValueToggle = ({
                 {/* Routine */}
                 <ToggleButton value="routine">
                     <RoutineIcon />
-                    <Typography sx={{ fontSize: 12.5 }}>
+                    <Typography sx={{ fontSize: 14 }}>
                         {translate('routine_value')}
                     </Typography>
                 </ToggleButton>

@@ -26,7 +26,7 @@ const Field = ({
             <Typography
                 component="label"
                 htmlFor={id}
-                fontSize={12}
+                fontSize={14}
                 color="text.secondary"
             >
                 {label}
@@ -50,7 +50,7 @@ export const PersonalizationStep = ({
         <Box display="flex" flexDirection="column" gap={3}>
             <Typography
                 color="text.secondary"
-                fontSize={14}
+                fontSize={16}
                 lineHeight={1.55}
                 maxWidth={600}
             >
@@ -99,7 +99,7 @@ export const PersonalizationStep = ({
                     </Field>
                 </Box>
                 <Typography
-                    fontSize={13}
+                    fontSize={16}
                     color="text.secondary"
                     sx={{ opacity: 0.75 }}
                 >

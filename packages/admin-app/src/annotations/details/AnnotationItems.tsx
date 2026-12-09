@@ -27,12 +27,12 @@ function Section({ label, children, translateOptions }: SectionProps) {
             gap={0.75}
             aria-label={translatedLabel}
             role="region"
-            sx={{ px: { xs: 1.5, sm: 2.5 }, py: 2, fontSize: 14 }}
+            sx={{ px: { xs: 1.5, sm: 2.5 }, py: 2, fontSize: 16 }}
         >
             <Typography
                 variant="h2"
                 id={label}
-                sx={{ fontSize: 14, fontWeight: 600, color: 'text.primary' }}
+                sx={{ fontSize: 18, fontWeight: 600, color: 'text.primary' }}
             >
                 {translatedLabel}
             </Typography>
@@ -109,7 +109,7 @@ export function AnnotationItems({ annotation }: AnnotationItemsProps) {
                                 p: 1,
                                 borderRadius: 1.5,
                                 fontFamily: 'inherit',
-                                fontSize: 14,
+                                fontSize: 16,
                                 backgroundColor: 'grey.100',
                                 textDecoration: ['removal'].includes(
                                     annotation.kind,
@@ -158,7 +158,7 @@ export function AnnotationItems({ annotation }: AnnotationItemsProps) {
                         borderLeft: 3,
                         borderColor: 'primary.light',
                         fontFamily: 'inherit',
-                        fontSize: 14,
+                        fontSize: 16,
                     }}
                 >
                     {annotation.comment}
@@ -167,11 +167,11 @@ export function AnnotationItems({ annotation }: AnnotationItemsProps) {
 
             <Section label="annotation_contributor_section">
                 <Stack direction="row" flexWrap="wrap" columnGap={1.5}>
-                    <Typography sx={{ fontSize: 14, fontWeight: 500 }}>
+                    <Typography sx={{ fontSize: 16, fontWeight: 500 }}>
                         {annotation.authorName}
                     </Typography>
                     {annotation.authorEmail && (
-                        <Typography sx={{ fontSize: 14 }}>
+                        <Typography sx={{ fontSize: 16 }}>
                             <Link
                                 href={`mailto:${annotation.authorEmail}`}
                                 color="primary.dark"

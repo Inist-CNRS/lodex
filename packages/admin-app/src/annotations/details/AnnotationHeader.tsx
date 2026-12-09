@@ -55,7 +55,7 @@ export function AnnotationHeader({ annotation }: AnnotationHeaderProps) {
                 <Typography
                     component="h1"
                     sx={{
-                        fontSize: { xs: 17, md: 20 },
+                        fontSize: { xs: 20, md: 24 },
                         fontWeight: 600,
                         color: 'text.primary',
                         overflowWrap: 'anywhere',
@@ -71,7 +71,7 @@ export function AnnotationHeader({ annotation }: AnnotationHeaderProps) {
                 {subtitle && (
                     <Typography
                         role="heading"
-                        sx={{ fontSize: 13, color: 'text.secondary' }}
+                        sx={{ fontSize: 16, color: 'text.secondary' }}
                     >
                         {subtitle}
                     </Typography>

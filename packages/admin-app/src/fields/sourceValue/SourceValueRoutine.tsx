@@ -138,7 +138,7 @@ const SourceValueRoutine = ({
             />
 
             <Stack gap={1}>
-                <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+                <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
                     {translate('routine_args')}
                 </Typography>
 

@@ -165,7 +165,7 @@ export const ActionDock = ({
                             ) : (
                                 <ExpandLessIcon />
                             )}
-                            <Typography sx={{ fontWeight: 500, fontSize: 13 }}>
+                            <Typography sx={{ fontWeight: 500, fontSize: 14 }}>
                                 {preview.title}
                             </Typography>
                         </ButtonBase>
@@ -189,7 +189,7 @@ export const ActionDock = ({
                                 direction="row"
                                 alignItems="center"
                                 gap={0.5}
-                                sx={{ fontSize: 13 }}
+                                sx={{ fontSize: 14 }}
                             >
                                 <EditIcon fontSize="small" color="warning" />
                                 <Box
@@ -222,7 +222,7 @@ export const ActionDock = ({
                     ) : (
                         <>
                             <Typography
-                                sx={{ fontSize: 12, color: 'text.secondary' }}
+                                sx={{ fontSize: 13, color: 'text.secondary' }}
                             >
                                 {translate('no_changes')}
                             </Typography>

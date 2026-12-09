@@ -103,7 +103,7 @@ const CatalogCard = ({
                         justifyContent: 'space-between',
                         textAlign: 'left',
                         fontWeight: 500,
-                        fontSize: 13,
+                        fontSize: 16,
                         color: 'text.primary',
                         gap: 1,
                         // the whole card is clickable
@@ -126,7 +126,7 @@ const CatalogCard = ({
                 {item.description && (
                     <Typography
                         sx={{
-                            fontSize: 12,
+                            fontSize: 14,
                             display: '-webkit-box',
                             WebkitLineClamp: 2,
                             WebkitBoxOrient: 'vertical',
@@ -147,7 +147,7 @@ const CatalogCard = ({
                             component="span"
                             sx={{
                                 flex: 'none',
-                                fontSize: 12,
+                                fontSize: 14,
                                 px: 1.25,
                                 py: 0.25,
                                 borderRadius: 2.5,
@@ -164,7 +164,7 @@ const CatalogCard = ({
                                 minWidth: 0,
                                 fontFamily:
                                     'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                fontSize: 11,
+                                fontSize: 13,
                                 color: 'text.secondary',
                                 whiteSpace: 'nowrap',
                                 overflow: 'hidden',
@@ -312,13 +312,13 @@ export const CatalogDialog = ({
                     <Typography
                         id={titleId}
                         component="h2"
-                        sx={{ fontSize: 15, fontWeight: 600 }}
+                        sx={{ fontSize: 18, fontWeight: 600 }}
                     >
                         {title}
                     </Typography>
                     {subtitle && (
                         <Typography
-                            sx={{ fontSize: 12, color: 'text.secondary' }}
+                            sx={{ fontSize: 14, color: 'text.secondary' }}
                         >
                             {subtitle}
                         </Typography>
@@ -391,7 +391,7 @@ export const CatalogDialog = ({
                                         px: 1.25,
                                         py: 0.75,
                                         borderRadius: 1,
-                                        fontSize: 13,
+                                        fontSize: 16,
                                         color: isCurrent
                                             ? 'primary.dark'
                                             : 'text.primary',
@@ -418,7 +418,7 @@ export const CatalogDialog = ({
                                     <Box
                                         component="span"
                                         sx={{
-                                            fontSize: 11,
+                                            fontSize: 13,
                                             color: 'text.secondary',
                                         }}
                                     >
@@ -450,7 +450,7 @@ export const CatalogDialog = ({
                         autoFocus
                         sx={{
                             '& .MuiOutlinedInput-root': {
-                                fontSize: 13,
+                                fontSize: 16,
                                 borderRadius: 1.5,
                             },
                             '& .Mui-focused .MuiOutlinedInput-notchedOutline': {
@@ -475,7 +475,7 @@ export const CatalogDialog = ({
                     >
                         {shown.length === 0 && (
                             <Typography
-                                sx={{ color: 'text.secondary', fontSize: 13 }}
+                                sx={{ color: 'text.secondary', fontSize: 16 }}
                             >
                                 {translate('no_result')}
                             </Typography>

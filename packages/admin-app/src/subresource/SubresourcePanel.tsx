@@ -61,7 +61,7 @@ type SubresourcePanelViewProps = {
 
 const monospace = {
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: 13,
+    fontSize: 16,
 };
 
 // The settings of a subresource and, on creation, its fields and page title
@@ -227,7 +227,7 @@ export const SubresourcePanelView = ({
                                 <Typography
                                     component="span"
                                     sx={{
-                                        fontSize: 12,
+                                        fontSize: 14,
                                         color: 'text.secondary',
                                     }}
                                 >

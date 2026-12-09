@@ -122,7 +122,7 @@ const scrollToField = (fieldLabel) => {
 };
 
 // @ts-expect-error TS7006
-const layoutFromItems = (items) => {
+export const layoutFromItems = (items) => {
     const result = items
         // @ts-expect-error TS7006
         .sort((a, b) => a.position - b.position)
@@ -166,6 +166,34 @@ const itemsFromLayout = (layout) =>
         }));
 
 type GridItem = { id: string; width: number; position: number };
+
+type LayoutItem = { i: string; x: number; y: number; w: number };
+
+// The order after a drag, from where the field was dropped among the fields
+// as shown when the drag started: in its row, before the first field whose
+// middle is not on the left of its own middle. Not from the layout the grid
+// ends on: there, the field dropped on pushes the one under it down, which
+// then came after the dropped field, or even after the next row's first field.
+export const itemsAfterDrop = (
+    items: GridItem[],
+    shownLayout: LayoutItem[],
+    dropped: LayoutItem,
+) => {
+    const middle = dropped.x + dropped.w / 2;
+    const others = shownLayout
+        .filter(({ i }) => i !== dropped.i)
+        .sort((a, b) => (a.y === b.y ? a.x - b.x : a.y - b.y));
+    const index = others.findIndex(
+        ({ x, y, w }) =>
+            y > dropped.y || (y === dropped.y && x + w / 2 >= middle),
+    );
+    const ids = others.map(({ i }) => i);
+    ids.splice(index === -1 ? ids.length : index, 0, dropped.i);
+    return ids.map((id, i) => ({
+        ...(items.find((item) => item.id === id) as GridItem),
+        position: i + 1,
+    }));
+};
 
 // The arrows of the phones: a field swapped with the one shown before or
 // after it, positions renumbered as after a drag
@@ -283,7 +311,7 @@ const FieldGridItem = connect(
                         }
                         sx={{
                             flexShrink: 0,
-                            fontSize: 12,
+                            fontSize: 14,
                             color: 'info.main',
                             cursor: 'copy',
                         }}
@@ -296,7 +324,7 @@ const FieldGridItem = connect(
                         sx={{
                             flex: '0 1 auto',
                             minWidth: 24,
-                            fontSize: 13,
+                            fontSize: 16,
                             color: 'text.primary',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
@@ -441,7 +469,7 @@ const FieldGridItem = connect(
                     sx={{
                         ml: 'auto',
                         pl: 1,
-                        fontSize: 11,
+                        fontSize: 13,
                         color: 'text.secondary',
                         whiteSpace: 'nowrap',
                         // a narrow card (a phone) keeps its actions: its
@@ -471,7 +499,7 @@ const chipSx = {
     borderRadius: 1,
     backgroundColor: 'grey.100',
     color: 'text.secondary',
-    fontSize: 12,
+    fontSize: 14,
     overflow: 'hidden',
     '& .MuiSvgIcon-root': { fontSize: 15, flexShrink: 0 },
 };
@@ -574,10 +602,12 @@ const DraggableItemGrid = compose(
         setTimeout(() => setIsEditable(true), 200);
     };
 
-    // @ts-expect-error TS7006
-    const handleLayoutChange = (newLayout) => {
+    // the fields as shown when the drag starts
+    const shownLayoutRef = useRef<LayoutItem[]>([]);
+
+    const handleDrop = (dropped: LayoutItem) => {
         stopClickPropagation();
-        setItems(itemsFromLayout(newLayout));
+        setItems(itemsAfterDrop(items, shownLayoutRef.current, dropped));
     };
 
     // @ts-expect-error TS7006
@@ -636,7 +666,10 @@ const DraggableItemGrid = compose(
                 margin={[GRID_MARGIN, GRID_MARGIN]}
                 // the container is already inside the padding
                 width={width}
-                onDragStop={handleLayoutChange}
+                onDragStart={(shownLayout) => {
+                    shownLayoutRef.current = shownLayout;
+                }}
+                onDragStop={(_layout, _oldItem, dropped) => handleDrop(dropped)}
                 onResizeStop={handleResize}
                 isResizable={allowResize}
                 isDraggable={!isPhone}

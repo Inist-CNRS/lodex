@@ -29,4 +29,18 @@ describe('PublishStep', () => {
         );
         expect(onAutoPublishChange).toHaveBeenCalledWith(true);
     });
+
+    it('should choose an option from a click anywhere on its card', async () => {
+        const onAutoPublishChange = jest.fn();
+        render(
+            <PublishStep
+                autoPublish={false}
+                onAutoPublishChange={onAutoPublishChange}
+            />,
+        );
+        await userEvent.click(
+            screen.getByText('site_wizard_publish_auto_desc'),
+        );
+        expect(onAutoPublishChange).toHaveBeenCalledWith(true);
+    });
 });

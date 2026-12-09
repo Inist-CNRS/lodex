@@ -11,7 +11,7 @@ import { SubresourcePanel } from './SubresourcePanel';
 
 const code = {
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: 12,
+    fontSize: 14,
 };
 
 // A subresource page: its name, column and settings, then its fields

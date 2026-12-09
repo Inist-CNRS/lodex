@@ -55,7 +55,7 @@ export const SideDrawer = ({
                 <Typography
                     id={titleId}
                     component="h2"
-                    sx={{ flex: 1, fontSize: 14, overflowWrap: 'anywhere' }}
+                    sx={{ flex: 1, fontSize: 18, overflowWrap: 'anywhere' }}
                 >
                     {title}
                 </Typography>
