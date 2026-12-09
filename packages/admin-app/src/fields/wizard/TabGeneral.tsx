@@ -25,6 +25,13 @@ export const twoColumnsSx = {
     alignItems: 'end',
 };
 
+// the title of a group of inputs in a tab, under the tab's own title
+export const groupTitleSx = {
+    fontSize: 16,
+    fontWeight: 600,
+    color: 'text.primary',
+};
+
 export const TabGeneralComponent = ({
     field,
     subresourceUri,
