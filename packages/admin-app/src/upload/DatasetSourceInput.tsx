@@ -253,6 +253,10 @@ export type DatasetSourceTab = 'file' | 'url' | 'text';
 // the loaders of ISTEX zip archives (ISTEXUnzip): another file hangs them
 export const ZIP_LOADERS = ['zip', 'zip-raw'];
 
+// the files offered for a model, which sets the loader
+export const getModelAcceptedFiles = (loader?: string) =>
+    loader && ZIP_LOADERS.includes(loader) ? ['.zip'] : undefined;
+
 export type DatasetSourceInputProps = {
     tab: DatasetSourceTab;
     onTabChange: (tab: DatasetSourceTab) => void;
