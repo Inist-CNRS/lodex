@@ -176,6 +176,123 @@ describe('AiSearchConfigPage', () => {
         expect(select).toHaveAttribute('aria-disabled', 'true');
     });
 
+    describe('scope texts', () => {
+        const withTexts = (enabled = true) =>
+            stored(
+                {
+                    enabled,
+                    precomputedName: 'vector',
+                    description: { fr: 'Ancien', en: '' },
+                },
+                [],
+            );
+
+        it('shows the stored scope texts', async () => {
+            setup(withTexts());
+            expect(
+                await screen.findByLabelText('ai_search_description_fr'),
+            ).toHaveValue('Ancien');
+            expect(
+                screen.getByLabelText('ai_search_description_en'),
+            ).toHaveValue('');
+        });
+
+        it('saves the scope texts without dropping the other settings', async () => {
+            setup(withTexts());
+            const field = await screen.findByLabelText(
+                'ai_search_description_fr',
+            );
+            await waitFor(() =>
+                expect(
+                    screen.getByRole('button', {
+                        name: 'ai_search_description_save',
+                    }),
+                ).toBeDisabled(),
+            );
+            fireEvent.change(field, { target: { value: 'Ancien nouveau' } });
+            const button = screen.getByRole('button', {
+                name: 'ai_search_description_save',
+            });
+            await waitFor(() => expect(button).toBeEnabled());
+            fireEvent.click(button);
+            await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());
+            expect(
+                (updateConfigTenant as jest.Mock).mock.calls[0][0].aiSearch,
+            ).toEqual({
+                enabled: true,
+                precomputedName: 'vector',
+                description: { fr: 'Ancien nouveau', en: '' },
+            });
+        });
+
+        it('keeps the scope texts when the switch is turned', async () => {
+            setup(withTexts());
+            await screen.findByLabelText('ai_search_description_fr');
+            const toggle = screen.getByRole('checkbox');
+            await waitFor(() => expect(toggle).toBeEnabled());
+            fireEvent.click(toggle);
+            await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());
+            expect(
+                (updateConfigTenant as jest.Mock).mock.calls[0][0].aiSearch,
+            ).toEqual({
+                enabled: false,
+                precomputedName: 'vector',
+                description: { fr: 'Ancien', en: '' },
+            });
+        });
+
+        it('shows the texts stored meanwhile once the config is read again', async () => {
+            setup(
+                stored(
+                    {
+                        enabled: true,
+                        precomputedName: null,
+                        description: { fr: 'Ancien', en: '' },
+                    },
+                    [],
+                ),
+            );
+            await screen.findByLabelText('ai_search_description_fr');
+            // another admin changed the texts: the next read returns them
+            (getConfigTenant as jest.Mock).mockResolvedValue({
+                response: stored(
+                    {
+                        enabled: true,
+                        precomputedName: null,
+                        description: { fr: 'Autre', en: '' },
+                    },
+                    [],
+                ),
+            });
+            fireEvent.mouseDown(await screen.findByRole('combobox'));
+            fireEvent.click(
+                await within(await screen.findByRole('listbox')).findByText(
+                    'vector',
+                ),
+            );
+
+            await waitFor(() =>
+                expect(
+                    screen.getByLabelText('ai_search_description_fr'),
+                ).toHaveValue('Autre'),
+            );
+            expect(
+                screen.getByRole('button', {
+                    name: 'ai_search_description_save',
+                }),
+            ).toBeDisabled();
+        });
+
+        it('hides the scope texts when the AI search is off', async () => {
+            setup(withTexts(false));
+            await screen.findByRole('checkbox');
+            await waitFor(() => expect(getConfigTenant).toHaveBeenCalled());
+            expect(
+                screen.queryByLabelText('ai_search_description_fr'),
+            ).toBeNull();
+        });
+    });
+
     it('reports a failed save with its own message', async () => {
         setup(stored(null, []));
         (updateConfigTenant as jest.Mock).mockResolvedValue({
