@@ -1,29 +1,46 @@
 import { getResourceUri, type AiSearchDocument } from '@lodex/common';
 import { parseAnswer, type AnswerToken } from './renderAnswer';
 
-type AnswerToTextOptions = {
-    // prefixes a resource path with the absolute base of the site
-    toHref: (pathname: string) => string;
-    // the line above the list of the sources
-    sourcesLabel: string;
+// the number of each cited resource, in order of first citation; shared by
+// the answers of an exported discussion
+export type SourceNumbering = {
+    numbers: Map<string, number>;
+    cited: AiSearchDocument[];
 };
+
+export const createSourceNumbering = (): SourceNumbering => ({
+    numbers: new Map(),
+    cited: [],
+});
+
+// the list of the cited resources, under its label: number, title and url
+export const formatSources = (
+    cited: AiSearchDocument[],
+    sourcesLabel: string,
+    toHref: (pathname: string) => string,
+): string =>
+    [
+        sourcesLabel,
+        ...cited.map(
+            ({ uri, title }, index) =>
+                `[${index + 1}] ${title ? `${title} — ` : ''}${toHref(getResourceUri({ uri }) as string)}`,
+        ),
+    ].join('\n');
 
 const indent = (depth: number) => '  '.repeat(depth);
 
-// An answer as plain text, to paste anywhere: no markdown marks, formulas
-// as their LaTeX source, each cited resource numbered once ([1], [1, 2])
-// and listed at the end with its title and url. The citations are found by
-// the parser that renders the chips.
-export const answerToText = (
+// The text of an answer: no markdown marks, formulas as their LaTeX source,
+// each cited resource numbered by `numbering` ([1], [1, 2]), which is
+// filled in place. The citations are found by the parser that renders the
+// chips.
+export const answerBodyToText = (
     content: string,
     documents: AiSearchDocument[],
-    { toHref, sourcesLabel }: AnswerToTextOptions,
+    numbering: SourceNumbering,
 ): string => {
     const { tokens, citations } = parseAnswer(content, documents);
 
-    // the number of each cited resource, in order of first citation
-    const numbers = new Map<string, number>();
-    const cited: AiSearchDocument[] = [];
+    const { numbers, cited } = numbering;
     const numberOf = (document: AiSearchDocument) => {
         if (!numbers.has(document.uri)) {
             cited.push(document);
@@ -161,12 +178,27 @@ export const answerToText = (
         }
     });
 
-    if (cited.length) {
-        const sources = cited.map(
-            ({ uri, title }, index) =>
-                `[${index + 1}] ${title ? `${title} — ` : ''}${toHref(getResourceUri({ uri }) as string)}`,
-        );
-        text += `\n\n${sourcesLabel}\n${sources.join('\n')}`;
-    }
     return text.trimEnd();
+};
+
+// An answer as plain text, to paste anywhere, its cited resources listed at
+// the end with their title and url
+export const answerToText = (
+    content: string,
+    documents: AiSearchDocument[],
+    {
+        toHref,
+        sourcesLabel,
+    }: {
+        // prefixes a resource path with the absolute base of the site
+        toHref: (pathname: string) => string;
+        // the line above the list of the sources
+        sourcesLabel: string;
+    },
+): string => {
+    const numbering = createSourceNumbering();
+    const text = answerBodyToText(content, documents, numbering);
+    return numbering.cited.length
+        ? `${text}\n\n${formatSources(numbering.cited, sourcesLabel, toHref)}`.trimEnd()
+        : text;
 };

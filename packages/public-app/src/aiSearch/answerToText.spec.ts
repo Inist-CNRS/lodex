@@ -1,4 +1,9 @@
-import { answerToText } from './answerToText';
+import {
+    answerBodyToText,
+    answerToText,
+    createSourceNumbering,
+    formatSources,
+} from './answerToText';
 
 const documents = [
     { uri: 'uid:/aaa', title: 'Titre A' },
@@ -111,5 +116,37 @@ describe('answerToText', () => {
 
     it('keeps the text of a code block', () => {
         expect(toText('```\nconst a = 1;\n```')).toBe('const a = 1;');
+    });
+});
+
+describe('answerBodyToText', () => {
+    it('continues the numbering of earlier answers and writes no source list', () => {
+        const numbering = createSourceNumbering();
+        const first = answerBodyToText('A [uid:/aaa].', documents, numbering);
+        const second = answerBodyToText(
+            'B [uid:/bbb] et A [uid:/aaa].',
+            documents,
+            numbering,
+        );
+        expect(first).toBe('A [1].');
+        expect(second).toBe('B [2] et A [1].');
+        expect(numbering.cited.map(({ uri }) => uri)).toEqual([
+            'uid:/aaa',
+            'uid:/bbb',
+        ]);
+    });
+});
+
+describe('formatSources', () => {
+    it('lists the sources under their label as the copy does', () => {
+        expect(
+            formatSources(
+                [documents[0], documents[2]],
+                'Sources :',
+                options.toHref,
+            ),
+        ).toBe(
+            'Sources :\n[1] Titre A — https://site/instance/t1/uid:/aaa\n[2] https://site/instance/t1/uid:/ccc',
+        );
     });
 });
