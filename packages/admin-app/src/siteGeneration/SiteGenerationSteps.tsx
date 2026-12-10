@@ -288,7 +288,7 @@ const JobProgressBar = ({ job }: { job: JobProgress }) => {
                 aria-label={translate(job.status)}
                 sx={{ flex: 1, height: 6, borderRadius: 3 }}
             />
-            {job.target && (
+            {job.target ? (
                 <Typography
                     component="span"
                     fontSize={12}
@@ -299,7 +299,7 @@ const JobProgressBar = ({ job }: { job: JobProgress }) => {
                         ? `${Math.floor(value!)} %`
                         : `${job.progress.toLocaleString(locale)} / ${job.target.toLocaleString(locale)}`}
                 </Typography>
-            )}
+            ) : null}
         </Box>
     );
 };
@@ -455,7 +455,7 @@ const useStepContent = (
                     <>
                         {translate('site_generation_launch_intro')}
                         <Box component="ul" sx={{ m: 0, pl: 3 }}>
-                            {launchGroups.map((group) => (
+                            {launchGroups.map((group, index) => (
                                 <Fragment
                                     key={`${group.type}-${group.steps[0].rank}`}
                                 >
@@ -477,7 +477,16 @@ const useStepContent = (
                                         type={group.type}
                                         running={getRunningLabels(group)}
                                         job={
-                                            group.running > 0
+                                            // one job of a type runs at a
+                                            // time: two groups of that type
+                                            // with a step running (queued
+                                            // ones included) show it once
+                                            index ===
+                                            launchGroups.findIndex(
+                                                ({ type, running }) =>
+                                                    type === group.type &&
+                                                    running > 0,
+                                            )
                                                 ? getJob(JOB_TYPES[group.type])
                                                 : null
                                         }

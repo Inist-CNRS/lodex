@@ -1755,6 +1755,46 @@ describe('SiteGenerationSteps', () => {
         expect(screen.getByText(byText('1 200 / 5 000'))).toBeInTheDocument();
     });
 
+    it('shows the progress of the running enrichment once, when two enrichment groups have a running step', () => {
+        render(
+            <French>
+                <SiteGenerationSteps
+                    steps={[{ key: 'launch', state: 'running' }]}
+                    view={buildGeneration({
+                        phase: 'launch',
+                        steps: [
+                            {
+                                name: 'enrichment1',
+                                type: 'enrichment',
+                                position: 1,
+                                state: 'running',
+                            },
+                            {
+                                name: 'precomputed1',
+                                type: 'precomputed',
+                                position: 2,
+                                state: 'waiting',
+                            },
+                            {
+                                name: 'enrichment2',
+                                type: 'enrichment',
+                                position: 3,
+                                state: 'running',
+                            },
+                        ],
+                    })}
+                    jobProgress={{
+                        type: 'enricher',
+                        status: 'ENRICHING',
+                        progress: 1200,
+                        target: 5000,
+                    }}
+                />
+            </French>,
+        );
+        expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+    });
+
     it('shows the progress of a precomputation in percent, and none for another type', () => {
         const { rerender } = render(
             <French>
@@ -1805,6 +1845,28 @@ describe('SiteGenerationSteps', () => {
             </French>,
         );
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    it('shows no count beside the bar when the job has nothing to do', () => {
+        render(
+            <French>
+                <SiteGenerationSteps
+                    steps={[{ key: 'publication', state: 'running' }]}
+                    view={buildGeneration({
+                        status: 'publishing',
+                        publication: { state: 'running' },
+                    })}
+                    jobProgress={{
+                        type: 'publisher',
+                        status: 'PUBLISH_DOCUMENT',
+                        progress: 0,
+                        target: 0,
+                    }}
+                />
+            </French>,
+        );
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByText('0')).not.toBeInTheDocument();
     });
 
     it('shows the progress of the publication in its block', () => {
