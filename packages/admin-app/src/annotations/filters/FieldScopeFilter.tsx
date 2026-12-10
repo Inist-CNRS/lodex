@@ -2,7 +2,7 @@ import { FormControl, InputLabel, NativeSelect } from '@mui/material';
 
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 
-const scopes = ['home', 'document', 'subRessource', 'facet', 'chart'];
+const scopes = ['home', 'document', 'subRessource', 'search', 'facet', 'chart'];
 
 interface FieldScopeFilterProps {
     applyValue(...args: unknown[]): unknown;

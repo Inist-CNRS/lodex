@@ -22,6 +22,7 @@ const abstract: SearchField = {
     name: 'B2m1',
     label: 'Abstract',
     internalName: 'Résumé FR',
+    internalScopes: ['search'],
 };
 const fields = [year, title, abstract];
 
@@ -104,6 +105,19 @@ describe('SearchFieldsTable', () => {
         );
 
         expect(onToggleFacet).toHaveBeenCalledWith(title);
+    });
+
+    it('filters the rows on the search scope', () => {
+        const { screen } = renderTable();
+
+        fireEvent.click(screen.getByRole('button', { name: 'search_tooltip' }));
+
+        expect(
+            screen.container.querySelectorAll('tr[data-field-label]'),
+        ).toHaveLength(1);
+        expect(
+            screen.container.querySelector('tr[data-field-label="Abstract"]'),
+        ).toBeTruthy();
     });
 
     it('shows a message when no field matches the filter', () => {

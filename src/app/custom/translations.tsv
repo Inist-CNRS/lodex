@@ -755,6 +755,7 @@
 "home_tooltip"	"Home"	"Accueil"
 "document_tooltip"	"Resource"	"Ressource"
 "subRessource_tooltip"	"Subresource"	"Sous-ressource"
+"search_tooltip"	"Search"	"Recherche"
 "facet_tooltip"	"Facet"	"Facette"
 "chart_tooltip"	"Chart"	"Graphique"
 "other_column"	"Other column"	"Autre nom de colonne"
