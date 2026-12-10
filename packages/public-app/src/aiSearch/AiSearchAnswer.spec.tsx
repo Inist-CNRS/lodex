@@ -1,9 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createBrowserHistory } from 'history';
 import { Router } from 'react-router-dom';
+import copy from 'copy-to-clipboard';
 import type { AiSearchMessage } from '@lodex/common';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import { AiSearchAnswer } from './AiSearchAnswer';
+
+jest.mock('copy-to-clipboard', () => jest.fn());
+const mockedCopy = copy as jest.MockedFunction<typeof copy>;
 
 const documents = [
     { uri: 'uid:/aaa', title: 'Interruption volontaire de grossesse' },
@@ -322,5 +326,93 @@ describe('AiSearchAnswer citations', () => {
         expect(
             within(screen.getByRole('dialog')).getAllByText('uid:/ccc'),
         ).toHaveLength(1);
+    });
+});
+
+describe('AiSearchAnswer copy', () => {
+    const copyButton = () =>
+        screen.getByRole('button', { name: 'ai_search_copy_answer' });
+    // the feedback read by screen readers (the tooltip shows it too)
+    const feedback = () => document.querySelector('span[aria-live]');
+    const clickCopy = () => fireEvent.click(copyButton());
+
+    beforeEach(() => {
+        jest.useFakeTimers();
+        mockedCopy.mockReset().mockReturnValue(true);
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it('shows no copy button while the answer is typed, one once it is', () => {
+        renderAnswerOf('Un deux trois quatre.', true);
+        expect(
+            screen.queryByRole('button', { name: 'ai_search_copy_answer' }),
+        ).not.toBeInTheDocument();
+        // one word per tick, each scheduled once the previous one is shown
+        wait(40);
+        wait(40);
+        wait(40);
+        expect(
+            screen.queryByRole('button', { name: 'ai_search_copy_answer' }),
+        ).not.toBeInTheDocument();
+        wait(40);
+        expect(copyButton()).toBeInTheDocument();
+    });
+
+    it('copies the answer with absolute urls under the base of the instance', () => {
+        renderAnswerOf('Texte [uid:/aaa].');
+        clickCopy();
+        wait(100);
+        expect(mockedCopy).toHaveBeenCalledWith(
+            `Texte [1].\n\nai_search_copied_sources\n[1] Interruption volontaire de grossesse — ${window.location.origin}/instance/t1/uid:/aaa`,
+            { message: 'ai_search_copy_prompt' },
+        );
+        expect(feedback()).toHaveTextContent('ai_search_answer_copied');
+    });
+
+    it('shows the feedback in the tooltip without a hover (a tap on a touch screen)', () => {
+        const consoleError = jest.spyOn(console, 'error');
+        renderAnswerOf('Texte.');
+        clickCopy();
+        expect(screen.getByRole('tooltip')).toHaveTextContent(
+            'ai_search_answer_copied',
+        );
+        expect(consoleError).not.toHaveBeenCalled();
+        consoleError.mockRestore();
+    });
+
+    it('gives the copy fallback dialog a translated message', () => {
+        renderAnswerOf('Texte.');
+        clickCopy();
+        expect(mockedCopy).toHaveBeenCalledWith('Texte.', {
+            message: 'ai_search_copy_prompt',
+        });
+    });
+
+    it('announces the feedback again on a second copy within 2 seconds', () => {
+        renderAnswerOf('Texte.');
+        clickCopy();
+        wait(100);
+        expect(feedback()).toHaveTextContent('ai_search_answer_copied');
+        clickCopy();
+        expect(feedback()).toHaveTextContent('');
+        wait(100);
+        expect(feedback()).toHaveTextContent('ai_search_answer_copied');
+    });
+
+    it('says the copy failed when the browser refuses it', () => {
+        mockedCopy.mockReturnValue(false);
+        renderAnswerOf('Texte.');
+        clickCopy();
+        wait(100);
+        expect(feedback()).toHaveTextContent('ai_search_copy_failed');
+    });
+
+    it('goes back to the copy label after 2 seconds', () => {
+        renderAnswerOf('Texte.');
+        clickCopy();
+        wait(1999);
+        expect(feedback()).toHaveTextContent('ai_search_answer_copied');
+        wait(1);
+        expect(feedback()).toHaveTextContent('');
     });
 });
