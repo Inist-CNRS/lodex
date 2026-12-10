@@ -29,7 +29,14 @@ export type SearchField = {
 
 export type FieldsTab = 'all' | 'search' | 'facet';
 
-export const SCOPES = ['home', 'document', 'subRessource', 'facet', 'chart'];
+export const SCOPES = [
+    'home',
+    'document',
+    'subRessource',
+    'search',
+    'facet',
+    'chart',
+];
 
 const normalize = (text?: string | null) =>
     (text ?? '')
