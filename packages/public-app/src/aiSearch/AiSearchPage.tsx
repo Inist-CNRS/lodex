@@ -46,6 +46,7 @@ import {
     COLUMN_WIDTH,
     DISCUSSIONS_NAV_WIDTH,
     NAV_BAR_HEIGHT,
+    MOTION,
     NAV_BESIDE_DISCUSSION_QUERY,
     RESOURCES_PANEL_WIDTH,
 } from './aiSearchLayout';
@@ -71,6 +72,36 @@ const column = {
 } as const;
 
 const centeredColumn = { ...column, justifyContent: 'center' } as const;
+
+// the empty screen leaves at the click on send: the texts fade out, the input
+// moves down toward its place in the discussion (stays visible, disabled)
+const leavingMotion = {
+    '@keyframes ai-search-fade-out': { to: { opacity: 0 } },
+    '@keyframes ai-search-move-down': {
+        to: { transform: 'translateY(24px)' },
+    },
+    '@media (prefers-reduced-motion: no-preference)': {
+        '&[data-leaving] > :not(.ai-search-empty-input)': {
+            animation: `ai-search-fade-out ${MOTION} forwards`,
+        },
+        '&[data-leaving] > .ai-search-empty-input': {
+            animation: `ai-search-move-down ${MOTION} forwards`,
+        },
+    },
+} as const;
+
+// the discussion comes in once its first question is accepted
+const enteringMotion = {
+    '@keyframes ai-search-enter': {
+        from: { opacity: 0, transform: 'translateY(8px)' },
+    },
+    '@media (prefers-reduced-motion: no-preference)': {
+        '&[data-entering]': { animation: `ai-search-enter ${MOTION}` },
+    },
+} as const;
+
+// how the discussion came in: animated only when reached from an empty screen
+type Entering = 'discussion' | 'discussion-and-nav' | null;
 
 // the column of the discussions is beside the page when both fit, else the
 // button of its drawer is above it: in the flow, so both start below the
@@ -98,12 +129,34 @@ const besideDiscussionsNav = {
     },
 } as const;
 
+// the two empty screens: the welcome of a first visit, full width and opaque
+// (themes with an illustration), and a new discussion beside the column
+const welcomeScreen = {
+    ...leavingMotion,
+    ...centeredColumn,
+    maxWidth: 'none',
+    padding: `0 max(16px, calc((100% - ${COLUMN_WIDTH}px) / 2))`,
+    boxSizing: 'border-box',
+    bgcolor: 'background.default',
+    minHeight: `calc(100vh - ${NAV_BAR_HEIGHT}px)`,
+} as const;
+
+const newDiscussionScreen = {
+    ...leavingMotion,
+    ...centeredColumn,
+    width: 'auto',
+    minHeight: '60vh',
+    alignItems: 'center',
+    textAlign: 'center',
+    ...besideDiscussionsNav,
+} as const;
+
 // no layout effect on the server (React warns): the page is server-rendered too
 const useClientLayoutEffect =
     typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export const AiSearchPage = () => {
-    const { translate } = useTranslate();
+    const { translate, locale } = useTranslate();
     const { data: config, isLoading: isConfigLoading } = useAiSearchConfig();
     const { discussions, add, rename, fill, remove } = useAiSearchDiscussions();
     const exportDiscussion = useExportDiscussion();
@@ -124,6 +177,7 @@ export const AiSearchPage = () => {
     const [animateMessageId, setAnimateMessageId] = useState<string | null>(
         null,
     );
+    const [entering, setEntering] = useState<Entering>(null);
 
     const discussion = useAiSearchDiscussion(discussionId);
     const { sendQuestion, isSending } = useSendAiSearchQuestion(discussionId);
@@ -134,6 +188,10 @@ export const AiSearchPage = () => {
     );
     const pending = isPending(messages);
     const full = refusedFull || isFull(messages, config?.maxMessages);
+    // a first question refused stays on the empty screen, with its error
+    const hasDiscussion = messages.length > 0 || refusedFull;
+    // no discussion yet in this browser: the welcome, without the column
+    const isFirstVisit = discussions.length === 0;
     // not the answer being typed: its chips are not all in the page yet
     const cited = useMemo(
         () =>
@@ -171,6 +229,7 @@ export const AiSearchPage = () => {
         setDraft('');
         setSendError(null);
         setRefusedFull(false);
+        setEntering(null);
     }, []);
 
     const startNewDiscussion = useCallback(() => {
@@ -297,6 +356,10 @@ export const AiSearchPage = () => {
         if (openCountRef.current === sentFrom) {
             setDraft('');
             openDiscussion(result.discussionId);
+            // the motion itself is left out by the CSS on a reduced motion
+            if (!hasDiscussion) {
+                setEntering(isFirstVisit ? 'discussion-and-nav' : 'discussion');
+            }
         }
     };
 
@@ -320,8 +383,9 @@ export const AiSearchPage = () => {
     }
 
     const isOpening = !!discussionId && discussion.isLoading;
-    const hasDiscussion = messages.length > 0 || !!sendError || refusedFull;
     const disabled = pending || isSending;
+    const scopeText =
+        config.description?.[locale] || translate('ai_search_greeting_hint');
 
     const documentationLink = config.documentationUrl ? (
         <Link
@@ -343,6 +407,7 @@ export const AiSearchPage = () => {
                 onRename={rename}
                 onDelete={handleDelete}
                 onExport={exportDiscussion}
+                entering={entering === 'discussion-and-nav'}
             />
             {page}
         </Box>
@@ -355,23 +420,26 @@ export const AiSearchPage = () => {
     }
 
     if (!hasDiscussion) {
-        return withDiscussionsNav(
+        const emptyScreen = (
             <Box
-                sx={{
-                    ...centeredColumn,
-                    width: 'auto',
-                    minHeight: '60vh',
-                    alignItems: 'center',
-                    ...besideDiscussionsNav,
-                }}
+                // leaves while its first question is on its way
+                data-leaving={isSending || undefined}
+                sx={isFirstVisit ? welcomeScreen : newDiscussionScreen}
             >
-                <Typography variant="h5" component="h1" fontWeight="500">
-                    {translate('ai_search_greeting')}
-                </Typography>
-                <Typography color="text.secondary" textAlign="center">
-                    {translate('ai_search_greeting_hint')}
-                </Typography>
-                <Box sx={{ width: '100%' }}>
+                {isFirstVisit ? (
+                    <Typography variant="h3" component="h1" fontWeight="700">
+                        {translate('ai_search_welcome_greeting')}
+                    </Typography>
+                ) : (
+                    <Typography variant="h5" component="h1" fontWeight="500">
+                        {translate('ai_search_greeting')}
+                    </Typography>
+                )}
+                <Typography color="text.secondary">{scopeText}</Typography>
+                <Box
+                    className="ai-search-empty-input"
+                    sx={{ width: '100%', textAlign: 'left' }}
+                >
                     <AiSearchInput
                         placeholder={translate('ai_search_placeholder')}
                         disabled={disabled}
@@ -381,17 +449,36 @@ export const AiSearchPage = () => {
                         maxLength={config.maxQuestionLength}
                         inputRef={inputRef}
                     />
+                    {sendError && (
+                        <Alert severity="error" sx={{ marginTop: '16px' }}>
+                            {sendError}
+                        </Alert>
+                    )}
                 </Box>
                 {documentationLink}
-            </Box>,
+            </Box>
         );
+        // no discussion yet: the welcome, without the column
+        return isFirstVisit ? emptyScreen : withDiscussionsNav(emptyScreen);
     }
 
     return (
         <>
             {withDiscussionsNav(
                 <Box
+                    data-entering={entering ?? undefined}
+                    onAnimationEnd={
+                        entering
+                            ? (event) => {
+                                  // its own animation, not one of a message inside
+                                  if (event.target === event.currentTarget) {
+                                      setEntering(null);
+                                  }
+                              }
+                            : undefined
+                    }
                     sx={{
+                        ...enteringMotion,
                         ...column,
                         // auto: the margins beside the columns of the discussions and
                         // of the resources narrow it instead of pushing it out

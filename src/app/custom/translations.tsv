@@ -1842,6 +1842,7 @@ Ex : https://api.openalex.org/works?filter=authorships.institutions.id:I12953458
 "error_recaptcha_verification_failed"	"Anti-spam verification failed, please try again"	"La vérification anti-spam a échoué, veuillez réessayer"
 "ai_search_greeting"	"What's on your mind?"	"À quoi pensez-vous ?"
 "ai_search_greeting_hint"	"Ask a question about the documents of this site: a definition, a figure, a comparison, a summary on a topic…"	"Posez une question sur les documents de ce site : une définition, un chiffre, une comparaison, un résumé sur un sujet…"
+"ai_search_welcome_greeting"	"Hello,"	"Bonjour,"
 "ai_search_placeholder"	"What are you looking for?"	"Que cherchez-vous ?"
 "ai_search_follow_up_placeholder"	"Need more details?"	"Besoin de plus de précisions ?"
 "ai_search_send"	"Send"	"Envoyer"
