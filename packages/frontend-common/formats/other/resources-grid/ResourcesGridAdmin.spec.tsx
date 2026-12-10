@@ -52,6 +52,23 @@ const similarAdmin = (args: Args) => (
 );
 
 describe('ResourcesGridAdmin', () => {
+    it('stores the lines of an information, the others at their default', () => {
+        const onChange = setup(other);
+        // the grid defaults: 3 lines of title
+        expect(
+            screen.getByRole('combobox', { name: 'slot_title' }),
+        ).toHaveTextContent('lines_count');
+        fireEvent.mouseDown(
+            screen.getByRole('combobox', { name: 'slot_description' }),
+        );
+        fireEvent.click(screen.getByRole('option', { name: 'lines_no_limit' }));
+        expect(onChange).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                lines: { title: 3, subtitle: 0, summary: 0, details: 0 },
+            }),
+        );
+    });
+
     it('shows the similarity section for vsimilar-precomputed', () => {
         setup(similar);
         expect(screen.getByLabelText('max_resources')).toBeInTheDocument();

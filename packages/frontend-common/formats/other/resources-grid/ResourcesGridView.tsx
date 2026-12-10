@@ -15,7 +15,8 @@ import {
     hasSimilarity,
     useResourcesPagination,
 } from '../resources-common/useResourcesPagination';
-import { toItemsPerRow } from './ResourcesGridAdmin';
+import { GRID_DEFAULT_LINES, toItemsPerRow } from './ResourcesGridAdmin';
+import { toLines, type Lines } from '../../utils/lines';
 import { getDisplayedInfo } from '../resources-common/displayedInfo';
 import { isKnownResourcesSource } from '../resources-common/similarity';
 import { ResourcesExportMenu } from '../resources-common/ResourcesExportMenu';
@@ -74,8 +75,7 @@ interface ResourcesGridViewProps {
     isLoading?: boolean;
     loadMoreMode?: LoadMoreMode;
     pageSize: number;
-    titleSize: number;
-    summarySize: number;
+    lines?: Lines;
     openInNewTab: boolean;
     itemsPerRow?: number;
     spaceWidth?: string;
@@ -94,8 +94,7 @@ export const ResourcesGridView = ({
     isLoading,
     loadMoreMode,
     pageSize: pageSizeArg,
-    titleSize,
-    summarySize,
+    lines: linesArg,
     openInNewTab,
     itemsPerRow,
     spaceWidth,
@@ -116,6 +115,7 @@ export const ResourcesGridView = ({
         isLoading,
     });
     const gridPerRow = toItemsPerRow({ itemsPerRow, spaceWidth });
+    const lines = toLines(linesArg, GRID_DEFAULT_LINES);
 
     const renderList = (items: Resource[], inPanel: boolean) => {
         if (inPanel) {
@@ -129,6 +129,7 @@ export const ResourcesGridView = ({
                     openInNewTab={openInNewTab}
                     useSearchSyndication={useSearchSyndication}
                     isKnownSource={isKnownSource}
+                    lines={lines}
                 />
             );
         }
@@ -154,8 +155,7 @@ export const ResourcesGridView = ({
                                     useSearchSyndication,
                                     isKnownSource,
                                 })}
-                                titleSize={titleSize}
-                                summarySize={summarySize}
+                                lines={lines}
                                 openInNewTab={openInNewTab}
                                 footer={
                                     hasSimilarity(entry) ? (

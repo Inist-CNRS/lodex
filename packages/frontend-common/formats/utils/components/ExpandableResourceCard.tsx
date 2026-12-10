@@ -1,28 +1,15 @@
 import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import classnames from 'classnames';
-import { Box, type SxProps } from '@mui/material';
+import { Box } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 
 import Link from '../../../components/Link';
 import stylesToClassname from '../../../utils/stylesToClassName';
 import { useTranslate } from '../../../i18n/I18NContext';
+import { clampLines, toLines, type Lines } from '../lines';
 
-export const ellipsis: SxProps = {
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-};
-
-export const expandedSx: SxProps = { maxHeight: 90000, transition: '1s' };
-
-const collapsedDescriptionSx: SxProps = {
-    textOverflow: 'ellipsis',
-    transition: '1s',
-    maxHeight: 60,
-    display: '-webkit-box',
-    '-webkit-line-clamp': '3',
-    '-webkit-box-orient': 'vertical',
-};
+// the unfolded card shows every information whole
+const NO_LIMIT = { title: 0, subtitle: 0, summary: 0, details: 0 };
 
 const linkStates = {
     ':hover': {
@@ -84,8 +71,11 @@ type ExpandableResourceCardProps = {
     target?: string;
     visited?: boolean; // shows the link in the secondary color
     onClick?: () => void;
-    beforeDescription?: ReactNode;
-    afterDescription?: (expanded: boolean) => ReactNode;
+    // the most lines of each information while the card is folded
+    lines?: Lines;
+    // the subtitle and the details, clamped to the lines they are given
+    beforeDescription?: (lines: Required<Lines>) => ReactNode;
+    afterDescription?: (lines: Required<Lines>) => ReactNode;
 };
 
 const ExpandableResourceCard = ({
@@ -98,11 +88,13 @@ const ExpandableResourceCard = ({
     target,
     visited,
     onClick,
+    lines: linesProp,
     beforeDescription,
     afterDescription,
 }: ExpandableResourceCardProps) => {
     const { translate } = useTranslate();
     const [expanded, setExpanded] = useState(false);
+    const lines = expanded ? NO_LIMIT : toLines(linesProp);
     const titleId = useId();
 
     return (
@@ -133,12 +125,12 @@ const ExpandableResourceCard = ({
                             styles.title,
                         )}
                         title={title}
-                        sx={expanded ? expandedSx : ellipsis}
+                        sx={clampLines(lines.title)}
                     >
                         {title}
                     </Box>
                 )}
-                {beforeDescription}
+                {beforeDescription?.(lines)}
                 {description && (
                     <Box
                         className={classnames(
@@ -146,12 +138,12 @@ const ExpandableResourceCard = ({
                             styles.description,
                         )}
                         title={description}
-                        sx={expanded ? expandedSx : collapsedDescriptionSx}
+                        sx={clampLines(lines.summary)}
                     >
                         {description}
                     </Box>
                 )}
-                {afterDescription?.(expanded)}
+                {afterDescription?.(lines)}
                 <ExpandMoreIcon
                     fontSize="large"
                     role="button"

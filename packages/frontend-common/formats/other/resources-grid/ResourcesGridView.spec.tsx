@@ -25,8 +25,6 @@ const setup = (props: Partial<Parameters<typeof ResourcesGridView>[0]>) => {
                     data={[]}
                     total={0}
                     pageSize={3}
-                    titleSize={-1}
-                    summarySize={-1}
                     openInNewTab={false}
                     spaceWidth="30%"
                     allowToLoadMore={false}
@@ -358,8 +356,6 @@ describe('ResourcesGridView load more modes', () => {
                         data={[]}
                         total={0}
                         pageSize={3}
-                        titleSize={-1}
-                        summarySize={-1}
                         openInNewTab={false}
                         allowToLoadMore
                         filterFormatData={filterFormatData}

@@ -3,10 +3,11 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { Box, IconButton, Typography } from '@mui/material';
 
-import ExpandableResourceCard, {
-    ellipsis,
-    expandedSx,
-} from '@lodex/frontend-common/formats/utils/components/ExpandableResourceCard';
+import ExpandableResourceCard from '@lodex/frontend-common/formats/utils/components/ExpandableResourceCard';
+import {
+    clampLines,
+    type Lines,
+} from '@lodex/frontend-common/formats/utils/lines';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 
 type Slot = 'title' | 'subtitle' | 'description' | 'detail1' | 'detail2';
@@ -58,9 +59,14 @@ const detailsSx = {
 type ResultPreviewProps = {
     lines: Record<string, unknown>[];
     slotFields: Record<Slot, SlotField>;
+    slotLines?: Lines;
 };
 
-export function ResultPreview({ lines, slotFields }: ResultPreviewProps) {
+export function ResultPreview({
+    lines,
+    slotFields,
+    slotLines,
+}: ResultPreviewProps) {
     const { translate } = useTranslate();
     const [index, setIndex] = useState(0);
     const current = Math.max(0, Math.min(index, lines.length - 1));
@@ -153,14 +159,18 @@ export function ResultPreview({ lines, slotFields }: ResultPreviewProps) {
                 <ExpandableResourceCard
                     title={textOf('title')}
                     description={textOf('description')}
-                    beforeDescription={
+                    lines={slotLines}
+                    beforeDescription={(cardLines) =>
                         subtitle && (
                             <Box
                                 sx={detailsSx}
                                 className="search-result-detail-third"
                             >
                                 <Box
-                                    sx={detailSx}
+                                    sx={{
+                                        ...detailSx,
+                                        ...clampLines(cardLines.subtitle),
+                                    }}
                                     className={slotClassNames.subtitle}
                                 >
                                     {subtitle}
@@ -168,7 +178,7 @@ export function ResultPreview({ lines, slotFields }: ResultPreviewProps) {
                             </Box>
                         )
                     }
-                    afterDescription={(expanded) =>
+                    afterDescription={(cardLines) =>
                         (detail1 || detail2) && (
                             <Box sx={detailsSx}>
                                 {detail1 && (
@@ -176,9 +186,7 @@ export function ResultPreview({ lines, slotFields }: ResultPreviewProps) {
                                         className={slotClassNames.detail1}
                                         sx={{
                                             ...detailSx,
-                                            ...(expanded
-                                                ? expandedSx
-                                                : ellipsis),
+                                            ...clampLines(cardLines.details),
                                         }}
                                     >
                                         {detail1}
@@ -189,9 +197,7 @@ export function ResultPreview({ lines, slotFields }: ResultPreviewProps) {
                                         className={slotClassNames.detail2}
                                         sx={{
                                             ...detailSx,
-                                            ...(expanded
-                                                ? expandedSx
-                                                : ellipsis),
+                                            ...clampLines(cardLines.details),
                                         }}
                                     >
                                         {detail2}

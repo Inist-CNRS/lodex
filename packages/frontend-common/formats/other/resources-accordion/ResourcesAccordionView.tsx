@@ -14,6 +14,7 @@ import type {
     ResourcesField,
     SourceResource,
 } from '../resources-common/types';
+import type { Lines } from '../../utils/lines';
 
 type LinkedResource = Resource & { id: string };
 
@@ -31,6 +32,7 @@ interface ResourcesAccordionViewProps {
     params?: { minSimilarity?: number; maxResources?: number };
     showMinSimilarity?: boolean;
     useSearchSyndication?: boolean;
+    lines?: Lines;
 }
 
 export const ResourcesAccordionView = ({
@@ -47,6 +49,7 @@ export const ResourcesAccordionView = ({
     params,
     showMinSimilarity,
     useSearchSyndication,
+    lines,
 }: ResourcesAccordionViewProps) => {
     const isKnownSource = isKnownResourcesSource(field?.transformers);
     // A resource without id has no card: leave it out of the counts too.
@@ -72,6 +75,7 @@ export const ResourcesAccordionView = ({
             openInNewTab={openInNewTab}
             useSearchSyndication={useSearchSyndication}
             isKnownSource={isKnownSource}
+            lines={lines}
         />
     );
 

@@ -98,7 +98,7 @@ const SORTABLE_FIELDS = [
 ];
 
 export const patchOverview = async (ctx: any) => {
-    const { _id, overview, subresourceId } = ctx.request.body;
+    const { _id, overview, subresourceId, overviewLines } = ctx.request.body;
 
     try {
         if (_id && !SORTABLE_FIELDS.includes(overview)) {
@@ -108,7 +108,7 @@ export const patchOverview = async (ctx: any) => {
             );
         } else {
             await ctx.field.updateOne(
-                { overview, subresourceId, _id: { $ne: _id } },
+                { overview, subresourceId, _id: { $ne: new ObjectId(_id) } },
                 { $unset: { isDefaultSortField: '', sortOrder: '' } },
             );
         }
@@ -118,10 +118,17 @@ export const patchOverview = async (ctx: any) => {
                 overview,
                 subresourceId,
             },
-            { $unset: { overview: '' } },
+            // the lines go with the slot: the field leaving it loses them
+            { $unset: { overview: '', overviewLines: '' } },
         );
         if (_id) {
-            ctx.body = await ctx.field.updateOneById(_id, { overview });
+            ctx.body = await ctx.field.updateOneById(_id, {
+                overview,
+                // the most lines the search result shows, 0: no limit
+                ...(Number.isInteger(overviewLines) && overviewLines >= 0
+                    ? { overviewLines }
+                    : {}),
+            });
         } else {
             ctx.body = { status: 'success' };
         }

@@ -94,15 +94,27 @@ describe('ExpandableResourceCard', () => {
         expect(onClick).toHaveBeenCalledTimes(1);
     });
 
-    it('passes expanded to the slots', async () => {
+    it('passes the lines to the slots, no limit once unfolded', async () => {
         setup({
-            afterDescription: (expanded) => (
-                <span>{expanded ? 'open' : 'closed'}</span>
-            ),
+            lines: { details: 2 },
+            afterDescription: (lines) => <span>details {lines.details}</span>,
         });
-        expect(screen.getByText('closed')).toBeInTheDocument();
+        expect(screen.getByText('details 2')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button'));
-        expect(screen.getByText('open')).toBeInTheDocument();
+        expect(screen.getByText('details 0')).toBeInTheDocument();
+    });
+
+    // jsdom drops -webkit-line-clamp: the count is tested in lines.spec.ts
+    it('clamps the title, not a description without limit', async () => {
+        setup({ lines: { title: 2, summary: 0 } });
+        expect(screen.getByText('T')).toHaveStyle({ display: '-webkit-box' });
+        expect(screen.getByText('D')).not.toHaveStyle({
+            display: '-webkit-box',
+        });
+        await userEvent.click(screen.getByRole('button'));
+        expect(screen.getByText('T')).not.toHaveStyle({
+            display: '-webkit-box',
+        });
     });
 
     it('opens in a new tab', () => {

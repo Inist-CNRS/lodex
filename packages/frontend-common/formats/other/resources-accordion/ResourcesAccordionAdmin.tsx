@@ -12,6 +12,7 @@ import { useResourcesListHandlers } from '../resources-common/useResourcesListHa
 import withSimilarSource from '../resources-common/withSimilarSource';
 import { DisplayedInfoSettingsFromStore } from '../resources-common/DisplayedInfoSettings';
 import { LoadMoreModeSelect } from '../resources-common/LoadMoreModeSelect';
+import { LinesSettings } from '../resources-common/LinesSettings';
 
 export const defaultArgs = {
     allowToLoadMore: true,
@@ -88,6 +89,7 @@ const ResourcesAccordionAdminContent = ({
                     }
                     label={translate('open_in_new_tab')}
                 />
+                <LinesSettings args={args} onChange={onChange} />
                 <TextField
                     label={translate('items_per_page')}
                     onChange={handlePageSize}
