@@ -10,8 +10,11 @@ import {
 import userEvent from '@testing-library/user-event';
 import { createMemoryHistory } from 'history';
 import { Router } from 'react-router-dom';
+import { Provider } from 'react-redux';
+import { legacy_createStore as createStore } from 'redux';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import fetch from '@lodex/frontend-common/fetch/fetch';
+import { downloadText } from './downloadText';
 import { AiSearchPage } from './AiSearchPage';
 import {
     getDiscussionsStorageKey,
@@ -24,6 +27,7 @@ import {
 global.__DEBUG__ = false;
 
 jest.mock('@lodex/frontend-common/fetch/fetch', () => jest.fn());
+jest.mock('./downloadText', () => ({ downloadText: jest.fn() }));
 
 const mockFetch = fetch as unknown as jest.Mock;
 
@@ -124,14 +128,21 @@ const renderPage = () => {
         // the refused questions are expected: keep the output readable
         logger: { log: () => {}, warn: console.warn, error: () => {} },
     });
+    // the export reads the name of the instance from the store
+    const store = createStore(() => ({
+        fields: { byName: {}, list: [] },
+        characteristic: { characteristics: [] },
+    }));
     return render(
-        <Router history={createMemoryHistory()}>
-            <TestI18N>
-                <QueryClientProvider client={queryClient}>
-                    <AiSearchPage />
-                </QueryClientProvider>
-            </TestI18N>
-        </Router>,
+        <Provider store={store}>
+            <Router history={createMemoryHistory()}>
+                <TestI18N>
+                    <QueryClientProvider client={queryClient}>
+                        <AiSearchPage />
+                    </QueryClientProvider>
+                </TestI18N>
+            </Router>
+        </Provider>,
     );
 };
 
@@ -934,6 +945,43 @@ describe('AiSearchPage', () => {
                 }),
             );
         };
+
+        it('exports a discussion that is not the open one', async () => {
+            storeDiscussions([
+                d1,
+                entry('d2', 'Saturn?', '2026-12-04T00:00:00.000Z'),
+            ]);
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({
+                get: discussionsApi({
+                    d1: [userMessage, doneMessage],
+                    d2: [d2Message, d2Answer],
+                }),
+            });
+            renderPage();
+            await screen.findByText('The answer');
+
+            const item = (await row('Saturn?')).closest('li') as HTMLElement;
+            await userEvent.click(
+                within(item).getByRole('button', {
+                    name: 'ai_search_discussion_actions',
+                }),
+            );
+            await userEvent.click(
+                screen.getByRole('menuitem', {
+                    name: 'ai_search_export_discussion',
+                }),
+            );
+
+            await waitFor(() => expect(downloadText).toHaveBeenCalledTimes(1));
+            const [text, fileName] = (downloadText as jest.Mock).mock.calls[0];
+            expect(text).toContain('Its rings');
+            expect(text).not.toContain('The answer');
+            expect(fileName).toMatch(/^Saturn-/);
+            expect(calls('GET').map(({ url }) => url)).toContain(
+                '/api/ai-search/d2',
+            );
+        });
 
         it('deletes the open discussion and starts a new one', async () => {
             storeDiscussions([d1]);

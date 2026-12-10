@@ -33,6 +33,7 @@ const renderNav = (
         onOpen: jest.fn(),
         onRename: jest.fn(),
         onDelete: jest.fn().mockResolvedValue(undefined),
+        onExport: jest.fn(),
     };
     render(
         <TestI18N>
@@ -48,6 +49,11 @@ const renderNav = (
 };
 
 const COUNT = 'ai_search_discussions+{"smart_count":2}';
+
+const clickExport = () =>
+    userEvent.click(
+        screen.getByRole('menuitem', { name: 'ai_search_export_discussion' }),
+    );
 
 const openActions = async (title: string) => {
     const row = screen.getByText(title).closest('li') as HTMLElement;
@@ -318,5 +324,17 @@ describe('AiSearchDiscussionsNav', () => {
                 expect(screen.queryByText('Combien y a-t-il d’IVG')).toBeNull(),
             );
         });
+    });
+
+    it('exports a discussion from its menu', async () => {
+        const { onExport } = renderNav();
+
+        await openActions('Combien y a-t-il d’IVG');
+        await clickExport();
+
+        expect(onExport).toHaveBeenCalledWith(discussions[0]);
+        await waitFor(() =>
+            expect(screen.queryByRole('menu')).not.toBeInTheDocument(),
+        );
     });
 });

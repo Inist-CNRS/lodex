@@ -39,6 +39,7 @@ import { useSendAiSearchQuestion } from './useSendAiSearchQuestion';
 import { useAiSearchDiscussions } from './useAiSearchDiscussions';
 import { AiSearchDiscussionsNav } from './AiSearchDiscussionsNav';
 import { discussionTitle } from './discussionTitle';
+import { useExportDiscussion } from './useExportDiscussion';
 import { useFollowDiscussion } from './useFollowDiscussion';
 import {
     BESIDE_DISCUSSION_QUERY,
@@ -105,6 +106,7 @@ export const AiSearchPage = () => {
     const { translate } = useTranslate();
     const { data: config, isLoading: isConfigLoading } = useAiSearchConfig();
     const { discussions, add, rename, fill, remove } = useAiSearchDiscussions();
+    const exportDiscussion = useExportDiscussion();
     const [discussionId, setDiscussionId] = useState(getStoredDiscussionId);
     // counts the discussions opened: an answer to a send opens its discussion
     // only if the visitor has not opened another one meanwhile (an id would not
@@ -340,6 +342,7 @@ export const AiSearchPage = () => {
                 onOpen={openDiscussion}
                 onRename={rename}
                 onDelete={handleDelete}
+                onExport={exportDiscussion}
             />
             {page}
         </Box>
