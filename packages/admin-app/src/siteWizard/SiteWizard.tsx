@@ -17,7 +17,7 @@ import {
     getModelAcceptedFiles,
     type DatasetSourceTab,
 } from '../upload/DatasetSourceInput';
-import { DataHelp, DataStep } from './DataStep';
+import { DataHelp, DataStep, hasDataHelp } from './DataStep';
 import { GenerationError } from './GenerationError';
 import { ModelDetails } from './ModelDetails';
 import { ModelStep } from './ModelStep';
@@ -177,6 +177,7 @@ const modelStep: WizardStep = {
 
 const DataStepContent = ({ state, onChange, model }: StepProps) => (
     <DataStep
+        model={model}
         tabs={model?.importTypes}
         tab={state.tab}
         onTabChange={(tab) => onChange({ tab })}
@@ -199,7 +200,7 @@ const dataStep: WizardStep = {
     titleKey: 'site_wizard_data_title',
     Component: DataStepContent,
     Aside: DataStepAside,
-    hasAside: ({ model }) => !!model,
+    hasAside: ({ model }) => !!model && hasDataHelp(model),
     canContinue: (state) => getDatasetSource(state) !== null,
 };
 
@@ -655,7 +656,11 @@ export const SiteWizard = ({
                 maxWidth={1120}
                 aside={
                     generationRecap && (
-                        <SiteRecap choices={generationRecap} models={models} />
+                        <SiteRecap
+                            choices={generationRecap}
+                            models={models}
+                            isDone={generationDisplay.isSuccess}
+                        />
                     )
                 }
             >

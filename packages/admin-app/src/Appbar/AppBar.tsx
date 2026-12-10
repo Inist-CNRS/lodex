@@ -65,7 +65,8 @@ interface AppbarComponentProps {
     invalidFields?: object[];
     // points at the site just generated
     isPublishedSiteHighlighted?: boolean;
-    // only the logo: the site wizard page is a focused flow
+    // the site wizard page is a focused flow: the logo and the link to the
+    // published site
     minimal?: boolean;
 }
 
@@ -117,18 +118,24 @@ const AppbarComponent = ({
     const rightElement = (
         <>
             {isAdmin && (
-                <div style={{ display: 'flex' }}>
-                    <JobProgress />
+                // on the right, even without the links on the left
+                <div style={{ display: 'flex', marginLeft: 'auto' }}>
+                    {/* the wizard page shows the progress in its blocks */}
+                    {!minimal && <JobProgress />}
                     {hasPublishedDataset && (
                         <GoToPublicationButton
                             isHighlighted={isPublishedSiteHighlighted}
                         />
                     )}
-                    {/*
-                     // @ts-expect-error TS18048 */}
-                    {invalidFields.length > 0 && <ValidationButton />}
-                    <PublicationButton />
-                    <Menu />
+                    {!minimal && (
+                        <>
+                            {/*
+                             // @ts-expect-error TS18048 */}
+                            {invalidFields.length > 0 && <ValidationButton />}
+                            <PublicationButton />
+                            <Menu />
+                        </>
+                    )}
                 </div>
             )}
             {isLoading && (
@@ -160,7 +167,7 @@ const AppbarComponent = ({
                 </MuiLink>
                 <Box sx={styles.linksContainer}>
                     {!minimal && leftElement}
-                    {!minimal && rightElement}
+                    {rightElement}
                 </Box>
             </Toolbar>
         </AppBar>

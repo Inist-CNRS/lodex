@@ -1,5 +1,11 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react';
-import { Box, Button, CircularProgress, Typography } from '@mui/material';
+import {
+    Box,
+    Button,
+    CircularProgress,
+    LinearProgress,
+    Typography,
+} from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import CheckIcon from '@mui/icons-material/Check';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
@@ -22,7 +28,7 @@ import {
     type LaunchGroup,
     type RankedLaunchStep,
 } from './displayedSteps';
-import type { ImportProgress } from './useSiteGeneration';
+import type { ImportProgress, JobProgress } from './useSiteGeneration';
 
 type Translate = ReturnType<typeof useTranslate>['translate'];
 
@@ -253,18 +259,66 @@ const LaunchRunning = ({ names }: { names: string[] }) => {
     );
 };
 
+// the job types of the app bar progress, by launch step type
+const JOB_TYPES: Record<ModelLaunchStepType, string> = {
+    enrichment: 'enricher',
+    precomputed: 'precomputer',
+};
+
+// the progress of the running job, in the block it belongs to: rows (or
+// documents) done out of the total, a percentage for a precomputation
+const JobProgressBar = ({ job }: { job: JobProgress }) => {
+    const { translate, locale } = useTranslate();
+    const value = job.target
+        ? Math.min(100, (100 * job.progress) / job.target)
+        : undefined;
+    return (
+        <Box
+            sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.5,
+                mt: 0.75,
+                maxWidth: 420,
+            }}
+        >
+            <LinearProgress
+                variant={value === undefined ? 'indeterminate' : 'determinate'}
+                value={value}
+                aria-label={translate(job.status)}
+                sx={{ flex: 1, height: 6, borderRadius: 3 }}
+            />
+            {job.target ? (
+                <Typography
+                    component="span"
+                    fontSize={12}
+                    color="text.secondary"
+                    sx={{ fontVariantNumeric: 'tabular-nums' }}
+                >
+                    {job.type === 'precomputer'
+                        ? `${Math.floor(value!)} %`
+                        : `${job.progress.toLocaleString(locale)} / ${job.target.toLocaleString(locale)}`}
+                </Typography>
+            ) : null}
+        </Box>
+    );
+};
+
 // a line of the launch: its count, its steps in error, and those running now
 const LaunchLine = ({
     count,
     error,
     type,
     running = [],
+    job,
 }: {
     count: string;
     error: number;
     type: ModelLaunchStepType;
     // the labels of its steps running now
     running?: string[];
+    // the progress of its step running now
+    job?: JobProgress | null;
 }) => {
     const { translate } = useTranslate();
     return (
@@ -283,6 +337,7 @@ const LaunchLine = ({
                 )}
             </span>
             <LaunchRunning names={running} />
+            {job && <JobProgressBar job={job} />}
         </li>
     );
 };
@@ -326,6 +381,7 @@ const useStepContent = (
     launchGroups: LaunchGroup[],
     uploadProgress: number | null | undefined,
     importProgress: ImportProgress | null | undefined,
+    jobProgress: JobProgress | null | undefined,
 ): StepContent => {
     const { translate, locale } = useTranslate();
     const importedLines = (lines: number) =>
@@ -340,6 +396,9 @@ const useStepContent = (
             count: lines.toLocaleString(locale),
         });
     const isRunning = step.state === 'running';
+    // a tenant runs one job at a time: the one of the given type is this one
+    const getJob = (type: string) =>
+        isRunning && jobProgress?.type === type ? jobProgress : null;
     const getRunningLabels = (group: LaunchGroup) =>
         isRunning
             ? group.steps
@@ -396,7 +455,7 @@ const useStepContent = (
                     <>
                         {translate('site_generation_launch_intro')}
                         <Box component="ul" sx={{ m: 0, pl: 3 }}>
-                            {launchGroups.map((group) => (
+                            {launchGroups.map((group, index) => (
                                 <Fragment
                                     key={`${group.type}-${group.steps[0].rank}`}
                                 >
@@ -417,6 +476,20 @@ const useStepContent = (
                                         error={group.error}
                                         type={group.type}
                                         running={getRunningLabels(group)}
+                                        job={
+                                            // one job of a type runs at a
+                                            // time: two groups of that type
+                                            // with a step running (queued
+                                            // ones included) show it once
+                                            index ===
+                                            launchGroups.findIndex(
+                                                ({ type, running }) =>
+                                                    type === group.type &&
+                                                    running > 0,
+                                            )
+                                                ? getJob(JOB_TYPES[group.type])
+                                                : null
+                                        }
                                     />
                                     {/* under the line of its group */}
                                     {group.steps
@@ -440,8 +513,13 @@ const useStepContent = (
                     </>
                 ),
             };
-        case 'publication':
-            return { title: translate('site_generation_step_publication') };
+        case 'publication': {
+            const job = getJob('publisher');
+            return {
+                title: translate('site_generation_step_publication'),
+                description: job && <JobProgressBar job={job} />,
+            };
+        }
     }
 };
 
@@ -520,6 +598,7 @@ const Step = ({
     view,
     uploadProgress,
     importProgress,
+    jobProgress,
     onRetry,
     retryLabel = 'site_generation_retry',
     retryDisabled,
@@ -533,6 +612,7 @@ const Step = ({
     view?: SiteGenerationView;
     uploadProgress?: number | null;
     importProgress?: ImportProgress | null;
+    jobProgress?: JobProgress | null;
     onRetry?: () => void;
     retryLabel?: string;
     retryDisabled?: boolean;
@@ -546,6 +626,7 @@ const Step = ({
         launchGroups,
         uploadProgress,
         importProgress,
+        jobProgress,
     );
     const errors = getErrorMessages(translate, step, view, launchGroups);
     const isRetryShown = step.state === 'error' && !!onRetry;
@@ -696,6 +777,8 @@ type SiteGenerationStepsProps = {
     uploadProgress?: number | null;
     // lines saved so far, on the running data step
     importProgress?: ImportProgress | null;
+    // the job running now, in the block of its step
+    jobProgress?: JobProgress | null;
     onRetry?: () => void;
     // the translation key of the retry button
     retryLabel?: string;
@@ -712,6 +795,7 @@ export const SiteGenerationSteps = ({
     view,
     uploadProgress,
     importProgress,
+    jobProgress,
     onRetry,
     retryLabel,
     retryDisabled,
@@ -747,6 +831,7 @@ export const SiteGenerationSteps = ({
                 view={view}
                 uploadProgress={uploadProgress}
                 importProgress={importProgress}
+                jobProgress={jobProgress}
                 onRetry={onRetry}
                 retryLabel={retryLabel}
                 retryDisabled={retryDisabled}

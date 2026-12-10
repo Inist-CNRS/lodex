@@ -410,10 +410,11 @@ describe('SiteWizard', () => {
         );
     });
 
-    it('displays the translated import help of the model', async () => {
+    it('displays the translated import help of the model above the input, without an aside when there is no link', async () => {
         await renderStarted(<SiteWizard onLeave={jest.fn()} />);
         await goToDataStep('mc_b_title');
         expect(screen.getByText('mc_b_import_help')).toBeInTheDocument();
+        expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
     });
 
     it('displays no import help for a model without one', async () => {

@@ -103,6 +103,18 @@ describe('useSiteGeneration', () => {
         });
         const progress = { status: 'IMPORT_RUNNING', lines: 12 };
         expect(result.current).toEqual([progress, progress]);
+
+        await act(async () => {
+            handlers['lodex_default-progress']({
+                type: 'enricher',
+                status: 'ENRICHING',
+                progress: 3,
+                target: 10,
+            });
+            await flushNotifications();
+        });
+        // an enrichment is not an import
+        expect(result.current).toEqual([null, null]);
         expect(io).toHaveBeenCalledTimes(1);
     });
 });

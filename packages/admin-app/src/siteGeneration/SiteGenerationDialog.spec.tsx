@@ -1722,4 +1722,175 @@ describe('SiteGenerationSteps', () => {
             screen.getByText('Import du modèle hal2lodex'),
         ).toBeInTheDocument();
     });
+
+    it('shows the progress of the running enrichment in the launch block', () => {
+        render(
+            <French>
+                <SiteGenerationSteps
+                    steps={[{ key: 'launch', state: 'running' }]}
+                    view={buildGeneration({
+                        phase: 'launch',
+                        steps: [
+                            {
+                                name: 'enrichment1',
+                                type: 'enrichment',
+                                position: 1,
+                                state: 'running',
+                            },
+                            ...waitingSteps('precomputed', 1),
+                        ],
+                    })}
+                    jobProgress={{
+                        type: 'enricher',
+                        status: 'ENRICHING',
+                        progress: 1200,
+                        target: 5000,
+                    }}
+                />
+            </French>,
+        );
+        const bars = screen.getAllByRole('progressbar');
+        expect(bars).toHaveLength(1);
+        expect(bars[0]).toHaveAttribute('aria-valuenow', '24');
+        expect(screen.getByText(byText('1 200 / 5 000'))).toBeInTheDocument();
+    });
+
+    it('shows the progress of the running enrichment once, when two enrichment groups have a running step', () => {
+        render(
+            <French>
+                <SiteGenerationSteps
+                    steps={[{ key: 'launch', state: 'running' }]}
+                    view={buildGeneration({
+                        phase: 'launch',
+                        steps: [
+                            {
+                                name: 'enrichment1',
+                                type: 'enrichment',
+                                position: 1,
+                                state: 'running',
+                            },
+                            {
+                                name: 'precomputed1',
+                                type: 'precomputed',
+                                position: 2,
+                                state: 'waiting',
+                            },
+                            {
+                                name: 'enrichment2',
+                                type: 'enrichment',
+                                position: 3,
+                                state: 'running',
+                            },
+                        ],
+                    })}
+                    jobProgress={{
+                        type: 'enricher',
+                        status: 'ENRICHING',
+                        progress: 1200,
+                        target: 5000,
+                    }}
+                />
+            </French>,
+        );
+        expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+    });
+
+    it('shows the progress of a precomputation in percent, and none for another type', () => {
+        const { rerender } = render(
+            <French>
+                <SiteGenerationSteps
+                    steps={[{ key: 'launch', state: 'running' }]}
+                    view={buildGeneration({
+                        phase: 'launch',
+                        steps: [
+                            {
+                                name: 'precomputed1',
+                                type: 'precomputed',
+                                position: 1,
+                                state: 'running',
+                            },
+                        ],
+                    })}
+                    jobProgress={{
+                        type: 'precomputer',
+                        status: 'PRECOMPUTING',
+                        progress: 55,
+                        target: 100,
+                    }}
+                />
+            </French>,
+        );
+        expect(screen.getByText('55 %')).toBeInTheDocument();
+        rerender(
+            <French>
+                <SiteGenerationSteps
+                    steps={[{ key: 'launch', state: 'running' }]}
+                    view={buildGeneration({
+                        phase: 'launch',
+                        steps: [
+                            {
+                                name: 'precomputed1',
+                                type: 'precomputed',
+                                position: 1,
+                                state: 'running',
+                            },
+                        ],
+                    })}
+                    jobProgress={{
+                        type: 'import',
+                        status: 'IMPORT_RUNNING',
+                        progress: 12,
+                    }}
+                />
+            </French>,
+        );
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    it('shows no count beside the bar when the job has nothing to do', () => {
+        render(
+            <French>
+                <SiteGenerationSteps
+                    steps={[{ key: 'publication', state: 'running' }]}
+                    view={buildGeneration({
+                        status: 'publishing',
+                        publication: { state: 'running' },
+                    })}
+                    jobProgress={{
+                        type: 'publisher',
+                        status: 'PUBLISH_DOCUMENT',
+                        progress: 0,
+                        target: 0,
+                    }}
+                />
+            </French>,
+        );
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByText('0')).not.toBeInTheDocument();
+    });
+
+    it('shows the progress of the publication in its block', () => {
+        render(
+            <French>
+                <SiteGenerationSteps
+                    steps={[{ key: 'publication', state: 'running' }]}
+                    view={buildGeneration({
+                        status: 'publishing',
+                        publication: { state: 'running' },
+                    })}
+                    jobProgress={{
+                        type: 'publisher',
+                        status: 'PUBLISH_DOCUMENT',
+                        progress: 10,
+                        target: 40,
+                    }}
+                />
+            </French>,
+        );
+        expect(screen.getByRole('progressbar')).toHaveAttribute(
+            'aria-valuenow',
+            '25',
+        );
+        expect(screen.getByText(byText('10 / 40'))).toBeInTheDocument();
+    });
 });
