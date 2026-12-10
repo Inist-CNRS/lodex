@@ -442,7 +442,10 @@ export const SearchForm = ({
         ]);
         let failed = false;
         for (const field of changed) {
-            const res = await fieldApi.patchField({ _id: field._id, isFacet });
+            // A throw must not leave the rest of the column locked.
+            const res = await fieldApi
+                .patchField({ _id: field._id, isFacet })
+                .catch(() => null);
             setSavingFacetNames((names) =>
                 names.filter((name) => name !== field.name),
             );

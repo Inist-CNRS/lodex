@@ -263,8 +263,9 @@ export default function SearchFieldsTable({
                                 facetNames,
                                 translate('search_fields_facet'),
                                 onSetFacet,
-                                (field) =>
-                                    savingFacetNames.includes(field.name),
+                                // One batch at a time: each save reads the
+                                // whole published dataset.
+                                () => savingFacetNames.length > 0,
                             )}
                         </TableCell>
                     </TableRow>

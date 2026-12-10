@@ -142,6 +142,24 @@ describe('SearchFieldsTable', () => {
         expect(onSetSearchable).toHaveBeenCalledWith([title], false);
     });
 
+    it('disables the facet header while any facet is saving', () => {
+        const screen = render(
+            <SearchFieldsTable
+                fields={fields}
+                searchableNames={[]}
+                facetNames={[]}
+                onSetSearchable={jest.fn()}
+                onSetFacet={jest.fn()}
+                savingFacetNames={['wnsb']}
+            />,
+        );
+        typeFilter(screen, 'titre');
+
+        expect(
+            within(screen.getByTestId('check-all-facet')).getByRole('checkbox'),
+        ).toBeDisabled();
+    });
+
     it('clears the filter with its button', () => {
         const { screen } = renderTable();
         typeFilter(screen, 'zzz');
