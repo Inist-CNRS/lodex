@@ -226,6 +226,18 @@ describe('AiSearchConfigPage', () => {
             ).toHaveValue('');
         });
 
+        it('explains the scope texts in a help icon, not under the fields', async () => {
+            setup(withTexts());
+            await screen.findByLabelText('ai_search_description_fr');
+
+            expect(
+                screen.getAllByLabelText('ai_search_description_helper'),
+            ).toHaveLength(2);
+            expect(
+                screen.queryByText('ai_search_description_helper'),
+            ).toBeNull();
+        });
+
         it('saves the scope texts without dropping the other settings', async () => {
             setup(withTexts());
             const field = await screen.findByLabelText(

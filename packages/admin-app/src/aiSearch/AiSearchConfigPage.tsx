@@ -9,7 +9,9 @@ import {
     Select,
     Switch,
     TextField,
+    Tooltip,
 } from '@mui/material';
+import HelpIcon from '@mui/icons-material/HelpOutline';
 import {
     AI_SEARCH_DESCRIPTION_LANGUAGES,
     AI_SEARCH_DESCRIPTION_MAX_LENGTH,
@@ -111,34 +113,49 @@ export const AiSearchConfigPage = () => {
                         </Select>
                     </FormControl>
                     {AI_SEARCH_DESCRIPTION_LANGUAGES.map((language) => (
-                        <TextField
+                        // the help in a "?", like the other settings
+                        <Box
                             key={language}
-                            id={`ai-search-description-${language}`}
-                            label={translate(
-                                `ai_search_description_${language}`,
-                            )}
-                            placeholder={translate('ai_search_greeting_hint')}
-                            helperText={translate(
-                                'ai_search_description_helper',
-                            )}
-                            value={settings.description[language]}
-                            onChange={(event) =>
-                                edit({
-                                    description: {
-                                        ...settings.description,
-                                        [language]: event.target.value,
-                                    },
-                                })
-                            }
-                            inputProps={{
-                                maxLength: AI_SEARCH_DESCRIPTION_MAX_LENGTH,
+                            sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 1,
+                                mt: 3,
                             }}
-                            disabled={disabled}
-                            multiline
-                            minRows={2}
-                            fullWidth
-                            sx={{ mt: 3 }}
-                        />
+                        >
+                            <TextField
+                                id={`ai-search-description-${language}`}
+                                label={translate(
+                                    `ai_search_description_${language}`,
+                                )}
+                                placeholder={translate(
+                                    'ai_search_greeting_hint',
+                                )}
+                                value={settings.description[language]}
+                                onChange={(event) =>
+                                    edit({
+                                        description: {
+                                            ...settings.description,
+                                            [language]: event.target.value,
+                                        },
+                                    })
+                                }
+                                inputProps={{
+                                    maxLength: AI_SEARCH_DESCRIPTION_MAX_LENGTH,
+                                }}
+                                disabled={disabled}
+                                multiline
+                                minRows={2}
+                                fullWidth
+                            />
+                            <Tooltip
+                                title={translate(
+                                    'ai_search_description_helper',
+                                )}
+                            >
+                                <HelpIcon />
+                            </Tooltip>
+                        </Box>
                     ))}
                 </>
             )}
