@@ -1,7 +1,18 @@
+// what the assistant can answer on this instance, per language: shown under
+// the greeting of the AI search
+export const AI_SEARCH_DESCRIPTION_LANGUAGES = ['fr', 'en'] as const;
+
+export type AiSearchDescription = Partial<
+    Record<(typeof AI_SEARCH_DESCRIPTION_LANGUAGES)[number], string>
+>;
+
 export type AiSearchConfig = {
     enabled: boolean;
     precomputedName: string | null;
+    description?: AiSearchDescription;
 };
+
+export const AI_SEARCH_DESCRIPTION_MAX_LENGTH = 500;
 
 export const AI_SEARCH_MENU_ROLE = 'ai-search';
 
@@ -22,6 +33,29 @@ export const getAiSearchPrecomputedName = (
 export const isAiSearchAvailable = (
     aiSearch: Partial<AiSearchConfig> | null | undefined,
 ): boolean => getAiSearchPrecomputedName(aiSearch) !== null;
+
+/**
+ * The scope texts worth showing, trimmed and cut to their maximum length, or
+ * null when none is: the config may have been edited by hand.
+ */
+export const getAiSearchDescription = (
+    aiSearch: Partial<AiSearchConfig> | null | undefined,
+): AiSearchDescription | null => {
+    const description: unknown = aiSearch?.description;
+    if (!description || typeof description !== 'object') {
+        return null;
+    }
+    const texts: AiSearchDescription = {};
+    for (const language of AI_SEARCH_DESCRIPTION_LANGUAGES) {
+        const text = (description as Record<string, unknown>)[language];
+        if (typeof text === 'string' && text.trim()) {
+            texts[language] = text
+                .trim()
+                .slice(0, AI_SEARCH_DESCRIPTION_MAX_LENGTH);
+        }
+    }
+    return Object.keys(texts).length > 0 ? texts : null;
+};
 
 // The vectors script of the workers (precomputed/vectors.ini), stored as
 // ezs:/precomputed/vectors from the catalog or with the workers URL: the only

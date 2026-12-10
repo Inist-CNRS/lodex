@@ -580,7 +580,21 @@ describe('aiSearch controller', () => {
                 pollIntervalMs: 2000,
                 maxQuestionLength: 2000,
                 maxMessages: 100,
+                description: null,
             });
+        });
+
+        it('returns the scope texts of the instance', async () => {
+            const ctx = createContext({
+                aiSearch: {
+                    enabled: true,
+                    precomputedName: 'vectors',
+                    description: { fr: ' Périmètre ', en: '' },
+                },
+            });
+            await getConfig(ctx);
+
+            expect(ctx.body.description).toEqual({ fr: 'Périmètre' });
         });
 
         it('is disabled without a precomputed', async () => {

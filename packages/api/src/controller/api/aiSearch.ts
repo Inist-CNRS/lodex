@@ -2,7 +2,11 @@ import config from 'config';
 import Koa from 'koa';
 import koaBodyParser from 'koa-bodyparser';
 import route from 'koa-route';
-import { getAiSearchPrecomputedName, isAiSearchAvailable } from '@lodex/common';
+import {
+    getAiSearchDescription,
+    getAiSearchPrecomputedName,
+    isAiSearchAvailable,
+} from '@lodex/common';
 import type {
     AiSearchDiscussion,
     AiSearchDiscussionRepository,
@@ -74,6 +78,7 @@ export const getConfig = async (ctx: any) => {
         pollIntervalMs,
         maxQuestionLength,
         maxMessages,
+        description: getAiSearchDescription(ctx.configTenant?.aiSearch),
     };
 };
 
