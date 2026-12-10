@@ -14,7 +14,7 @@ import { Provider } from 'react-redux';
 import { legacy_createStore as createStore } from 'redux';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import fetch from '@lodex/frontend-common/fetch/fetch';
-import { downloadText } from './downloadText';
+import downloadFile from '@lodex/frontend-common/utils/downloadFile';
 import { AiSearchPage } from './AiSearchPage';
 import {
     getDiscussionsStorageKey,
@@ -27,7 +27,7 @@ import {
 global.__DEBUG__ = false;
 
 jest.mock('@lodex/frontend-common/fetch/fetch', () => jest.fn());
-jest.mock('./downloadText', () => ({ downloadText: jest.fn() }));
+jest.mock('@lodex/frontend-common/utils/downloadFile', () => jest.fn());
 
 const mockFetch = fetch as unknown as jest.Mock;
 
@@ -973,8 +973,15 @@ describe('AiSearchPage', () => {
                 }),
             );
 
-            await waitFor(() => expect(downloadText).toHaveBeenCalledTimes(1));
-            const [text, fileName] = (downloadText as jest.Mock).mock.calls[0];
+            await waitFor(() => expect(downloadFile).toHaveBeenCalledTimes(1));
+            const [blob, fileName] = (downloadFile as unknown as jest.Mock).mock
+                .calls[0];
+            // jsdom's Blob has no text()
+            const text = await new Promise<string>((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result as string);
+                reader.readAsText(blob);
+            });
             expect(text).toContain('Its rings');
             expect(text).not.toContain('The answer');
             expect(fileName).toMatch(/^Saturn-/);

@@ -12,18 +12,32 @@ import { legacy_createStore as createStore } from 'redux';
 import { toast } from '@lodex/common';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import fetch from '@lodex/frontend-common/fetch/fetch';
-import { downloadText } from './downloadText';
+import downloadFile from '@lodex/frontend-common/utils/downloadFile';
 import { useExportDiscussion } from './useExportDiscussion';
 
 jest.mock('@lodex/frontend-common/fetch/fetch', () => jest.fn());
-jest.mock('./downloadText', () => ({ downloadText: jest.fn() }));
+jest.mock('@lodex/frontend-common/utils/downloadFile', () => jest.fn());
 jest.mock('@lodex/common', () => ({
     ...jest.requireActual('@lodex/common'),
     toast: jest.fn(),
 }));
 
 const mockFetch = fetch as unknown as jest.Mock;
-const mockDownloadText = downloadText as unknown as jest.Mock;
+const mockDownloadFile = downloadFile as unknown as jest.Mock;
+
+// jsdom's Blob has no text()
+const readBlob = (blob: Blob) =>
+    new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.readAsText(blob);
+    });
+
+// the text and the name of the nth file saved
+const downloaded = async (n = 0) => {
+    const [blob, fileName] = mockDownloadFile.mock.calls[n];
+    return { text: await readBlob(blob), fileName, type: blob.type };
+};
 
 const messages = [
     {
@@ -103,8 +117,9 @@ describe('useExportDiscussion', () => {
 
         await result.current(discussion('Saturne'));
 
-        expect(mockDownloadText).toHaveBeenCalledTimes(1);
-        const [text, fileName] = mockDownloadText.mock.calls[0];
+        expect(mockDownloadFile).toHaveBeenCalledTimes(1);
+        const { text, fileName, type } = await downloaded();
+        expect(type).toBe('text/plain;charset=utf-8');
         expect(text).toContain('Thèses.fr');
         expect(text).toContain('Combien de thèses sur Saturne ?');
         expect(text).toContain('\nhttp://localhost/\n');
@@ -116,7 +131,7 @@ describe('useExportDiscussion', () => {
 
         await result.current(discussion(''));
 
-        expect(mockDownloadText.mock.calls[0][1]).toMatch(
+        expect((await downloaded()).fileName).toMatch(
             /^ai_search_untitled_discussion-/,
         );
     });
@@ -128,7 +143,7 @@ describe('useExportDiscussion', () => {
 
         await result.current(discussion('Saturne'));
 
-        const [text] = mockDownloadText.mock.calls[0];
+        const { text } = await downloaded();
         expect(text).toContain('\nhttp://localhost/instance/theses/\n');
         expect(text).toContain(
             '[1] Les anneaux de Saturne — http://localhost/instance/theses/uid:/aaa',
@@ -143,7 +158,7 @@ describe('useExportDiscussion', () => {
         expect(toast).toHaveBeenCalledWith('ai_search_export_error', {
             type: 'error',
         });
-        expect(mockDownloadText).not.toHaveBeenCalled();
+        expect(mockDownloadFile).not.toHaveBeenCalled();
     });
 
     it('fetches the discussion again even when it is cached', async () => {
@@ -158,11 +173,31 @@ describe('useExportDiscussion', () => {
         await result.current(discussion('Saturne'));
 
         expect(mockFetch).toHaveBeenCalledTimes(1);
-        expect(mockDownloadText.mock.calls[0][0]).toContain('Douze [1].');
+        expect((await downloaded()).text).toContain('Douze [1].');
+    });
+
+    it('is not cancelled when a question is sent in the discussion meanwhile', async () => {
+        // sending a question cancels the loads of its discussion
+        let answer: (value: unknown) => void = () => {};
+        mockFetch.mockReturnValueOnce(
+            new Promise((resolve) => {
+                answer = resolve;
+            }),
+        );
+        const queryClient = new QueryClient();
+        const { result } = renderExport(createMemoryHistory(), queryClient);
+
+        const exported = result.current(discussion('Saturne'));
+        await queryClient.cancelQueries(['ai-search', 'd1']);
+        answer({ response: { discussionId: 'd1', messages } });
+        await exported;
+
+        expect(toast).not.toHaveBeenCalled();
+        expect((await downloaded()).text).toContain('Douze [1].');
     });
 
     it('says when the file cannot be saved', async () => {
-        mockDownloadText.mockRejectedValueOnce(new Error('chunk load failed'));
+        mockDownloadFile.mockRejectedValueOnce(new Error('chunk load failed'));
         const { result } = renderExport();
 
         await result.current(discussion('Saturne'));
@@ -186,6 +221,6 @@ describe('useExportDiscussion', () => {
         expect(toast).toHaveBeenCalledWith('ai_search_export_error', {
             type: 'error',
         });
-        expect(mockDownloadText).not.toHaveBeenCalled();
+        expect(mockDownloadFile).not.toHaveBeenCalled();
     });
 });
