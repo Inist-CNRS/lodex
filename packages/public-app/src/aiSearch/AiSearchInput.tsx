@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, Ref } from 'react';
 import { Box, IconButton, TextField } from '@mui/material';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
@@ -12,6 +12,7 @@ type AiSearchInputProps = {
     onSend: (question: string) => void;
     // the limit checked by the API, so a longer question is never sent
     maxLength?: number;
+    inputRef?: Ref<HTMLTextAreaElement>;
 };
 
 export const AiSearchInput = ({
@@ -21,6 +22,7 @@ export const AiSearchInput = ({
     onChange,
     onSend,
     maxLength,
+    inputRef,
 }: AiSearchInputProps) => {
     const { translate } = useTranslate();
 
@@ -51,6 +53,7 @@ export const AiSearchInput = ({
                 onChange={(event) => onChange(event.target.value)}
                 onKeyDown={handleKeyDown}
                 inputProps={{ maxLength }}
+                inputRef={inputRef}
             />
             <IconButton
                 aria-label={translate('ai_search_send')}

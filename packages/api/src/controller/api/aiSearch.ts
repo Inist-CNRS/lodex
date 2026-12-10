@@ -65,7 +65,7 @@ const isHuman = async (ctx: any, reCaptchaToken: unknown) => {
 };
 
 export const getConfig = async (ctx: any) => {
-    const { documentationUrl, pollIntervalMs, maxQuestionLength } =
+    const { documentationUrl, pollIntervalMs, maxQuestionLength, maxMessages } =
         getSettings();
     ctx.status = 200;
     ctx.body = {
@@ -73,6 +73,7 @@ export const getConfig = async (ctx: any) => {
         documentationUrl: documentationUrl || null,
         pollIntervalMs,
         maxQuestionLength,
+        maxMessages,
     };
 };
 
@@ -253,6 +254,12 @@ export const getDiscussion = async (ctx: any, discussionId: string) => {
     ctx.body = { discussionId: discussion._id, messages: discussion.messages };
 };
 
+// the id is the only proof of access, as for reading the discussion
+export const deleteDiscussion = async (ctx: any, discussionId: string) => {
+    const repository: AiSearchDiscussionRepository = ctx.aiSearchDiscussion;
+    ctx.status = (await repository.delete(discussionId)) ? 204 : 404;
+};
+
 const handleErrors = async (ctx: any, next: any) => {
     try {
         await next();
@@ -275,6 +282,7 @@ const app = new Koa();
 app.use(handleErrors);
 app.use(route.get('/config', getConfig));
 app.use(route.get('/:discussionId', getDiscussion));
+app.use(route.delete('/:discussionId', deleteDiscussion));
 app.use(koaBodyParser({ enableTypes: ['json'], jsonLimit: '32kb' }));
 app.use(route.post('/messages', postMessage));
 
