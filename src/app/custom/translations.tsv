@@ -1088,6 +1088,8 @@
 "search_fields_column_code"	"Code"	"Code"
 "search_fields_scope_filter"	"Filter by icon"	"Filtrer par icône"
 "search_fields_empty"	"No field matches"	"Aucun champ ne correspond"
+"search_fields_check_all"	"Check all the fields shown in the %{column} column"	"Cocher tous les champs affichés dans la colonne %{column}"
+"search_fields_uncheck_all"	"Uncheck all the fields shown in the %{column} column"	"Décocher tous les champs affichés dans la colonne %{column}"
 "result_display_section"	"Result display"	"Affichage d'un résultat"
 "result_display_help"	"Fields shown in each result card."	"Les champs montrés dans chaque carte de résultat."
 "slot_title"	"Title"	"Titre"
