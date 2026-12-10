@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
+import ClearIcon from '@mui/icons-material/Clear';
 import SearchIcon from '@mui/icons-material/Search';
 import {
     Box,
     Checkbox,
+    IconButton,
     InputAdornment,
     Paper,
     Table,
@@ -79,8 +81,8 @@ type SearchFieldsTableProps = {
     fields: SearchField[];
     searchableNames: string[];
     facetNames: string[];
-    onToggleSearchable(field: SearchField): void;
-    onToggleFacet(field: SearchField): void;
+    onSetSearchable(fields: SearchField[], searchable: boolean): void;
+    onSetFacet(fields: SearchField[], isFacet: boolean): void;
     isSavingSearchable?: boolean;
     savingFacetNames?: string[];
 };
@@ -89,8 +91,8 @@ export default function SearchFieldsTable({
     fields,
     searchableNames,
     facetNames,
-    onToggleSearchable,
-    onToggleFacet,
+    onSetSearchable,
+    onSetFacet,
     isSavingSearchable = false,
     savingFacetNames = [],
 }: SearchFieldsTableProps) {
@@ -114,6 +116,42 @@ export default function SearchFieldsTable({
     const countOf = (names: string[]) =>
         fields.filter((field) => names.includes(field.name)).length;
 
+    // The box of a column header checks or unchecks the rows on screen.
+    const headerBox = (
+        testId: string,
+        names: string[],
+        label: string,
+        onSet: (fields: SearchField[], value: boolean) => void,
+        isSaving: (field: SearchField) => boolean,
+    ) => {
+        const checkedCount = visibleFields.filter((field) =>
+            names.includes(field.name),
+        ).length;
+        const allChecked =
+            visibleFields.length > 0 && checkedCount === visibleFields.length;
+        const toChange = visibleFields.filter(
+            (field) => names.includes(field.name) === allChecked,
+        );
+        return (
+            <Checkbox
+                data-testid={testId}
+                size="small"
+                checked={allChecked}
+                indeterminate={checkedCount > 0 && !allChecked}
+                disabled={toChange.length === 0 || toChange.some(isSaving)}
+                onChange={() => onSet(toChange, !allChecked)}
+                inputProps={{
+                    'aria-label': translate(
+                        allChecked
+                            ? 'search_fields_uncheck_all'
+                            : 'search_fields_check_all',
+                        { column: label },
+                    ),
+                }}
+            />
+        );
+    };
+
     return (
         <Paper variant="outlined" sx={{ padding: 2 }}>
             <Box display="flex" gap={1} flexWrap="wrap" mb={1}>
@@ -133,6 +171,18 @@ export default function SearchFieldsTable({
                         startAdornment: (
                             <InputAdornment position="start">
                                 <SearchIcon fontSize="small" />
+                            </InputAdornment>
+                        ),
+                        endAdornment: query && (
+                            <InputAdornment position="end">
+                                <IconButton
+                                    size="small"
+                                    edge="end"
+                                    aria-label={translate('clear')}
+                                    onClick={() => setQuery('')}
+                                >
+                                    <ClearIcon fontSize="small" />
+                                </IconButton>
                             </InputAdornment>
                         ),
                     }}
@@ -176,21 +226,46 @@ export default function SearchFieldsTable({
                 </ToggleButtonGroup>
             </Box>
 
-            <Table size="small">
+            {/* fixed widths: the columns stay put whatever rows are shown */}
+            <Table
+                size="small"
+                sx={{
+                    tableLayout: 'fixed',
+                    '& td': { overflowWrap: 'anywhere' },
+                }}
+            >
                 <TableHead>
                     <TableRow>
                         <TableCell>
                             {translate('search_fields_column_field')}
                         </TableCell>
-                        <TableCell>
+                        <TableCell>{translate('internalName')}</TableCell>
+                        <TableCell sx={{ width: 100 }}>
                             {translate('search_fields_column_code')}
                         </TableCell>
-                        <TableCell />
-                        <TableCell align="center">
+                        <TableCell sx={{ width: 110 }} />
+                        <TableCell align="center" sx={{ width: 110 }}>
                             {translate('search_fields_search')}
+                            <br />
+                            {headerBox(
+                                'check-all-searchable',
+                                searchableNames,
+                                translate('search_fields_search'),
+                                onSetSearchable,
+                                () => isSavingSearchable,
+                            )}
                         </TableCell>
-                        <TableCell align="center">
+                        <TableCell align="center" sx={{ width: 110 }}>
                             {translate('search_fields_facet')}
+                            <br />
+                            {headerBox(
+                                'check-all-facet',
+                                facetNames,
+                                translate('search_fields_facet'),
+                                onSetFacet,
+                                (field) =>
+                                    savingFacetNames.includes(field.name),
+                            )}
                         </TableCell>
                     </TableRow>
                 </TableHead>
@@ -201,19 +276,14 @@ export default function SearchFieldsTable({
                             data-field-label={field.label}
                             hover
                         >
-                            <TableCell>
-                                <Typography variant="body2">
-                                    {field.label}
-                                </Typography>
-                                {field.internalName && (
-                                    <Typography
-                                        variant="body2"
-                                        color="text.secondary"
-                                        fontStyle="italic"
-                                    >
-                                        {field.internalName}
-                                    </Typography>
-                                )}
+                            <TableCell>{field.label}</TableCell>
+                            <TableCell
+                                sx={{
+                                    color: 'text.secondary',
+                                    fontStyle: 'italic',
+                                }}
+                            >
+                                {field.internalName}
                             </TableCell>
                             <TableCell
                                 sx={{
@@ -240,7 +310,12 @@ export default function SearchFieldsTable({
                                     checked={searchableNames.includes(
                                         field.name,
                                     )}
-                                    onChange={() => onToggleSearchable(field)}
+                                    onChange={(event) =>
+                                        onSetSearchable(
+                                            [field],
+                                            event.target.checked,
+                                        )
+                                    }
                                     inputProps={{
                                         'aria-label': `${translate('search_fields_search')} ${field.label}`,
                                     }}
@@ -253,7 +328,12 @@ export default function SearchFieldsTable({
                                         field.name,
                                     )}
                                     checked={facetNames.includes(field.name)}
-                                    onChange={() => onToggleFacet(field)}
+                                    onChange={(event) =>
+                                        onSetFacet(
+                                            [field],
+                                            event.target.checked,
+                                        )
+                                    }
                                     inputProps={{
                                         'aria-label': `${translate('search_fields_facet')} ${field.label}`,
                                     }}
@@ -263,7 +343,7 @@ export default function SearchFieldsTable({
                     ))}
                     {visibleFields.length === 0 && (
                         <TableRow>
-                            <TableCell colSpan={5} align="center">
+                            <TableCell colSpan={6} align="center">
                                 <Typography
                                     variant="body2"
                                     color="text.secondary"

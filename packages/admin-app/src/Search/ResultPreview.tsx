@@ -106,41 +106,39 @@ export function ResultPreview({
 
     return (
         <Box>
-            <Box display="flex" alignItems="center" gap={1} mb={1}>
-                <Typography
-                    variant="overline"
-                    color="primary"
-                    fontWeight="bold"
-                    flex={1}
-                >
-                    {translate('result_preview')}
-                </Typography>
-                {lines.length > 0 && (
-                    <>
-                        <IconButton
-                            size="small"
-                            aria-label={translate('previous')}
-                            disabled={current === 0}
-                            onClick={() => setIndex(current - 1)}
-                        >
-                            <ChevronLeftIcon />
-                        </IconButton>
-                        <Typography variant="body2">
-                            {translate('result_preview_example', {
-                                index: current + 1,
-                            })}
-                        </Typography>
-                        <IconButton
-                            size="small"
-                            aria-label={translate('next')}
-                            disabled={current >= lines.length - 1}
-                            onClick={() => setIndex(current + 1)}
-                        >
-                            <ChevronRightIcon />
-                        </IconButton>
-                    </>
-                )}
-            </Box>
+            <Typography
+                variant="overline"
+                color="primary"
+                fontWeight="bold"
+                component="p"
+            >
+                {translate('result_preview')}
+            </Typography>
+            {lines.length > 0 && (
+                <Box display="flex" alignItems="center" gap={1} mb={1}>
+                    <IconButton
+                        size="small"
+                        aria-label={translate('previous')}
+                        disabled={current === 0}
+                        onClick={() => setIndex(current - 1)}
+                    >
+                        <ChevronLeftIcon />
+                    </IconButton>
+                    <Typography variant="body2">
+                        {translate('result_preview_example', {
+                            index: current + 1,
+                        })}
+                    </Typography>
+                    <IconButton
+                        size="small"
+                        aria-label={translate('next')}
+                        disabled={current >= lines.length - 1}
+                        onClick={() => setIndex(current + 1)}
+                    >
+                        <ChevronRightIcon />
+                    </IconButton>
+                </Box>
+            )}
 
             <Box
                 maxWidth={600}

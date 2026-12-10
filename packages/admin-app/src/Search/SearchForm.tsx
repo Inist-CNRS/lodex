@@ -253,15 +253,18 @@ export const SearchForm = ({
     // The api takes the whole list: one save at a time keeps their order.
     const [isSavingSearchable, setIsSavingSearchable] = React.useState(false);
 
-    const handleSearchableToggle = async (field: SearchField) => {
-        const searchable = !searchableNames.includes(field.name);
-        setFieldProps(field.name, { searchable });
+    const handleSearchableChange = async (
+        changed: SearchField[],
+        searchable: boolean,
+    ) => {
+        const names = changed.map((field) => field.name);
+        names.forEach((name) => setFieldProps(name, { searchable }));
         setIsSavingSearchable(true);
         const res = await fieldApi.patchSearchableFields(
             fieldsResource.filter(
                 // @ts-expect-error TS7006
                 (item) =>
-                    item.name === field.name ? searchable : item.searchable,
+                    names.includes(item.name) ? searchable : item.searchable,
             ),
         );
         setIsSavingSearchable(false);
@@ -426,19 +429,32 @@ export const SearchForm = ({
         [],
     );
 
-    const handleFacetToggle = async (field: SearchField) => {
-        const isFacet = !facetNames.includes(field.name);
-        setFieldProps(field.name, { isFacet });
-        setSavingFacetNames((names) => [...names, field.name]);
-        const res = await fieldApi.patchField({ _id: field._id, isFacet });
-        setSavingFacetNames((names) =>
-            names.filter((name) => name !== field.name),
-        );
-        if (!res) {
+    // ponytail: one save at a time, each one reads the whole published
+    // dataset; a bulk facet route if checking many fields gets too slow
+    const handleFacetChange = async (
+        changed: SearchField[],
+        isFacet: boolean,
+    ) => {
+        changed.forEach((field) => setFieldProps(field.name, { isFacet }));
+        setSavingFacetNames((names) => [
+            ...names,
+            ...changed.map((field) => field.name),
+        ]);
+        let failed = false;
+        for (const field of changed) {
+            const res = await fieldApi.patchField({ _id: field._id, isFacet });
+            setSavingFacetNames((names) =>
+                names.filter((name) => name !== field.name),
+            );
+            if (!res) {
+                failed = true;
+                setFieldProps(field.name, { isFacet: !isFacet });
+            }
+        }
+        if (failed) {
             toast(translate('facet_error'), {
                 type: 'error',
             });
-            setFieldProps(field.name, { isFacet: !isFacet });
         }
     };
 
@@ -550,8 +566,8 @@ export const SearchForm = ({
                             fields={fieldsResource}
                             searchableNames={searchableNames}
                             facetNames={facetNames}
-                            onToggleSearchable={handleSearchableToggle}
-                            onToggleFacet={handleFacetToggle}
+                            onSetSearchable={handleSearchableChange}
+                            onSetFacet={handleFacetChange}
                             isSavingSearchable={isSavingSearchable}
                             savingFacetNames={savingFacetNames}
                         />

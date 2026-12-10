@@ -78,22 +78,30 @@ describe('filterSearchFields', () => {
 
 describe('SearchFieldsTable', () => {
     const renderTable = () => {
-        const onToggleSearchable = jest.fn();
-        const onToggleFacet = jest.fn();
+        const onSetSearchable = jest.fn();
+        const onSetFacet = jest.fn();
         const screen = render(
             <SearchFieldsTable
                 fields={fields}
                 searchableNames={['ahc1']}
                 facetNames={[]}
-                onToggleSearchable={onToggleSearchable}
-                onToggleFacet={onToggleFacet}
+                onSetSearchable={onSetSearchable}
+                onSetFacet={onSetFacet}
             />,
         );
-        return { screen, onToggleSearchable, onToggleFacet };
+        return { screen, onSetSearchable, onSetFacet };
     };
 
-    it('calls onToggleFacet with the field of the clicked row', () => {
-        const { screen, onToggleFacet } = renderTable();
+    const typeFilter = (screen: ReturnType<typeof render>, value: string) =>
+        fireEvent.change(
+            within(screen.getByTestId('search-fields-filter')).getByRole(
+                'textbox',
+            ),
+            { target: { value } },
+        );
+
+    it('calls onSetFacet with the field of the clicked row', () => {
+        const { screen, onSetFacet } = renderTable();
         const row = screen.container.querySelector(
             'tr[data-field-label="Titre"]',
         ) as HTMLElement;
@@ -104,7 +112,45 @@ describe('SearchFieldsTable', () => {
             ),
         );
 
-        expect(onToggleFacet).toHaveBeenCalledWith(title);
+        expect(onSetFacet).toHaveBeenCalledWith([title], true);
+    });
+
+    it('checks the unchecked rows shown from the column header', () => {
+        const { screen, onSetSearchable } = renderTable();
+
+        fireEvent.click(
+            within(screen.getByTestId('check-all-searchable')).getByRole(
+                'checkbox',
+                { name: /^search_fields_check_all/ },
+            ),
+        );
+
+        expect(onSetSearchable).toHaveBeenCalledWith([year, abstract], true);
+    });
+
+    it('unchecks the rows shown when all of them are checked', () => {
+        const { screen, onSetSearchable } = renderTable();
+        typeFilter(screen, 'titre');
+
+        fireEvent.click(
+            within(screen.getByTestId('check-all-searchable')).getByRole(
+                'checkbox',
+                { name: /^search_fields_uncheck_all/ },
+            ),
+        );
+
+        expect(onSetSearchable).toHaveBeenCalledWith([title], false);
+    });
+
+    it('clears the filter with its button', () => {
+        const { screen } = renderTable();
+        typeFilter(screen, 'zzz');
+
+        fireEvent.click(screen.getByRole('button', { name: 'clear' }));
+
+        expect(
+            screen.container.querySelectorAll('tr[data-field-label]'),
+        ).toHaveLength(3);
     });
 
     it('filters the rows on the search scope', () => {
@@ -123,12 +169,7 @@ describe('SearchFieldsTable', () => {
     it('shows a message when no field matches the filter', () => {
         const { screen } = renderTable();
 
-        fireEvent.change(
-            within(screen.getByTestId('search-fields-filter')).getByRole(
-                'textbox',
-            ),
-            { target: { value: 'zzz' } },
-        );
+        typeFilter(screen, 'zzz');
 
         expect(screen.getByText('search_fields_empty')).toBeTruthy();
     });
