@@ -218,6 +218,22 @@
 		]
 	},
 	{
+		"id": "r-group-and-sum-with-v2",
+		"url": "/api/run/group-and-sum-with-v2/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#group-and-sum-with",
+		"recommendedWith": [
+			"BarChart"
+		]
+	},
+	{
+		"id": "r-group-and-sum-with-series",
+		"url": "/api/run/group-and-sum-with-series/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#group-and-sum-with",
+		"recommendedWith": [
+			"BarChart"
+		]
+	},
+	{
 		"id": "r-pairing-with",
 		"url": "/api/run/pairing-with/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#pairing-with",
