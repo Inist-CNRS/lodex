@@ -108,7 +108,7 @@ export const patchOverview = async (ctx: any) => {
             );
         } else {
             await ctx.field.updateOne(
-                { overview, subresourceId, _id: { $ne: _id } },
+                { overview, subresourceId, _id: { $ne: new ObjectId(_id) } },
                 { $unset: { isDefaultSortField: '', sortOrder: '' } },
             );
         }

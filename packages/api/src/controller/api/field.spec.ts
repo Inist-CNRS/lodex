@@ -1182,6 +1182,38 @@ describe('field routes', () => {
             ).resolves.not.toHaveProperty('overviewLines');
         });
 
+        it('keeps the default sort of the field when only its lines change', async () => {
+            await fieldModel.updateOne(
+                { _id: insertedFields[0]._id },
+                {
+                    $set: {
+                        overview: Overview.RESOURCE_TITLE,
+                        isDefaultSortField: true,
+                        sortOrder: 'asc',
+                    },
+                },
+            );
+            const ctx = {
+                request: {
+                    body: {
+                        _id: insertedFields[0]._id.toString(),
+                        overview: Overview.RESOURCE_TITLE,
+                        overviewLines: 2,
+                    },
+                },
+                field: fieldModel,
+            };
+            await patchOverview(ctx);
+
+            await expect(
+                fieldModel.findOneById(insertedFields[0]._id),
+            ).resolves.toMatchObject({
+                isDefaultSortField: true,
+                sortOrder: 'asc',
+                overviewLines: 2,
+            });
+        });
+
         it('should remove overview from other field with same overview', async () => {
             const ctx = {
                 request: {

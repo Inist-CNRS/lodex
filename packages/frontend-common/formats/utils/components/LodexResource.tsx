@@ -53,6 +53,8 @@ const styles = stylesToClassname(
     'lodex-resource',
 );
 
+const NO_LINES_LIMIT = { title: 0, subtitle: 0, summary: 0, details: 0 };
+
 interface LodexResourceProps {
     id?: string;
     url?: string;
@@ -82,7 +84,8 @@ const LodexResource = ({
 }: LodexResourceProps) => {
     // an empty title falls back to n/a too, so the card stays clickable
     const title = titleProps || 'n/a';
-    const lines = toLines(linesProps);
+    // the "Lodex resource" format passes no lines: it shows the whole text
+    const lines = toLines(linesProps, NO_LINES_LIMIT);
 
     if (!id) {
         return null;
