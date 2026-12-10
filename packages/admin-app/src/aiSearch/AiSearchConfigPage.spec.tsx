@@ -74,8 +74,37 @@ const aiSearchItems = (call: number = 0) =>
         (item: { role: string }) => item.role === AI_SEARCH_MENU_ROLE,
     );
 
+const saveButton = () => screen.getByRole('button', { name: 'save' });
+
+// the settings are only saved by the button
+const save = async () => {
+    await waitFor(() => expect(saveButton()).toBeEnabled());
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());
+};
+
 describe('AiSearchConfigPage', () => {
     beforeEach(() => jest.clearAllMocks());
+
+    it('saves nothing before the button is clicked', async () => {
+        setup(stored(null, []));
+        await waitFor(() => expect(saveButton()).toBeDisabled());
+        fireEvent.click(await screen.findByRole('checkbox'));
+
+        expect(await screen.findByRole('combobox')).toBeTruthy();
+        expect(saveButton()).toBeEnabled();
+        expect(updateConfigTenant).not.toHaveBeenCalled();
+    });
+
+    it('disables the button again once the change is undone', async () => {
+        setup(stored(null, []));
+        const toggle = await screen.findByRole('checkbox');
+        await waitFor(() => expect(toggle).toBeEnabled());
+        fireEvent.click(toggle);
+        fireEvent.click(toggle);
+
+        expect(saveButton()).toBeDisabled();
+    });
 
     it('shows the switch off and no precomputed select when disabled', async () => {
         setup(stored(null, []));
@@ -99,7 +128,7 @@ describe('AiSearchConfigPage', () => {
                 'vector',
             ),
         );
-        await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());
+        await save();
         expect(
             (updateConfigTenant as jest.Mock).mock.calls[0][0].aiSearch,
         ).toEqual({ enabled: true, precomputedName: 'vector' });
@@ -116,7 +145,7 @@ describe('AiSearchConfigPage', () => {
     it('adds the menu item the first time the AI search is enabled', async () => {
         setup(stored(null, [menuItem('home'), menuItem('admin', 'advanced')]));
         fireEvent.click(await screen.findByRole('checkbox'));
-        await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());
+        await save();
         const menu = (updateConfigTenant as jest.Mock).mock.calls[0][0].front
             .menu;
         expect(aiSearchItems()).toHaveLength(1);
@@ -130,7 +159,7 @@ describe('AiSearchConfigPage', () => {
     it('does not add the menu item twice', async () => {
         setup(stored(null, [menuItem(AI_SEARCH_MENU_ROLE)]));
         fireEvent.click(await screen.findByRole('checkbox'));
-        await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());
+        await save();
         expect(aiSearchItems()).toHaveLength(1);
     });
 
@@ -142,7 +171,7 @@ describe('AiSearchConfigPage', () => {
                 'vector',
             ),
         );
-        await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());
+        await save();
         expect(aiSearchItems()).toHaveLength(0);
     });
 
@@ -153,7 +182,7 @@ describe('AiSearchConfigPage', () => {
             front: { menu: [menuItem('home')], theme: 'default' },
         });
         fireEvent.click(await screen.findByRole('checkbox'));
-        await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());
+        await save();
         expect((updateConfigTenant as jest.Mock).mock.calls[0][0]).toEqual(
             expect.objectContaining({
                 _id: 'id',
@@ -202,20 +231,9 @@ describe('AiSearchConfigPage', () => {
             const field = await screen.findByLabelText(
                 'ai_search_description_fr',
             );
-            await waitFor(() =>
-                expect(
-                    screen.getByRole('button', {
-                        name: 'ai_search_description_save',
-                    }),
-                ).toBeDisabled(),
-            );
+            await waitFor(() => expect(saveButton()).toBeDisabled());
             fireEvent.change(field, { target: { value: 'Ancien nouveau' } });
-            const button = screen.getByRole('button', {
-                name: 'ai_search_description_save',
-            });
-            await waitFor(() => expect(button).toBeEnabled());
-            fireEvent.click(button);
-            await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());
+            await save();
             expect(
                 (updateConfigTenant as jest.Mock).mock.calls[0][0].aiSearch,
             ).toEqual({
@@ -231,7 +249,7 @@ describe('AiSearchConfigPage', () => {
             const toggle = screen.getByRole('checkbox');
             await waitFor(() => expect(toggle).toBeEnabled());
             fireEvent.click(toggle);
-            await waitFor(() => expect(updateConfigTenant).toHaveBeenCalled());
+            await save();
             expect(
                 (updateConfigTenant as jest.Mock).mock.calls[0][0].aiSearch,
             ).toEqual({
@@ -270,17 +288,14 @@ describe('AiSearchConfigPage', () => {
                     'vector',
                 ),
             );
+            await save();
 
             await waitFor(() =>
                 expect(
                     screen.getByLabelText('ai_search_description_fr'),
                 ).toHaveValue('Autre'),
             );
-            expect(
-                screen.getByRole('button', {
-                    name: 'ai_search_description_save',
-                }),
-            ).toBeDisabled();
+            expect(saveButton()).toBeDisabled();
         });
 
         it('hides the scope texts when the AI search is off', async () => {
@@ -299,6 +314,7 @@ describe('AiSearchConfigPage', () => {
             error: new Error('boom'),
         });
         fireEvent.click(await screen.findByRole('checkbox'));
+        fireEvent.click(saveButton());
         await waitFor(() =>
             expect(toast).toHaveBeenCalledWith('ai_search_save_error', {
                 type: 'error',

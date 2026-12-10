@@ -1838,7 +1838,6 @@ Ex : https://api.openalex.org/works?filter=authorships.institutions.id:I12953458
 "ai_search_description_fr"	"Assistant scope (French)"	"Périmètre de l'assistant (français)"
 "ai_search_description_en"	"Assistant scope (English)"	"Périmètre de l'assistant (anglais)"
 "ai_search_description_helper"	"Shown under the greeting of the AI search. Empty: the default sentence."	"Affiché sous le message d'accueil de la recherche IA. Vide : la phrase par défaut."
-"ai_search_description_save"	"Save the texts"	"Enregistrer les textes"
 "error_recaptcha_verification_failed"	"Anti-spam verification failed, please try again"	"La vérification anti-spam a échoué, veuillez réessayer"
 "ai_search_greeting"	"What's on your mind?"	"À quoi pensez-vous ?"
 "ai_search_greeting_hint"	"Ask a question about the documents of this site: a definition, a figure, a comparison, a summary on a topic…"	"Posez une question sur les documents de ce site : une définition, un chiffre, une comparaison, un résumé sur un sujet…"
