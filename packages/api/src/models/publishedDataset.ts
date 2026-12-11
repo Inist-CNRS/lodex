@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb';
 import chunk from 'lodash/chunk';
 import omit from 'lodash/omit';
-import config from 'config';
+import { getBaseUrl } from '../services/baseUrl';
 
 import { getFullResourceUri, PropositionStatus } from '@lodex/common';
 import getPublishedDatasetFilter from './getPublishedDatasetFilter';
@@ -11,9 +11,6 @@ import getLogger from '../services/logger';
 
 const logger = getLogger();
 
-const baseURL: string = config.has('baseURL')
-    ? config.get('baseURL')
-    : `http://localhost:${config.get('port')}`;
 const getMeta = (match: any, searchableFieldNames: any) => {
     if (!match || !searchableFieldNames || !searchableFieldNames.length) {
         return null;
@@ -271,7 +268,7 @@ export default async (db: any) => {
                     ? resource
                     : {
                           ...resource,
-                          uri: getFullResourceUri(resource, baseURL),
+                          uri: getFullResourceUri(resource, getBaseUrl()),
                       },
             )
             .stream();

@@ -21,4 +21,6 @@ module.exports = {
     // per chart or publication on a Docker volume. A changed .ini script
     // then needs a restart of the workers.
     ezs: { cacheEnable: true },
+    activateStartInstance: true,
+    baseURL: 'http://localhost:3000',
 };
