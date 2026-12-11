@@ -46,6 +46,8 @@ type AiSearchDiscussionsNavProps = {
     onRename(id: string, title: string): void;
     // rejects when the discussion could not be deleted
     onDelete(id: string): Promise<void>;
+    // says itself when the discussion could not be exported
+    onExport(discussion: StoredDiscussion): void;
 };
 
 const RenameDialog = ({
@@ -162,6 +164,7 @@ const NavContent = ({
     onOpen,
     onRename,
     onDelete,
+    onExport,
 }: AiSearchDiscussionsNavProps) => {
     const { translate } = useTranslate();
     const listId = useId();
@@ -174,6 +177,13 @@ const NavContent = ({
         kind: 'rename' | 'delete';
         discussion: StoredDiscussion;
     } | null>(null);
+
+    const exportDiscussion = () => {
+        if (actions) {
+            onExport(actions.discussion);
+        }
+        setActions(null);
+    };
 
     const openDialog = (kind: 'rename' | 'delete') => {
         if (actions) {
@@ -279,6 +289,9 @@ const NavContent = ({
             >
                 <MenuItem onClick={() => openDialog('rename')}>
                     {translate('ai_search_rename')}
+                </MenuItem>
+                <MenuItem onClick={exportDiscussion}>
+                    {translate('ai_search_export_discussion')}
                 </MenuItem>
                 <MenuItem onClick={() => openDialog('delete')}>
                     {translate('delete')}

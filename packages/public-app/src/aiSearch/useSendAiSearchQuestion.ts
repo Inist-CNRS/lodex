@@ -2,7 +2,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
 import { useReCaptcha } from '../annotation/useReCaptacha';
 import { aiSearchRequest, type AiSearchError } from './aiSearchRequest';
-import type { AiSearchDiscussion } from './useAiSearchDiscussion';
+import {
+    aiSearchDiscussionKey,
+    type AiSearchDiscussion,
+} from './useAiSearchDiscussion';
 
 const DEFAULT_ERROR = 'ai_search_answer_error';
 
@@ -26,7 +29,7 @@ export const useSendAiSearchQuestion = (discussionId: string | null) => {
         // the page decides whether it opens the discussion: the visitor may
         // have opened another one meanwhile
         onSuccess: async (data) => {
-            const queryKey = ['ai-search', data.discussionId];
+            const queryKey = aiSearchDiscussionKey(data.discussionId);
             // an in-flight GET must not overwrite the new messages
             await queryClient.cancelQueries(queryKey);
             // the API only returns the new question and its pending answer;
@@ -50,7 +53,9 @@ export const useSendAiSearchQuestion = (discussionId: string | null) => {
         onError: (error: AiSearchError) => {
             // a 409 means an answer is already on its way: show it
             if (error.code === 409 && discussionId) {
-                queryClient.invalidateQueries(['ai-search', discussionId]);
+                queryClient.invalidateQueries(
+                    aiSearchDiscussionKey(discussionId),
+                );
             }
         },
     });
