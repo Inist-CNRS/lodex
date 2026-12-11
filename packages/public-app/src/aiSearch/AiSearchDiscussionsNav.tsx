@@ -26,6 +26,7 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import MenuIcon from '@mui/icons-material/Menu';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
+import SearchIcon from '@mui/icons-material/Search';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { ConfirmPopup } from '@lodex/frontend-common/components/ConfirmPopup';
 import CancelButton from '@lodex/frontend-common/components/CancelButton';
@@ -36,6 +37,7 @@ import {
     NAV_BAR_HEIGHT,
     NAV_BESIDE_DISCUSSION_QUERY,
 } from './aiSearchLayout';
+import { AiSearchDiscussionSearchDialog } from './AiSearchDiscussionSearchDialog';
 import { MAX_TITLE_LENGTH, normalizeTitle } from './discussionTitle';
 
 type AiSearchDiscussionsNavProps = {
@@ -49,6 +51,12 @@ type AiSearchDiscussionsNavProps = {
     onDelete(id: string): Promise<void>;
     // says itself when the discussion could not be exported
     onExport(discussion: StoredDiscussion): void;
+    // a message found by the search of the discussions
+    onOpenMessage(
+        discussionId: string,
+        messageId: string,
+        words: string[],
+    ): void;
     // comes in with the first discussion of a first visit
     entering?: boolean;
 };
@@ -161,6 +169,7 @@ const DeleteDialog = ({
 };
 
 const NavContent = ({
+    onSearch,
     discussions,
     openId,
     onNew,
@@ -168,7 +177,7 @@ const NavContent = ({
     onRename,
     onDelete,
     onExport,
-}: AiSearchDiscussionsNavProps) => {
+}: AiSearchDiscussionsNavProps & { onSearch(): void }) => {
     const { translate } = useTranslate();
     const listId = useId();
     const [expanded, setExpanded] = useState(true);
@@ -201,14 +210,33 @@ const NavContent = ({
 
     return (
         <Box sx={{ padding: '24px 16px' }}>
-            <Button
-                startIcon={<AddIcon />}
-                onClick={onNew}
-                color="inherit"
-                sx={{ textTransform: 'none', fontSize: '1rem' }}
+            {/* one under the other, as wide as the column, label on the left */}
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    '& > .MuiButton-root': { justifyContent: 'flex-start' },
+                }}
             >
-                {translate('ai_search_new_discussion')}
-            </Button>
+                <Button
+                    startIcon={<AddIcon />}
+                    onClick={onNew}
+                    color="inherit"
+                    sx={{ textTransform: 'none', fontSize: '1rem' }}
+                >
+                    {translate('ai_search_new_discussion')}
+                </Button>
+                {discussions.length > 0 && (
+                    <Button
+                        startIcon={<SearchIcon />}
+                        onClick={onSearch}
+                        color="inherit"
+                        sx={{ textTransform: 'none', fontSize: '1rem' }}
+                    >
+                        {translate('ai_search_search')}
+                    </Button>
+                )}
+            </Box>
             {discussions.length > 0 && (
                 <Box sx={{ marginTop: '24px' }}>
                     <ButtonBase
@@ -329,43 +357,44 @@ export const AiSearchDiscussionsNav = memo(function AiSearchDiscussionsNav(
     const { translate } = useTranslate();
     const wide = useMediaQuery(NAV_BESIDE_DISCUSSION_QUERY);
     const [drawerOpen, setDrawerOpen] = useState(false);
-
-    if (wide) {
-        return (
-            <Box
-                component="nav"
-                aria-label={translate('ai_search_discussions_nav')}
-                data-entering-nav={props.entering || undefined}
-                // sticky, not fixed: it starts below the header of the theme,
-                // if any, and stays in view once the page scrolls
-                sx={{
-                    '@keyframes ai-search-nav-enter': {
-                        from: { opacity: 0, transform: 'translateX(-16px)' },
-                    },
-                    '@media (prefers-reduced-motion: no-preference)': {
-                        '&[data-entering-nav]': {
-                            animation: `ai-search-nav-enter ${MOTION}`,
-                        },
-                    },
-                    position: 'sticky',
-                    top: 0,
-                    alignSelf: 'flex-start',
-                    flexShrink: 0,
-                    height: `calc(100vh - ${NAV_BAR_HEIGHT}px)`,
-                    width: `${DISCUSSIONS_NAV_WIDTH}px`,
-                    overflowY: 'auto',
-                    borderRight: 1,
-                    borderColor: 'divider',
-                    bgcolor: 'background.paper',
-                }}
-            >
-                <NavContent {...props} />
-            </Box>
-        );
-    }
+    // here, not in NavContent: the drawer unmounts its content when closed
+    const [searchOpen, setSearchOpen] = useState(false);
 
     const close = () => setDrawerOpen(false);
-    return (
+    const navigation = wide ? (
+        <Box
+            component="nav"
+            aria-label={translate('ai_search_discussions_nav')}
+            data-entering-nav={props.entering || undefined}
+            // sticky, not fixed: it starts below the header of the theme,
+            // if any, and stays in view once the page scrolls
+            sx={{
+                '@keyframes ai-search-nav-enter': {
+                    from: {
+                        opacity: 0,
+                        transform: 'translateX(-16px)',
+                    },
+                },
+                '@media (prefers-reduced-motion: no-preference)': {
+                    '&[data-entering-nav]': {
+                        animation: `ai-search-nav-enter ${MOTION}`,
+                    },
+                },
+                position: 'sticky',
+                top: 0,
+                alignSelf: 'flex-start',
+                flexShrink: 0,
+                height: `calc(100vh - ${NAV_BAR_HEIGHT}px)`,
+                width: `${DISCUSSIONS_NAV_WIDTH}px`,
+                overflowY: 'auto',
+                borderRight: 1,
+                borderColor: 'divider',
+                bgcolor: 'background.paper',
+            }}
+        >
+            <NavContent {...props} onSearch={() => setSearchOpen(true)} />
+        </Box>
+    ) : (
         <>
             <IconButton
                 aria-label={translate('ai_search_discussions_open')}
@@ -392,6 +421,10 @@ export const AiSearchDiscussionsNav = memo(function AiSearchDiscussionsNav(
                 >
                     <NavContent
                         {...props}
+                        onSearch={() => {
+                            close();
+                            setSearchOpen(true);
+                        }}
                         onNew={() => {
                             close();
                             props.onNew();
@@ -403,6 +436,18 @@ export const AiSearchDiscussionsNav = memo(function AiSearchDiscussionsNav(
                     />
                 </Box>
             </Drawer>
+        </>
+    );
+
+    return (
+        <>
+            {navigation}
+            <AiSearchDiscussionSearchDialog
+                open={searchOpen}
+                discussions={props.discussions}
+                onClose={() => setSearchOpen(false)}
+                onSelect={props.onOpenMessage}
+            />
         </>
     );
 });

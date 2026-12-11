@@ -1,4 +1,5 @@
 import { MongoClient } from 'mongodb';
+import { AI_SEARCH_MAX_DISCUSSION_IDS } from '@lodex/common';
 import createAiSearchDiscussionModel, {
     type AiSearchDiscussionRepository,
 } from '../../models/aiSearchDiscussion';
@@ -9,6 +10,7 @@ import {
     deleteDiscussion,
     getConfig,
     getDiscussion,
+    postDiscussions,
     postMessage,
     processQuestion,
 } from './aiSearch';
@@ -604,6 +606,96 @@ describe('aiSearch controller', () => {
             await getConfig(ctx);
 
             expect(ctx.body.enabled).toBe(false);
+        });
+    });
+
+    describe('postDiscussions', () => {
+        const bySearchId = (a: any, b: any) =>
+            a.discussionId.localeCompare(b.discussionId);
+
+        it('returns the messages of the discussions whose ids are sent', async () => {
+            const a = await repository.create();
+            const b = await repository.create();
+            const added = await repository.addQuestion(a._id, 'Question', 10);
+            const ctx = createContext({ body: { ids: [a._id, b._id] } });
+            await postDiscussions(ctx);
+
+            expect(ctx.status).toBe(200);
+            expect([...ctx.body.discussions].sort(bySearchId)).toEqual(
+                [
+                    {
+                        discussionId: a._id,
+                        messages: [
+                            expect.objectContaining({ id: added!.user.id }),
+                            expect.objectContaining({
+                                id: added!.assistant.id,
+                            }),
+                        ],
+                    },
+                    { discussionId: b._id, messages: [] },
+                ].sort(bySearchId),
+            );
+        });
+
+        it('skips the ids of discussions that do not exist', async () => {
+            const a = await repository.create();
+            const ctx = createContext({ body: { ids: [a._id, 'gone'] } });
+            await postDiscussions(ctx);
+
+            expect(ctx.status).toBe(200);
+            expect(ctx.body).toEqual({
+                discussions: [{ discussionId: a._id, messages: [] }],
+            });
+        });
+
+        it('returns no discussion for an empty list', async () => {
+            const ctx = createContext({ body: { ids: [] } });
+            await postDiscussions(ctx);
+
+            expect(ctx.status).toBe(200);
+            expect(ctx.body).toEqual({ discussions: [] });
+        });
+
+        it.each([
+            {},
+            { ids: 'a' },
+            { ids: [{ $ne: null }] },
+            { ids: [''] },
+            { ids: [42] },
+        ])('refuses ids that are not a list of strings: %j', async (body) => {
+            const ctx = createContext({ body });
+            await postDiscussions(ctx);
+
+            expect(ctx.status).toBe(400);
+            expect(ctx.body).toEqual({ error: 'ai_search_invalid_ids' });
+        });
+
+        it('refuses more ids than the bound', async () => {
+            const ids = (count: number) =>
+                Array.from({ length: count }, (_, i) => `id-${i}`);
+            const tooMany = createContext({
+                body: { ids: ids(AI_SEARCH_MAX_DISCUSSION_IDS + 1) },
+            });
+            await postDiscussions(tooMany);
+            expect(tooMany.status).toBe(400);
+            expect(tooMany.body).toEqual({ error: 'ai_search_invalid_ids' });
+
+            const allowed = createContext({
+                body: { ids: ids(AI_SEARCH_MAX_DISCUSSION_IDS) },
+            });
+            await postDiscussions(allowed);
+            expect(allowed.status).toBe(200);
+        });
+
+        it('refuses when the AI search is disabled', async () => {
+            const ctx = createContext({
+                body: { ids: [] },
+                aiSearch: { enabled: false },
+            });
+            await postDiscussions(ctx);
+
+            expect(ctx.status).toBe(400);
+            expect(ctx.body).toEqual({ error: 'ai_search_disabled' });
         });
     });
 });

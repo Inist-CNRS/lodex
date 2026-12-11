@@ -237,4 +237,19 @@ describe('aiSearchDiscussion', () => {
         });
         expect(discussion?.messages[1]).not.toHaveProperty('error');
     });
+
+    it('findByIds returns the discussions of the ids that exist', async () => {
+        const a = await repository.create();
+        const b = await repository.create();
+        await repository.create();
+        const found = await repository.findByIds([a._id, b._id, 'unknown']);
+        expect(found.map(({ _id }) => _id).sort()).toEqual(
+            [a._id, b._id].sort(),
+        );
+    });
+
+    it('findByIds returns nothing for no id', async () => {
+        await repository.create();
+        expect(await repository.findByIds([])).toEqual([]);
+    });
 });

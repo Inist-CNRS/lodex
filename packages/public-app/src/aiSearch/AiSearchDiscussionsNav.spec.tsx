@@ -1,7 +1,13 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
+import fetch from '@lodex/frontend-common/fetch/fetch';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import { AiSearchDiscussionsNav } from './AiSearchDiscussionsNav';
+
+jest.mock('@lodex/frontend-common/fetch/fetch', () => jest.fn());
+
+const mockFetch = fetch as unknown as jest.Mock;
 
 const discussions = [
     {
@@ -34,19 +40,32 @@ const renderNav = (
         onRename: jest.fn(),
         onDelete: jest.fn().mockResolvedValue(undefined),
         onExport: jest.fn(),
+        onOpenMessage: jest.fn(),
     };
+    const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+        logger: { log: () => {}, warn: console.warn, error: () => {} },
+    });
     render(
         <TestI18N>
-            <AiSearchDiscussionsNav
-                discussions={discussions}
-                openId="b"
-                {...handlers}
-                {...props}
-            />
+            <QueryClientProvider client={queryClient}>
+                <AiSearchDiscussionsNav
+                    discussions={discussions}
+                    openId="b"
+                    {...handlers}
+                    {...props}
+                />
+            </QueryClientProvider>
         </TestI18N>,
     );
     return { ...handlers, ...props };
 };
+
+const findPopup = () =>
+    screen.findByRole('dialog', { name: 'ai_search_search_discussions' });
+
+const findSearchField = () =>
+    screen.findByRole('textbox', { name: 'ai_search_search_placeholder' });
 
 const COUNT = 'ai_search_discussions+{"smart_count":2}';
 
@@ -66,7 +85,28 @@ const openActions = async (title: string) => {
 
 describe('AiSearchDiscussionsNav', () => {
     const originalMatchMedia = window.matchMedia;
-    beforeEach(() => setWideScreen(true));
+    beforeEach(() => {
+        setWideScreen(true);
+        mockFetch.mockReset();
+        mockFetch.mockImplementation(async (request: any) => {
+            const { ids } = JSON.parse(request.body);
+            return {
+                response: {
+                    discussions: ids.map((id: string) => ({
+                        discussionId: id,
+                        messages: [
+                            {
+                                id: 'm1',
+                                role: 'user',
+                                content: 'Combien d’IVG en 2020 ?',
+                                createdAt: '',
+                            },
+                        ],
+                    })),
+                },
+            };
+        });
+    });
     afterEach(() => {
         window.matchMedia = originalMatchMedia;
     });
@@ -93,6 +133,58 @@ describe('AiSearchDiscussionsNav', () => {
         );
 
         expect(onNew).toHaveBeenCalled();
+    });
+
+    it('offers to search the discussions below the new discussion button', () => {
+        renderNav();
+
+        const newDiscussion = screen.getByRole('button', {
+            name: 'ai_search_new_discussion',
+        });
+        const search = screen.getByRole('button', {
+            name: 'ai_search_search',
+        });
+        expect(
+            newDiscussion.compareDocumentPosition(search) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('hides the search when there is no discussion', () => {
+        renderNav({ discussions: [] });
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'ai_search_search',
+            }),
+        ).toBeNull();
+    });
+
+    it('opens the search popup', async () => {
+        renderNav();
+
+        await userEvent.click(
+            screen.getByRole('button', {
+                name: 'ai_search_search',
+            }),
+        );
+
+        expect(await findPopup()).toBeVisible();
+    });
+
+    it('opens the message chosen in the popup', async () => {
+        const { onOpenMessage } = renderNav();
+        await userEvent.click(
+            screen.getByRole('button', {
+                name: 'ai_search_search',
+            }),
+        );
+        await userEvent.type(await findSearchField(), 'ivg');
+
+        // the rest of the page is hidden from the accessibility tree
+        await userEvent.click((await screen.findAllByRole('button'))[0]);
+
+        expect(onOpenMessage).toHaveBeenCalledWith('b', 'm1', ['ivg']);
     });
 
     it('lists the discussions with their count', () => {
@@ -303,6 +395,37 @@ describe('AiSearchDiscussionsNav', () => {
             await waitFor(() =>
                 expect(screen.queryByText('Combien y a-t-il d’IVG')).toBeNull(),
             );
+        });
+
+        it('closes the drawer and opens the popup', async () => {
+            renderNav();
+
+            await userEvent.click(
+                screen.getByRole('button', {
+                    name: 'ai_search_discussions_open',
+                }),
+            );
+            await userEvent.click(
+                screen.getByRole('button', {
+                    name: 'ai_search_search',
+                }),
+            );
+
+            expect(await findPopup()).toBeVisible();
+            await waitFor(() =>
+                expect(
+                    screen.queryByRole('navigation', {
+                        name: 'ai_search_discussions_nav',
+                    }),
+                ).toBeNull(),
+            );
+            // still there once the drawer is gone: the drawer gives the
+            // focus back to its button as it closes
+            expect(
+                screen.getByRole('textbox', {
+                    name: 'ai_search_search_placeholder',
+                }),
+            ).toHaveFocus();
         });
 
         it('closes the drawer when a new discussion starts', async () => {

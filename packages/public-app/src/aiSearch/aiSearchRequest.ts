@@ -1,6 +1,9 @@
+import chunk from 'lodash/chunk';
+import { AI_SEARCH_MAX_DISCUSSION_IDS } from '@lodex/common';
 import fetch from '@lodex/frontend-common/fetch/fetch';
 import { getUserSessionStorageInfo } from '@lodex/frontend-common/getUserSessionStorageInfo';
 import { getRequest } from '@lodex/frontend-common/user/reducer';
+import type { AiSearchDiscussion } from './useAiSearchDiscussion';
 
 // no stored session (never logged in): the request goes without a token
 const getToken = () => {
@@ -44,4 +47,24 @@ export const aiSearchRequest = async <T>(
     }
 
     return response;
+};
+
+/**
+ * Loads the messages of many discussions. The ids go in the body (not the
+ * url) and by batches, the route accepting a bounded number of them.
+ */
+export const fetchDiscussionsForSearch = async (
+    ids: string[],
+): Promise<AiSearchDiscussion[]> => {
+    const batches = await Promise.all(
+        chunk(ids, AI_SEARCH_MAX_DISCUSSION_IDS).map((batch) =>
+            aiSearchRequest<{ discussions: AiSearchDiscussion[] }>(
+                '/api/ai-search/discussions',
+                'POST',
+                { ids: batch },
+            ),
+        ),
+    );
+
+    return batches.flatMap(({ discussions }) => discussions);
 };

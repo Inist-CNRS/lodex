@@ -28,12 +28,19 @@ import {
     getStoredDiscussionId,
     storeDiscussionId,
 } from './aiSearchStorage';
-import { deleteAiSearchDiscussion } from './aiSearchRequest';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+    deleteAiSearchDiscussion,
+    type AiSearchError,
+} from './aiSearchRequest';
 import { useAiSearchConfig } from './useAiSearchConfig';
 import {
+    aiSearchDiscussionKey,
+    fetchAiSearchDiscussion,
     isFull,
     isPending,
     useAiSearchDiscussion,
+    type AiSearchDiscussion,
 } from './useAiSearchDiscussion';
 import { useSendAiSearchQuestion } from './useSendAiSearchQuestion';
 import { useAiSearchDiscussions } from './useAiSearchDiscussions';
@@ -56,6 +63,22 @@ import {
 } from './AiSearchResourcesPanel';
 import { citedDocuments } from './citedDocuments';
 import { HIGHLIGHT_NAME, useCitationHighlight } from './useCitationHighlight';
+import { FOUND_HIGHLIGHT_NAME, paintFound } from './foundHighlight';
+import { prefersReducedMotion } from './prefersReducedMotion';
+
+// how long a message found by the search stays highlighted
+export const HIGHLIGHT_DURATION_MS = 3000;
+
+// a message of the discussion shown, by its id
+const messageElement = (list: HTMLElement | null, messageId: string) => {
+    const id =
+        typeof CSS !== 'undefined' && CSS.escape
+            ? CSS.escape(messageId)
+            : messageId;
+    return (
+        list?.querySelector<HTMLElement>(`[data-message-id="${id}"]`) ?? null
+    );
+};
 
 // the input and its padding, kept above the menu
 const INPUT_AREA_HEIGHT = 88;
@@ -178,6 +201,17 @@ export const AiSearchPage = () => {
         null,
     );
     const [entering, setEntering] = useState<Entering>(null);
+    // the message found by the search, scrolled to once its discussion shows
+    const [messageTarget, setMessageTarget] = useState<{
+        discussionId: string;
+        messageId: string;
+        words: string[];
+    } | null>(null);
+    // an object: the same message found again restarts its highlight
+    const [highlighted, setHighlighted] = useState<{
+        messageId: string;
+        words: string[];
+    } | null>(null);
 
     const discussion = useAiSearchDiscussion(discussionId);
     const { sendQuestion, isSending } = useSendAiSearchQuestion(discussionId);
@@ -202,7 +236,9 @@ export const AiSearchPage = () => {
     );
     const [resourcesOpen, setResourcesOpen] = useState(false);
 
-    const { list, listRef, endRef } = useFollowDiscussion(messages.length);
+    const { list, listRef, endRef, unfollow } = useFollowDiscussion(
+        messages.length,
+    );
     const { highlight, showNext, clear } = useCitationHighlight(list);
     const resourcesButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -231,6 +267,88 @@ export const AiSearchPage = () => {
         setRefusedFull(false);
         setEntering(null);
     }, []);
+
+    const queryClient = useQueryClient();
+    const openMessage = useCallback(
+        (id: string, messageId: string, words: string[]) => {
+            openDiscussion(id);
+            setMessageTarget({ discussionId: id, messageId, words });
+            const key = aiSearchDiscussionKey(id);
+            const has = (discussion?: AiSearchDiscussion) =>
+                !!discussion?.messages.some(({ id }) => id === messageId);
+            if (has(queryClient.getQueryData<AiSearchDiscussion>(key))) {
+                return;
+            }
+            // not loaded yet, or asked from another tab since: the discussion
+            // is loaded again, and the message given up if it still lacks
+            // (else the page would jump to it whenever it shows up)
+            const giveUp = () =>
+                setMessageTarget((target) =>
+                    target?.discussionId === id &&
+                    target.messageId === messageId
+                        ? null
+                        : target,
+                );
+            queryClient
+                .fetchQuery<
+                    AiSearchDiscussion,
+                    AiSearchError
+                >(key, () => fetchAiSearchDiscussion(id))
+                .then((discussion) => has(discussion) || giveUp(), giveUp);
+        },
+        [openDiscussion, queryClient],
+    );
+
+    // declared after useFollowDiscussion: this scroll comes after the one to
+    // the end of a discussion just opened
+    useEffect(() => {
+        if (!messageTarget) {
+            return;
+        }
+        // another discussion opened meanwhile, or the one sought deleted (404)
+        if (messageTarget.discussionId !== discussionId) {
+            setMessageTarget(null);
+            return;
+        }
+        const element = messageElement(list, messageTarget.messageId);
+        if (!element) {
+            // not shown yet: the discussion is loading (openMessage gives up
+            // a message it does not have)
+            return;
+        }
+        // the message stays in view while the discussion grows
+        unfollow();
+        // to the first word found: the top of a long answer may be far from it
+        const word = paintFound(element, messageTarget.words);
+        (word?.startContainer.parentElement ?? element).scrollIntoView?.({
+            block: 'center',
+            behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        });
+        setHighlighted({
+            messageId: messageTarget.messageId,
+            words: messageTarget.words,
+        });
+        setMessageTarget(null);
+    }, [messageTarget, messages, discussionId, list, unfollow]);
+
+    // the words found, in the message, for a while
+    useEffect(() => {
+        if (!highlighted) {
+            return;
+        }
+        paintFound(
+            messageElement(list, highlighted.messageId),
+            highlighted.words,
+        );
+        const timeout = setTimeout(
+            () => setHighlighted(null),
+            HIGHLIGHT_DURATION_MS,
+        );
+        return () => {
+            clearTimeout(timeout);
+            paintFound(null, []);
+        };
+    }, [highlighted, list]);
 
     const startNewDiscussion = useCallback(() => {
         if (!discussionId) {
@@ -407,6 +525,7 @@ export const AiSearchPage = () => {
                 onRename={rename}
                 onDelete={handleDelete}
                 onExport={exportDiscussion}
+                onOpenMessage={openMessage}
                 entering={entering === 'discussion-and-nav'}
             />
             {page}
@@ -506,6 +625,7 @@ export const AiSearchPage = () => {
                             messages={messages}
                             animateMessageId={animateMessageId}
                             onTyped={endTyping}
+                            highlightedMessageId={highlighted?.messageId}
                         />
                         {sendError && (
                             <Alert severity="error">{sendError}</Alert>
@@ -622,6 +742,9 @@ export const AiSearchPage = () => {
                 styles={(theme) => ({
                     [`::highlight(${HIGHLIGHT_NAME})`]: {
                         backgroundColor: alpha(theme.palette.primary.main, 0.2),
+                    },
+                    [`::highlight(${FOUND_HIGHLIGHT_NAME})`]: {
+                        backgroundColor: alpha(theme.palette.primary.main, 0.3),
                     },
                 })}
             />
