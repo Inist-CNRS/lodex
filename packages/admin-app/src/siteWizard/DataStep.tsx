@@ -132,7 +132,7 @@ export const DataStep = ({
                 <ImportHelp
                     fontSize={15}
                     lineHeight={1.6}
-                    frameSx={{ mb: 3, maxWidth: 720 }}
+                    frameSx={{ mb: 3 }}
                 >
                     {translate(importHelpKey)}
                 </ImportHelp>
