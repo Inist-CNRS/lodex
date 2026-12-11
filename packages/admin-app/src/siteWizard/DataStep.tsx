@@ -129,11 +129,7 @@ export const DataStep = ({
                 {translate('site_wizard_data_intro')}
             </Typography>
             {importHelpKey && hasTranslation(importHelpKey) && (
-                <ImportHelp
-                    fontSize={15}
-                    lineHeight={1.6}
-                    frameSx={{ mb: 3 }}
-                >
+                <ImportHelp fontSize={15} lineHeight={1.6} frameSx={{ mb: 3 }}>
                     {translate(importHelpKey)}
                 </ImportHelp>
             )}
