@@ -205,6 +205,8 @@ module.exports = {
             'vanswer-precomputed',
             'vsimilar-precomputed',
             'group-and-sum-with',
+            'group-and-sum-with-v2',
+            'group-and-sum-with-series',
             'hello-world',
             'istex-facet',
             'labeled-resources',
