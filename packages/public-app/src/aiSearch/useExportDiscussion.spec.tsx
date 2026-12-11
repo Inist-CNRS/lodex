@@ -67,12 +67,15 @@ const store = createStore(() => ({
     characteristic: { characteristics: [{ tTl: 'Thèses.fr' }] },
 }));
 
-const renderExport = (
-    history: History = createMemoryHistory(),
-    queryClient = new QueryClient({
+const testQueryClient = () =>
+    new QueryClient({
         defaultOptions: { queries: { retry: false } },
         logger: { log: () => {}, warn: console.warn, error: () => {} },
-    }),
+    });
+
+const renderExport = (
+    history: History = createMemoryHistory(),
+    queryClient = testQueryClient(),
 ) => {
     return renderHook(() => useExportDiscussion(), {
         wrapper: ({ children }: { children: ReactNode }) => (
@@ -161,9 +164,9 @@ describe('useExportDiscussion', () => {
         expect(mockDownloadFile).not.toHaveBeenCalled();
     });
 
-    it('fetches the discussion again even when it is cached', async () => {
+    it('asks the server, never the cached discussion', async () => {
         // another tab may have continued it since
-        const queryClient = new QueryClient();
+        const queryClient = testQueryClient();
         queryClient.setQueryData(['ai-search', 'd1'], {
             discussionId: 'd1',
             messages: [messages[0]],
@@ -184,7 +187,7 @@ describe('useExportDiscussion', () => {
                 answer = resolve;
             }),
         );
-        const queryClient = new QueryClient();
+        const queryClient = testQueryClient();
         const { result } = renderExport(createMemoryHistory(), queryClient);
 
         const exported = result.current(discussion('Saturne'));
