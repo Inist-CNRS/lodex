@@ -85,10 +85,20 @@ const setupApi = ({
     });
 };
 
+// the config of an instance with scope texts
+const configWith = (description: object) => ({
+    enabled: true,
+    documentationUrl: null,
+    pollIntervalMs: 50,
+    description,
+});
+
 // the width of the screen, as the media queries see it
 const screenWidth = (width: number) => {
     window.matchMedia = jest.fn((query: string) => ({
-        matches: Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= width,
+        // only the widths: any other query (reduced motion…) does not match
+        matches:
+            Number(/min-width: (\d+)px/.exec(query)?.[1] ?? Infinity) <= width,
         media: query,
         addListener: () => {},
         removeListener: () => {},
@@ -122,7 +132,7 @@ const calls = (method: string) =>
                 request.url !== '/api/ai-search/config',
         );
 
-const renderPage = () => {
+const renderPage = (locale: 'fr' | 'en' = 'en') => {
     const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false } },
         // the refused questions are expected: keep the output readable
@@ -136,7 +146,7 @@ const renderPage = () => {
     return render(
         <Provider store={store}>
             <Router history={createMemoryHistory()}>
-                <TestI18N>
+                <TestI18N locale={locale}>
                     <QueryClientProvider client={queryClient}>
                         <AiSearchPage />
                     </QueryClientProvider>
@@ -152,14 +162,42 @@ describe('AiSearchPage', () => {
         window.localStorage.clear();
     });
 
-    it('shows the greeting and the input when there is no discussion', async () => {
+    it('shows the welcome without the discussions on the first visit', async () => {
         setupApi();
         renderPage();
 
-        expect(await screen.findByText('ai_search_greeting')).toBeVisible();
+        expect(
+            await screen.findByText('ai_search_welcome_greeting'),
+        ).toBeVisible();
+        expect(screen.getByText('ai_search_greeting_hint')).toBeVisible();
         expect(
             screen.getByPlaceholderText('ai_search_placeholder'),
         ).toBeVisible();
+        expect(
+            screen.queryByRole('button', { name: 'ai_search_new_discussion' }),
+        ).toBeNull();
+    });
+
+    it('shows the scope text of the instance under the welcome', async () => {
+        setupApi({
+            config: configWith({ en: 'About theses' }),
+        });
+        renderPage('en');
+
+        expect(await screen.findByText('About theses')).toBeVisible();
+        expect(screen.queryByText('ai_search_greeting_hint')).toBeNull();
+    });
+
+    it('falls back to the default sentence for a locale without a text', async () => {
+        setupApi({
+            config: configWith({ fr: 'Sur les thèses' }),
+        });
+        renderPage('en');
+
+        expect(
+            await screen.findByText('ai_search_greeting_hint'),
+        ).toBeVisible();
+        expect(screen.queryByText('Sur les thèses')).toBeNull();
     });
 
     it('sends the question on Enter and on the send button', async () => {
@@ -361,7 +399,7 @@ describe('AiSearchPage', () => {
 
         await screen.findByText('ai_search_too_many_questions');
         expect(
-            screen.getByPlaceholderText('ai_search_follow_up_placeholder'),
+            screen.getByPlaceholderText('ai_search_placeholder'),
         ).toHaveValue('keep me');
     });
 
@@ -410,13 +448,15 @@ describe('AiSearchPage', () => {
         setupApi({ get: () => apiError(404) });
         renderPage();
 
-        expect(await screen.findByText('ai_search_greeting')).toBeVisible();
+        expect(
+            await screen.findByText('ai_search_welcome_greeting'),
+        ).toBeVisible();
         await waitFor(() =>
             expect(window.localStorage.getItem(getStorageKey())).toBeNull(),
         );
     });
 
-    it('shows the error message in the discussion when the question is refused', async () => {
+    it('shows the error under the welcome when the first question is refused', async () => {
         setupApi({ post: () => apiError(429, 'ai_search_too_many_questions') });
         renderPage();
 
@@ -428,14 +468,16 @@ describe('AiSearchPage', () => {
         expect(
             await screen.findByText('ai_search_too_many_questions'),
         ).toBeVisible();
+        expect(screen.getByText('ai_search_welcome_greeting')).toBeVisible();
         expect(input).toBeEnabled();
+        expect(input).toHaveValue('too fast');
     });
 
     it('hides the how-it-works link when no documentation url is set', async () => {
         setupApi();
         renderPage();
 
-        await screen.findByText('ai_search_greeting');
+        await screen.findByText('ai_search_welcome_greeting');
         expect(screen.queryByText('ai_search_how_it_works')).toBeNull();
     });
 
@@ -625,6 +667,31 @@ describe('AiSearchPage', () => {
 
             expect(await screen.findByText('ai_search_greeting')).toBeVisible();
             expect(screen.getByText('ai_search_greeting_hint')).toBeVisible();
+            expect(screen.queryByText('ai_search_welcome_greeting')).toBeNull();
+            expect(window.localStorage.getItem(getStorageKey())).toBeNull();
+            expect(await row('Hello there')).not.toHaveAttribute(
+                'aria-current',
+            );
+        });
+
+        it('shows the scope text of the instance under a new discussion', async () => {
+            storeDiscussions([d1]);
+            window.localStorage.setItem(getStorageKey(), 'd1');
+            setupApi({
+                config: configWith({ en: 'About theses' }),
+                get: discussionsApi({ d1: [userMessage, doneMessage] }),
+            });
+            renderPage();
+            await screen.findByText('The answer');
+
+            await userEvent.click(
+                screen.getByRole('button', {
+                    name: 'ai_search_new_discussion',
+                }),
+            );
+
+            expect(await screen.findByText('ai_search_greeting')).toBeVisible();
+            expect(screen.getByText('About theses')).toBeVisible();
             expect(window.localStorage.getItem(getStorageKey())).toBeNull();
             expect(await row('Hello there')).not.toHaveAttribute(
                 'aria-current',
@@ -788,6 +855,124 @@ describe('AiSearchPage', () => {
             expect(window.localStorage.getItem(getStorageKey())).toBeNull();
         });
 
+        describe('from the empty screen to the discussion', () => {
+            // the sends stay on their way until the test answers them
+            const deferredPost = () => {
+                const answers: ((value: unknown) => void)[] = [];
+                return {
+                    post: () =>
+                        new Promise((resolve) => {
+                            answers.push(resolve);
+                        }),
+                    answer: (value: unknown) => answers.shift()?.(value),
+                };
+            };
+            const sent = {
+                response: {
+                    discussionId: 'd2',
+                    messages: [
+                        { ...userMessage, id: 'm3', content: 'Saturn?' },
+                        { ...pendingMessage, id: 'm4' },
+                    ],
+                },
+            };
+            const sentDiscussion = { d2: sent.response.messages };
+            const leaving = () => document.querySelector('[data-leaving]');
+            const entering = () =>
+                document
+                    .querySelector('[data-entering]')
+                    ?.getAttribute('data-entering');
+
+            it('leaves the welcome while the first question is sent', async () => {
+                const { post, answer } = deferredPost();
+                setupApi({ post, get: discussionsApi(sentDiscussion) });
+                renderPage();
+                await userEvent.type(
+                    await screen.findByPlaceholderText('ai_search_placeholder'),
+                    'Saturn?{enter}',
+                );
+                await waitFor(() =>
+                    expect(leaving()).toHaveAttribute('data-leaving', 'true'),
+                );
+                expect(leaving()).toContainElement(
+                    screen.getByText('ai_search_welcome_greeting'),
+                );
+
+                await act(async () => answer(sent));
+
+                expect(
+                    await screen.findByPlaceholderText(
+                        'ai_search_follow_up_placeholder',
+                    ),
+                ).toBeVisible();
+                expect(leaving()).toBeNull();
+                expect(entering()).toBe('discussion-and-nav');
+            });
+
+            it('enters only the discussion when the discussions are already listed', async () => {
+                storeDiscussions([d1]);
+                const { post, answer } = deferredPost();
+                setupApi({ post, get: discussionsApi(sentDiscussion) });
+                renderPage();
+                await userEvent.type(
+                    await screen.findByPlaceholderText('ai_search_placeholder'),
+                    'Saturn?{enter}',
+                );
+                await waitFor(() =>
+                    expect(leaving()).toContainElement(
+                        screen.getByText('ai_search_greeting'),
+                    ),
+                );
+
+                await act(async () => answer(sent));
+
+                await waitFor(() => expect(entering()).toBe('discussion'));
+            });
+
+            it('comes back to the welcome when the first question fails', async () => {
+                setupApi({
+                    post: () => apiError(429, 'ai_search_too_many_questions'),
+                });
+                renderPage();
+                await userEvent.type(
+                    await screen.findByPlaceholderText('ai_search_placeholder'),
+                    'Hello there{enter}',
+                );
+
+                expect(
+                    await screen.findByText('ai_search_too_many_questions'),
+                ).toBeVisible();
+                expect(leaving()).toBeNull();
+                expect(
+                    screen.getByText('ai_search_welcome_greeting'),
+                ).toBeVisible();
+                expect(
+                    screen.getByPlaceholderText('ai_search_placeholder'),
+                ).toHaveValue('Hello there');
+            });
+
+            it('does not animate a discussion opened from the list', async () => {
+                storeDiscussions([
+                    d1,
+                    entry('d2', 'Saturn?', '2026-12-04T00:00:00.000Z'),
+                ]);
+                window.localStorage.setItem(getStorageKey(), 'd1');
+                setupApi({
+                    get: discussionsApi({
+                        d1: [userMessage, doneMessage],
+                        d2: [d2Message, d2Answer],
+                    }),
+                });
+                renderPage();
+                await screen.findByText('The answer');
+
+                await userEvent.click(await row('Saturn?'));
+
+                expect(await screen.findByText('Its rings')).toBeVisible();
+                expect(entering()).toBeUndefined();
+            });
+        });
+
         it('keeps the draft when the open discussion is chosen again', async () => {
             storeDiscussions([d1]);
             window.localStorage.setItem(getStorageKey(), 'd1');
@@ -853,7 +1038,7 @@ describe('AiSearchPage', () => {
             await waitFor(() => expect(calls('POST')).toHaveLength(1));
 
             await deleteDiscussion('Hello there');
-            await screen.findByText('ai_search_greeting');
+            await screen.findByText('ai_search_welcome_greeting');
             answer({
                 response: {
                     discussionId: 'd1',
@@ -874,6 +1059,8 @@ describe('AiSearchPage', () => {
         });
 
         it('starts over after a first question that failed', async () => {
+            // listed but not open: the column offers a new discussion
+            storeDiscussions([d1]);
             setupApi({
                 post: () => apiError(429, 'ai_search_too_many_questions'),
             });
@@ -990,7 +1177,7 @@ describe('AiSearchPage', () => {
             );
         });
 
-        it('deletes the open discussion and starts a new one', async () => {
+        it('shows the welcome again once the last discussion is deleted', async () => {
             storeDiscussions([d1]);
             window.localStorage.setItem(getStorageKey(), 'd1');
             setupApi({
@@ -1001,7 +1188,15 @@ describe('AiSearchPage', () => {
 
             await deleteDiscussion('Hello there');
 
-            expect(await screen.findByText('ai_search_greeting')).toBeVisible();
+            // the last one: the welcome of a first visit comes back
+            expect(
+                await screen.findByText('ai_search_welcome_greeting'),
+            ).toBeVisible();
+            expect(
+                screen.queryByRole('button', {
+                    name: 'ai_search_new_discussion',
+                }),
+            ).toBeNull();
             expect(calls('DELETE').map(({ url }) => url)).toEqual([
                 '/api/ai-search/d1',
             ]);
@@ -1021,7 +1216,9 @@ describe('AiSearchPage', () => {
             await row('Hello there');
 
             await deleteDiscussion('Hello there');
-            expect(await screen.findByText('ai_search_greeting')).toBeVisible();
+            expect(
+                await screen.findByText('ai_search_welcome_greeting'),
+            ).toBeVisible();
             const gets = calls('GET').length;
             await new Promise((resolve) => setTimeout(resolve, 200));
 
@@ -1047,7 +1244,9 @@ describe('AiSearchPage', () => {
                 );
             });
 
-            expect(await screen.findByText('ai_search_greeting')).toBeVisible();
+            expect(
+                await screen.findByText('ai_search_welcome_greeting'),
+            ).toBeVisible();
         });
 
         it('forgets a discussion of the list that does not exist anymore', async () => {
@@ -1056,7 +1255,9 @@ describe('AiSearchPage', () => {
             setupApi({ get: () => apiError(404) });
             renderPage();
 
-            expect(await screen.findByText('ai_search_greeting')).toBeVisible();
+            expect(
+                await screen.findByText('ai_search_welcome_greeting'),
+            ).toBeVisible();
             await waitFor(() => expect(getStoredDiscussions()).toEqual([]));
         });
     });

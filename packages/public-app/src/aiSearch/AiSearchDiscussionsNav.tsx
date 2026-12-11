@@ -32,6 +32,7 @@ import CancelButton from '@lodex/frontend-common/components/CancelButton';
 import type { StoredDiscussion } from './aiSearchStorage';
 import {
     DISCUSSIONS_NAV_WIDTH,
+    MOTION,
     NAV_BAR_HEIGHT,
     NAV_BESIDE_DISCUSSION_QUERY,
 } from './aiSearchLayout';
@@ -48,6 +49,8 @@ type AiSearchDiscussionsNavProps = {
     onDelete(id: string): Promise<void>;
     // says itself when the discussion could not be exported
     onExport(discussion: StoredDiscussion): void;
+    // comes in with the first discussion of a first visit
+    entering?: boolean;
 };
 
 const RenameDialog = ({
@@ -332,9 +335,18 @@ export const AiSearchDiscussionsNav = memo(function AiSearchDiscussionsNav(
             <Box
                 component="nav"
                 aria-label={translate('ai_search_discussions_nav')}
+                data-entering-nav={props.entering || undefined}
                 // sticky, not fixed: it starts below the header of the theme,
                 // if any, and stays in view once the page scrolls
                 sx={{
+                    '@keyframes ai-search-nav-enter': {
+                        from: { opacity: 0, transform: 'translateX(-16px)' },
+                    },
+                    '@media (prefers-reduced-motion: no-preference)': {
+                        '&[data-entering-nav]': {
+                            animation: `ai-search-nav-enter ${MOTION}`,
+                        },
+                    },
                     position: 'sticky',
                     top: 0,
                     alignSelf: 'flex-start',

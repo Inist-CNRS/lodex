@@ -1,4 +1,5 @@
 import {
+    getAiSearchDescription,
     getAiSearchPrecomputedName,
     isAiSearchAvailable,
     isVectorPrecomputed,
@@ -43,5 +44,37 @@ describe('isVectorPrecomputed', () => {
         [undefined, false],
     ])('%s: %s', (webServiceUrl, expected) => {
         expect(isVectorPrecomputed({ webServiceUrl })).toBe(expected);
+    });
+});
+
+describe('getAiSearchDescription', () => {
+    it('keeps the trimmed texts', () => {
+        expect(
+            getAiSearchDescription({
+                description: { fr: '  Bonjour  ', en: 'Hi' },
+            }),
+        ).toEqual({ fr: 'Bonjour', en: 'Hi' });
+    });
+
+    it('ignores blank and non-string texts', () => {
+        expect(
+            getAiSearchDescription({
+                description: { fr: '   ', en: 42 },
+            } as any),
+        ).toBeNull();
+        expect(
+            getAiSearchDescription({ description: 'text' } as any),
+        ).toBeNull();
+        expect(getAiSearchDescription(undefined)).toBeNull();
+        expect(
+            getAiSearchDescription({ description: { fr: 'Texte', en: '' } }),
+        ).toEqual({ fr: 'Texte' });
+    });
+
+    it('cuts a text to 500 characters', () => {
+        expect(
+            getAiSearchDescription({ description: { fr: 'a'.repeat(600) } })
+                ?.fr,
+        ).toHaveLength(500);
     });
 });

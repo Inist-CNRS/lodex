@@ -16,3 +16,6 @@ export const BESIDE_DISCUSSION_QUERY = `(min-width: ${COLUMN_WIDTH + DISCUSSIONS
 
 // a screen wide enough for the column of the discussions beside the discussion
 export const NAV_BESIDE_DISCUSSION_QUERY = `(min-width: ${COLUMN_WIDTH + DISCUSSIONS_NAV_WIDTH}px)`;
+
+// the passage from an empty screen to the discussion
+export const MOTION = '300ms ease-out';

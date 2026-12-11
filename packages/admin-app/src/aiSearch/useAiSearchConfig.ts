@@ -51,7 +51,8 @@ export function useAiSearchConfig() {
     });
 
     const mutation = useMutation({
-        mutationFn: async (next: AiSearchConfig) => {
+        // the settings changed: the others are kept as stored
+        mutationFn: async (change: Partial<AiSearchConfig>) => {
             // re-read the stored config: the PUT replaces the whole document
             const { response: stored, error: readError } =
                 await getConfigTenant();
@@ -59,6 +60,19 @@ export function useAiSearchConfig() {
                 throw readError;
             }
             const wasEnabled = !!stored.aiSearch?.enabled;
+            const next: AiSearchConfig = {
+                enabled: false,
+                precomputedName: null,
+                ...stored.aiSearch,
+                ...change,
+            };
+            // per language: the other one may have been saved meanwhile
+            if (change.description) {
+                next.description = {
+                    ...stored.aiSearch?.description,
+                    ...change.description,
+                };
+            }
             const updated = { ...stored, aiSearch: next };
             // the menu item is only added when the AI search is turned on
             if (next.enabled && !wasEnabled) {
