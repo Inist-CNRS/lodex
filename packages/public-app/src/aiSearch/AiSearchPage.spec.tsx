@@ -15,7 +15,8 @@ import { legacy_createStore as createStore } from 'redux';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import fetch from '@lodex/frontend-common/fetch/fetch';
 import downloadFile from '@lodex/frontend-common/utils/downloadFile';
-import { AiSearchPage } from './AiSearchPage';
+import { AiSearchPage, HIGHLIGHT_DURATION_MS } from './AiSearchPage';
+import { FOUND_HIGHLIGHT_NAME } from './foundHighlight';
 import {
     getDiscussionsStorageKey,
     getStorageKey,
@@ -65,15 +66,21 @@ const setupApi = ({
     get = () => apiError(404),
     post = () => apiError(500),
     del = () => ({ response: null }),
+    search = () => apiError(500),
 }: {
     config?: object;
     get?: Handler;
     post?: Handler;
     del?: Handler;
+    search?: Handler;
 } = {}) => {
     mockFetch.mockImplementation(async (request: any) => {
         if (request.url === '/api/ai-search/config') {
             return { response: config };
+        }
+        // the messages of the discussions, for their search
+        if (request.url === '/api/ai-search/discussions') {
+            return search(request);
         }
         if (request.method === 'POST') {
             return post(request);
@@ -1247,6 +1254,264 @@ describe('AiSearchPage', () => {
             expect(
                 await screen.findByText('ai_search_welcome_greeting'),
             ).toBeVisible();
+        });
+
+        describe('a message found by the search', () => {
+            const byId: Record<string, object[]> = {
+                d1: [userMessage, doneMessage],
+                d2: [d2Message, d2Answer],
+            };
+            // the elements scrolled into view, in order
+            let scrolled: Element[] = [];
+            // a POST of the search answering with these discussions
+            const searchApi =
+                (messagesById: Record<string, object[]>): Handler =>
+                (request) => ({
+                    response: {
+                        discussions: JSON.parse(request.body).ids.map(
+                            (id: string) => ({
+                                discussionId: id,
+                                messages: messagesById[id],
+                            }),
+                        ),
+                    },
+                });
+            // asked in d1 from another tab, after this page loaded d1
+            const otherTabMessage = {
+                ...userMessage,
+                id: 'm5',
+                content: 'Pluto?',
+            };
+
+            beforeEach(() => {
+                scrolled = [];
+                Element.prototype.scrollIntoView = jest.fn(function (
+                    this: Element,
+                ) {
+                    scrolled.push(this);
+                });
+                storeDiscussions([
+                    d1,
+                    entry('d2', 'Saturn?', '2026-12-04T00:00:00.000Z'),
+                ]);
+                window.localStorage.setItem(getStorageKey(), 'd1');
+                setupApi({
+                    get: discussionsApi(byId),
+                    search: searchApi(byId),
+                });
+            });
+            afterEach(() => {
+                // @ts-expect-error jsdom has none
+                delete Element.prototype.scrollIntoView;
+            });
+
+            const message = (id: string) =>
+                document.querySelector(`[data-message-id="${id}"]`);
+
+            const searchAndChoose = async (query: string) => {
+                await userEvent.click(
+                    screen.getByRole('button', {
+                        name: 'ai_search_search',
+                    }),
+                );
+                const dialog = screen.getByRole('dialog', {
+                    name: 'ai_search_search_discussions',
+                });
+                await userEvent.type(
+                    within(dialog).getByRole('textbox', {
+                        name: 'ai_search_search_placeholder',
+                    }),
+                    query,
+                );
+                const [result] = await within(dialog).findAllByRole('button');
+                await userEvent.click(result);
+            };
+
+            it('opens the discussion found by the search at its message', async () => {
+                renderPage();
+                await screen.findByText('The answer');
+
+                await searchAndChoose('rings');
+
+                expect(await screen.findByText('Its rings')).toBeVisible();
+                expect(await row('Saturn?')).toHaveAttribute(
+                    'aria-current',
+                    'page',
+                );
+                await waitFor(() =>
+                    expect(message('m4')).toHaveAttribute(
+                        'data-highlighted',
+                        'true',
+                    ),
+                );
+                // the word found, not the top of a long answer
+                const target = scrolled[scrolled.length - 1];
+                expect(message('m4')).toContainElement(target as HTMLElement);
+                expect(target).not.toBe(message('m4'));
+                expect(target).toHaveTextContent(/rings/i);
+                expect(
+                    Element.prototype.scrollIntoView,
+                ).toHaveBeenLastCalledWith(
+                    expect.objectContaining({ block: 'center' }),
+                );
+            });
+
+            it('highlights the words searched in the message', async () => {
+                const registry = new Map<string, { ranges: Range[] }>();
+                (globalThis as any).Highlight = class {
+                    ranges: Range[];
+                    constructor(...ranges: Range[]) {
+                        this.ranges = ranges;
+                    }
+                };
+                const css = (globalThis as any).CSS;
+                (globalThis as any).CSS = { ...css, highlights: registry };
+                try {
+                    renderPage();
+                    await screen.findByText('The answer');
+
+                    await searchAndChoose('rings');
+
+                    await waitFor(() =>
+                        expect(
+                            registry
+                                .get(FOUND_HIGHLIGHT_NAME)
+                                ?.ranges.map(String),
+                        ).toEqual(['rings']),
+                    );
+                } finally {
+                    delete (globalThis as any).Highlight;
+                    (globalThis as any).CSS = css;
+                }
+            });
+
+            it(
+                'removes the highlight after a few seconds',
+                async () => {
+                    renderPage();
+                    await screen.findByText('The answer');
+
+                    await searchAndChoose('rings');
+                    await waitFor(() =>
+                        expect(message('m4')).toHaveAttribute(
+                            'data-highlighted',
+                            'true',
+                        ),
+                    );
+
+                    await waitFor(
+                        () =>
+                            expect(message('m4')).not.toHaveAttribute(
+                                'data-highlighted',
+                            ),
+                        { timeout: HIGHLIGHT_DURATION_MS + 1000 },
+                    );
+                },
+                HIGHLIGHT_DURATION_MS + 5000,
+            );
+
+            it('scrolls to a message of the discussion already open', async () => {
+                renderPage();
+                await screen.findByText('The answer');
+                const gets = calls('GET').length;
+
+                await searchAndChoose('answer');
+
+                await waitFor(() =>
+                    expect(message('m2')).toHaveAttribute(
+                        'data-highlighted',
+                        'true',
+                    ),
+                );
+                expect(message('m2')).toContainElement(
+                    scrolled[scrolled.length - 1] as HTMLElement,
+                );
+                expect(
+                    Element.prototype.scrollIntoView,
+                ).toHaveBeenLastCalledWith(
+                    expect.objectContaining({ block: 'center' }),
+                );
+                expect(calls('GET')).toHaveLength(gets);
+            });
+
+            it('reloads the discussion already open for a message it does not show yet', async () => {
+                renderPage();
+                await screen.findByText('The answer');
+                const later = {
+                    ...byId,
+                    d1: [userMessage, doneMessage, otherTabMessage],
+                };
+                setupApi({
+                    get: discussionsApi(later),
+                    search: searchApi(later),
+                });
+
+                await searchAndChoose('pluto');
+
+                await waitFor(() =>
+                    expect(message('m5')).toHaveAttribute(
+                        'data-highlighted',
+                        'true',
+                    ),
+                );
+                expect(message('m5')).toContainElement(
+                    scrolled[scrolled.length - 1] as HTMLElement,
+                );
+            });
+
+            it('gives up a message its discussion does not have, without jumping to it later', async () => {
+                renderPage();
+                await screen.findByText('The answer');
+                // the search knows m5, the discussion reloaded does not
+                setupApi({
+                    get: discussionsApi(byId),
+                    search: searchApi({
+                        ...byId,
+                        d1: [userMessage, doneMessage, otherTabMessage],
+                    }),
+                });
+                const gets = calls('GET').length;
+                await searchAndChoose('pluto');
+                await waitFor(() =>
+                    expect(calls('GET').length).toBeGreaterThan(gets),
+                );
+
+                // m5 shows up later, with the answer to a new question
+                const question = { ...userMessage, id: 'm6', content: 'More?' };
+                const answer = { ...doneMessage, id: 'm7', content: 'More.' };
+                setupApi({
+                    get: discussionsApi({
+                        ...byId,
+                        d1: [
+                            userMessage,
+                            doneMessage,
+                            otherTabMessage,
+                            question,
+                            answer,
+                        ],
+                    }),
+                    post: () => ({
+                        response: {
+                            discussionId: 'd1',
+                            messages: [
+                                question,
+                                { ...pendingMessage, id: 'm7' },
+                            ],
+                        },
+                    }),
+                });
+                await userEvent.type(
+                    screen.getByPlaceholderText(
+                        'ai_search_follow_up_placeholder',
+                    ),
+                    'More?{Enter}',
+                );
+
+                expect(await screen.findByText('More.')).toBeVisible();
+                expect(message('m5')).toBeInTheDocument();
+                expect(message('m5')).not.toHaveAttribute('data-highlighted');
+                expect(scrolled).not.toContain(message('m5'));
+            });
         });
 
         it('forgets a discussion of the list that does not exist anymore', async () => {
