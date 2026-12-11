@@ -66,6 +66,13 @@ export function useAiSearchConfig() {
                 ...stored.aiSearch,
                 ...change,
             };
+            // per language: the other one may have been saved meanwhile
+            if (change.description) {
+                next.description = {
+                    ...stored.aiSearch?.description,
+                    ...change.description,
+                };
+            }
             const updated = { ...stored, aiSearch: next };
             // the menu item is only added when the AI search is turned on
             if (next.enabled && !wasEnabled) {

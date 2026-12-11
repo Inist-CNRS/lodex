@@ -310,6 +310,83 @@ describe('AiSearchConfigPage', () => {
             expect(saveButton()).toBeDisabled();
         });
 
+        it('keeps the other language saved meanwhile by another admin', async () => {
+            setup(withTexts());
+            const field = await screen.findByLabelText(
+                'ai_search_description_fr',
+            );
+            await waitFor(() => expect(saveButton()).toBeDisabled());
+            // another admin saved the English text after the page was loaded
+            (getConfigTenant as jest.Mock).mockResolvedValue({
+                response: stored(
+                    {
+                        enabled: true,
+                        precomputedName: 'vector',
+                        description: { fr: 'Ancien', en: 'Scope B' },
+                    },
+                    [],
+                ),
+            });
+            fireEvent.change(field, { target: { value: 'Nouveau' } });
+            await save();
+            expect(
+                (updateConfigTenant as jest.Mock).mock.calls[0][0].aiSearch
+                    .description,
+            ).toEqual({ fr: 'Nouveau', en: 'Scope B' });
+        });
+
+        it('does not save a setting put back to its stored value', async () => {
+            setup(
+                withTexts(),
+                Promise.resolve({
+                    response: [
+                        {
+                            name: 'vector',
+                            webServiceUrl: 'ezs:/precomputed/vectors',
+                        },
+                        {
+                            name: 'vector2',
+                            webServiceUrl: 'ezs:/precomputed/vectors',
+                        },
+                    ],
+                }),
+            );
+            const field = await screen.findByLabelText(
+                'ai_search_description_fr',
+            );
+            await waitFor(() => expect(saveButton()).toBeDisabled());
+            const pick = async (name: string) => {
+                fireEvent.mouseDown(screen.getByRole('combobox'));
+                fireEvent.click(
+                    await within(await screen.findByRole('listbox')).findByText(
+                        name,
+                    ),
+                );
+            };
+            await pick('vector2');
+            await pick('vector');
+            fireEvent.change(field, { target: { value: 'Nouveau' } });
+            // another admin chose another precomputed after the page was loaded
+            (getConfigTenant as jest.Mock).mockResolvedValue({
+                response: stored(
+                    {
+                        enabled: true,
+                        precomputedName: 'vector2',
+                        description: { fr: 'Ancien', en: '' },
+                    },
+                    [],
+                ),
+            });
+            await save();
+            expect(
+                (updateConfigTenant as jest.Mock).mock.calls[0][0].aiSearch,
+            ).toEqual({
+                enabled: true,
+                precomputedName: 'vector2',
+                description: { fr: 'Nouveau', en: '' },
+            });
+        });
+
         it('hides the scope texts when the AI search is off', async () => {
             setup(withTexts(false));
             await screen.findByRole('checkbox');

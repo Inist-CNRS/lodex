@@ -20,10 +20,18 @@ import {
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { useAiSearchConfig } from './useAiSearchConfig';
 
+type Language = (typeof AI_SEARCH_DESCRIPTION_LANGUAGES)[number];
+
 type Settings = {
     enabled: boolean;
     precomputedName: string;
-    description: { fr: string; en: string };
+    description: Record<Language, string>;
+};
+
+// the settings changed by the admin; a language of the description is one
+// setting, so that the other one stays as stored
+type Edits = Partial<Omit<Settings, 'description'>> & {
+    description?: Partial<Record<Language, string>>;
 };
 
 const toSettings = (config: AiSearchConfig | undefined): Settings => ({
@@ -35,13 +43,28 @@ const toSettings = (config: AiSearchConfig | undefined): Settings => ({
     },
 });
 
-const isChanged = (settings: Settings, stored: Settings) =>
-    settings.enabled !== stored.enabled ||
-    settings.precomputedName !== stored.precomputedName ||
-    AI_SEARCH_DESCRIPTION_LANGUAGES.some(
-        (language) =>
-            settings.description[language] !== stored.description[language],
+// what differs from the loaded config: a setting put back to its value is not
+// saved, so it does not undo what another admin saved meanwhile
+const toChange = (
+    settings: Settings,
+    stored: Settings,
+): Partial<AiSearchConfig> => {
+    const description = Object.fromEntries(
+        AI_SEARCH_DESCRIPTION_LANGUAGES.filter(
+            (language) =>
+                settings.description[language] !== stored.description[language],
+        ).map((language) => [language, settings.description[language]]),
     );
+    return {
+        ...(settings.enabled !== stored.enabled && {
+            enabled: settings.enabled,
+        }),
+        ...(settings.precomputedName !== stored.precomputedName && {
+            precomputedName: settings.precomputedName || null,
+        }),
+        ...(Object.keys(description).length > 0 && { description }),
+    };
+};
 
 export const AiSearchConfigPage = () => {
     const { translate } = useTranslate();
@@ -52,23 +75,21 @@ export const AiSearchConfigPage = () => {
     const disabled = isSaving || isLoading;
 
     const stored = toSettings(config);
-    // the settings changed and not saved yet: only those are saved, the
-    // others stay as stored, even stored meanwhile by another admin
-    const [edits, setEdits] = useState<Partial<Settings>>({});
-    const settings = { ...stored, ...edits };
-    const edit = (change: Partial<Settings>) =>
-        setEdits({ ...edits, ...change });
+    const [edits, setEdits] = useState<Edits>({});
+    const settings: Settings = {
+        ...stored,
+        ...edits,
+        description: { ...stored.description, ...edits.description },
+    };
+    const edit = (change: Edits) =>
+        setEdits({
+            ...edits,
+            ...change,
+            description: { ...edits.description, ...change.description },
+        });
+    const change = toChange(settings, stored);
 
-    const handleSave = () =>
-        save(
-            {
-                ...edits,
-                ...('precomputedName' in edits && {
-                    precomputedName: edits.precomputedName || null,
-                }),
-            },
-            { onSuccess: () => setEdits({}) },
-        );
+    const handleSave = () => save(change, { onSuccess: () => setEdits({}) });
 
     return (
         <Box sx={{ p: 2, maxWidth: 500 }}>
@@ -135,7 +156,6 @@ export const AiSearchConfigPage = () => {
                                 onChange={(event) =>
                                     edit({
                                         description: {
-                                            ...settings.description,
                                             [language]: event.target.value,
                                         },
                                     })
@@ -162,7 +182,7 @@ export const AiSearchConfigPage = () => {
             <Box sx={{ mt: 3 }}>
                 <Button
                     variant="contained"
-                    disabled={disabled || !isChanged(settings, stored)}
+                    disabled={disabled || Object.keys(change).length === 0}
                     onClick={handleSave}
                 >
                     {translate('save')}
