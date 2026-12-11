@@ -14,6 +14,10 @@ export type AiSearchConfig = {
 
 export const AI_SEARCH_DESCRIPTION_MAX_LENGTH = 500;
 
+// the most discussion ids one search request takes: the browser splits its
+// list in batches of this size
+export const AI_SEARCH_MAX_DISCUSSION_IDS = 200;
+
 export const AI_SEARCH_MENU_ROLE = 'ai-search';
 
 /**

@@ -3,6 +3,7 @@ import Koa from 'koa';
 import koaBodyParser from 'koa-bodyparser';
 import route from 'koa-route';
 import {
+    AI_SEARCH_MAX_DISCUSSION_IDS,
     getAiSearchDescription,
     getAiSearchPrecomputedName,
     isAiSearchAvailable,
@@ -265,6 +266,35 @@ export const deleteDiscussion = async (ctx: any, discussionId: string) => {
     ctx.status = (await repository.delete(discussionId)) ? 204 : 404;
 };
 
+const isDiscussionIds = (ids: unknown): ids is string[] =>
+    Array.isArray(ids) &&
+    ids.length <= AI_SEARCH_MAX_DISCUSSION_IDS &&
+    ids.every((id) => typeof id === 'string' && id !== '');
+
+// The ids are secrets: they come in the body, never in the URL, and are not
+// logged. Ids of discussions that do not exist are skipped.
+export const postDiscussions = async (ctx: any) => {
+    const repository: AiSearchDiscussionRepository = ctx.aiSearchDiscussion;
+    const { ids } = ctx.request.body ?? {};
+
+    if (!getPrecomputedName(ctx)) {
+        return refuse(ctx, 400, 'ai_search_disabled');
+    }
+    // only strings: an object would be a MongoDB query
+    if (!isDiscussionIds(ids)) {
+        return refuse(ctx, 400, 'ai_search_invalid_ids');
+    }
+
+    const discussions = await repository.findByIds(ids);
+    ctx.status = 200;
+    ctx.body = {
+        discussions: discussions.map(({ _id, messages }) => ({
+            discussionId: _id,
+            messages,
+        })),
+    };
+};
+
 const handleErrors = async (ctx: any, next: any) => {
     try {
         await next();
@@ -290,5 +320,6 @@ app.use(route.get('/:discussionId', getDiscussion));
 app.use(route.delete('/:discussionId', deleteDiscussion));
 app.use(koaBodyParser({ enableTypes: ['json'], jsonLimit: '32kb' }));
 app.use(route.post('/messages', postMessage));
+app.use(route.post('/discussions', postDiscussions));
 
 export default app;
