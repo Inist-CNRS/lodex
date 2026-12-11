@@ -247,6 +247,7 @@ export const ClearDialogComponent = (props: ClearDialogComponentProps) => {
                                         )}
                                     </Link>
                                 )}
+                                .
                             </p>
                         )}
                     </>
