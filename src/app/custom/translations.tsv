@@ -978,6 +978,8 @@
 "r-count-distinct-by_description"	"Counts the number of distinct values in the selected field."	"Compte le nombre de valeurs distinctes dans le champ sélectionné."
 "r-cross-by_title"	"cross-by"	"cross-by"
 "r-cross-by_description"	"Crosses items for 2 fields and counts the number of occurrences of each cross."	"Croise les valeurs de 2 champs et compte le nombre d’occurences de chaque association."
+"r-cross-by-v2_title"	"cross-by-v2"	"cross-by-v2"
+"r-cross-by-v2_description"	"Crosses items from two fields and counts the occurrences of each combination using MongoDB aggregation."	"Croise les valeurs de deux champs et compte le nombre d’occurrences de chaque association à l’aide d’une agrégation MongoDB."
 "r-distance-with_title"	"distance-with"	"distance-with"
 "r-distance-with_description"	"Compare 2 resources by calculating a global similarity % as well as for each field given as argument (used for the parallel coordinate diagram)."	"Compare 2 ressources en calculant un % de similarité global ainsi que pour chaque champ donné en argument (utilisé pour le diagramme en coordonnées parallèles)."
 "r-decompose-by_title"	"decompose-by"	"decompose-by"
