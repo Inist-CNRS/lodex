@@ -2,7 +2,7 @@ import { PointerEventsCheckLevel } from '@testing-library/user-event';
 import { render, userEvent as userEventLib } from '../test-utils';
 import type { ReactElement } from 'react';
 import { screen, waitFor, within } from '@testing-library/react';
-import type { CatalogModel } from '@lodex/common';
+import { catalogModelSchema, type CatalogModel } from '@lodex/common';
 import { useGenerateSite } from './useGenerateSite';
 import { useSiteGeneration } from '../siteGeneration/useSiteGeneration';
 import { SiteWizard } from './SiteWizard';
@@ -74,7 +74,28 @@ const models: CatalogModel[] = [
         loader: 'zip',
         importTypes: ['file'],
     },
+    {
+        id: 'g',
+        url: 'http://g.tar',
+        loader: 'lg',
+        importTypes: ['file', 'url', 'text'],
+        launchOrder: [
+            { name: 'ai', type: 'precomputed', position: 1, aiSearch: true },
+        ],
+    },
+    // no automatic launch: no AI search, its step is not launched
+    catalogModelSchema.parse({
+        id: 'h',
+        url: 'http://h.tar',
+        loader: 'lh',
+        importTypes: ['file', 'url', 'text'],
+        launchEnrichments: false,
+        launchOrder: [
+            { name: 'ai', type: 'precomputed', position: 1, aiSearch: true },
+        ],
+    }),
 ];
+const aiSearchModel = models[6];
 
 const themes = [
     {
@@ -587,6 +608,7 @@ describe('SiteWizard', () => {
                 siteDescription: '',
                 theme: 'nougat',
                 autoPublish: true,
+                aiSearch: false,
             },
         );
     });
@@ -622,6 +644,7 @@ describe('SiteWizard', () => {
                 siteDescription: '',
                 theme: 'default',
                 autoPublish: true,
+                aiSearch: false,
             },
         );
     });
@@ -689,6 +712,7 @@ describe('SiteWizard', () => {
                 siteDescription: 'About my site',
                 theme: 'nougat',
                 autoPublish: true,
+                aiSearch: false,
             },
         );
         await userEvent.click(button('site_wizard_generate'));
@@ -1082,6 +1106,184 @@ describe('SiteWizard', () => {
         expect(generate).toHaveBeenCalledTimes(1);
     });
 
+    describe('with a model offering the AI search', () => {
+        const aiSearchSwitch = () =>
+            screen.getByRole('checkbox', {
+                name: 'site_wizard_ai_search_switch',
+                hidden: true,
+            });
+        const goToAiSearchStep = async () => {
+            await goToPersonalizationStep('mc_g_title');
+            await userEvent.click(button('site_wizard_next'));
+        };
+        const stepLabels = () =>
+            screen
+                .getAllByRole('listitem')
+                .map(({ textContent }) => textContent);
+
+        it('asks for the AI search between the personalization and the publication, switched on', async () => {
+            await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+            await goToAiSearchStep();
+            const labels = stepLabels();
+            expect(labels).toHaveLength(5);
+            expect(labels[2]).toContain('site_wizard_step_personalization');
+            expect(labels[3]).toContain('site_wizard_ai_search_title');
+            expect(labels[4]).toContain('site_wizard_publish_title');
+            expect(
+                screen.getByText('site_wizard_step_of+{"index":4,"total":5}'),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByRole('heading', {
+                    level: 1,
+                    name: 'site_wizard_ai_search_title',
+                }),
+            ).toBeInTheDocument();
+            expect(aiSearchSwitch()).toBeChecked();
+            expect(button('site_wizard_next')).toBeEnabled();
+            await userEvent.click(button('site_wizard_next'));
+            expect(
+                screen.getByText('site_wizard_step_of+{"index":5,"total":5}'),
+            ).toBeInTheDocument();
+        });
+
+        it('generates the site with the AI search', async () => {
+            await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+            await goToAiSearchStep();
+            await generateSite();
+            expect(generate).toHaveBeenCalledWith(
+                aiSearchModel,
+                { type: 'url', url: 'https://x' },
+                expect.objectContaining({ aiSearch: true }),
+            );
+        });
+
+        it('generates the site without the AI search once switched off', async () => {
+            await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+            await goToAiSearchStep();
+            await userEvent.click(aiSearchSwitch());
+            await generateSite();
+            expect(generate).toHaveBeenCalledWith(
+                aiSearchModel,
+                { type: 'url', url: 'https://x' },
+                expect.objectContaining({ aiSearch: false }),
+            );
+        });
+
+        it('switches the AI search on again when another model is chosen', async () => {
+            await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+            await goToAiSearchStep();
+            await userEvent.click(aiSearchSwitch());
+            for (let step = 0; step < 3; step++) {
+                await userEvent.click(button('site_wizard_previous'));
+            }
+            await selectModel('mc_a_title');
+            await goToAiSearchStep();
+            expect(aiSearchSwitch()).toBeChecked();
+        });
+
+        it('recaps the AI search, with a link back to its step', async () => {
+            await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+            await goToAiSearchStep();
+            await userEvent.click(button('site_wizard_next'));
+            const row = within(screen.getByRole('complementary')).getByText(
+                'site_recap_ai_search',
+            ).parentElement!;
+            expect(within(row).getByText('yes')).toBeInTheDocument();
+            await userEvent.click(
+                within(row).getByRole('button', {
+                    name: 'site_wizard_edit',
+                    hidden: true,
+                }),
+            );
+            expect(
+                screen.getByRole('heading', {
+                    level: 1,
+                    name: 'site_wizard_ai_search_title',
+                }),
+            ).toBeInTheDocument();
+        });
+
+        it('switches the AI search on when a draft remembered before it is restored', () => {
+            const { aiSearch: _, ...olderChoices } = {
+                modelId: 'g',
+                tab: 'url' as const,
+                url: 'https://x',
+                text: '',
+                fileNames: [],
+                siteName: '',
+                siteDescription: '',
+                theme: '',
+                autoPublish: true,
+                aiSearch: false,
+            };
+            rememberWizardDraft({ index: 3, choices: olderChoices });
+            render(<SiteWizard onLeave={jest.fn()} />);
+            expect(aiSearchSwitch()).toBeChecked();
+        });
+    });
+
+    describe('with a model not offering the AI search', () => {
+        it.each(['mc_a_title', 'mc_h_title'])(
+            'goes from the personalization to the publication, without the AI search (%s)',
+            async (title) => {
+                await renderStarted(<SiteWizard onLeave={jest.fn()} />);
+                await goToPersonalizationStep(title);
+                expect(screen.getAllByRole('listitem')).toHaveLength(4);
+                await userEvent.click(button('site_wizard_next'));
+                expect(
+                    screen.getByRole('heading', {
+                        level: 1,
+                        name: 'site_wizard_publish_title',
+                    }),
+                ).toBeInTheDocument();
+                expect(
+                    within(screen.getByRole('complementary')).queryByText(
+                        'site_recap_ai_search',
+                    ),
+                ).not.toBeInTheDocument();
+                await userEvent.click(button('site_wizard_generate'));
+                expect(generate).toHaveBeenCalledWith(
+                    expect.anything(),
+                    expect.anything(),
+                    expect.objectContaining({ aiSearch: false }),
+                );
+            },
+        );
+
+        it.each([3, 4])(
+            'restores on the publication a draft left on step %s by a model that no longer offers it',
+            (index) => {
+                rememberWizardDraft({
+                    index,
+                    choices: {
+                        modelId: 'h',
+                        tab: 'url',
+                        url: 'https://x',
+                        text: '',
+                        fileNames: [],
+                        siteName: '',
+                        siteDescription: '',
+                        theme: '',
+                        autoPublish: true,
+                        aiSearch: true,
+                    },
+                });
+                render(<SiteWizard onLeave={jest.fn()} />);
+                expect(
+                    screen.getByText(
+                        'site_wizard_step_of+{"index":4,"total":4}',
+                    ),
+                ).toBeInTheDocument();
+                expect(
+                    screen.getByRole('heading', {
+                        level: 1,
+                        name: 'site_wizard_publish_title',
+                    }),
+                ).toBeInTheDocument();
+            },
+        );
+    });
+
     describe('while its generation runs', () => {
         const running = {
             status: 'running',
@@ -1266,6 +1468,7 @@ describe('SiteWizard', () => {
                 siteDescription: '',
                 theme: 'default',
                 autoPublish: true,
+                aiSearch: true,
             });
         });
 
@@ -1318,6 +1521,7 @@ describe('SiteWizard', () => {
                     siteDescription: 'About it',
                     theme: 'nougat',
                     autoPublish: true,
+                    aiSearch: false,
                 },
             );
         });
