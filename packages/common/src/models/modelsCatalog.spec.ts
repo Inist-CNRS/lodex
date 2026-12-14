@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { catalogModelSchema } from './modelCatalog';
+import tar from 'tar-stream';
+import { isVectorPrecomputed } from '../aiSearch';
+import { catalogModelSchema, offersAiSearch } from './modelCatalog';
 
 const MODELS_DIR = path.resolve(__dirname, '../../../../src/app/custom/models');
 const CATALOG_PATH = path.join(MODELS_DIR, 'models-catalog.json');
@@ -32,5 +34,164 @@ describe('models catalog', () => {
                 const file = url.slice(REPO_MODELS_URL.length);
                 expect(fs.existsSync(path.join(MODELS_DIR, file))).toBe(true);
             });
+    });
+
+    // The vectors precomputed of a model is the only one the AI search can
+    // search: the catalog flags it with "aiSearch": true, for the wizard to
+    // offer the AI search. A missing flag would silently drop it.
+    it('should flag the vectors precomputed of each archive, and only it', async () => {
+        const steps = catalog
+            .filter(
+                ({ url }: { url: string }) =>
+                    url.startsWith(REPO_MODELS_URL) && url.endsWith('.tar'),
+            )
+            .map(
+                async ({
+                    id,
+                    url,
+                    launchOrder = [],
+                }: {
+                    id: string;
+                    url: string;
+                    launchOrder?: LaunchStep[];
+                }) => {
+                    const vectors = await readVectorPrecomputedNames(
+                        path.join(
+                            MODELS_DIR,
+                            url.slice(REPO_MODELS_URL.length),
+                        ),
+                    );
+                    return launchOrder
+                        .filter(({ type }) => type === 'precomputed')
+                        .map(({ name, aiSearch }) => ({
+                            model: id,
+                            step: name,
+                            flagged: aiSearch === true,
+                            vectors: vectors.has(name),
+                        }));
+                },
+            );
+
+        const mismatches = (await Promise.all(steps))
+            .flat()
+            .filter(({ flagged, vectors }) => flagged !== vectors);
+
+        expect(mismatches).toEqual([]);
+    });
+});
+
+type LaunchStep = { name: string; type: string; aiSearch?: unknown };
+
+// Names of the precomputed of a model archive that run the vectors script
+const readVectorPrecomputedNames = (file: string) =>
+    new Promise<Set<string>>((resolve, reject) => {
+        const names = new Set<string>();
+        const extract = tar.extract();
+        extract.on('entry', (header, stream, next) => {
+            if (!/^dataset\/precomputed\/[^/]+\.json$/.test(header.name)) {
+                stream.on('end', next).resume();
+                return;
+            }
+            const chunks: Buffer[] = [];
+            stream.on('data', (chunk: Buffer) => chunks.push(chunk));
+            stream.on('end', () => {
+                const precomputed = JSON.parse(
+                    Buffer.concat(chunks).toString('utf8'),
+                );
+                if (isVectorPrecomputed(precomputed)) {
+                    names.add(precomputed.name);
+                }
+                next();
+            });
+        });
+        extract.on('finish', () => resolve(names));
+        extract.on('error', reject);
+        fs.createReadStream(file).on('error', reject).pipe(extract);
+    });
+
+describe('catalog model AI search step', () => {
+    const validModel = {
+        id: 'demo',
+        url: 'https://example.org/demo.tar',
+        loader: 'csv',
+        importTypes: ['file'],
+    };
+    const enrichment = { name: 'e', type: 'enrichment', position: 1 };
+    const vectors = {
+        name: 'Recherche IA',
+        type: 'precomputed',
+        position: 2,
+        aiSearch: true,
+    };
+
+    it('keeps the flag of a single precomputed step', () => {
+        const parsed = catalogModelSchema.parse({
+            ...validModel,
+            launchOrder: [enrichment, vectors],
+        });
+        expect(parsed.launchOrder).toEqual([enrichment, vectors]);
+        expect(offersAiSearch(parsed)).toBe(true);
+    });
+
+    it.each([
+        [
+            'an enrichment',
+            [
+                { ...enrichment, aiSearch: true },
+                { ...vectors, aiSearch: false },
+            ],
+        ],
+        ['two steps', [vectors, { ...vectors, name: 'other', position: 3 }]],
+    ])('drops the flags on %s but keeps the model', (_, launchOrder) => {
+        const result = catalogModelSchema.safeParse({
+            ...validModel,
+            launchOrder,
+        });
+        expect(result.success).toBe(true);
+        expect(
+            result.data?.launchOrder?.some((step) => 'aiSearch' in step),
+        ).toBe(false);
+        expect(offersAiSearch(result.data)).toBe(false);
+    });
+
+    it('keeps a single flag next to steps flagged false', () => {
+        const parsed = catalogModelSchema.parse({
+            ...validModel,
+            launchOrder: [{ ...enrichment, aiSearch: false }, vectors],
+        });
+        expect(parsed.launchOrder).toEqual([enrichment, vectors]);
+        expect(offersAiSearch(parsed)).toBe(true);
+    });
+
+    it.each(['true', 1, null])(
+        'ignores a flag that is not a boolean but keeps the model: %j',
+        (aiSearch) => {
+            const result = catalogModelSchema.safeParse({
+                ...validModel,
+                launchOrder: [{ ...vectors, aiSearch }],
+            });
+            expect(result.success).toBe(true);
+            expect(offersAiSearch(result.data)).toBe(false);
+        },
+    );
+
+    it('offers no AI search when launchEnrichments is false', () => {
+        const parsed = catalogModelSchema.parse({
+            ...validModel,
+            launchEnrichments: false,
+            launchOrder: [vectors],
+        });
+        expect(parsed.launchOrder).toEqual([]);
+        expect(offersAiSearch(parsed)).toBe(false);
+    });
+
+    it('offers no AI search without a flagged step', () => {
+        expect(offersAiSearch(undefined)).toBe(false);
+        expect(offersAiSearch({})).toBe(false);
+        expect(
+            offersAiSearch({
+                launchOrder: [{ name: 'e', type: 'enrichment', position: 1 }],
+            }),
+        ).toBe(false);
     });
 });

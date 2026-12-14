@@ -21,7 +21,21 @@ const launchStepSchema = z.object({
     name: z.string().min(1),
     type: z.enum(MODEL_LAUNCH_STEP_TYPES),
     position: z.number().int().min(1),
+    /** true: the precomputed of the AI search, launched only if asked */
+    aiSearch: z.boolean().optional().catch(undefined),
 });
+
+type LaunchStep = z.infer<typeof launchStepSchema>;
+
+// The AI search flag counts only as a boolean on a single precomputed step:
+// otherwise it is dropped, so that a mistake hides the AI search, not the model
+const keepValidAiSearchFlag = (steps: LaunchStep[]): LaunchStep[] => {
+    const flagged = steps.filter((step) => step.aiSearch);
+    const valid = flagged.length === 1 && flagged[0].type === 'precomputed';
+    return steps.map(({ aiSearch, ...step }) =>
+        valid && aiSearch ? { ...step, aiSearch } : step,
+    );
+};
 
 const hasUniqueEnrichmentPositions = (
     steps: z.infer<typeof launchStepSchema>[],
@@ -50,7 +64,10 @@ const modelSchema = z
             .min(1)
             .refine((types) => new Set(types).size === types.length),
         launchOrder: emptyAsMissing(
-            z.array(launchStepSchema).refine(hasUniqueEnrichmentPositions),
+            z
+                .array(launchStepSchema)
+                .refine(hasUniqueEnrichmentPositions)
+                .transform(keepValidAiSearchFlag),
         ),
         /** false: no enrichment nor precomputation is launched automatically */
         launchEnrichments: emptyAsMissing(z.boolean()),
@@ -104,6 +121,11 @@ export const countLaunchSteps = (
 ): number =>
     model.launchOrder?.filter((step) => step.type === type).length ?? 0;
 
+// the model has the precomputed of an AI search in its launch order
+export const offersAiSearch = (
+    model: Pick<CatalogModel, 'launchOrder'> | undefined,
+): boolean => !!model?.launchOrder?.some((step) => step.aiSearch);
+
 // given in the site wizard, written into the theme settings with the model;
 // the theme replaces the one of the catalog and of the archive
 export const SITE_INFO_KEYS = ['siteName', 'siteDescription', 'theme'] as const;
@@ -113,6 +135,8 @@ export type SiteInfo = {
 } & {
     // publish the site once its generation is over
     autoPublish?: boolean;
+    // add the AI search to the site (the model offers it)
+    aiSearch?: boolean;
 };
 
 export const getModelTitleKey = (id: string) => `mc_${id}_title`;
