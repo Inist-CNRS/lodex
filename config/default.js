@@ -175,6 +175,7 @@ module.exports = {
             'count-by-fields',
             'count-distinct-by',
             'cross-by',
+            'cross-by-v2',
             'decompose-by',
             'distance-with',
             'distinct-alpha-2-alpha3-from',

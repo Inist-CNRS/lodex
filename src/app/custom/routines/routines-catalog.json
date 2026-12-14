@@ -57,6 +57,14 @@
 		]
 	},
 	{
+		"id": "r-cross-by-v2",
+		"url": "/api/run/cross-by-v2/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#cross-by",
+		"recommendedWith": [
+			"All"
+		]
+	},
+	{
 		"id": "r-join-by",
 		"url": "/api/run/join-by/",
 		"doc": "https://github.com/Inist-CNRS/lodex-extended/tree/sub-resources-routine/public/routines",
