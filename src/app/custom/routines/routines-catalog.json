@@ -84,6 +84,15 @@
 		]
 	},
 	{
+		"id": "r-decompose-by-v2",
+		"url": "/api/run/decompose-by-v2/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#decompose-by",
+		"recommendedWith": [
+			"Network",
+			"HeatMap"
+		]
+	},
+	{
 		"id": "r-distinct-ISO3166-1-alpha2-from",
 		"url": "/api/run/distinct-ISO3166-1-alpha2-from/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distinct-iso3166-1-alpha2-from",

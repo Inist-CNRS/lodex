@@ -984,6 +984,8 @@
 "r-distance-with_description"	"Compare 2 resources by calculating a global similarity % as well as for each field given as argument (used for the parallel coordinate diagram)."	"Compare 2 ressources en calculant un % de similarité global ainsi que pour chaque champ donné en argument (utilisé pour le diagramme en coordonnées parallèles)."
 "r-decompose-by_title"	"decompose-by"	"decompose-by"
 "r-decompose-by_description"	"Decomposes the values of a multivalued field and counts the number of co-occurrences between these values."	"Décompose les valeurs d'un champ multivalué et compte le nombre de coocurrences entre ces valeurs."
+"r-decompose-by-v2_title"	"decompose-by-v2"	"decompose-by-v2"
+"r-decompose-by-v2_description"	"Decomposes the values of a multivalued field and counts the number of co-occurrences between these values using MongoDB aggregation."	"Décompose les valeurs d'un champ multivalué et compte le nombre de cooccurrences entre ces valeurs à l'aide des agrégations MongoDB."
 "r-distinct-ISO3166-1-alpha2-from_title"	"distinct-ISO3166-1-alpha2-from"	"distinct-ISO3166-1-alpha2-from"
 "r-distinct-ISO3166-1-alpha2-from_description"	"Transforms the verbalized countries of the represented field into their ISO 2."	"Transforme les pays verbalisés du champ représenté en leurs codes ISO 2."
 "r-distinct-ISO3166-1-alpha3-from_title"	"distinct-ISO3166-1-alpha3-from"	"distinct-ISO3166-1-alpha3-from"

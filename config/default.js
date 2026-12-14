@@ -177,6 +177,7 @@ module.exports = {
             'cross-by',
             'cross-by-v2',
             'decompose-by',
+            'decompose-by-v2',
             'distance-with',
             'distinct-alpha-2-alpha3-from',
             'distinct-alpha-3-alpha2-from',
