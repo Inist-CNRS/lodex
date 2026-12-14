@@ -5,9 +5,9 @@ jest.mock('../catalogModel', () => ({
         models.find((model) => model.id === id) ?? null,
 }));
 
-const mockReadLaunchSteps = jest.fn();
+const mockReadDataAddSteps = jest.fn();
 jest.mock('./wizardGeneration', () => ({
-    readLaunchSteps: (...args: unknown[]) => mockReadLaunchSteps(...args),
+    readDataAddSteps: (...args: unknown[]) => mockReadDataAddSteps(...args),
 }));
 
 const launchOrder = [{ name: 'a', type: 'enrichment', position: 0 }];
@@ -25,7 +25,7 @@ const steps = [{ type: 'enrichment', name: 'a', position: 0 }];
 describe('startDataAddGeneration', () => {
     let ctx: any;
     beforeEach(() => {
-        mockReadLaunchSteps.mockReset().mockResolvedValue(steps);
+        mockReadDataAddSteps.mockReset().mockResolvedValue(steps);
         ctx = {
             catalogModels,
             availableLoaders: ['csv'],
@@ -101,7 +101,7 @@ describe('startDataAddGeneration', () => {
 
     it('gives the launch steps when relaunching', async () => {
         await startDataAddGeneration(ctx, choice, request, 'j');
-        expect(mockReadLaunchSteps).toHaveBeenCalledWith(ctx, launchOrder);
+        expect(mockReadDataAddSteps).toHaveBeenCalledWith(ctx, launchOrder);
         expect(ctx.siteGeneration.startDataAdd).toHaveBeenCalledWith({
             modelId: 'm',
             importJobId: 'j',
@@ -167,7 +167,7 @@ describe('startDataAddGeneration', () => {
             request,
             'j',
         );
-        expect(mockReadLaunchSteps).not.toHaveBeenCalled();
+        expect(mockReadDataAddSteps).not.toHaveBeenCalled();
         expect(ctx.siteGeneration.startDataAdd).toHaveBeenCalledWith({
             modelId: 'm',
             importJobId: 'j',

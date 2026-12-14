@@ -5,7 +5,7 @@ import {
 } from '@lodex/common';
 import { findCatalogModel } from '../catalogModel';
 import { countStepsByType } from './buildLaunchSteps';
-import { readLaunchSteps } from './wizardGeneration';
+import { readDataAddSteps } from './wizardGeneration';
 
 export type DataAddRefusal = {
     status: 409 | 400;
@@ -60,7 +60,7 @@ export const startDataAddGeneration = async (
     }
 
     const steps = choice.relaunch
-        ? await readLaunchSteps(ctx, model.launchOrder)
+        ? await readDataAddSteps(ctx, model.launchOrder)
         : [];
     const generation = await ctx.siteGeneration.startDataAdd({
         modelId: model.id,
