@@ -1,5 +1,152 @@
 /* css presta pour corpus scientifiques */
 /* by Helene Creusot */
+
+/*recup de apprendre*/
+:root {
+    --color-dark-blue: #1a5a71;
+    --color-deep-blue: #2e5974;
+    --color-blue: #458ca5;
+    --color-charcoal: #4a4a4a;
+    --color-muted-blue: #4a728c;
+    --color-blue-grey: #4a7f99;
+    --color-green: #688737;
+    --color-olive: #a1b224;
+    --color-earth-brown: #c97a3d;
+    --color-neutral-grey: #d9d9d9;
+    --color-pale-blue: #ecf3f6;
+    --color-off-white-blue: #f5f8f9;
+}
+/*Explorer et reutiliser*/
+div[class*='blocObjectif'] {
+    border-radius: 0.3125rem;
+    background: #688737;
+    color: #fff;
+}
+div[class*='pavesApplicationFirst'] {
+    border-radius: 0.3125rem;
+    border: 1px solid #458ca5;
+    background: #dae8ed;
+    color: #458ca5;
+}
+div[class*='pavesApplication'] {
+    border-radius: 0.3125rem;
+    border: 1px solid #458ca5;
+    background: rgba(218, 232, 237, 0.5);
+    color: #458ca5;
+}
+.titres {
+    color: #1a5a71;
+    font-family: Montserrat;
+    font-size: 1.75rem;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 110%; /* 1.925rem */
+}
+/*apprendre*/
+div[class*='outilsFirst'] {
+    border-radius: 0.3125rem;
+    background: #688737;
+}
+div[class*='outilsSecond'] {
+    border-radius: 0.3125rem;
+    background: #458ca5;
+}
+div[class*='outilsThird'] {
+    border-radius: 0.3125rem;
+    border: 1px solid #458ca5;
+    background: rgba(218, 232, 237, 0.5);
+}
+.titres {
+    color: #1a5a71;
+    font-family: Montserrat;
+    font-size: 1.75rem;
+    font-style: normal;
+    font-weight: 700;
+    line-height: normal;
+}
+div[class*='blocEntrainement'],
+div[class*='blocReutiliser'] {
+    background: #1a5a71;
+}
+/*explorer*/
+div[class*='blocFocus'] {
+    border-radius: 0.3125rem 0.3125rem 0 0;
+    background: #1a5a71;
+}
+/*ressource*/
+div[class*='infoBiblioTitre'] {
+    color: #688737;
+    font-family: Montserrat;
+    font-size: 1.75rem;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 110%; /* 1.925rem */
+} /*+ titre "Resumé"*/
+
+div[class*='blocInfoBibColDroite'] {
+    background: #f9fbeb;
+}
+div[class*='blocInfoBibColGaucheSSTitres'] {
+    color: #688737;
+    font-family: Montserrat;
+    font-size: 1.25rem;
+    font-style: normal;
+    font-weight: 600;
+    line-height: 110%; /* 1.375rem */
+}
+div[class*='blocInfoBibColGaucheText'] {
+    color: #4a4a4a;
+    font-family: Montserrat;
+    font-size: 1rem;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 161%; /* 1.61rem */
+}
+div[class*='EnrichissementTitre'] {
+    color: #458ca5;
+    font-family: Montserrat;
+    font-size: 1.75rem;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 110%; /* 1.925rem */
+}
+div[class*='EnrichissementEnteteTableau'] {
+    background: #ecf3f6;
+}
+/* sous-ressource */
+div[class*='bloc'] {
+    border-color: #458ca5;
+    border-radius: 0.3125rem;
+    border: 1px solid #458ca5;
+    background: #e7eef0;
+}
+div[class*='bloc'] a {
+    color: #31768f;
+    font-family: 'Open Sans';
+    font-size: 1rem;
+    font-style: normal;
+    font-weight: 600;
+    line-height: 125%; /* 1.25rem */
+}
+/*ssr description titre*/
+div[class*='descriptionTitre'] {
+    color: #1a5a71;
+    font-family: Montserrat;
+    font-size: 1.75rem;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 110%; /* 1.925rem */
+}
+/*titre alignement des ressources externes*/
+div[class*='alignementTitre'] {
+    color: #688737;
+    font-family: Montserrat;
+    font-size: 1.75rem;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 110%; /* 1.925rem */
+}
+
 /*novembre 2026*/
 #content .hero {
     display: flex;
@@ -62,7 +209,7 @@
     font-weight: 600 !important;
     line-height: 120% !important;
     letter-spacing: -1% !important;
-    background-color: #1A5A71 !important;
+    background-color: #1a5a71 !important;
 }
 /* mars 2026 */
 hr {
