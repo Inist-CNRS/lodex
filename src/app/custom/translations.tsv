@@ -59,7 +59,7 @@
 "clear_publish"	"Unpublish"	"Dépublier"
 "clear_dataset"	"Clear database"	"Effacer la base de données"
 "clear_jobs"	"Clear jobs"	"Effacer les tâches de fond"
-"clear_model"	"Clear model"	"Effacer le modèle"
+"clear_model"	"Clear model and theme"	"Effacer le modèle et le thème"
 "sign_out"	"Sign out"	"Déconnexion"
 "back_to_list"	"Back to list"	"Retourner à la liste"
 "back"	"Back"	"Retour"
