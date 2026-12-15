@@ -45,14 +45,24 @@ describe('aiSearch controller', () => {
     let db: any;
     let repository: AiSearchDiscussionRepository;
 
+    const RESUME_FIELD = {
+        name: 'B2m1',
+        label: 'Résumé',
+        display: true,
+        transformers: [{ operation: 'COLUMN' }],
+    };
+    const TEXT_FIELDS = [{ name: 'B2m1', label: 'Résumé' }];
+
     const createContext = ({
         body = {},
         aiSearch = { enabled: true, precomputedName: 'vectors' },
         antispamFilter = { active: false },
+        findFields = async () => [RESUME_FIELD],
     }: {
         body?: any;
         aiSearch?: any;
         antispamFilter?: any;
+        findFields?: () => Promise<object[]>;
     } = {}) => {
         const headers: Record<string, string> = {};
         return {
@@ -61,6 +71,7 @@ describe('aiSearch controller', () => {
             request: { body },
             configTenant: { aiSearch, antispamFilter },
             aiSearchDiscussion: repository,
+            field: { findAll: findFields },
             headers,
             set(name: string, value: string) {
                 headers[name] = value;
@@ -171,6 +182,7 @@ describe('aiSearch controller', () => {
                 precomputedName: 'vectors',
                 question: 'Hello?',
                 history: [],
+                textFields: TEXT_FIELDS,
             });
         });
 
@@ -247,6 +259,23 @@ describe('aiSearch controller', () => {
             expect(ctx.body).toEqual({ error: 'ai_search_discussion_full' });
             expect(runAiSearchRoutine).not.toHaveBeenCalled();
             expect(checkAiSearchRateLimit).not.toHaveBeenCalled();
+        });
+
+        it('stores no question when the fields cannot be read', async () => {
+            const discussion = await repository.create();
+            const ctx = createContext({
+                body: { discussionId: discussion._id, question: 'Hello?' },
+                findFields: async () => {
+                    throw new Error('MongoDB is down');
+                },
+            });
+
+            await expect(postMessage(ctx)).rejects.toThrow('MongoDB is down');
+
+            expect(
+                (await repository.findById(discussion._id))?.messages,
+            ).toEqual([]);
+            expect(runAiSearchRoutine).not.toHaveBeenCalled();
         });
 
         it('accepts a question after a stale pending answer, which expires', async () => {
@@ -386,6 +415,7 @@ describe('aiSearch controller', () => {
                 messageId,
                 question: 'Hello?',
                 history: [],
+                textFields: TEXT_FIELDS,
             });
 
             const discussion = await repository.findById(discussionId);
@@ -422,6 +452,7 @@ describe('aiSearch controller', () => {
                     { role: 'user', content: 'First?' },
                     { role: 'assistant', content: 'First answer' },
                 ],
+                textFields: TEXT_FIELDS,
             });
         });
 
@@ -440,6 +471,7 @@ describe('aiSearch controller', () => {
                     messageId,
                     question: 'Hello?',
                     history: [],
+                    textFields: TEXT_FIELDS,
                 }),
             ).resolves.toBeUndefined();
 
@@ -472,6 +504,7 @@ describe('aiSearch controller', () => {
                     messageId: 'm',
                     question: 'Hello?',
                     history: [],
+                    textFields: TEXT_FIELDS,
                 }),
             ).resolves.toBeUndefined();
             expect(getLogger('test').error).toHaveBeenCalledTimes(2);

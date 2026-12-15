@@ -48,6 +48,7 @@ const input = {
         { role: 'user' as const, content: 'Et Saturne ?' },
         { role: 'assistant' as const, content: 'Une géante gazeuse.' },
     ],
+    textFields: [{ name: 'B2m1', label: 'Résumé' }],
 };
 
 describe('runAiSearchRoutine', () => {
@@ -100,6 +101,7 @@ describe('runAiSearchRoutine', () => {
                 precomputedName: 'vectors',
                 question: 'Quelles sont les caractéristiques de Jupiter ?',
                 history: input.history,
+                textFields: input.textFields,
                 maxSize: 10,
                 connectionStringURI: mongoConnectionString('test'),
             }),

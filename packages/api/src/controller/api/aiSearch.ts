@@ -21,6 +21,10 @@ import {
     runAiSearchRoutine,
 } from '../../services/aiSearch/runAiSearchRoutine';
 import { toRagHistory, type RagTurn } from '../../services/aiSearch/ragHistory';
+import {
+    toAiSearchTextFields,
+    type AiSearchTextField,
+} from '../../services/aiSearch/aiSearchTextFields';
 import getLogger from '../../services/logger';
 import { verifyReCaptchaToken } from './recaptcha';
 
@@ -91,6 +95,7 @@ type ProcessQuestionInput = {
     messageId: string;
     question: string;
     history: RagTurn[];
+    textFields: AiSearchTextField[];
 };
 
 /**
@@ -105,6 +110,7 @@ export const processQuestion = async ({
     messageId,
     question,
     history,
+    textFields,
 }: ProcessQuestionInput): Promise<void> => {
     // the discussion id is its access secret: only the message id is logged
     const logger = getLogger(tenant);
@@ -114,6 +120,7 @@ export const processQuestion = async ({
             precomputedName,
             question,
             history,
+            textFields,
         });
         await repository.completeAnswer(discussionId, messageId, {
             content: result.answer,
@@ -204,6 +211,9 @@ export const postMessage = async (ctx: any) => {
         return refuse(ctx, 429, 'ai_search_too_many_questions');
     }
 
+    // read before the question is stored: a failure leaves no pending answer
+    const textFields = toAiSearchTextFields(await ctx.field.findAll());
+
     const discussion = existing ?? (await repository.create());
 
     // an answer lost by a restarted process must not block the discussion
@@ -240,6 +250,7 @@ export const postMessage = async (ctx: any) => {
         messageId: added.assistant.id,
         question: trimmedQuestion,
         history: toRagHistory(added.previousMessages, maxHistoryTurns),
+        textFields,
     });
 };
 
