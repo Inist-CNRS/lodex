@@ -36,6 +36,11 @@ import {
     updateAiSearchConfig,
 } from '../aiSearch/generationAiSearch';
 import getLogger from '../logger';
+import {
+    hasResourceTitle,
+    RESOURCE_TITLE_REQUIRED,
+    type ResourceTitleContext,
+} from '../resourceTitle';
 import { invalidateRepositories } from '../repositoryMiddleware';
 import { failWizardGeneration, queueModelImport } from './wizardJobs';
 
@@ -63,6 +68,7 @@ export type SiteGenerationContext = LaunchContext & {
         findLast(): Promise<unknown>;
         update(id: unknown, data: unknown): Promise<unknown>;
     };
+    field: ResourceTitleContext['field'];
 };
 
 // The owner of an active generation shows it still runs on each tick of the
@@ -296,6 +302,9 @@ const startPublication = async (
         return false;
     }
     try {
+        if (!(await hasResourceTitle(ctx))) {
+            throw new Error(RESOURCE_TITLE_REQUIRED);
+        }
         await queuePublisher(ctx.tenant, publishJobId);
     } catch (error) {
         await ctx.siteGeneration.transition(publishing, {

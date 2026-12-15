@@ -17,6 +17,7 @@ import {
     queuePublisher,
 } from '../../workers/tools';
 import { MODEL_IMPORTER } from './wizardJobs';
+import { RESOURCE_TITLE_REQUIRED } from '../resourceTitle';
 import { countStepsByType } from './buildLaunchSteps';
 import { queueEnrichment, queuePrecomputed } from '../launchTasks';
 import { invalidateRepositories } from '../repositoryMiddleware';
@@ -212,6 +213,11 @@ describe('siteGeneration service', () => {
             dataSource: { removeAttribute: jest.fn() },
             siteGeneration,
             configTenantCollection,
+            field: {
+                findResourceTitle: jest
+                    .fn()
+                    .mockResolvedValue({ name: 'title', overview: 1 }),
+            },
         } as unknown as SiteGenerationContext;
     });
 
@@ -2003,6 +2009,24 @@ describe('siteGeneration service', () => {
             const current = await siteGeneration.findCurrent();
             expect(current?.status).toBe('error');
             expect(current?.publishError).toBe('redis down');
+        });
+
+        it('ends in error without a resource title, without queuing', async () => {
+            jest.mocked(ctx.field.findResourceTitle).mockResolvedValue(null);
+
+            await expect(runToTheEnd()).rejects.toThrow(
+                RESOURCE_TITLE_REQUIRED,
+            );
+
+            const current = await siteGeneration.findCurrent();
+            expect(current?.status).toBe('error');
+            expect(current?.publishError).toBe(RESOURCE_TITLE_REQUIRED);
+            expect(queuePublisher).not.toHaveBeenCalled();
+
+            // the sweep does not publish again on its own
+            await advanceSiteGeneration(ctx);
+            expect((await siteGeneration.findCurrent())?.status).toBe('error');
+            expect(queuePublisher).not.toHaveBeenCalled();
         });
 
         it('answers the failure of a relaunched publication that cannot be queued', async () => {
