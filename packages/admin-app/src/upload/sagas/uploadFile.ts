@@ -16,7 +16,7 @@ import {
     rememberManualImportDismissal,
 } from '../../siteWizard/wizardDismissal';
 import { publish as publishAction } from '../../publish';
-import { clearPublished } from '../../clear';
+import { selectHasResourceTitle } from '../../publish/resourceTitle';
 import {
     LOAD_PARSING_RESULT_ERROR,
     LOAD_PARSING_RESULT_SUCCESS,
@@ -81,8 +81,15 @@ export function* handleFinishUpload({
         const hasPublishedDataset = yield select(
             fromPublication.hasPublishedDataset,
         );
-        if (hasPublishedDataset) {
-            yield put(clearPublished());
+        if (!hasPublishedDataset) {
+            return;
+        }
+        // the API refuses to publish without a resource title: the
+        // publication button says why. The publisher job clears the published
+        // site itself: clearing it here would leave it empty when refused.
+        // @ts-expect-error TS7057
+        const hasResourceTitle = yield select(selectHasResourceTitle);
+        if (hasResourceTitle) {
             yield put(publishAction());
         }
     } catch (error) {
