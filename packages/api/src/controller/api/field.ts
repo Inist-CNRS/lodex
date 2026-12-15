@@ -27,6 +27,7 @@ import { transformField } from './field.transformer';
 import { getOrCreateWorkerQueue } from '../../workers';
 import { PUBLISHER } from '../../workers/publisher';
 import getLogger from '../../services/logger';
+import { hasResourceTitle } from '../../services/resourceTitle';
 
 export const setup = async (ctx: any, next: any) => {
     ctx.validateField = validateField;
@@ -391,12 +392,16 @@ export const duplicateField = async (ctx: any) => {
             await indexSearchableFields(ctx);
         }
 
-        const workerQueue = getOrCreateWorkerQueue(ctx.tenant, 1);
-        await workerQueue.add(
-            PUBLISHER, // Name of the job
-            { jobType: PUBLISHER, tenant: ctx.tenant },
-            { jobId: randomUUID() },
-        );
+        // a publication without resource title is refused: the field is
+        // duplicated all the same
+        if (await hasResourceTitle(ctx)) {
+            const workerQueue = getOrCreateWorkerQueue(ctx.tenant, 1);
+            await workerQueue.add(
+                PUBLISHER, // Name of the job
+                { jobType: PUBLISHER, tenant: ctx.tenant },
+                { jobId: randomUUID() },
+            );
+        }
         ctx.status = 200;
         ctx.body = newField;
     } catch (error) {

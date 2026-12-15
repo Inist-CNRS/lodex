@@ -1816,6 +1816,7 @@ https://api.openalex.org/works?filter=authorships.institutions.id:I1295345811,pu
 "site_generation_ai_search_disabled"	"The AI Search was turned off: the indexing of the new data failed. Relaunch the precomputed ""%{name}"", then turn the AI Search on again in Display → AI Search."	"La Recherche IA a été désactivée : l'indexation des nouvelles données a échoué. Relancez le précalcul « %{name} » puis réactivez la Recherche IA depuis Affichage → Recherche IA."
 "site_generation_step_publication"	"Publishing the site"	"Publication du site"
 "site_generation_publication_lost"	"The publication did not end: publish the site again"	"La publication n'a pas abouti : relancez-la"
+"publish_resource_title_required"	"Choose the resource title in the syndication to publish."	"Choisissez le titre des ressources dans la syndication pour publier."
 "site_generation_retry"	"Retry"	"Réessayer"
 "site_generation_change_data"	"Change the data"	"Modifier les données"
 "site_generation_stop"	"Stop the configuration"	"Arrêter la génération"

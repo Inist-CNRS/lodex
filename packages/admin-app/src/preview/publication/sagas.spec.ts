@@ -8,6 +8,7 @@ import {
     fromConfigTenant,
 } from '../../selectors';
 import { publish } from '../../publish';
+import { selectHasResourceTitle } from '../../publish/resourceTitle';
 
 import {
     handleComputePublicationPreview,
@@ -34,11 +35,23 @@ describe('publication saga', () => {
         });
 
         describe('if published', () => {
-            it('should put publish', () => {
+            it('should put publish with a resource title', () => {
                 const saga = handleRecomputePublication();
+                saga.next();
                 saga.next(true);
-                saga.next(true);
+                expect(saga.next(true).value).toEqual(
+                    select(selectHasResourceTitle),
+                );
                 expect(saga.next(true).value).toEqual(put(publish()));
+            });
+
+            // the API would refuse it: the publication button says why
+            it('should not publish without a resource title', () => {
+                const saga = handleRecomputePublication();
+                saga.next();
+                saga.next(true);
+                saga.next(true);
+                expect(saga.next(false).done).toBe(true);
             });
         });
     });

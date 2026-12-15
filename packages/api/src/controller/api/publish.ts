@@ -4,11 +4,20 @@ import { randomUUID } from 'node:crypto';
 
 import clearPublished from '../../services/clearPublished';
 import getLogger from '../../services/logger';
+import {
+    hasResourceTitle,
+    RESOURCE_TITLE_REQUIRED,
+} from '../../services/resourceTitle';
 import { queuePublisher } from '../../workers/tools';
 
 const app = new Koa();
 
 export const doPublish = async (ctx: any) => {
+    if (!(await hasResourceTitle(ctx))) {
+        ctx.status = 400;
+        ctx.body = { error: RESOURCE_TITLE_REQUIRED };
+        return;
+    }
     await queuePublisher(ctx.tenant, randomUUID());
     ctx.status = 200;
     ctx.body = {

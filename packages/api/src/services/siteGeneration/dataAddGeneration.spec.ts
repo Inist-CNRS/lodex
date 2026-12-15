@@ -1,4 +1,5 @@
 import { startDataAddGeneration } from './dataAddGeneration';
+import { RESOURCE_TITLE_REQUIRED } from '../resourceTitle';
 
 jest.mock('../catalogModel', () => ({
     findCatalogModel: (models: any[], id: string) =>
@@ -36,10 +37,40 @@ describe('startDataAddGeneration', () => {
                 findCurrent: jest.fn().mockResolvedValue(null),
                 startDataAdd: jest.fn().mockResolvedValue({ runId: 'run-1' }),
             },
+            field: {
+                findResourceTitle: jest
+                    .fn()
+                    .mockResolvedValue({ name: 'title', overview: 1 }),
+            },
         };
     });
     const choice = { relaunch: true, autoPublish: false };
     const request = { loaderName: 'csv', importType: 'file' as const };
+
+    it('refuses a data add that publishes without a resource title', async () => {
+        ctx.field.findResourceTitle.mockResolvedValue(null);
+        expect(
+            await startDataAddGeneration(
+                ctx,
+                { relaunch: true, autoPublish: true },
+                request,
+                'j',
+            ),
+        ).toEqual({ status: 400, error: RESOURCE_TITLE_REQUIRED });
+        expect(ctx.siteGeneration.startDataAdd).not.toHaveBeenCalled();
+    });
+
+    it('accepts a data add that does not publish, without a resource title', async () => {
+        ctx.field.findResourceTitle.mockResolvedValue(null);
+        expect(
+            await startDataAddGeneration(
+                ctx,
+                { relaunch: true, autoPublish: false },
+                request,
+                'j',
+            ),
+        ).toEqual({ runId: 'run-1' });
+    });
 
     it('refuses a site without memory', async () => {
         ctx.siteModel.findCurrent.mockResolvedValue(null);

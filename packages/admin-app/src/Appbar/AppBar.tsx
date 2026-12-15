@@ -17,6 +17,7 @@ import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { fromFields, fromUser } from '@lodex/frontend-common/sharedSelectors';
 import PublicationButton from '../publish/PublicationButton';
 import ValidationButton from '../publish/ValidationButton';
+import { MissingResourceTitleButton } from '../publish/MissingResourceTitleButton';
 import { fromPublication } from '../selectors';
 import GoToPublicationButton from './GoToPublicationButton';
 import JobProgress from './JobProgress';
@@ -132,6 +133,7 @@ const AppbarComponent = ({
                             {/*
                              // @ts-expect-error TS18048 */}
                             {invalidFields.length > 0 && <ValidationButton />}
+                            <MissingResourceTitleButton />
                             <PublicationButton />
                             <Menu />
                         </>

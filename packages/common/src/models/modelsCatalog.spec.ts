@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import tar from 'tar-stream';
 import { isVectorPrecomputed } from '../aiSearch';
+import { Overview } from '../overview';
 import { catalogModelSchema, offersAiSearch } from './modelCatalog';
 
 const MODELS_DIR = path.resolve(__dirname, '../../../../src/app/custom/models');
@@ -11,6 +12,16 @@ const REPO_MODELS_URL =
 
 describe('models catalog', () => {
     const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf8'));
+    // the models whose archive is committed here, with its path
+    const repoArchives = catalog
+        .filter(
+            ({ url }: { url: string }) =>
+                url.startsWith(REPO_MODELS_URL) && url.endsWith('.tar'),
+        )
+        .map(({ url, ...model }: { url: string }) => ({
+            ...model,
+            file: path.join(MODELS_DIR, url.slice(REPO_MODELS_URL.length)),
+        }));
 
     it('should be a valid JSON array', () => {
         expect(Array.isArray(catalog)).toBe(true);
@@ -40,37 +51,27 @@ describe('models catalog', () => {
     // search: the catalog flags it with "aiSearch": true, for the wizard to
     // offer the AI search. A missing flag would silently drop it.
     it('should flag the vectors precomputed of each archive, and only it', async () => {
-        const steps = catalog
-            .filter(
-                ({ url }: { url: string }) =>
-                    url.startsWith(REPO_MODELS_URL) && url.endsWith('.tar'),
-            )
-            .map(
-                async ({
-                    id,
-                    url,
-                    launchOrder = [],
-                }: {
-                    id: string;
-                    url: string;
-                    launchOrder?: LaunchStep[];
-                }) => {
-                    const vectors = await readVectorPrecomputedNames(
-                        path.join(
-                            MODELS_DIR,
-                            url.slice(REPO_MODELS_URL.length),
-                        ),
-                    );
-                    return launchOrder
-                        .filter(({ type }) => type === 'precomputed')
-                        .map(({ name, aiSearch }) => ({
-                            model: id,
-                            step: name,
-                            flagged: aiSearch === true,
-                            vectors: vectors.has(name),
-                        }));
-                },
-            );
+        const steps = repoArchives.map(
+            async ({
+                id,
+                file,
+                launchOrder = [],
+            }: {
+                id: string;
+                file: string;
+                launchOrder?: LaunchStep[];
+            }) => {
+                const vectors = await readVectorPrecomputedNames(file);
+                return launchOrder
+                    .filter(({ type }) => type === 'precomputed')
+                    .map(({ name, aiSearch }) => ({
+                        model: id,
+                        step: name,
+                        flagged: aiSearch === true,
+                        vectors: vectors.has(name),
+                    }));
+            },
+        );
 
         const mismatches = (await Promise.all(steps))
             .flat()
@@ -78,36 +79,61 @@ describe('models catalog', () => {
 
         expect(mismatches).toEqual([]);
     });
+
+    // Without resource title the site cannot be published, and with two the
+    // title shown would be either of them
+    it('should give every archive one resource title', async () => {
+        const models = await Promise.all(
+            repoArchives.map(
+                async ({ id, file }: { id: string; file: string }) => ({
+                    id,
+                    titles: await readResourceTitleFieldNames(file),
+                }),
+            ),
+        );
+
+        expect(models.length).toBeGreaterThan(0);
+        expect(models.filter(({ titles }) => titles.length !== 1)).toEqual([]);
+    });
 });
 
 type LaunchStep = { name: string; type: string; aiSearch?: unknown };
 
-// Names of the precomputed of a model archive that run the vectors script
-const readVectorPrecomputedNames = (file: string) =>
-    new Promise<Set<string>>((resolve, reject) => {
-        const names = new Set<string>();
+// The JSON entries of a model archive whose path matches
+const readArchiveJsons = (file: string, entry: RegExp) =>
+    new Promise<any[]>((resolve, reject) => {
+        const jsons: any[] = [];
         const extract = tar.extract();
         extract.on('entry', (header, stream, next) => {
-            if (!/^dataset\/precomputed\/[^/]+\.json$/.test(header.name)) {
+            if (!entry.test(header.name)) {
                 stream.on('end', next).resume();
                 return;
             }
             const chunks: Buffer[] = [];
             stream.on('data', (chunk: Buffer) => chunks.push(chunk));
             stream.on('end', () => {
-                const precomputed = JSON.parse(
-                    Buffer.concat(chunks).toString('utf8'),
-                );
-                if (isVectorPrecomputed(precomputed)) {
-                    names.add(precomputed.name);
-                }
+                jsons.push(JSON.parse(Buffer.concat(chunks).toString('utf8')));
                 next();
             });
         });
-        extract.on('finish', () => resolve(names));
+        extract.on('finish', () => resolve(jsons));
         extract.on('error', reject);
         fs.createReadStream(file).on('error', reject).pipe(extract);
     });
+
+// Names of the precomputed of a model archive that run the vectors script
+const readVectorPrecomputedNames = async (file: string) =>
+    new Set<string>(
+        (await readArchiveJsons(file, /^dataset\/precomputed\/[^/]+\.json$/))
+            .filter(isVectorPrecomputed)
+            .map(({ name }) => name),
+    );
+
+// Names of the fields of a model archive that are the resource title
+const readResourceTitleFieldNames = async (file: string) =>
+    (await readArchiveJsons(file, /^dataset\/field\/[^/]+\.json$/))
+        .filter(({ overview }) => overview === Overview.RESOURCE_TITLE)
+        .map(({ name }) => name as string);
 
 describe('catalog model AI search step', () => {
     const validModel = {
