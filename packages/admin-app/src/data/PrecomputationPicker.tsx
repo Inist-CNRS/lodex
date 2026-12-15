@@ -2,7 +2,6 @@ import {
     Box,
     Button,
     ButtonBase,
-    Chip,
     CircularProgress,
     Typography,
 } from '@mui/material';
@@ -10,8 +9,8 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import MediationIcon from '@mui/icons-material/Mediation';
 import { Link } from 'react-router-dom';
 import { TaskStatus, type TaskStatusType } from '@lodex/common';
-import { labelByStatus } from '@lodex/common/src/taskStatusType';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { PrecomputedStatus } from '../precomputed/PrecomputedStatus';
 
 const styles = {
     container: {
@@ -119,14 +118,7 @@ export const PrecomputationPicker = ({
                                 <Typography flex={1} fontWeight={500}>
                                     {name}
                                 </Typography>
-                                <Chip
-                                    size="small"
-                                    color={isFinished ? 'success' : 'default'}
-                                    variant="outlined"
-                                    label={translate(
-                                        labelByStatus[status ?? ''],
-                                    )}
-                                />
+                                <PrecomputedStatus status={status} />
                                 <ChevronRightIcon
                                     color={isFinished ? 'primary' : 'disabled'}
                                 />
