@@ -1,8 +1,9 @@
-import { TaskStatus } from '@lodex/common';
+import { AI_SEARCH_MENU_ROLE, TaskStatus } from '@lodex/common';
 import omit from 'lodash/omit';
 import { MongoClient } from 'mongodb';
 import createSiteGenerationModel, {
     SITE_GENERATION_OWNER,
+    type SiteGeneration,
     type SiteGenerationCollection,
     type SiteGenerationStep,
 } from '../../models/siteGeneration';
@@ -60,6 +61,7 @@ const queueJob = (state: string, finishedOn?: number) => ({
 
 type Target = {
     _id: string;
+    name?: string;
     status?: string;
     message?: string;
     jobId?: string;
@@ -123,6 +125,13 @@ describe('siteGeneration service', () => {
     let enrichment: ReturnType<typeof createTargetRepository>;
     let precomputed: ReturnType<typeof createTargetRepository>;
     let ctx: SiteGenerationContext;
+    let configTenant: { _id: string; aiSearch?: object; front?: object };
+    const configTenantCollection = {
+        findLast: jest.fn(async () => configTenant),
+        update: jest.fn(async (_id: string, data: typeof configTenant) => {
+            configTenant = data;
+        }),
+    };
 
     const setStatus = (
         name: string,
@@ -181,6 +190,7 @@ describe('siteGeneration service', () => {
         await siteGeneration.deleteMany({});
         enrichment = createTargetRepository();
         precomputed = createTargetRepository();
+        configTenant = { _id: 'config', front: { menu: [] } };
         for (const { name } of STEPS) {
             setStatus(name, '');
         }
@@ -201,6 +211,7 @@ describe('siteGeneration service', () => {
             dataset: { removeAttribute: jest.fn(), drop: jest.fn() },
             dataSource: { removeAttribute: jest.fn() },
             siteGeneration,
+            configTenantCollection,
         } as unknown as SiteGenerationContext;
     });
 
@@ -2072,6 +2083,520 @@ describe('siteGeneration service', () => {
             await start(ONE_STEP);
             expect(
                 (await getSiteGenerationView(ctx))?.publication,
+            ).toBeUndefined();
+        });
+    });
+
+    describe('AI search', () => {
+        const AI_SEARCH_STEP: SiteGenerationStep = {
+            ...step('Recherche IA', 'precomputed', 4),
+            targetId: 'ai-search-id',
+            role: 'aiSearch',
+        };
+        const WITH_AI_SEARCH = [STEPS[0], AI_SEARCH_STEP];
+
+        const setAiSearchTarget = (target: Partial<Target>) => {
+            precomputed.targets.set('ai-search-id', {
+                ...precomputed.targets.get('ai-search-id'),
+                _id: 'ai-search-id',
+                ...target,
+            });
+        };
+
+        beforeEach(() => {
+            jest.mocked(queuePublisher).mockResolvedValue({} as never);
+            // renamed by the admin since the generation created it
+            setAiSearchTarget({ name: 'Recherche IA renommée', status: '' });
+        });
+
+        // the AI search step failed for good, the clusterRameau one is done
+        const failAiSearchForGood = async (generation: SiteGeneration) => {
+            await siteGeneration.transition(generation, {
+                position: 4,
+                steps: [
+                    { ...STEPS[0], jobId: 'job-1' },
+                    {
+                        ...AI_SEARCH_STEP,
+                        attempts: SITE_GENERATION_MAX_RELAUNCHES,
+                        jobId: 'job-ai',
+                    },
+                ],
+            });
+            setStatus('clusterRameau', TaskStatus.FINISHED, { jobId: 'job-1' });
+            setAiSearchTarget({
+                status: TaskStatus.ERROR,
+                jobId: 'job-ai',
+                message: 'web service down',
+            });
+        };
+
+        const startDataAdd = async (
+            steps: SiteGenerationStep[],
+            { autoPublish = false } = {},
+        ) => {
+            const started = await siteGeneration.startDataAdd({
+                modelId: 'model',
+                importJobId: 'import-job',
+                autoPublish,
+                steps,
+            });
+            return (await siteGeneration.transition(started, {
+                phase: 'launch',
+                position: 1,
+            }))!;
+        };
+
+        const runToTheEnd = async () => {
+            await advanceSiteGeneration(ctx);
+            finishPosition(1);
+            await advanceSiteGeneration(ctx);
+            setAiSearchTarget({ status: TaskStatus.FINISHED });
+            await advanceSiteGeneration(ctx);
+        };
+
+        it.each([
+            [true, 'publishing'],
+            [false, 'done'],
+        ])(
+            'turns the AI search on with the current name of its precomputed at the end of a wizard (autoPublish %s)',
+            async (autoPublish, status) => {
+                await start(WITH_AI_SEARCH, { autoPublish });
+
+                await runToTheEnd();
+
+                expect(configTenant.aiSearch).toEqual({
+                    enabled: true,
+                    precomputedName: 'Recherche IA renommée',
+                });
+                expect(configTenant.front).toEqual({
+                    menu: [
+                        expect.objectContaining({ role: AI_SEARCH_MENU_ROLE }),
+                    ],
+                });
+                expect((await siteGeneration.findCurrent())?.status).toBe(
+                    status,
+                );
+            },
+        );
+
+        it('turns the AI search on before publishing the site', async () => {
+            jest.mocked(queuePublisher).mockImplementation(async () => {
+                expect(configTenant.aiSearch).toEqual(
+                    expect.objectContaining({ enabled: true }),
+                );
+                return {} as never;
+            });
+            await start(WITH_AI_SEARCH, { autoPublish: true });
+
+            await runToTheEnd();
+
+            expect(queuePublisher).toHaveBeenCalled();
+        });
+
+        it.each([
+            [true, 'publishing'],
+            [false, 'done'],
+        ])(
+            'publishes the site of a wizard without its AI search when it fails for good (autoPublish %s)',
+            async (autoPublish, status) => {
+                await failAiSearchForGood(
+                    await start(WITH_AI_SEARCH, { autoPublish }),
+                );
+
+                await advanceSiteGeneration(ctx);
+
+                const current = await siteGeneration.findCurrent();
+                expect(current?.status).toBe(status);
+                expect(current?.aiSearchError).toBe('web service down');
+                expect(queuePublisher).toHaveBeenCalledTimes(
+                    autoPublish ? 1 : 0,
+                );
+                expect(queued()).toEqual([]);
+                expect(configTenantCollection.update).not.toHaveBeenCalled();
+            },
+        );
+
+        it('turns off the AI search of a data add when it fails for good', async () => {
+            configTenant.aiSearch = {
+                enabled: true,
+                precomputedName: 'Recherche IA renommée',
+            };
+            await failAiSearchForGood(await startDataAdd(WITH_AI_SEARCH));
+
+            await advanceSiteGeneration(ctx);
+
+            expect((await siteGeneration.findCurrent())?.status).toBe('done');
+            expect(configTenant.aiSearch).toEqual({
+                enabled: false,
+                precomputedName: 'Recherche IA renommée',
+            });
+        });
+
+        it('leaves the AI search of a data add as it is when it succeeds', async () => {
+            configTenant.aiSearch = {
+                enabled: true,
+                precomputedName: 'Recherche IA renommée',
+            };
+            await startDataAdd(WITH_AI_SEARCH);
+
+            await runToTheEnd();
+
+            expect((await siteGeneration.findCurrent())?.status).toBe('done');
+            expect(configTenantCollection.update).not.toHaveBeenCalled();
+        });
+
+        it('runs the next steps when the AI search placed first fails for good', async () => {
+            const FIRST = { ...AI_SEARCH_STEP, position: 1 };
+            const generation = await start([FIRST, STEPS[1]], {
+                autoPublish: true,
+            });
+            await siteGeneration.transition(generation, {
+                steps: [
+                    {
+                        ...FIRST,
+                        attempts: SITE_GENERATION_MAX_RELAUNCHES,
+                        jobId: 'job-ai',
+                    },
+                    STEPS[1],
+                ],
+            });
+            setAiSearchTarget({
+                status: TaskStatus.ERROR,
+                jobId: 'job-ai',
+                message: 'web service down',
+            });
+
+            await advanceSiteGeneration(ctx);
+
+            let current = await siteGeneration.findCurrent();
+            expect(current).toMatchObject({
+                status: 'running',
+                position: 2,
+                aiSearchError: 'web service down',
+            });
+            expect(
+                jest.mocked(queueEnrichment).mock.calls.map(([, id]) => id),
+            ).toEqual(['xml-id']);
+            expect(queuePublisher).not.toHaveBeenCalled();
+
+            setStatus('xml', TaskStatus.FINISHED);
+            await advanceSiteGeneration(ctx);
+
+            current = await siteGeneration.findCurrent();
+            expect(current?.status).toBe('publishing');
+            expect(queuePublisher).toHaveBeenCalledTimes(1);
+            expect(configTenantCollection.update).not.toHaveBeenCalled();
+        });
+
+        it('waits for the steps sharing its position when the AI search fails for good', async () => {
+            const SHARED = { ...STEPS[0], position: 4 };
+            const generation = await start([SHARED, AI_SEARCH_STEP], {
+                autoPublish: true,
+            });
+            await siteGeneration.transition(generation, {
+                steps: [
+                    { ...SHARED, jobId: 'job-1' },
+                    {
+                        ...AI_SEARCH_STEP,
+                        attempts: SITE_GENERATION_MAX_RELAUNCHES,
+                        jobId: 'job-ai',
+                    },
+                ],
+            });
+            setStatus('clusterRameau', TaskStatus.IN_PROGRESS, {
+                jobId: 'job-1',
+            });
+            setAiSearchTarget({ status: TaskStatus.ERROR, jobId: 'job-ai' });
+
+            await advanceSiteGeneration(ctx);
+
+            let current = await siteGeneration.findCurrent();
+            expect(current?.status).toBe('running');
+            expect(current?.aiSearchError).toBe('');
+            expect(queuePublisher).not.toHaveBeenCalled();
+            // the AI search is not relaunched again
+            expect(queued()).toEqual([]);
+
+            setStatus('clusterRameau', TaskStatus.FINISHED, { jobId: 'job-1' });
+            await advanceSiteGeneration(ctx);
+
+            current = await siteGeneration.findCurrent();
+            expect(current?.status).toBe('publishing');
+            expect(queuePublisher).toHaveBeenCalledTimes(1);
+        });
+
+        it('still puts the generation in error when another step fails for good', async () => {
+            const generation = await start([
+                { ...STEPS[0], position: 4 },
+                AI_SEARCH_STEP,
+            ]);
+            await siteGeneration.transition(generation, {
+                position: 4,
+                steps: [
+                    {
+                        ...STEPS[0],
+                        position: 4,
+                        attempts: SITE_GENERATION_MAX_RELAUNCHES,
+                        jobId: 'job-1',
+                    },
+                    {
+                        ...AI_SEARCH_STEP,
+                        attempts: SITE_GENERATION_MAX_RELAUNCHES,
+                        jobId: 'job-ai',
+                    },
+                ],
+            });
+            setStatus('clusterRameau', TaskStatus.ERROR, { jobId: 'job-1' });
+            setAiSearchTarget({ status: TaskStatus.ERROR, jobId: 'job-ai' });
+
+            await advanceSiteGeneration(ctx);
+
+            const current = await siteGeneration.findCurrent();
+            expect(current?.status).toBe('error');
+            expect(current?.aiSearchError).toBeUndefined();
+            expect(configTenantCollection.update).not.toHaveBeenCalled();
+        });
+
+        it('does not turn the AI search on when stopped during its step', async () => {
+            await start(WITH_AI_SEARCH, { autoPublish: true });
+            await advanceSiteGeneration(ctx);
+            finishPosition(1);
+            await advanceSiteGeneration(ctx);
+
+            expect(await stopSiteGeneration(ctx)).toBe(true);
+            setAiSearchTarget({ status: TaskStatus.FINISHED });
+            await advanceSiteGeneration(ctx);
+
+            expect((await siteGeneration.findCurrent())?.status).toBe(
+                'stopped',
+            );
+            expect(configTenantCollection.update).not.toHaveBeenCalled();
+            expect(queuePublisher).not.toHaveBeenCalled();
+        });
+
+        it('turns off the AI search of a data add stopped during its step', async () => {
+            configTenant.aiSearch = {
+                enabled: true,
+                precomputedName: 'Recherche IA renommée',
+            };
+            await startDataAdd(WITH_AI_SEARCH);
+            await advanceSiteGeneration(ctx);
+            finishPosition(1);
+            await advanceSiteGeneration(ctx);
+            setAiSearchTarget({ status: TaskStatus.IN_PROGRESS });
+
+            expect(await stopSiteGeneration(ctx)).toBe(true);
+
+            expect((await siteGeneration.findCurrent())?.status).toBe(
+                'stopped',
+            );
+            expect(configTenant.aiSearch).toEqual({
+                enabled: false,
+                precomputedName: 'Recherche IA renommée',
+            });
+        });
+
+        it('leaves the AI search of a data add stopped before its step as it is', async () => {
+            configTenant.aiSearch = {
+                enabled: true,
+                precomputedName: 'Recherche IA renommée',
+            };
+            await startDataAdd(WITH_AI_SEARCH);
+            await advanceSiteGeneration(ctx);
+
+            expect(await stopSiteGeneration(ctx)).toBe(true);
+
+            expect(configTenantCollection.update).not.toHaveBeenCalled();
+        });
+
+        // the last step is done: the pass ending the generation reads the
+        // precomputed of the AI search, then turns the AI search on
+        const finishAllButTheEnd = async (autoPublish: boolean) => {
+            await start(WITH_AI_SEARCH, { autoPublish });
+            await advanceSiteGeneration(ctx);
+            finishPosition(1);
+            await advanceSiteGeneration(ctx);
+            setAiSearchTarget({ status: TaskStatus.FINISHED });
+        };
+
+        it.each([true, false])(
+            'does not turn the AI search on when stopped just before (autoPublish %s)',
+            async (autoPublish) => {
+                await finishAllButTheEnd(autoPublish);
+                const findOneById =
+                    precomputed.findOneById.getMockImplementation()!;
+                precomputed.findOneById.mockImplementationOnce(async (id) => {
+                    await stopSiteGeneration(ctx);
+                    return findOneById(id);
+                });
+
+                await advanceSiteGeneration(ctx);
+
+                expect((await siteGeneration.findCurrent())?.status).toBe(
+                    'stopped',
+                );
+                expect(configTenantCollection.update).not.toHaveBeenCalled();
+                expect(queuePublisher).not.toHaveBeenCalled();
+            },
+        );
+
+        it.each([true, false])(
+            'keeps the AI search on when stopped while turning it on (autoPublish %s)',
+            async (autoPublish) => {
+                await finishAllButTheEnd(autoPublish);
+                configTenantCollection.update.mockImplementationOnce(
+                    async (_id, data) => {
+                        configTenant = data;
+                        await stopSiteGeneration(ctx);
+                    },
+                );
+
+                await advanceSiteGeneration(ctx);
+
+                expect((await siteGeneration.findCurrent())?.status).toBe(
+                    'stopped',
+                );
+                // its index is complete: it works once the site is published
+                expect(configTenant.aiSearch).toEqual({
+                    enabled: true,
+                    precomputedName: 'Recherche IA renommée',
+                });
+                expect(queuePublisher).not.toHaveBeenCalled();
+            },
+        );
+
+        it('turns the AI search on when « Réessayer » runs it again and it succeeds', async () => {
+            const SHARED = { ...STEPS[0], position: 4 };
+            const generation = await start([SHARED, AI_SEARCH_STEP]);
+            await siteGeneration.transition(generation, {
+                position: 4,
+                status: 'error',
+                aiSearchError: 'web service down',
+                steps: [
+                    {
+                        ...SHARED,
+                        attempts: SITE_GENERATION_MAX_RELAUNCHES,
+                        jobId: 'job-1',
+                    },
+                    {
+                        ...AI_SEARCH_STEP,
+                        attempts: SITE_GENERATION_MAX_RELAUNCHES,
+                        jobId: 'job-ai',
+                    },
+                ],
+            });
+            setStatus('clusterRameau', TaskStatus.ERROR, { jobId: 'job-1' });
+            setAiSearchTarget({ status: TaskStatus.ERROR, jobId: 'job-ai' });
+
+            expect(await relaunchSiteGeneration(ctx)).toBe(true);
+
+            const relaunched = await siteGeneration.findCurrent();
+            expect(relaunched?.status).toBe('running');
+            expect(relaunched?.aiSearchError).toBeUndefined();
+            expect(queued().map(({ id }) => id)).toEqual(
+                expect.arrayContaining(['clusterRameau-id', 'ai-search-id']),
+            );
+
+            setStatus('clusterRameau', TaskStatus.FINISHED, {
+                jobId: relaunched!.steps[0].jobId,
+            });
+            setAiSearchTarget({
+                status: TaskStatus.FINISHED,
+                jobId: relaunched!.steps[1].jobId,
+            });
+            await advanceSiteGeneration(ctx);
+
+            expect((await siteGeneration.findCurrent())?.status).toBe('done');
+            expect(configTenant.aiSearch).toEqual({
+                enabled: true,
+                precomputedName: 'Recherche IA renommée',
+            });
+        });
+
+        it('keeps the failure of an AI search that « Réessayer » does not run again', async () => {
+            const generation = await start([
+                AI_SEARCH_STEP,
+                { ...STEPS[0], position: 5 },
+            ]);
+            await siteGeneration.transition(generation, {
+                position: 5,
+                status: 'error',
+                aiSearchError: 'web service down',
+                steps: [
+                    {
+                        ...AI_SEARCH_STEP,
+                        attempts: SITE_GENERATION_MAX_RELAUNCHES,
+                        jobId: 'job-ai',
+                    },
+                    {
+                        ...STEPS[0],
+                        position: 5,
+                        attempts: SITE_GENERATION_MAX_RELAUNCHES,
+                        jobId: 'job-1',
+                    },
+                ],
+            });
+            setStatus('clusterRameau', TaskStatus.ERROR, { jobId: 'job-1' });
+            setAiSearchTarget({ status: TaskStatus.ERROR, jobId: 'job-ai' });
+
+            expect(await relaunchSiteGeneration(ctx)).toBe(true);
+
+            expect((await siteGeneration.findCurrent())?.aiSearchError).toBe(
+                'web service down',
+            );
+            expect(queued()).toEqual([
+                { id: 'clusterRameau-id', options: { relaunch: true } },
+            ]);
+        });
+
+        it('still ends the generation when the AI search cannot be turned on', async () => {
+            configTenantCollection.findLast.mockRejectedValueOnce(
+                new Error('mongo down'),
+            );
+            await start(WITH_AI_SEARCH);
+
+            await runToTheEnd();
+
+            expect((await siteGeneration.findCurrent())?.status).toBe('done');
+        });
+
+        it('shows the role of the AI search step and why it failed', async () => {
+            await failAiSearchForGood(await start(WITH_AI_SEARCH));
+            await advanceSiteGeneration(ctx);
+
+            const view = await getSiteGenerationView(ctx);
+
+            expect(view?.steps).toEqual([
+                expect.not.objectContaining({ role: expect.anything() }),
+                expect.objectContaining({
+                    name: 'Recherche IA',
+                    role: 'aiSearch',
+                }),
+            ]);
+            expect(view?.aiSearchFailure).toEqual({
+                precomputedName: 'Recherche IA renommée',
+                message: 'web service down',
+            });
+        });
+
+        it('names the failed AI search after its step once its precomputed is deleted', async () => {
+            await failAiSearchForGood(await start(WITH_AI_SEARCH));
+            await advanceSiteGeneration(ctx);
+            precomputed.targets.delete('ai-search-id');
+
+            expect((await getSiteGenerationView(ctx))?.aiSearchFailure).toEqual(
+                {
+                    precomputedName: 'Recherche IA',
+                    message: 'web service down',
+                },
+            );
+        });
+
+        it('has no AI search failure while the AI search has not failed', async () => {
+            await start(WITH_AI_SEARCH);
+
+            expect(
+                (await getSiteGenerationView(ctx))?.aiSearchFailure,
             ).toBeUndefined();
         });
     });

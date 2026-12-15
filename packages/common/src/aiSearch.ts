@@ -81,6 +81,25 @@ export const AI_SEARCH_MENU_ITEM = {
     role: AI_SEARCH_MENU_ROLE,
 };
 
+/**
+ * The menu with the AI search item added before the advanced one (at the end
+ * without one), unless it is already there.
+ */
+export const addAiSearchMenuItem = <
+    T extends { role?: string; position?: string },
+>(
+    menu: T[] = [],
+): (T | typeof AI_SEARCH_MENU_ITEM)[] => {
+    if (menu.some((item) => item.role === AI_SEARCH_MENU_ROLE)) {
+        return menu;
+    }
+    const advancedIndex = menu.findIndex(
+        (item) => item.position === 'advanced' || item.role === 'advanced',
+    );
+    const index = advancedIndex === -1 ? menu.length : advancedIndex;
+    return [...menu.slice(0, index), AI_SEARCH_MENU_ITEM, ...menu.slice(index)];
+};
+
 export type AiSearchDocument = {
     uri: string;
     title: string | null;

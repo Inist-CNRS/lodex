@@ -1,9 +1,16 @@
 import {
     countLaunchSteps,
     type ModelLaunchStep,
+    offersAiSearch,
+    type PlannedLaunchStep,
+    planLaunchOrder,
     type SiteWizardChoice,
 } from '@lodex/common';
 import getLogger from '../logger';
+import {
+    appendAiSearchStep,
+    updateAiSearchConfig,
+} from '../aiSearch/generationAiSearch';
 import { findCatalogModel } from '../catalogModel';
 import { randomUUID } from 'node:crypto';
 import type {
@@ -55,17 +62,26 @@ export const startWizardGeneration = async (
         });
     }
 
+    // only a model which offers it can have the AI search
+    const aiSearch = !!choice.aiSearch && offersAiSearch(model);
+    const plannedSteps = planLaunchOrder(model.launchOrder, aiSearch);
     const generation = await ctx.siteGeneration.startWizard({
-        choice,
+        choice: { ...choice, aiSearch },
         importJobId,
         // without step to launch, there is no launch step to show
-        estimate: model.launchOrder?.length
+        estimate: plannedSteps?.length
             ? {
-                  enrichment: countLaunchSteps(model, 'enrichment'),
-                  precomputed: countLaunchSteps(model, 'precomputed'),
+                  enrichment: countLaunchSteps(
+                      { launchOrder: plannedSteps },
+                      'enrichment',
+                  ),
+                  precomputed: countLaunchSteps(
+                      { launchOrder: plannedSteps },
+                      'precomputed',
+                  ),
               }
             : undefined,
-        plannedSteps: model.launchOrder,
+        plannedSteps,
     });
     return { runId: generation.runId };
 };
@@ -249,7 +265,7 @@ const transitionRun = async (
 
 export const readLaunchSteps = async (
     ctx: any,
-    launchOrder: ModelLaunchStep[] | undefined,
+    launchOrder: PlannedLaunchStep[] | undefined,
 ): Promise<SiteGenerationStep[]> => {
     const [enrichments, precomputeds, dataSources] = await Promise.all([
         ctx.enrichment.findAll(),
@@ -273,6 +289,18 @@ export const readLaunchSteps = async (
     );
 };
 
+// The steps of a data add that relaunches: the launch steps of the model
+// without its AI search one, then the AI search the site has, if any: last,
+// as it needs the data of the others
+export const readDataAddSteps = async (
+    ctx: any,
+    launchOrder: ModelLaunchStep[] | undefined,
+): Promise<SiteGenerationStep[]> =>
+    appendAiSearchStep(
+        ctx,
+        await readLaunchSteps(ctx, planLaunchOrder(launchOrder, false)),
+    );
+
 // The job of the model phase: restores the model chosen in the wizard
 // (phase model), applies the theme, name and description (phase settings),
 // then hands the generation over to its launch phase. A failure puts the
@@ -293,9 +321,8 @@ export const importWizardModel = async (
         return;
     }
 
-    const { modelId, siteName, siteDescription, theme } = current.choice ?? {
-        modelId: '',
-    };
+    const choice = current.choice ?? { modelId: '' };
+    const { modelId, siteName, siteDescription, theme } = choice;
     let snapshot = current;
     try {
         const model = findCatalogModel(
@@ -314,6 +341,20 @@ export const importWizardModel = async (
         }
         // forgotten before: a restore failing halfway leaves a mixed model
         await ctx.siteModel.forget();
+        // the previous site may have had its AI search: the restored model
+        // starts without, the launch phase enables it again if asked. Reset
+        // before: a restore failing halfway must not leave it pointing at a
+        // half-replaced precomputed.
+        try {
+            await updateAiSearchConfig(ctx, {
+                enabled: false,
+                precomputedName: null,
+            });
+        } catch (e) {
+            getLogger(ctx.tenant).error('AI search reset error', {
+                error: (e as Error).message,
+            });
+        }
         const restored = (await restoreFields(fileStream, ctx)) ?? {};
         await ctx.siteModel.remember(modelId);
 
@@ -344,7 +385,15 @@ export const importWizardModel = async (
             });
         }
 
-        const steps = await readLaunchSteps(ctx, model.launchOrder);
+        // the AI search precomputed of the model runs only if asked; missing
+        // from the archive, it is skipped like any other step
+        const steps = await readLaunchSteps(
+            ctx,
+            planLaunchOrder(
+                model.launchOrder,
+                !!choice.aiSearch && offersAiSearch(model),
+            ),
+        );
         // without steps, the launch phase ends the generation, or publishes
         // the site first
         const launched = await transitionRun(ctx, snapshot, {

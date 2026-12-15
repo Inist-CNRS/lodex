@@ -27,6 +27,42 @@ describe('getUploadView', () => {
         ]);
     });
 
+    const searchable = {
+        id: 'theses-fr',
+        launchOrder: [
+            { name: 'xml', type: 'enrichment', position: 2 },
+            { name: 'ai', type: 'precomputed', position: 1, aiSearch: true },
+        ],
+    } as CatalogModel;
+
+    it('plans the AI search step of the model, at its position', () => {
+        const view = getUploadView(searchable, { ...siteInfo, aiSearch: true });
+        expect(view.steps).toEqual([
+            waiting('xml', 'enrichment', 2),
+            { ...waiting('ai', 'precomputed', 1), role: 'aiSearch' },
+        ]);
+        expect(view.launch?.enrichment.total).toBe(1);
+        expect(view.launch?.precomputed.total).toBe(1);
+    });
+
+    it('leaves the AI search step of the model out when not asked', () => {
+        const view = getUploadView(searchable, {
+            ...siteInfo,
+            aiSearch: false,
+        });
+        expect(view.steps).toEqual([waiting('xml', 'enrichment', 2)]);
+        expect(view.launch?.precomputed.total).toBe(0);
+    });
+
+    it('plans no AI search step without launch order', () => {
+        const view = getUploadView({ id: 'openalex' } as CatalogModel, {
+            ...siteInfo,
+            aiSearch: true,
+        });
+        expect(view.steps).toEqual([]);
+        expect(view.launch).toBeNull();
+    });
+
     it('has no launch steps for a model without launch order', () => {
         const view = getUploadView(
             { id: 'openalex' } as CatalogModel,

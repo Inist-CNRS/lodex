@@ -633,6 +633,30 @@ describe('SiteGenerationDialog', () => {
         }
     });
 
+    it('names the AI search step with its own label, whatever its name', async () => {
+        renderDialog(
+            buildGeneration({
+                phase: 'launch',
+                modelId: 'theses-fr',
+                steps: [
+                    ...THESES_STEPS,
+                    {
+                        name: 'whatever',
+                        type: 'precomputed',
+                        position: 4,
+                        state: 'running',
+                        role: 'aiSearch',
+                    },
+                ],
+            }),
+            { french: true },
+        );
+        expect(
+            await screen.findByText(/En cours : .*Recherche IA/),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/Précalcul 2/)).toBeNull();
+    });
+
     it('names a launch step of a data add with the label of its model', async () => {
         const removeLabel = withResumeLabel();
         try {
@@ -1023,6 +1047,42 @@ describe('SiteGenerationDialog', () => {
         expect(
             screen.queryByText(/site_generation_launch_intro|Lancement de/),
         ).not.toBeInTheDocument();
+    });
+
+    it('warns in the dialog that the AI search of a done data add was turned off', async () => {
+        const addData = {
+            kind: 'addData' as const,
+            modelId: undefined,
+            settings: undefined,
+            phase: 'launch' as const,
+        };
+        renderDialog(buildGeneration(addData));
+        await screen.findByText('site_generation_step_launch');
+        await changeGeneration(
+            buildGeneration({
+                ...addData,
+                status: 'done',
+                aiSearchFailure: {
+                    precomputedName: 'Recherche IA',
+                    message: 'index failed',
+                },
+            }),
+        );
+        expect(
+            await screen.findByText(/site_generation_ai_search_disabled/),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'error_detail' }),
+        ).toBeVisible();
+        // the header of a data add, without the success of a new site
+        expect(
+            screen.getByText('site_generation_data_added_title'),
+        ).toBeInTheDocument();
+        expect(screen.queryByText('site_generation_done_hint')).toBeNull();
+        expect(
+            screen.queryByText('site_generation_configured_hint'),
+        ).toBeNull();
+        expect(screen.queryByTestId('fireworks')).toBeNull();
     });
 
     it('shows no launch intro when the counts are unknown', async () => {

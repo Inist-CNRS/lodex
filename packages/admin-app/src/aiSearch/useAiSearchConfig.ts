@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-    AI_SEARCH_MENU_ITEM,
-    AI_SEARCH_MENU_ROLE,
+    addAiSearchMenuItem,
     isVectorPrecomputed,
     toast,
     type AiSearchConfig,
@@ -15,22 +14,9 @@ import { useGetConfigTenant } from '../configTenant/useGetConfigTenant';
 
 const CONFIG_KEY = ['get-config-tenant'];
 
-type MenuItem = { role?: string; position?: string };
-
 const getPrecomputedList = () => {
     const { token } = getUserSessionStorageInfo();
     return fetch(getLoadPrecomputedRequest({ token }));
-};
-
-const addAiSearchMenuItem = (menu: MenuItem[] = []): MenuItem[] => {
-    if (menu.some((item) => item.role === AI_SEARCH_MENU_ROLE)) {
-        return menu;
-    }
-    const advancedIndex = menu.findIndex(
-        (item) => item.position === 'advanced' || item.role === 'advanced',
-    );
-    const index = advancedIndex === -1 ? menu.length : advancedIndex;
-    return [...menu.slice(0, index), AI_SEARCH_MENU_ITEM, ...menu.slice(index)];
 };
 
 export function useAiSearchConfig() {

@@ -1,4 +1,6 @@
 import {
+    AI_SEARCH_MENU_ITEM,
+    addAiSearchMenuItem,
     getAiSearchDescription,
     getAiSearchPrecomputedName,
     isAiSearchAvailable,
@@ -76,5 +78,34 @@ describe('getAiSearchDescription', () => {
             getAiSearchDescription({ description: { fr: 'a'.repeat(600) } })
                 ?.fr,
         ).toHaveLength(500);
+    });
+});
+
+describe('addAiSearchMenuItem', () => {
+    const home = { role: 'home', position: 'left' };
+    const advanced = { role: 'advanced', position: 'advanced' };
+
+    it('adds the item before the advanced one', () => {
+        expect(addAiSearchMenuItem([home, advanced])).toEqual([
+            home,
+            AI_SEARCH_MENU_ITEM,
+            advanced,
+        ]);
+    });
+
+    it('adds the item at the end without an advanced one', () => {
+        expect(addAiSearchMenuItem([home])).toEqual([
+            home,
+            AI_SEARCH_MENU_ITEM,
+        ]);
+    });
+
+    it('does not add it twice', () => {
+        const menu = [home, AI_SEARCH_MENU_ITEM, advanced];
+        expect(addAiSearchMenuItem(menu)).toEqual(menu);
+    });
+
+    it('accepts no menu', () => {
+        expect(addAiSearchMenuItem()).toEqual([AI_SEARCH_MENU_ITEM]);
     });
 });

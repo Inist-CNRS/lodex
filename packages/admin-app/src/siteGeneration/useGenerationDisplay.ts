@@ -8,7 +8,7 @@ export type GenerationKind = 'wizard' | 'addData';
 // The generation of the given kind to show: an active one, and one of the
 // wizard seen running that is done, to tell so until it is closed. One
 // already done when the admin opens does not come back; a data add closes
-// at once: nothing new to tell.
+// at once, unless its AI search failed: that is to tell.
 export const useGenerationDisplay = (kind: GenerationKind) => {
     // held during a retried data import (useSiteGeneration)
     const { generation: current, hold } = useSiteGeneration();
@@ -20,7 +20,9 @@ export const useGenerationDisplay = (kind: GenerationKind) => {
     const isOpen = isSiteGenerationActive(status);
     // set while rendering: an effect would close the view for a frame
     const [wasSeenRunning, setWasSeenRunning] = useState(false);
-    const staysOnceDone = status === 'done' && kind === 'wizard';
+    const staysOnceDone =
+        status === 'done' &&
+        (kind === 'wizard' || !!generation?.aiSearchFailure);
     if (isOpen !== wasSeenRunning && (isOpen || !staysOnceDone)) {
         setWasSeenRunning(isOpen);
     }

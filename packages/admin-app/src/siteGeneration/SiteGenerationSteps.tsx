@@ -165,6 +165,9 @@ const getStepLabel = (
     modelId: string | undefined,
     step: RankedLaunchStep,
 ) => {
+    if (step.role === 'aiSearch') {
+        return translate('site_generation_step_ai_search');
+    }
     const labelKey =
         modelId && getModelLaunchStepLabelKey(modelId, step.type, step.name);
     return labelKey && hasTranslation(labelKey)

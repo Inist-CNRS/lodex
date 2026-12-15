@@ -72,7 +72,7 @@ export const SiteGenerationDialog = () => {
         return <Redirect to={SITE_WIZARD_PATH} />;
     }
 
-    if (!dataAdd.generation || !dataAdd.isOpen) {
+    if (!dataAdd.generation || !(dataAdd.isOpen || dataAdd.isSuccess)) {
         return null;
     }
 
@@ -90,8 +90,9 @@ export const SiteGenerationDialog = () => {
         >
             <SiteGenerationContent
                 generation={dataAdd.generation}
-                // a data add closes at once once done
-                isSuccess={false}
+                // a data add closes at once once done, unless its AI search
+                // failed
+                isSuccess={dataAdd.isSuccess}
                 onSuccessClose={dataAdd.closeSuccess}
                 onHold={dataAdd.hold}
             />

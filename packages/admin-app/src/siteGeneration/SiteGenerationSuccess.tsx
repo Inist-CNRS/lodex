@@ -1,20 +1,53 @@
-import { Box, Button, Typography } from '@mui/material';
+import { Alert, Box, Button, Typography } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import PublishIcon from '@mui/icons-material/Publish';
 import AspectRatioIcon from '@mui/icons-material/AspectRatio';
 import StorageIcon from '@mui/icons-material/Storage';
+import type { SxProps, Theme } from '@mui/material/styles';
+import type { SiteGenerationView } from '@lodex/common';
+import { ErrorWithDetail } from '@lodex/frontend-common/components/ErrorWithDetail';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { getPublishedSiteUrl } from '../Appbar/GoToPublicationButton';
 import { asideCardSx } from '../siteWizard/ModelDetails';
 import { Fireworks } from './Fireworks';
 
+// the site is done but its AI search is not: how to get it back
+export const AiSearchFailureAlert = ({
+    kind,
+    failure,
+    sx,
+}: {
+    kind?: SiteGenerationView['kind'];
+    failure: NonNullable<SiteGenerationView['aiSearchFailure']>;
+    sx?: SxProps<Theme>;
+}) => {
+    const { translate } = useTranslate();
+    return (
+        <Alert severity="warning" sx={sx}>
+            <ErrorWithDetail
+                message={translate(
+                    kind === 'addData'
+                        ? 'site_generation_ai_search_disabled'
+                        : 'site_generation_ai_search_failed',
+                    { name: failure.precomputedName },
+                )}
+                detail={failure.message}
+            />
+        </Alert>
+    );
+};
+
 // the last screen of the wizard page: the site is generated, and how to go on
 export const SiteGenerationSuccess = ({
     isPublished,
+    kind,
+    aiSearchFailure,
     onClose,
 }: {
     isPublished: boolean;
+    kind?: SiteGenerationView['kind'];
+    aiSearchFailure?: SiteGenerationView['aiSearchFailure'];
     onClose: () => void;
 }) => {
     const { translate } = useTranslate();
@@ -68,6 +101,9 @@ export const SiteGenerationSuccess = ({
                     )}
                 </Typography>
             </Box>
+            {aiSearchFailure && (
+                <AiSearchFailureAlert kind={kind} failure={aiSearchFailure} />
+            )}
             <Box component="section" sx={asideCardSx}>
                 <Typography variant="h2" fontSize={16} fontWeight={700}>
                     {translate('site_wizard_success_next_title')}

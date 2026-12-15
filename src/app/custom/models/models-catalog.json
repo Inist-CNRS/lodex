@@ -110,7 +110,8 @@
             {
                 "name": "thesesVectors",
                 "type": "precomputed",
-                "position": 12
+                "position": 12,
+                "aiSearch": true
             }
         ]
     }
