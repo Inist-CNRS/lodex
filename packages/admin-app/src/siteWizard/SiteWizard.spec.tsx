@@ -173,6 +173,10 @@ const generateSite = async () => {
 const themeRadio = (name: RegExp) =>
     screen.getByRole('radio', { name, hidden: true });
 
+// each test clicks through several steps of the wizard: some take about 5 s
+// on a loaded CI runner, the default timeout
+jest.setTimeout(20000);
+
 describe('SiteWizard', () => {
     let generate: jest.Mock;
     let cancelImport: jest.Mock;
