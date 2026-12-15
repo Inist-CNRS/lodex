@@ -232,6 +232,7 @@ module.exports = {
             'syndication-from',
             'syndication',
             'total-of',
+            'total-of-v2',
             'tree-by',
             'tree-by-v2',
             'unwind-by',

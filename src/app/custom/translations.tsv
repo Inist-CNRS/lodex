@@ -1055,6 +1055,8 @@
 "r-tree-by-v2_description"	"Allows you to create tree-like graphs representing hierarchical data and display the number of documents involved. Optimized using MongoDB aggregation."	"Permet de créer des graphiques en forme d’arbres représentant des données hiérarchisées et d’afficher le nombre de documents concernés. Optimisée grâce à l’agrégation MongoDB."
 "r-total-of_title"	"total-of"	"total-of"
 "r-total-of_description"	"Adds all numerical values of the selected field."	"Ajoute toutes les valeurs numériques du champ sélectionné."
+"r-total-of-v2_title"	"total-of-v2"	"total-of-v2"
+"r-total-of-v2_description"	"Adds all numerical values of the selected field using optimized MongoDB aggregation. Numeric values contained in arrays are processed individually. Non-numeric values are ignored."	"Additionne toutes les valeurs numériques du champ sélectionné à l'aide d'une agrégation MongoDB optimisée. Les valeurs numériques contenues dans des tableaux sont traitées individuellement. Les valeurs non numériques sont ignorées."
 "r-labeled-ressources_title"	"labeled-ressources"	"labeled-ressources"
 "r-labeled-ressources_description"	"labeled-ressources description"	"labeled-ressources description"
 "r-segments-precomputed_description"	"Allows the use of pre-calculated segments (source; target; weight)."	"Permet l'utilisation de segments pré-calculés (source ; target ; weigth)."
