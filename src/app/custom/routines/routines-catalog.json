@@ -312,6 +312,14 @@
 		]
 	},
 	{
+		"id": "r-tree-by-v2",
+		"url": "/api/run/tree-by-v2/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#tree-by",
+		"recommendedWith": [
+			"HierarchicalGraph"
+		]
+	},
+	{
 		"id": "r-hierarchy-by",
 		"url": "/api/run/hierarchy-by/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#hierarchy-by",
