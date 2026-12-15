@@ -121,7 +121,7 @@ The wizard then shows a « Recherche IA » screen, on by default:
 -   **on**: the step is launched at its position, like the others. Once every step is done, the AI search is turned on, on this precomputation, with its menu item, before the site is published. If the step still fails after its 3 new attempts, the site is generated and published without the AI search, and the generation says why.
 -   **off**: the step is not launched, and the AI search stays off.
 
-When data is added to a site, the AI search precomputation configured on the instance runs again last, to index the new data. If it fails, the AI search is turned off.
+When data is added to a site with the option « Automatiquement relancer tous les enrichissements et précalculs », the AI search precomputation configured on the instance runs again last, to index the new data. If it fails, the AI search is turned off. Without that option, nothing runs again: the AI search stays as it is and does not find the new data.
 
 Rules:
 
