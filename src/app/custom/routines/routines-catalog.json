@@ -319,6 +319,13 @@
 		]
 	},
 	{
+		"id": "r-group-and-statistics-with",
+		"url": "/api/run/group-and-statistics-with/",
+		"recommendedWith": [
+			"All"
+		]
+	},
+	{
 		"id": "r-pairing-with",
 		"url": "/api/run/pairing-with/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#pairing-with",

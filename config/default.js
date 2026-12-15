@@ -216,6 +216,7 @@ module.exports = {
             'group-and-sum-with',
             'group-and-sum-with-v2',
             'group-and-sum-with-series',
+            'group-and-statistics-with',
             'hello-world',
             'istex-facet',
             'labeled-resources',
