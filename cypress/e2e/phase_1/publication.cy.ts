@@ -471,7 +471,8 @@ describe('Dataset Publication', () => {
             adminNavigation.goToDisplay();
             cy.get('.sidebar').contains('Main resource').click();
 
-            datasetImportPage.addColumn('Column 1');
+            // a publication needs a resource title (syndication level 1)
+            datasetImportPage.addColumn('Column 1', { syndication: 1 });
             cy.get('.btn-publish button', { timeout: 300 }).should(
                 'not.be.disabled',
             );
@@ -485,7 +486,9 @@ describe('Dataset Publication', () => {
 
             cy.get('.sidebar').contains('Main resource').click();
 
-            datasetImportPage.addColumn('Column 1');
+            // a publication needs a resource title (syndication level 1)
+            datasetImportPage.addColumn('Column 1', { syndication: 1 });
+            cy.get('.sidebar').contains('Main resource').click();
 
             cy.contains('button', 'Published data').click();
 
