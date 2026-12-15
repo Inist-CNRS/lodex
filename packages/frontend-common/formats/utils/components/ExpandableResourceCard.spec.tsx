@@ -154,6 +154,14 @@ describe('ExpandableResourceCard', () => {
         expect(css.content).not.toContain('color:black !important');
     });
 
+    it('keeps a long unbroken title inside the card when a theme makes the link a flex row', () => {
+        const { css } = StyleSheetServer.renderStatic(() => setup());
+
+        const containerRule = css.content.match(/\.container_\w+\{[^}]*\}/);
+        expect(containerRule?.[0]).toContain('min-width:0');
+        expect(containerRule?.[0]).toContain('overflow-wrap:anywhere');
+    });
+
     it('does not highlight a link that was not visited', () => {
         setup();
         expect(screen.getByRole('link')).not.toHaveClass(

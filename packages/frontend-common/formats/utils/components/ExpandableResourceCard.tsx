@@ -11,7 +11,9 @@ import { clampLines, toLines, type Lines } from '../lines';
 // the unfolded card shows every information whole
 const NO_LIMIT = { title: 0, subtitle: 0, summary: 0, details: 0 };
 
-const linkStates = {
+const linkBase = {
+    // a theme can make the link a flex row (see the container)
+    width: '100%',
     ':hover': {
         textDecoration: 'none !important',
         color: 'inherit',
@@ -25,6 +27,14 @@ const linkStates = {
 const styles: Record<string, CSSProperties> = stylesToClassname(
     {
         container: {
+            // fill the link: a theme can make it a flex row (the Istex theme
+            // makes the links of a .property inline-flex, with a new tab icon
+            // after them), the card must still take the whole width
+            flexGrow: 1,
+            // a flex item is as wide as its longest word by default: let it
+            // shrink, and break a long unbroken title (URL, ark) inside it
+            minWidth: 0,
+            overflowWrap: 'anywhere',
             display: 'flex',
             flexDirection: 'column',
             padding: '1rem',
@@ -39,12 +49,12 @@ const styles: Record<string, CSSProperties> = stylesToClassname(
         },
         link: {
             color: 'black !important',
-            ...linkStates,
+            ...linkBase,
         },
         // Applied instead of `link`, never with it: both colors are !important.
         activeLink: {
             color: `var(--secondary-main) !important`,
-            ...linkStates,
+            ...linkBase,
         },
         title: {
             flex: '0 0 auto',
