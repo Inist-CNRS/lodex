@@ -976,6 +976,8 @@
 "r-count-by-fields_description"	"Counts the number of documents in the corpus for each of the field identifiers declared in the model."	"Compte le nombre de documents du corpus pour chacun des identifiants des champs déclarés dans le modèle."
 "r-count-distinct-by_title"	"count-distinct-by"	"count-distinct-by"
 "r-count-distinct-by_description"	"Counts the number of distinct values in the selected field."	"Compte le nombre de valeurs distinctes dans le champ sélectionné."
+"r-count-distinct-by-v2_title"	"count-distinct-by-v2"	"count-distinct-by-v2"
+"r-count-distinct-by-v2_description"	"Counts the number of distinct values in one or more selected fields using MongoDB aggregation."	"Compte le nombre de valeurs distinctes dans un ou plusieurs champs sélectionnés en utilisant une agrégation MongoDB."
 "r-cross-by_title"	"cross-by"	"cross-by"
 "r-cross-by_description"	"Crosses items for 2 fields and counts the number of occurrences of each cross."	"Croise les valeurs de 2 champs et compte le nombre d’occurences de chaque association."
 "r-cross-by-v2_title"	"cross-by-v2"	"cross-by-v2"
