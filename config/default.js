@@ -225,6 +225,7 @@ module.exports = {
             'syndication',
             'total-of',
             'tree-by',
+            'tree-by-v2',
             'unwind-by',
         ],
         loaders: [
