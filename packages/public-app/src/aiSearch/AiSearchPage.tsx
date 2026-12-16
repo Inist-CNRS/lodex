@@ -52,11 +52,11 @@ import {
     BESIDE_DISCUSSION_QUERY,
     COLUMN_WIDTH,
     DISCUSSIONS_NAV_WIDTH,
-    NAV_BAR_HEIGHT,
     MOTION,
     NAV_BESIDE_DISCUSSION_QUERY,
     RESOURCES_PANEL_WIDTH,
 } from './aiSearchLayout';
+import { NAV_BAR_HEIGHT } from '../menu/navBarLayout';
 import {
     AI_SEARCH_RESOURCES_ID,
     AiSearchResourcesPanel,
@@ -175,6 +175,9 @@ const newDiscussionScreen = {
 } as const;
 
 // no layout effect on the server (React warns): the page is server-rendered too
+// the badge pushed past the icon's corner, so the icon stays visible
+const BADGE_OFFSET = 'translate(75%, -75%)';
+
 const useClientLayoutEffect =
     typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -728,6 +731,23 @@ export const AiSearchPage = () => {
                                             badgeContent={cited.length}
                                             color="primary"
                                             max={99}
+                                            sx={{
+                                                '& .MuiBadge-badge': {
+                                                    // !important: the istex theme sets the text size
+                                                    // of #content with an id selector
+                                                    fontSize:
+                                                        '0.625rem !important',
+                                                    height: 16,
+                                                    minWidth: 16,
+                                                    padding: '0 4px',
+                                                    transform: `scale(1) ${BADGE_OFFSET}`,
+                                                },
+                                                // keep mui's hidden state
+                                                '& .MuiBadge-badge.MuiBadge-invisible':
+                                                    {
+                                                        transform: `scale(0) ${BADGE_OFFSET}`,
+                                                    },
+                                            }}
                                         >
                                             <LibraryBooksOutlinedIcon />
                                         </Badge>
