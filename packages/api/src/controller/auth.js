@@ -69,6 +69,11 @@ app.use(
                 ? returnTo
                 : '/';
 
+        // This response is reached with the session cookie in the query
+        // string: never let the browser send this URL as a Referer to the
+        // page loaded after the redirect (it would land in the logs again).
+        ctx.set('Referrer-Policy', 'no-referrer');
+
         logger.info(`Auth callback vers ${redirect}`);
 
         ctx.redirect(redirect);

@@ -53,6 +53,15 @@ describe('auth routes', () => {
         );
     });
 
+    it('should not let the browser forward the callback URL as a referer', async () => {
+        const response = await request(
+            app,
+            '/auth/callback?cookie=_shibsession_abc%3Dxyz',
+        );
+
+        expect(response.headers['referrer-policy']).toBe('no-referrer');
+    });
+
     it('should refuse any other cookie', async () => {
         const response = await request(
             app,
