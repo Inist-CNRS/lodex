@@ -1,6 +1,5 @@
 import mime from 'mime';
 import moment from 'moment';
-import { streamEnd } from '../../services/streamHelper';
 import { version } from '../../../../../package.json';
 
 export default async (ctx: any) => {
@@ -16,11 +15,6 @@ export default async (ctx: any) => {
     const mimetype = mime.lookup(filename);
     ctx.set('Content-disposition', `attachment; filename=${filename}`);
     ctx.set('Content-type', mimetype);
-    ctx.status = 200;
-    try {
-        stream.pipe(ctx.res);
-        await streamEnd(stream);
-    } catch (e) {
-        ctx.status = 500;
-    }
+    // Koa ends the response once the stream ends
+    ctx.body = stream;
 };
