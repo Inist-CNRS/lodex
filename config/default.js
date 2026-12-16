@@ -192,6 +192,7 @@ module.exports = {
             'distinct-by',
             'distinct-by-v2',
             'hierarchy-by',
+            'hierarchical-paths-by',
             'ventilate-by',
             'join-by',
             'distinct-ISO3166-1-alpha2-from',

@@ -425,6 +425,11 @@
 		"recommendedWith": []
 	},
 	{
+		"id": "r-hierarchical-paths-by",
+		"url": "/api/run/hierarchical-paths-by/",
+		"recommendedWith": ["All"]
+	},
+	{
 		"id": "r-ventilate-by",
 		"url": "/api/run/ventilate-by/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#ventilate-by",
