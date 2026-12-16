@@ -16,6 +16,7 @@ import Favicon from '../Favicon';
 import MenuItem, { type ConfigRole } from './MenuItem';
 import stylesToClassname from '@lodex/frontend-common/utils/stylesToClassName';
 import LanguageSelector from './LanguageSelector';
+import { NAV_BAR_HEIGHT } from './navBarLayout';
 import Container from '@mui/material/Container';
 
 config.autoAddCss = false;
@@ -29,8 +30,8 @@ const styles = stylesToClassname(
             left: 0,
             backgroundColor: 'white',
             width: '100vw',
-            minHeight: 80,
-            maxHeight: 80,
+            minHeight: NAV_BAR_HEIGHT,
+            maxHeight: NAV_BAR_HEIGHT,
             borderTop: '1px solid #E3EAF2',
             transition: 'filter 300ms ease-in-out', // -webkit-filter 300ms ease-in-out
             filter: 'brightness(1)',
