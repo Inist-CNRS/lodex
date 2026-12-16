@@ -45,9 +45,27 @@ const hasRemainingData = async (name: string) => {
 const getClientDescription = (ctx: any) =>
     `IP : ${getClientIp(ctx)} - Navigateur : ${ctx.get('user-agent').slice(0, 300) || 'inconnu'}`;
 
-const fail = (ctx: any, status: number, error: string) => {
+// Error codes, not sentences: the page translates them according to the
+// browser language (translations.tsv), the server stays language-neutral
+export type StartInstanceErrorCode =
+    | 'feature_disabled'
+    | 'forbidden'
+    | 'name_required'
+    | 'email_required'
+    | 'email_invalid'
+    | 'name_not_allowed'
+    | 'name_taken'
+    | 'too_many_requests'
+    | 'creation_failed';
+
+const fail = (
+    ctx: any,
+    status: number,
+    error: StartInstanceErrorCode,
+    params: Record<string, unknown> = {},
+) => {
     ctx.status = status;
-    ctx.body = { error };
+    ctx.body = { error, ...params };
 };
 
 // CORS accepts any origin: another site must not use the session of a visitor
@@ -59,7 +77,7 @@ const isFromAnotherSite = (ctx: any) => {
 // Values known from the session, used to prefill the form
 export const getStartInstance = async (ctx: any) => {
     if (isFromAnotherSite(ctx)) {
-        return fail(ctx, 403, 'Requête refusée.');
+        return fail(ctx, 403, 'forbidden');
     }
 
     ctx.set('Cache-Control', 'no-store');
@@ -68,19 +86,13 @@ export const getStartInstance = async (ctx: any) => {
 
 export const postStartInstance = async (ctx: any) => {
     if (isFromAnotherSite(ctx)) {
-        return fail(ctx, 403, 'Requête refusée.');
+        return fail(ctx, 403, 'forbidden');
     }
 
     const validation = requestSchema.safeParse(ctx.request.body);
     if (!validation.success) {
         const isEmail = validation.error.issues[0]?.path[0] === 'email';
-        return fail(
-            ctx,
-            400,
-            isEmail
-                ? 'L’adresse mail n’est pas valide.'
-                : 'Le nom de l’instance est obligatoire.',
-        );
+        return fail(ctx, 400, isEmail ? 'email_invalid' : 'name_required');
     }
     const { name } = validation.data;
 
@@ -97,7 +109,7 @@ export const postStartInstance = async (ctx: any) => {
         ? sessionUser.email || sessionUser.eppn
         : validation.data.email;
     if (!author || !mailTo) {
-        return fail(ctx, 400, 'L’adresse mail est obligatoire.');
+        return fail(ctx, 400, 'email_required');
     }
 
     // same constraints as the form of the administrator
@@ -105,7 +117,7 @@ export const postStartInstance = async (ctx: any) => {
         name !== cleanUpTenantName(name, String(mongoDatabasePrefix())) ||
         checkForbiddenNames(name)
     ) {
-        return fail(ctx, 400, `Le nom « ${name} » n’est pas autorisé.`);
+        return fail(ctx, 400, 'name_not_allowed', { name });
     }
 
     let lock: Awaited<ReturnType<typeof acquireCreationLock>> | undefined;
@@ -116,18 +128,16 @@ export const postStartInstance = async (ctx: any) => {
         lock = await acquireCreationLock(CREATION_INTERVAL);
         if (lock.wait > 0) {
             ctx.set('Retry-After', String(Math.ceil(lock.wait / 1000)));
-            return fail(
-                ctx,
-                429,
-                `Une seule instance peut être créée toutes les 5 minutes. Veuillez réessayer dans ${Math.ceil(lock.wait / 60000)} min.`,
-            );
+            return fail(ctx, 429, 'too_many_requests', {
+                minutes: Math.ceil(lock.wait / 60000),
+            });
         }
 
         if (
             (await ctx.tenantCollection.count({ name })) ||
             (await hasRemainingData(name))
         ) {
-            return fail(ctx, 409, `Le nom « ${name} » n’est pas disponible.`);
+            return fail(ctx, 409, 'name_taken', { name });
         }
 
         // from here the lock is kept, even on failure: otherwise a script
@@ -170,11 +180,7 @@ export const postStartInstance = async (ctx: any) => {
         ctx.body = { name, email: mailTo };
     } catch (error) {
         getLogger().error(`Failed to start the instance ${name}`, error);
-        fail(
-            ctx,
-            500,
-            'La création de l’instance ou l’envoi du mail a échoué. Veuillez réessayer plus tard.',
-        );
+        fail(ctx, 500, 'creation_failed');
     } finally {
         if (!creationStarted) {
             await lock?.release?.();
@@ -186,11 +192,7 @@ export const postStartInstance = async (ctx: any) => {
 // once a proxy filtering its access is in place
 export const requireActivation = async (ctx: any, next: any) => {
     if (config.get('activateStartInstance') !== true) {
-        return fail(
-            ctx,
-            404,
-            'La création d’instance n’est pas activée sur ce serveur.',
-        );
+        return fail(ctx, 404, 'feature_disabled');
     }
     await next();
 };

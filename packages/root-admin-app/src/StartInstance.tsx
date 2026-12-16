@@ -22,6 +22,19 @@ import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 const WELCOME_IMAGE = '/start/welcome.svg';
 const SUCCESS_IMAGE = '/start/success.svg';
 
+// The server answers error codes, not sentences: they are translated here,
+// in the browser language (translations.tsv)
+const ERROR_KEYS: Record<string, string> = {
+    forbidden: 'start_instance_error_forbidden',
+    name_required: 'start_instance_error_name_required',
+    email_required: 'start_instance_error_email_required',
+    email_invalid: 'start_instance_error_email_invalid',
+    name_not_allowed: 'start_instance_error_name_not_allowed',
+    name_taken: 'start_instance_error_name_taken',
+    too_many_requests: 'start_instance_error_too_many_requests',
+    creation_failed: 'start_instance_error_creation_failed',
+};
+
 const Illustration = ({ src }: { src: string }) => (
     <Box
         component="img"
@@ -39,6 +52,16 @@ const StartInstance = () => {
     const [error, setError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [createdFor, setCreatedFor] = useState('');
+
+    // unknown or missing code: the generic message
+    const translateError = (body: any): string => {
+        const key = ERROR_KEYS[body?.error];
+        if (!key) {
+            return translate('start_instance_error');
+        }
+        // extra fields of the body (name, minutes…) interpolate the message
+        return translate(key, body);
+    };
 
     // @ts-expect-error TS2339
     const dbName: string = window.__DBNAME__;
@@ -85,7 +108,7 @@ const StartInstance = () => {
                 return;
             }
             const body = await response.json().catch(() => null);
-            setError(body?.error ?? translate('start_instance_error'));
+            setError(translateError(body));
         } catch {
             setError(translate('start_instance_server_unreachable'));
         } finally {

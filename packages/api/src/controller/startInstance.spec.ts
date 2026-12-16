@@ -218,35 +218,60 @@ describe('postStartInstance', () => {
     });
 
     it.each(['cross-site', 'same-site'])(
-        'should refuse a %s request',
+        'should refuse a %s request with the forbidden code',
         async (site) => {
             const ctx = createContext(validBody, { 'sec-fetch-site': site });
 
             await postStartInstance(ctx);
 
             expect(ctx.status).toBe(403);
+            expect(ctx.body.error).toBe('forbidden');
             expect(createTenant).not.toHaveBeenCalled();
         },
     );
 
     it.each([
-        { name: '', email: 'jane@example.org' },
-        { name: 'My Instance', email: 'jane@example.org' },
-        { name: '-instance', email: 'jane@example.org' },
-        { name: 'a'.repeat(58), email: 'jane@example.org' },
-        { name: 'admin', email: 'jane@example.org' },
-        { name: 'default', email: 'jane@example.org' },
-        { name: 'my-instance', email: 'jane' },
-        { name: 'my-instance', email: 'a@example.org, b@example.org' },
+        {
+            body: { name: '', email: 'jane@example.org' },
+            code: 'name_required',
+        },
+        {
+            body: { name: 'My Instance', email: 'jane@example.org' },
+            code: 'name_not_allowed',
+        },
+        {
+            body: { name: '-instance', email: 'jane@example.org' },
+            code: 'name_not_allowed',
+        },
+        {
+            body: { name: 'a'.repeat(58), email: 'jane@example.org' },
+            code: 'name_not_allowed',
+        },
+        {
+            body: { name: 'admin', email: 'jane@example.org' },
+            code: 'name_not_allowed',
+        },
+        {
+            body: { name: 'default', email: 'jane@example.org' },
+            code: 'name_not_allowed',
+        },
+        { body: { name: 'my-instance', email: 'jane' }, code: 'email_invalid' },
+        {
+            body: {
+                name: 'my-instance',
+                email: 'a@example.org, b@example.org',
+            },
+            code: 'email_invalid',
+        },
         // no Shibboleth session: the form email is required
-        { name: 'my-instance' },
-    ])('should refuse %j', async (body) => {
+        { body: { name: 'my-instance' }, code: 'email_required' },
+    ])('should refuse %j with the $code code', async ({ body, code }) => {
         const ctx = createContext(body);
 
         await postStartInstance(ctx);
 
         expect(ctx.status).toBe(400);
-        expect(ctx.body.error).toBeTruthy();
+        expect(ctx.body.error).toBe(code);
         expect(createTenant).not.toHaveBeenCalled();
     });
 
@@ -258,6 +283,8 @@ describe('postStartInstance', () => {
         await postStartInstance(tooSoon);
 
         expect(tooSoon.status).toBe(429);
+        expect(tooSoon.body.error).toBe('too_many_requests');
+        expect(tooSoon.body.minutes).toBe(1);
         expect(tooSoon.set).toHaveBeenCalledWith('Retry-After', '60');
         expect(createTenant).toHaveBeenCalledTimes(1);
 
@@ -298,6 +325,8 @@ describe('postStartInstance', () => {
         await postStartInstance(ctx);
 
         expect(ctx.status).toBe(409);
+        expect(ctx.body.error).toBe('name_taken');
+        expect(ctx.body.name).toBe('my-instance');
         expect(createTenant).not.toHaveBeenCalled();
     });
 
@@ -308,6 +337,7 @@ describe('postStartInstance', () => {
         await postStartInstance(ctx);
 
         expect(ctx.status).toBe(409);
+        expect(ctx.body.error).toBe('name_taken');
         expect(createTenant).not.toHaveBeenCalled();
     });
 
@@ -318,7 +348,7 @@ describe('postStartInstance', () => {
         await postStartInstance(ctx);
 
         expect(ctx.status).toBe(500);
-        expect(ctx.body.error).toBeTruthy();
+        expect(ctx.body.error).toBe('creation_failed');
         expect(removeTenant).toHaveBeenCalledWith(
             ctx.tenantCollection,
             { name: 'my-instance' },
@@ -339,6 +369,7 @@ describe('requireActivation', () => {
         await requireActivation(ctx, next);
 
         expect(ctx.status).toBe(404);
+        expect(ctx.body.error).toBe('feature_disabled');
         expect(next).not.toHaveBeenCalled();
     });
 
