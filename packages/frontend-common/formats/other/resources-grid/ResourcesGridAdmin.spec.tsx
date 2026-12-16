@@ -8,7 +8,11 @@ import ResourcesGridAdmin, {
     toRowsPerPage,
     toSpaceWidth,
 } from './ResourcesGridAdmin';
-import { precomputed, routine } from '../resources-common/testFixtures';
+import {
+    expectLabelsInOrder,
+    precomputed,
+    routine,
+} from '../resources-common/testFixtures';
 
 jest.mock('../resources-common/useCollectionFields', () => ({
     useCollectionFields: () => [{ _id: '1', name: 'aaaa', label: 'Field A' }],
@@ -476,5 +480,76 @@ describe('ResourcesGridAdmin displayed information', () => {
         expect(
             screen.getByLabelText('use_search_syndication_info'),
         ).toBeChecked();
+    });
+});
+
+describe('ResourcesGridAdmin settings order and wording', () => {
+    const syndication = routine('/api/run/syndication');
+    it('orders the settings', () => {
+        setup(syndication, { ...defaultArgs, loadMoreMode: 'button' });
+        expectLabelsInOrder([
+            'use_search_syndication_info',
+            'slot_title',
+            'resources_grid_items_per_row',
+            'allow_to_load_more',
+            'load_more_mode',
+            'resources_grid_rows_per_page',
+            'max_resources',
+            'open_in_new_tab',
+        ]);
+    });
+
+    it('shows the sentence under the rows, before the maximum', () => {
+        setup(other);
+        const sentence = screen.getByText(/^resources_grid_page_summary/);
+        const rows = screen.getByLabelText('resources_grid_rows_per_page');
+        const max = screen.getByLabelText('max_resources');
+        expect(
+            rows.compareDocumentPosition(sentence) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            sentence.compareDocumentPosition(max) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it.each([
+        ['button', 'resources_grid_page_summary+{"count":6}'],
+        [
+            'infiniteScroll',
+            'resources_grid_page_summary_infiniteScroll+{"count":6}',
+        ],
+        ['pagination', 'resources_grid_page_summary_pagination+{"count":6}'],
+        ['sidePanel', 'resources_grid_page_summary_sidePanel+{"count":6}'],
+        // a field saved before the modes
+        [undefined, 'resources_grid_page_summary+{"count":6}'],
+    ] as const)('shows the sentence of the %s mode', (loadMoreMode, text) => {
+        setup(other, { ...defaultArgs, loadMoreMode });
+        expect(screen.getByText(text)).toBeInTheDocument();
+    });
+
+    it('names the rows loaded with each scroll in infinite scroll', () => {
+        setup(other, { ...defaultArgs, loadMoreMode: 'infiniteScroll' });
+        expect(
+            screen.getByLabelText('resources_grid_rows_per_scroll'),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByLabelText('resources_grid_rows_per_page'),
+        ).not.toBeInTheDocument();
+    });
+
+    it('ignores the mode when loading more is not allowed', () => {
+        setup(other, {
+            ...defaultArgs,
+            allowToLoadMore: false,
+            loadMoreMode: 'infiniteScroll',
+        });
+        expect(
+            screen.getByText('resources_grid_page_summary_no_more+{"count":6}'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByLabelText('resources_grid_rows_per_page'),
+        ).toBeInTheDocument();
     });
 });
