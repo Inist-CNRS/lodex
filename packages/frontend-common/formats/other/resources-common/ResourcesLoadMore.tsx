@@ -7,11 +7,14 @@ import {
     IconButton,
     Pagination,
     Typography,
+    type SxProps,
+    type Theme,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 
 import { useTranslate } from '../../../i18n/I18NContext';
 import { PaginationButtons } from './SimilarityParts';
+import { toLoadMoreMode } from './resourcesLimit';
 import type { LoadMoreMode } from './types';
 import type { useResourcesPagination } from './useResourcesPagination';
 
@@ -27,19 +30,20 @@ interface ResourcesLoadMoreProps<T> {
     renderList(items: T[], inPanel: boolean): ReactNode;
 }
 
-const InfiniteScroll = ({
-    hasMore,
-    isLoading,
-    onMore,
-    itemCount,
+const InfiniteScroll = <T,>({
+    list,
+    sx,
     children,
 }: {
-    hasMore: boolean;
-    isLoading: boolean;
-    onMore(): void;
-    itemCount: number;
+    list: ResourcesList<T>;
+    // the size of the zone, set by where it is drawn
+    sx: SxProps<Theme>;
     children: ReactNode;
 }) => {
+    const hasMore = list.pagination.showMore;
+    const { isLoading } = list;
+    const onMore = list.pagination.onMore;
+    const itemCount = list.items.length;
     const zone = useRef<HTMLDivElement>(null);
     const sentinel = useRef<HTMLDivElement>(null);
 
@@ -70,7 +74,11 @@ const InfiniteScroll = ({
         <Box
             ref={zone}
             data-testid="resources-infinite-scroll"
-            sx={{ maxHeight: '36rem', overflowY: 'auto' }}
+            sx={[
+                // the zone scrolls: it is the root of the observer
+                { overflowY: 'auto' },
+                ...(Array.isArray(sx) ? sx : [sx]),
+            ]}
         >
             {children}
             <div ref={sentinel} />
@@ -91,7 +99,6 @@ const InfiniteScroll = ({
 
 const SidePanel = <T,>({
     list,
-    classPrefix,
     title,
     renderList,
 }: Omit<ResourcesLoadMoreProps<T>, 'mode'>) => {
@@ -160,21 +167,18 @@ const SidePanel = <T,>({
                             <CloseIcon />
                         </IconButton>
                     </Box>
-                    <Box
+                    {/* the next resources load as the panel scrolls */}
+                    <InfiniteScroll
+                        list={list}
                         sx={{
                             flex: 1,
-                            overflowY: 'auto',
                             padding: '16px',
                             // the white cards on grey, as in the charts side panel
                             backgroundColor: 'var(--neutral-dark-very-light)',
                         }}
                     >
                         {renderList(list.items, true)}
-                        <PaginationButtons
-                            classPrefix={classPrefix}
-                            {...list.pagination}
-                        />
-                    </Box>
+                    </InfiniteScroll>
                 </Box>
             </Drawer>
         </>
@@ -182,24 +186,17 @@ const SidePanel = <T,>({
 };
 
 export const ResourcesLoadMore = <T,>({
-    mode: savedMode = 'button',
+    mode: savedMode,
     ...props
 }: ResourcesLoadMoreProps<T>) => {
     const { list, classPrefix, renderList } = props;
     const { translate } = useTranslate();
-    // "Allow to load more" unticked after a mode was chosen: nothing more
-    // to load, so no pagination nor side panel promising the other results
-    const mode = list.isPaginated ? savedMode : 'button';
+    const mode = toLoadMoreMode(list.isPaginated, savedMode);
 
     switch (mode) {
         case 'infiniteScroll':
             return (
-                <InfiniteScroll
-                    hasMore={list.pagination.showMore}
-                    isLoading={list.isLoading}
-                    onMore={list.pagination.onMore}
-                    itemCount={list.items.length}
-                >
+                <InfiniteScroll list={list} sx={{ maxHeight: '36rem' }}>
                     {renderList(list.items, false)}
                 </InfiniteScroll>
             );
