@@ -1,6 +1,6 @@
 import mime from 'mime';
 import moment from 'moment';
-import { streamEnd } from '../../services/streamHelper';
+import { closeIfHeadersSent } from '../../services/streamHelper';
 import { version } from '../../../../../package.json';
 
 export default async (ctx: any) => {
@@ -16,11 +16,9 @@ export default async (ctx: any) => {
     const mimetype = mime.lookup(filename);
     ctx.set('Content-disposition', `attachment; filename=${filename}`);
     ctx.set('Content-type', mimetype);
-    ctx.status = 200;
-    try {
-        stream.pipe(ctx.res);
-        await streamEnd(stream);
-    } catch (e) {
-        ctx.status = 500;
-    }
+    // before ctx.body, so it runs before Koa's own listener: when no row is
+    // sent yet, the headers are still unsent and Koa answers with a 500
+    stream.on('error', () => closeIfHeadersSent(ctx));
+    // Koa ends the response once the stream ends
+    ctx.body = stream;
 };
