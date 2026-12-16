@@ -103,6 +103,7 @@ describe('ResourcesGridAdmin', () => {
         const user = userEvent.setup();
         const onChange = setup(similar);
 
+        await user.clear(screen.getByLabelText('max_resources'));
         await user.type(screen.getByLabelText('max_resources'), '7');
         expect(onChange).toHaveBeenLastCalledWith(
             expect.objectContaining({

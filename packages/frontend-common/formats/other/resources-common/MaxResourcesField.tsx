@@ -1,16 +1,17 @@
-import { useCallback, type ChangeEvent } from 'react';
+import { useCallback, useState, type ChangeEvent } from 'react';
 import { TextField } from '@mui/material';
 
 import { useTranslate } from '../../../i18n/I18NContext';
-import { MAX_SIMILAR_RESOURCES } from './pageSize';
+import { DEFAULT_SIMILAR_RESOURCES, MAX_SIMILAR_RESOURCES } from './pageSize';
 import { toMaxResources } from './resourcesLimit';
 import type { ResourcesListArgs } from './types';
 import { withParam } from './withParam';
 
 // "Maximum number of resources" (params.maxResources). Similar resources are
-// all loaded in one call, so they are clamped to MAX_SIMILAR_RESOURCES and an
-// empty field means the routine's default (10); other sources have no bound
-// and an empty field means no limit.
+// all loaded in one call, so they are clamped to MAX_SIMILAR_RESOURCES and,
+// with nothing saved, the field shows the routine's default (10), so its
+// arrows start from there; other sources have no bound and an empty field
+// means no limit.
 const MaxResourcesField = <A extends ResourcesListArgs>({
     args,
     onChange,
@@ -21,9 +22,13 @@ const MaxResourcesField = <A extends ResourcesListArgs>({
     isSimilar: boolean;
 }) => {
     const { translate } = useTranslate();
+    // What is typed, while the field is edited: emptied, it must not show the
+    // default again before another maximum is typed.
+    const [text, setText] = useState<string | null>(null);
 
     const handleChange = useCallback(
         (event: ChangeEvent<HTMLInputElement>) => {
+            setText(event.target.value);
             const value = toMaxResources(parseInt(event.target.value, 10));
             onChange(
                 withParam(
@@ -47,7 +52,12 @@ const MaxResourcesField = <A extends ResourcesListArgs>({
                     : 'max_resources_helper',
             )}
             onChange={handleChange}
-            value={args.params?.maxResources ?? ''}
+            onBlur={() => setText(null)}
+            value={
+                text ??
+                args.params?.maxResources ??
+                (isSimilar ? DEFAULT_SIMILAR_RESOURCES : '')
+            }
             type="number"
             inputProps={
                 isSimilar ? { min: 1, max: MAX_SIMILAR_RESOURCES } : { min: 1 }

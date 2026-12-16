@@ -1854,7 +1854,7 @@ https://api.openalex.org/works?filter=authorships.institutions.id:I1295345811,pu
 "import_type_not_allowed"	"This import type does not match the site model."	"Ce type d'import ne correspond pas au modèle du site."
 "similarity_section"	"Similarity"	"Similarité"
 "max_resources"	"Maximum number of resources"	"Nombre de ressources maximum"
-"max_resources_similar_helper"	"By default, 10 resources at most"	"Par défaut, 10 ressources maximum"
+"max_resources_similar_helper"	"Between 1 and 100, 10 by default"	"Entre 1 et 100, 10 par défaut"
 "max_resources_helper"	"Empty: no limit"	"Vide : pas de limite"
 "similar_min_similarity"	"Minimum similarity degree (0 to 1)"	"Degré de similarité minimum (0 à 1)"
 "similar_show_min_similarity"	"Show the minimum similarity degree"	"Indiquer le degré de similarité minimum en front"
