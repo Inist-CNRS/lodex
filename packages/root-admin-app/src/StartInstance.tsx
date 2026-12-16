@@ -72,7 +72,10 @@ const StartInstance = () => {
                 body: JSON.stringify({ name, email }),
             });
             if (response.ok) {
-                setCreatedFor(email);
+                // the server answers with the address the password was sent
+                // to: the session one, which may differ from the typed one
+                const data = await response.json().catch(() => null);
+                setCreatedFor(data?.email || email);
                 return;
             }
             if (response.status === 401) {

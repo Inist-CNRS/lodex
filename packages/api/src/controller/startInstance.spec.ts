@@ -127,7 +127,10 @@ describe('postStartInstance', () => {
         await postStartInstance(ctx);
 
         expect(ctx.status).toBe(201);
-        expect(ctx.body).toStrictEqual({ name: 'my-instance' });
+        expect(ctx.body).toStrictEqual({
+            name: 'my-instance',
+            email: 'jane@example.org',
+        });
         const tenant = jest.mocked(createTenant).mock.calls[0]![1];
         expect(tenant).toMatchObject({
             name: 'my-instance',
@@ -141,6 +144,49 @@ describe('postStartInstance', () => {
         expect(mail.text).toContain('http://lodex.test/instance/my-instance');
         expect(mail.text).toContain('Identifiant : my-instance');
         expect(mail.text).toContain(`Mot de passe : ${tenant.password}`);
+    });
+
+    it('should record the Shibboleth identity and send the password to the session address, not the form one', async () => {
+        const ctx = {
+            ...createContext(
+                { name: 'my-instance', email: 'mallory@example.org' },
+                { 'user-agent': 'Firefox' },
+            ),
+            state: {
+                user: { email: 'jane.doe@univ.fr', eppn: 'jane@univ.fr' },
+            },
+        };
+
+        await postStartInstance(ctx);
+
+        expect(ctx.status).toBe(201);
+        expect(ctx.body).toStrictEqual({
+            name: 'my-instance',
+            email: 'jane.doe@univ.fr',
+        });
+        const tenant = jest.mocked(createTenant).mock.calls[0]![1];
+        expect(tenant).toMatchObject({
+            name: 'my-instance',
+            author: 'jane@univ.fr',
+        });
+        const mail = jest.mocked(sendMail).mock.calls[0]![0];
+        expect(mail.to).toBe('jane.doe@univ.fr');
+        expect(mail.text).toContain(`Mot de passe : ${tenant.password}`);
+    });
+
+    it('should fall back to the eppn when the session has no email', async () => {
+        const ctx = {
+            ...createContext(validBody),
+            state: { user: { eppn: 'jane@univ.fr' } },
+        };
+
+        await postStartInstance(ctx);
+
+        expect(ctx.status).toBe(201);
+        expect(jest.mocked(createTenant).mock.calls[0]![1].author).toBe(
+            'jane@univ.fr',
+        );
+        expect(jest.mocked(sendMail).mock.calls[0]![0].to).toBe('jane@univ.fr');
     });
 
     it('should ignore the headers of the request in the link', async () => {
@@ -192,6 +238,8 @@ describe('postStartInstance', () => {
         { name: 'default', email: 'jane@example.org' },
         { name: 'my-instance', email: 'jane' },
         { name: 'my-instance', email: 'a@example.org, b@example.org' },
+        // no Shibboleth session: the form email is required
+        { name: 'my-instance' },
     ])('should refuse %j', async (body) => {
         const ctx = createContext(body);
 

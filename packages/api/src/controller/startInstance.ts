@@ -18,7 +18,9 @@ import authMiddleware from '../services/authMiddleware';
 
 const requestSchema = z.object({
     name: z.string().min(1),
-    email: z.string().trim().max(254).email(),
+    // only a fallback: with a Shibboleth session, the identity and the mail
+    // address come from the session, not from what the form says
+    email: z.string().trim().max(254).email().optional(),
 });
 
 const CREATION_INTERVAL = 5 * 60 * 1000;
@@ -80,7 +82,23 @@ export const postStartInstance = async (ctx: any) => {
                 : 'Le nom de l’instance est obligatoire.',
         );
     }
-    const { name, email } = validation.data;
+    const { name } = validation.data;
+
+    // Qui crée l'instance ? Seule la session Shibboleth en est la preuve : le
+    // mail tapé dans le formulaire peut être celui de n'importe qui, et le
+    // mot de passe ne doit partir qu'à une adresse vérifiée. Avec une session,
+    // l'auteur (eppn) et le destinataire du mail viennent de la session ;
+    // sans session (route protégée par un proxy filtrant), du formulaire.
+    const sessionUser = ctx.state?.user;
+    const author = sessionUser
+        ? sessionUser.eppn || sessionUser.email
+        : validation.data.email;
+    const mailTo = sessionUser
+        ? sessionUser.email || sessionUser.eppn
+        : validation.data.email;
+    if (!author || !mailTo) {
+        return fail(ctx, 400, 'L’adresse mail est obligatoire.');
+    }
 
     // same constraints as the form of the administrator
     if (
@@ -119,12 +137,12 @@ export const postStartInstance = async (ctx: any) => {
             await createTenant(ctx.tenantCollection, {
                 name,
                 description: getClientDescription(ctx),
-                author: email,
+                author,
                 username: name,
                 password,
             });
             await sendMail({
-                to: email,
+                to: mailTo,
                 ...getInstanceCreationMail({
                     name,
                     instanceUrl: `${getBaseUrl()}/instance/${name}`,
@@ -147,7 +165,9 @@ export const postStartInstance = async (ctx: any) => {
         }
 
         ctx.status = 201;
-        ctx.body = { name };
+        // the address the password was actually sent to (the session one,
+        // which may differ from the one typed in the form)
+        ctx.body = { name, email: mailTo };
     } catch (error) {
         getLogger().error(`Failed to start the instance ${name}`, error);
         fail(
