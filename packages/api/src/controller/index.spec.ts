@@ -1,4 +1,5 @@
 import http from 'http';
+import config from 'config';
 
 import controller from './index';
 //
@@ -45,15 +46,35 @@ const request = (path: string, method = 'GET') =>
     requestApp(controller, path, method);
 
 describe('start instance protection', () => {
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
     it.each(['/instances/start', '/instances/start/', '/instances/Start?a=1'])(
-        'should redirect a visitor without session from %s to the login',
+        'should redirect a visitor without session from %s to the login when the feature is enabled',
         async (path) => {
+            const get = config.get.bind(config);
+            jest.spyOn(config, 'get').mockImplementation(((key: string) =>
+                key === 'activateStartInstance' ? true : get(key)) as any);
+
             const response = await request(path);
 
             expect(response.statusCode).toBe(302);
             expect(response.headers.location).toBe(
                 `/auth/login?returnTo=${encodeURIComponent(path)}`,
             );
+        },
+    );
+
+    it.each(['/instances/start', '/instances/start/'])(
+        'should answer 404 directly on %s when the feature is disabled',
+        async (path) => {
+            // activateStartInstance is false in the test configuration
+            const response = await request(path);
+
+            expect(response.statusCode).toBe(404);
+            // no detour through the Shibboleth login
+            expect(response.headers.location).toBeUndefined();
         },
     );
 

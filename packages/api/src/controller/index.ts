@@ -10,7 +10,7 @@ import customPage from './customPage';
 import embedded from './embedded';
 import front from './front';
 import rootAdmin from './rootAdmin';
-import startInstance from './startInstance';
+import startInstance, { requireActivation } from './startInstance';
 import webhook from './webhook';
 import auth from './auth';
 import authMiddleware from '../services/authMiddleware';
@@ -52,8 +52,15 @@ if (config.get('forwardAuth.enabled') === true) {
     // before the 404 middleware: the cookie given to the callback may contain "404"
     app.use(mount('/auth', auth));
 }
-// the page of the creation form needs the same session as /startInstance
-app.use(route.get('/instances/start', authMiddleware));
+// the page of the creation form needs the same session as /startInstance,
+// and like the API it answers 404 directly when the feature is disabled:
+// no point sending the visitor to the Shibboleth login first
+// (koa-route takes a single middleware, hence the manual composition)
+app.use(
+    route.get('/instances/start', async (ctx: any, next: any) => {
+        await requireActivation(ctx, () => authMiddleware(ctx, next));
+    }),
+);
 
 // #######################
 // # 404 error middleware
