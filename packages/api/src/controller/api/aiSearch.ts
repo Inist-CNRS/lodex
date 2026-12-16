@@ -7,6 +7,8 @@ import {
     getAiSearchDescription,
     getAiSearchPrecomputedName,
     isAiSearchAvailable,
+    Overview,
+    type AiSearchDocument,
 } from '@lodex/common';
 import type {
     AiSearchDiscussion,
@@ -19,13 +21,19 @@ import {
 import {
     getAiSearchPendingTimeout,
     runAiSearchRoutine,
+    toTitle,
 } from '../../services/aiSearch/runAiSearchRoutine';
+import {
+    resolveCitations,
+    type FindPublishedDocuments,
+} from '../../services/aiSearch/resolveCitations';
 import { toRagHistory, type RagTurn } from '../../services/aiSearch/ragHistory';
 import {
     toAiSearchTextFields,
     type AiSearchTextField,
 } from '../../services/aiSearch/aiSearchTextFields';
 import getLogger from '../../services/logger';
+import { getResourceTitle } from '../../services/resourceTitle';
 import { verifyReCaptchaToken } from './recaptcha';
 
 type AiSearchSettings = {
@@ -96,7 +104,38 @@ type ProcessQuestionInput = {
     question: string;
     history: RagTurn[];
     textFields: AiSearchTextField[];
+    // the documents of the earlier answers, which the answer may cite again
+    previousDocuments: AiSearchDocument[];
+    findPublished: FindPublishedDocuments;
 };
+
+// The documents of the published resources of these uris, with their title.
+// Kept until the answer comes: holds the collection and the title fields
+// only, not the request.
+const findPublishedDocuments =
+    (publishedDataset: any, fields: any[]): FindPublishedDocuments =>
+    async (uris) => {
+        const titleField = fields.find(
+            ({ overview }) => overview === Overview.RESOURCE_TITLE,
+        );
+        const subResourceTitleFields = fields.filter(
+            ({ overview }) => overview === Overview.SUBRESOURCE_TITLE,
+        );
+        const resources = await publishedDataset.findManyByUris(uris);
+        // a removed resource (moderated) must not show its title in a chip
+        return resources
+            .filter(({ removedAt }: any) => !removedAt)
+            .map((resource: any) => ({
+                uri: resource.uri,
+                title: toTitle(
+                    getResourceTitle(
+                        resource,
+                        titleField,
+                        subResourceTitleFields,
+                    ),
+                ),
+            }));
+    };
 
 /**
  * The background part of a question: asks the routine, then stores the
@@ -111,6 +150,8 @@ export const processQuestion = async ({
     question,
     history,
     textFields,
+    previousDocuments,
+    findPublished,
 }: ProcessQuestionInput): Promise<void> => {
     // the discussion id is its access secret: only the message id is logged
     const logger = getLogger(tenant);
@@ -122,9 +163,23 @@ export const processQuestion = async ({
             history,
             textFields,
         });
+        let resolved = result;
+        // a failed lookup must not lose the answer: stored as the routine
+        // returned it
+        try {
+            resolved = await resolveCitations({
+                ...result,
+                previousDocuments,
+                findPublished,
+            });
+        } catch (error) {
+            logger.error(
+                `AI search citations of ${messageId} not resolved: ${errorMessage(error)}`,
+            );
+        }
         await repository.completeAnswer(discussionId, messageId, {
-            content: result.answer,
-            documents: result.documents,
+            content: resolved.answer,
+            documents: resolved.documents,
         });
     } catch (error) {
         logger.error(
@@ -212,7 +267,8 @@ export const postMessage = async (ctx: any) => {
     }
 
     // read before the question is stored: a failure leaves no pending answer
-    const textFields = toAiSearchTextFields(await ctx.field.findAll());
+    const fields = await ctx.field.findAll();
+    const textFields = toAiSearchTextFields(fields);
 
     const discussion = existing ?? (await repository.create());
 
@@ -251,6 +307,10 @@ export const postMessage = async (ctx: any) => {
         question: trimmedQuestion,
         history: toRagHistory(added.previousMessages, maxHistoryTurns),
         textFields,
+        previousDocuments: added.previousMessages.flatMap(
+            ({ documents }) => documents ?? [],
+        ),
+        findPublished: findPublishedDocuments(ctx.publishedDataset, fields),
     });
 };
 
