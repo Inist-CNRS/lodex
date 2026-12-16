@@ -4,6 +4,7 @@ const field = (name: string, overrides: object = {}) => ({
     name,
     label: name.toUpperCase(),
     display: true,
+    scope: 'document',
     transformers: [{ operation: 'COLUMN' }],
     ...overrides,
 });
@@ -85,6 +86,99 @@ describe('toAiSearchTextFields', () => {
             { name: 'jLBK', label: 'Ecole doctorale' },
             { name: 'KlGQ', label: 'Ecole doctorale' },
         ]);
+    });
+
+    it('leaves out a top-level field of another scope', () => {
+        expect(
+            toAiSearchTextFields([
+                field('graphic', { scope: 'graphic' }),
+                field('dataset', { scope: 'dataset' }),
+                field('collection', { scope: 'collection' }),
+            ]).map(({ name }) => name),
+        ).toEqual(['collection']);
+    });
+
+    it('sends the children of a displayed composite field, even hidden, as the page shows them', () => {
+        expect(
+            toAiSearchTextFields([
+                field('jury', {
+                    transformers: [],
+                    composedOf: {
+                        isComposedOf: true,
+                        fields: ['president', 'rapporteurs'],
+                    },
+                }),
+                field('president', { display: false }),
+                field('rapporteurs', { display: false }),
+            ]).map(({ name }) => name),
+        ).toEqual(['president', 'rapporteurs']);
+    });
+
+    it('leaves out the children of a hidden composite field, even displayed', () => {
+        expect(
+            toAiSearchTextFields([
+                field('jury', {
+                    display: false,
+                    composedOf: { isComposedOf: true, fields: ['president'] },
+                }),
+                field('president'),
+            ]),
+        ).toEqual([]);
+    });
+
+    it('sends the fields completing a displayed field, even hidden, right after it', () => {
+        expect(
+            toAiSearchTextFields([
+                field('title'),
+                field('other'),
+                field('subtitle', { display: false, completes: 'title' }),
+            ]).map(({ name }) => name),
+        ).toEqual(['title', 'subtitle', 'other']);
+    });
+
+    it('leaves out the fields completing a hidden field, even displayed', () => {
+        expect(
+            toAiSearchTextFields([
+                field('title', { display: false }),
+                field('subtitle', { completes: 'title' }),
+            ]),
+        ).toEqual([]);
+    });
+
+    it('goes down nested composite and completing fields, composite children first', () => {
+        expect(
+            toAiSearchTextFields([
+                field('jury', {
+                    composedOf: { isComposedOf: true, fields: ['president'] },
+                }),
+                field('note', { completes: 'jury' }),
+                field('president', { display: false }),
+                field('affiliation', {
+                    display: false,
+                    completes: 'president',
+                }),
+            ]).map(({ name }) => name),
+        ).toEqual(['jury', 'president', 'affiliation', 'note']);
+    });
+
+    it('checks the source of every child, skips unknown names and stops on a cycle', () => {
+        expect(
+            toAiSearchTextFields([
+                field('root', {
+                    composedOf: {
+                        isComposedOf: true,
+                        fields: ['x', 'html', 'unknown'],
+                    },
+                }),
+                field('x', {
+                    composedOf: { isComposedOf: true, fields: ['y'] },
+                }),
+                field('y', {
+                    composedOf: { isComposedOf: true, fields: ['x'] },
+                }),
+                field('html', { transformers: [{ operation: 'VALUE' }] }),
+            ]).map(({ name }) => name),
+        ).toEqual(['root', 'x', 'y']);
     });
 
     it('keeps the order of the fields', () => {

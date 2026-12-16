@@ -49,6 +49,7 @@ describe('aiSearch controller', () => {
         name: 'B2m1',
         label: 'Résumé',
         display: true,
+        scope: 'document',
         transformers: [{ operation: 'COLUMN' }],
     };
     const TEXT_FIELDS = [{ name: 'B2m1', label: 'Résumé' }];
