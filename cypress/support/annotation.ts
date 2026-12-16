@@ -104,7 +104,7 @@ export function submitAnnotation() {
         'Your suggestion has been sent. We thank you for your contribution.',
         { timeout: 1500 },
     ).should('be.visible');
-    cy.findByLabelText('close').click();
+    cy.findByRole('button', { name: 'close' }).click();
 }
 
 export function createAnnotationOnFieldWithNoValue({
@@ -233,7 +233,7 @@ export function checkFieldAnnotations({
             .should('have.text', annotation.status);
     });
 
-    cy.findAllByLabelText('close').then((elements) => {
+    cy.findAllByRole('button', { name: 'close' }).then((elements) => {
         cy.wrap(elements[elements.length - 1]).click();
     });
     cy.findByText('Cancel').click();
