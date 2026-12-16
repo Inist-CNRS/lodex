@@ -13,6 +13,8 @@ import { useSelector } from 'react-redux';
 import { useLocation } from 'react-router';
 import { fromFacet } from '../../public-app/src/selectors';
 
+export const SEARCH_PANE_WIDTH = 384;
+
 export const SearchPaneContext = createContext<
     SearchPaneContextType | undefined
 >(undefined);
@@ -91,7 +93,7 @@ export function SearchPaneContextProvider({
         <SearchPaneContext.Provider value={contextValue}>
             <Box
                 sx={{
-                    marginRight: filters?.length ? '384px' : 0,
+                    marginRight: filters?.length ? `${SEARCH_PANE_WIDTH}px` : 0,
                     transition: theme.transitions.create('margin', {
                         easing: theme.transitions.easing.easeOut,
                         duration: theme.transitions.duration.enteringScreen,

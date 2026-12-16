@@ -1,6 +1,3 @@
-// the public menu is fixed at the bottom of the page (NavBar)
-export const NAV_BAR_HEIGHT = 80;
-
 // the discussion
 export const COLUMN_WIDTH = 720;
 

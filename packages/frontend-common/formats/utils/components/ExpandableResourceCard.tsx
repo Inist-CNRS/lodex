@@ -86,6 +86,9 @@ type ExpandableResourceCardProps = {
     // the subtitle and the details, clamped to the lines they are given
     beforeDescription?: (lines: Required<Lines>) => ReactNode;
     afterDescription?: (lines: Required<Lines>) => ReactNode;
+    // shown in the top-right corner, outside the link, in place of the
+    // unfold arrow
+    action?: ReactNode;
 };
 
 const ExpandableResourceCard = ({
@@ -101,13 +104,14 @@ const ExpandableResourceCard = ({
     lines: linesProp,
     beforeDescription,
     afterDescription,
+    action,
 }: ExpandableResourceCardProps) => {
     const { translate } = useTranslate();
     const [expanded, setExpanded] = useState(false);
     const lines = expanded ? NO_LIMIT : toLines(linesProp);
     const titleId = useId();
 
-    return (
+    const card = (
         <Link
             to={to}
             href={href}
@@ -154,50 +158,68 @@ const ExpandableResourceCard = ({
                     </Box>
                 )}
                 {afterDescription?.(lines)}
-                <ExpandMoreIcon
-                    fontSize="large"
-                    role="button"
-                    tabIndex={0}
-                    aria-hidden={false}
-                    aria-expanded={expanded}
-                    aria-label={translate(
-                        expanded
-                            ? 'resource_card_collapse'
-                            : 'resource_card_expand',
-                    )}
-                    sx={{
-                        position: 'absolute',
-                        top: 0,
-                        right: 0,
-                        cursor: 'pointer',
-                        transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                        transition: '0.6s',
-                        padding: '5px',
-                        borderRadius: '50%',
-                        ':hover': {
-                            backgroundColor: 'var(--neutral-dark-very-light)',
-                        },
-                    }}
-                    onClick={(event) => {
-                        event.stopPropagation();
-                        event.preventDefault();
-                        setExpanded(!expanded);
-                    }}
-                    onKeyDown={(event) => {
-                        if (event.key !== 'Enter' && event.key !== ' ') {
-                            return;
-                        }
-                        // the arrow is inside the link: unfold without following it
-                        event.stopPropagation();
-                        event.preventDefault();
-                        // a held key repeats keydown: toggle once, like a native button
-                        if (!event.repeat) {
+                {!action && (
+                    <ExpandMoreIcon
+                        fontSize="large"
+                        role="button"
+                        tabIndex={0}
+                        aria-hidden={false}
+                        aria-expanded={expanded}
+                        aria-label={translate(
+                            expanded
+                                ? 'resource_card_collapse'
+                                : 'resource_card_expand',
+                        )}
+                        sx={{
+                            position: 'absolute',
+                            top: 0,
+                            right: 0,
+                            cursor: 'pointer',
+                            transform: expanded
+                                ? 'rotate(180deg)'
+                                : 'rotate(0deg)',
+                            transition: '0.6s',
+                            padding: '5px',
+                            borderRadius: '50%',
+                            ':hover': {
+                                backgroundColor:
+                                    'var(--neutral-dark-very-light)',
+                            },
+                        }}
+                        onClick={(event) => {
+                            event.stopPropagation();
+                            event.preventDefault();
                             setExpanded(!expanded);
-                        }
-                    }}
-                />
+                        }}
+                        onKeyDown={(event) => {
+                            if (event.key !== 'Enter' && event.key !== ' ') {
+                                return;
+                            }
+                            // the arrow is inside the link: unfold without following it
+                            event.stopPropagation();
+                            event.preventDefault();
+                            // a held key repeats keydown: toggle once, like a native button
+                            if (!event.repeat) {
+                                setExpanded(!expanded);
+                            }
+                        }}
+                    />
+                )}
             </div>
         </Link>
+    );
+
+    if (!action) {
+        return card;
+    }
+
+    // the action is not in the link, and sits on the card box (the margin
+    // of the container is at its bottom)
+    return (
+        <Box sx={{ position: 'relative' }}>
+            {card}
+            <Box sx={{ position: 'absolute', top: 0, right: 0 }}>{action}</Box>
+        </Box>
     );
 };
 

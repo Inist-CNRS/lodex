@@ -34,9 +34,9 @@ import type { StoredDiscussion } from './aiSearchStorage';
 import {
     DISCUSSIONS_NAV_WIDTH,
     MOTION,
-    NAV_BAR_HEIGHT,
     NAV_BESIDE_DISCUSSION_QUERY,
 } from './aiSearchLayout';
+import { NAV_BAR_HEIGHT } from '../menu/navBarLayout';
 import { AiSearchDiscussionSearchDialog } from './AiSearchDiscussionSearchDialog';
 import { MAX_TITLE_LENGTH, normalizeTitle } from './discussionTitle';
 
@@ -72,6 +72,7 @@ const RenameDialog = ({
 }) => {
     const { translate } = useTranslate();
     const titleId = useId();
+    const formId = useId();
     const [value, setValue] = useState(discussion.title);
 
     const handleSubmit = (event: FormEvent) => {
@@ -92,11 +93,12 @@ const RenameDialog = ({
             fullWidth
             maxWidth="xs"
         >
-            <form onSubmit={handleSubmit}>
-                <DialogTitle id={titleId}>
-                    {translate('ai_search_rename_title')}
-                </DialogTitle>
-                <DialogContent>
+            <DialogTitle id={titleId}>
+                {translate('ai_search_rename_title')}
+            </DialogTitle>
+            <DialogContent>
+                {/* the buttons stay out of the form: the Istex theme styles the direct children of the dialog */}
+                <form id={formId} onSubmit={handleSubmit}>
                     <TextField
                         autoFocus
                         fullWidth
@@ -108,16 +110,16 @@ const RenameDialog = ({
                         }}
                         sx={{ marginTop: '8px' }}
                     />
-                </DialogContent>
-                <DialogActions>
-                    <CancelButton onClick={onClose}>
-                        {translate('cancel')}
-                    </CancelButton>
-                    <Button type="submit" variant="contained">
-                        {translate('save')}
-                    </Button>
-                </DialogActions>
-            </form>
+                </form>
+            </DialogContent>
+            <DialogActions>
+                <CancelButton onClick={onClose}>
+                    {translate('cancel')}
+                </CancelButton>
+                <Button type="submit" form={formId} variant="contained">
+                    {translate('save')}
+                </Button>
+            </DialogActions>
         </Dialog>
     );
 };

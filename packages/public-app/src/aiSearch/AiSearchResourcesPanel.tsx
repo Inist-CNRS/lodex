@@ -1,18 +1,18 @@
 import {
     useEffect,
-    useId,
     useRef,
     type FocusEvent,
     type KeyboardEvent,
     type RefObject,
 } from 'react';
-import { Box, Drawer, IconButton, Tooltip, Typography } from '@mui/material';
+import { Box, IconButton, Tooltip, Typography } from '@mui/material';
 import FindInPageOutlinedIcon from '@mui/icons-material/FindInPageOutlined';
-import { Close as CloseIcon } from '@mui/icons-material';
-import type { AiSearchDocument } from '@lodex/common';
+import { getResourceUri, type AiSearchDocument } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { CitedResourceLink } from './CitedResourceLink';
-import { NAV_BAR_HEIGHT, RESOURCES_PANEL_WIDTH } from './aiSearchLayout';
+import { SidePanel } from '@lodex/frontend-common/components/SidePanel';
+import ExpandableResourceCard from '@lodex/frontend-common/formats/utils/components/ExpandableResourceCard';
+import { RESOURCES_PANEL_WIDTH } from './aiSearchLayout';
+import { NAV_BAR_HEIGHT } from '../menu/navBarLayout';
 
 // the panel, for the aria-controls of the button opening it
 export const AI_SEARCH_RESOURCES_ID = 'ai-search-resources';
@@ -41,7 +41,7 @@ export const AiSearchResourcesPanel = ({
     returnFocusRef,
 }: AiSearchResourcesPanelProps) => {
     const { translate } = useTranslate();
-    const titleId = useId();
+    const showInDiscussionLabel = translate('ai_search_show_in_discussion');
     const closeRef = useRef<HTMLButtonElement>(null);
     const paperRef = useRef<HTMLDivElement>(null);
 
@@ -86,76 +86,69 @@ export const AiSearchResourcesPanel = ({
     };
 
     return (
-        <Drawer
-            anchor="right"
+        <SidePanel
             variant="persistent"
             open={open}
+            onClose={onClose}
+            width={RESOURCES_PANEL_WIDTH}
+            title={translate('ai_search_cited_sources')}
+            count={translate('ai_search_cited_count', {
+                smart_count: documents.length,
+            })}
+            closeLabel={translate('ai_search_close_resources')}
+            closeButtonRef={closeRef}
             PaperProps={{
                 ref: paperRef,
-                onKeyDown: handleKeyDown,
-                role: 'region',
-                'aria-labelledby': titleId,
                 id: AI_SEARCH_RESOURCES_ID,
-                sx: {
-                    width: RESOURCES_PANEL_WIDTH,
-                    maxWidth: '100vw',
-                    height: `calc(100% - ${NAV_BAR_HEIGHT}px)`,
-                },
+                onKeyDown: handleKeyDown,
+                sx: { height: `calc(100% - ${NAV_BAR_HEIGHT}px)` },
             }}
         >
-            <Box
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 8px 8px 12px',
-                }}
-            >
-                <Typography variant="h6" component="h2" id={titleId}>
-                    {translate('ai_search_cited_sources')}
-                </Typography>
-                <IconButton
-                    ref={closeRef}
-                    aria-label={translate('ai_search_close_resources')}
-                    onClick={onClose}
-                >
-                    <CloseIcon />
-                </IconButton>
-            </Box>
             <Box
                 component="ul"
                 sx={{ listStyle: 'none', margin: 0, padding: 0 }}
             >
-                {documents.map((document) => (
-                    <Box
-                        component="li"
-                        key={document.uri}
-                        onPointerEnter={() => hover(document.uri)}
+                {documents.map(({ uri, title }) => (
+                    <li
+                        key={uri}
+                        onPointerEnter={() => hover(uri)}
                         onPointerLeave={() => hover(null)}
-                        onFocus={() => focus(document.uri)}
+                        onFocus={() => focus(uri)}
                         onBlur={handleBlur}
-                        sx={{ display: 'flex', alignItems: 'flex-start' }}
                     >
-                        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                            <CitedResourceLink document={document} />
-                        </Box>
-                        <Tooltip
-                            title={translate('ai_search_show_in_discussion')}
-                        >
-                            <IconButton
-                                size="small"
-                                aria-label={translate(
-                                    'ai_search_show_in_discussion',
-                                )}
-                                onClick={() => onShowInDiscussion(document.uri)}
-                                sx={{ marginTop: '4px', marginRight: '4px' }}
-                            >
-                                <FindInPageOutlinedIcon fontSize="small" />
-                            </IconButton>
-                        </Tooltip>
-                    </Box>
+                        <ExpandableResourceCard
+                            to={getResourceUri({ uri })}
+                            target="_blank"
+                            title={title ?? undefined}
+                            // the whole title: the action replaces the unfold arrow
+                            lines={{ title: 0 }}
+                            afterDescription={() => (
+                                <Typography
+                                    variant="caption"
+                                    color="text.secondary"
+                                >
+                                    {uri}
+                                </Typography>
+                            )}
+                            action={
+                                <Tooltip title={showInDiscussionLabel}>
+                                    <IconButton
+                                        size="small"
+                                        aria-label={showInDiscussionLabel}
+                                        onClick={() => onShowInDiscussion(uri)}
+                                        sx={{
+                                            marginTop: '4px',
+                                            marginRight: '4px',
+                                        }}
+                                    >
+                                        <FindInPageOutlinedIcon fontSize="small" />
+                                    </IconButton>
+                                </Tooltip>
+                            }
+                        />
+                    </li>
                 ))}
             </Box>
-        </Drawer>
+        </SidePanel>
     );
 };

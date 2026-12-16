@@ -62,6 +62,15 @@ describe('AiSearchCitationPanel', () => {
         expect(screen.getAllByText('uid:/x')).toHaveLength(1);
     });
 
+    it('keeps only divs directly in the dialog, so a theme painting its other children leaves the list alone', () => {
+        renderPanel([{ uri: 'uid:/x', title: 'X' }]);
+        const dialog = screen.getByRole('dialog');
+        expect(
+            Array.from(dialog.children).map((child) => child.tagName),
+        ).toEqual(['DIV']);
+        expect(within(dialog).getByRole('list')).toBeVisible();
+    });
+
     it('renders nothing without anchor', () => {
         renderPanel([{ uri: 'uid:/x', title: 'X' }], null);
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

@@ -55,15 +55,18 @@ export const AiSearchCitationPanel = ({
                     borderRadius: '8px',
                 }}
             >
-                <Box
-                    component="ul"
-                    sx={{ listStyle: 'none', margin: 0, padding: 0 }}
-                >
-                    {documents.map((document) => (
-                        <li key={document.uri}>
-                            <CitedResourceLink document={document} />
-                        </li>
-                    ))}
+                {/* the istex theme paints blue the non-div children of a dialog */}
+                <Box>
+                    <Box
+                        component="ul"
+                        sx={{ listStyle: 'none', margin: 0, padding: 0 }}
+                    >
+                        {documents.map((document) => (
+                            <li key={document.uri}>
+                                <CitedResourceLink document={document} />
+                            </li>
+                        ))}
+                    </Box>
                 </Box>
             </Paper>
         </Popper>

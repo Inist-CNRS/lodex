@@ -1930,6 +1930,7 @@ https://api.openalex.org/works?filter=authorships.institutions.id:I1295345811,pu
 "ai_search_export_error"	"The discussion could not be exported. Please try again."	"La discussion n'a pas pu être exportée. Veuillez réessayer."
 "ai_search_see_all_resources"	"See all resources"	"Voir toutes les ressources"
 "ai_search_close_resources"	"Close the resources"	"Fermer les ressources"
+"ai_search_cited_count"	"%{smart_count} resource |||| %{smart_count} resources"	"%{smart_count} ressource |||| %{smart_count} ressources"
 "ai_search_show_in_discussion"	"See in the discussion"	"Voir dans la discussion"
 "ai_search_new_discussion"	"New discussion"	"Nouvelle discussion"
 "ai_search_discussions"	"Discussions (%{smart_count})"	"Discussions (%{smart_count})"

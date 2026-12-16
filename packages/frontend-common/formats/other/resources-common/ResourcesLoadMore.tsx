@@ -3,15 +3,13 @@ import {
     Box,
     Button,
     CircularProgress,
-    Drawer,
-    IconButton,
     Pagination,
     Typography,
     type SxProps,
     type Theme,
 } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
 
+import { SidePanel } from '../../../components/SidePanel';
 import { useTranslate } from '../../../i18n/I18NContext';
 import { PaginationButtons } from './SimilarityParts';
 import { toLoadMoreMode } from './resourcesLimit';
@@ -97,7 +95,7 @@ const InfiniteScroll = <T,>({
     );
 };
 
-const SidePanel = <T,>({
+const ResourcesSidePanel = <T,>({
     list,
     title,
     renderList,
@@ -124,63 +122,33 @@ const SidePanel = <T,>({
                     </Button>
                 </Box>
             )}
-            <Drawer anchor="right" open={open} onClose={() => setOpen(false)}>
-                <Box
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={title}
-                    sx={{
-                        width: { xs: '100vw', sm: 480 },
-                        height: '100%',
-                        display: 'flex',
-                        flexDirection: 'column',
-                    }}
+            <SidePanel
+                variant="modal"
+                width={480}
+                open={open}
+                onClose={() => setOpen(false)}
+                title={title}
+                count={translate('shown_results', {
+                    shown,
+                    total: list.pagination.total,
+                })}
+                closeLabel={translate('close')}
+                // the infinite scroll is the scroll box: it is the observer root
+                bodySx={{
+                    padding: 0,
+                    overflowY: 'hidden',
+                    display: 'flex',
+                    flexDirection: 'column',
+                }}
+            >
+                {/* the next resources load as the panel scrolls */}
+                <InfiniteScroll
+                    list={list}
+                    sx={{ flex: 1, minHeight: 0, padding: '16px' }}
                 >
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: '8px',
-                            padding: '16px 24px',
-                            borderBottom: 1,
-                            borderColor: 'divider',
-                        }}
-                    >
-                        <div>
-                            {title && (
-                                <Typography variant="h6" component="h2">
-                                    {title}
-                                </Typography>
-                            )}
-                            <Typography variant="body2" color="text.secondary">
-                                {translate('shown_results', {
-                                    shown,
-                                    total: list.pagination.total,
-                                })}
-                            </Typography>
-                        </div>
-                        <IconButton
-                            aria-label={translate('close')}
-                            onClick={() => setOpen(false)}
-                        >
-                            <CloseIcon />
-                        </IconButton>
-                    </Box>
-                    {/* the next resources load as the panel scrolls */}
-                    <InfiniteScroll
-                        list={list}
-                        sx={{
-                            flex: 1,
-                            padding: '16px',
-                            // the white cards on grey, as in the charts side panel
-                            backgroundColor: 'var(--neutral-dark-very-light)',
-                        }}
-                    >
-                        {renderList(list.items, true)}
-                    </InfiniteScroll>
-                </Box>
-            </Drawer>
+                    {renderList(list.items, true)}
+                </InfiniteScroll>
+            </SidePanel>
         </>
     );
 };
@@ -240,7 +208,7 @@ export const ResourcesLoadMore = <T,>({
                 </>
             );
         case 'sidePanel':
-            return <SidePanel {...props} />;
+            return <ResourcesSidePanel {...props} />;
         default:
             return (
                 <>

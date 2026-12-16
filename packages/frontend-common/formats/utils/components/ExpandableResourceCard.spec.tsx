@@ -168,4 +168,20 @@ describe('ExpandableResourceCard', () => {
             'search-result-activeLink',
         );
     });
+
+    it('shows an action outside the link', async () => {
+        const onAction = jest.fn();
+        setup({ action: <button onClick={onAction}>act</button> });
+        const button = screen.getByRole('button', { name: 'act' });
+        expect(screen.getByRole('link')).not.toContainElement(button);
+        await userEvent.click(button);
+        expect(onAction).toHaveBeenCalled();
+    });
+
+    it('shows the action in place of the unfold arrow', () => {
+        setup({ action: <button>act</button> });
+        expect(
+            screen.queryByRole('button', { name: 'resource_card_expand' }),
+        ).toBeNull();
+    });
 });

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createBrowserHistory } from 'history';
 import { Router } from 'react-router-dom';
+// @ts-expect-error TS7016
+import { StyleSheetTestUtils } from 'aphrodite';
 import type { AiSearchDocument } from '@lodex/common';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import { AiSearchResourcesPanel } from './AiSearchResourcesPanel';
@@ -31,6 +33,32 @@ const renderPanel = (shown: AiSearchDocument[] = documents) => {
 const rows = () => screen.getAllByRole('listitem');
 
 describe('AiSearchResourcesPanel', () => {
+    beforeEach(() => StyleSheetTestUtils.suppressStyleInjection());
+
+    it('counts the cited resources', () => {
+        renderPanel();
+        // TestI18N returns the key followed by its options
+        expect(
+            screen.getByText('ai_search_cited_count+{"smart_count":2}'),
+        ).toBeVisible();
+    });
+
+    it('shows each resource as a card with no unfold arrow', () => {
+        renderPanel();
+        expect(document.querySelectorAll('.search-result')).toHaveLength(2);
+        expect(
+            screen.queryByRole('button', { name: 'resource_card_expand' }),
+        ).toBeNull();
+    });
+
+    // jsdom drops -webkit-line-clamp: a clamped title is a -webkit-box
+    it('shows the whole title, the card having no unfold arrow', () => {
+        renderPanel();
+        expect(
+            screen.getByText('Interruption volontaire de grossesse'),
+        ).not.toHaveStyle({ display: '-webkit-box' });
+    });
+
     it('lists resources that carry a ref, as the routine returns them', () => {
         renderPanel([{ uri: 'uid:/aaa', title: 'Saturne', ref: 'uid:/aaa' }]);
         expect(screen.getByRole('link')).toHaveTextContent('Saturne');
