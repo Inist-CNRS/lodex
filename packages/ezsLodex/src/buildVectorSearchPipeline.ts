@@ -6,7 +6,7 @@ type BuildVectorSearchPipelineParams = {
     minScore: number;
 };
 
-// numCandidates is capped at 10000 by $vectorSearch and must be >= limit
+// limit is capped at 10000 by $vectorSearch
 const MAX_VECTOR_SEARCH_LIMIT = 10000;
 
 export const buildVectorSearchPipeline = ({
@@ -26,10 +26,10 @@ export const buildVectorSearchPipeline = ({
                 path: 'value',
                 filter,
                 queryVector,
-                numCandidates: Math.min(
-                    MAX_VECTOR_SEARCH_LIMIT,
-                    Math.max(150, clampedLimit * 10),
-                ),
+                // Exact search: scored on the full-fidelity vectors kept next to
+                // the scalar index. The approximate search scored the compressed
+                // vectors, off by up to 0.005 and differently on each instance (#4095).
+                exact: true,
                 limit: clampedLimit,
             },
         },

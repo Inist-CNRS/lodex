@@ -8,7 +8,7 @@ describe('buildVectorSearchPipeline', () => {
         minScore: 0.75,
     };
 
-    it('uses the limit and enough candidates', () => {
+    it('runs an exact search on the limit', () => {
         const [{ $vectorSearch }] = buildVectorSearchPipeline({
             ...base,
             limit: 28,
@@ -17,19 +17,9 @@ describe('buildVectorSearchPipeline', () => {
             index: 'vector_index',
             path: 'value',
             limit: 28,
-            numCandidates: 280,
+            exact: true,
         });
-    });
-
-    it.each([
-        [10, 150],
-        [28, 280],
-        [5000, 10000],
-    ])('limit %i gives %i candidates', (limit, numCandidates) => {
-        const pipeline = buildVectorSearchPipeline({ ...base, limit });
-        expect((pipeline[0] as any).$vectorSearch.numCandidates).toBe(
-            numCandidates,
-        );
+        expect($vectorSearch).not.toHaveProperty('numCandidates');
     });
 
     it('clamps the limit to 10000', () => {
@@ -38,7 +28,6 @@ describe('buildVectorSearchPipeline', () => {
             limit: 20000,
         }) as any[];
         expect($vectorSearch.limit).toBe(10000);
-        expect($vectorSearch.numCandidates).toBe(10000);
     });
 
     it.each([{ uri: { $ne: 'uid:/a' } }, {}])(
