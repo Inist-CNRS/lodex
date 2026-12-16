@@ -5,6 +5,7 @@ import ezs from '@ezs/core';
 import { cleanHost, type AiSearchDocument } from '@lodex/common';
 import { mongoConnectionString } from '../mongoClient';
 import type { RagTurn } from './ragHistory';
+import type { AiSearchTextField } from './aiSearchTextFields';
 
 export type AiSearchRoutineInput = {
     tenant: string;
@@ -12,6 +13,9 @@ export type AiSearchRoutineInput = {
     question: string;
     // the earlier turns of the discussion, sent to the RAG services
     history: RagTurn[];
+    // the fields whose values make the text of each document sent to the
+    // rerank and rag services, with their headings
+    textFields: AiSearchTextField[];
 };
 
 export type AiSearchRoutineResult = {
@@ -95,6 +99,7 @@ export const runAiSearchRoutine = ({
     precomputedName,
     question,
     history,
+    textFields,
 }: AiSearchRoutineInput): Promise<AiSearchRoutineResult> =>
     new Promise((resolve, reject) => {
         const timeout = getAiSearchRoutineTimeout();
@@ -143,6 +148,7 @@ export const runAiSearchRoutine = ({
                 precomputedName,
                 question,
                 history,
+                textFields,
                 maxSize: MAX_DOCUMENTS,
             });
             input.end();
