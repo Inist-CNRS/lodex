@@ -59,11 +59,13 @@ describe('aiSearch controller', () => {
         aiSearch = { enabled: true, precomputedName: 'vectors' },
         antispamFilter = { active: false },
         findFields = async () => [RESUME_FIELD],
+        publishedResources = [],
     }: {
         body?: any;
         aiSearch?: any;
         antispamFilter?: any;
         findFields?: () => Promise<object[]>;
+        publishedResources?: any[];
     } = {}) => {
         const headers: Record<string, string> = {};
         return {
@@ -72,7 +74,13 @@ describe('aiSearch controller', () => {
             request: { body },
             configTenant: { aiSearch, antispamFilter },
             aiSearchDiscussion: repository,
-            field: { findAll: findFields },
+            field: {
+                findAll: findFields,
+            },
+            publishedDataset: {
+                findManyByUris: async (uris: string[]) =>
+                    publishedResources.filter(({ uri }) => uris.includes(uri)),
+            },
             headers,
             set(name: string, value: string) {
                 headers[name] = value;
@@ -401,6 +409,24 @@ describe('aiSearch controller', () => {
             };
         };
 
+        // a question of `ask`, processed with no earlier answer by default
+        const process = (
+            ids: { discussionId: string; messageId: string },
+            overrides: Partial<Parameters<typeof processQuestion>[0]> = {},
+        ) =>
+            processQuestion({
+                repository,
+                tenant: 'test',
+                precomputedName: 'vectors',
+                question: 'Hello?',
+                history: [],
+                textFields: TEXT_FIELDS,
+                previousDocuments: [],
+                findPublished: async () => [],
+                ...ids,
+                ...overrides,
+            });
+
         it('processQuestion stores the answer and its documents', async () => {
             jest.mocked(runAiSearchRoutine).mockResolvedValue({
                 answer: 'The answer [1]',
@@ -408,16 +434,7 @@ describe('aiSearch controller', () => {
             });
             const { discussionId, messageId } = await ask();
 
-            await processQuestion({
-                repository,
-                tenant: 'test',
-                precomputedName: 'vectors',
-                discussionId,
-                messageId,
-                question: 'Hello?',
-                history: [],
-                textFields: TEXT_FIELDS,
-            });
+            await process({ discussionId, messageId });
 
             const discussion = await repository.findById(discussionId);
             expect(discussion?.messages[1]).toEqual(
@@ -425,6 +442,79 @@ describe('aiSearch controller', () => {
                     status: 'done',
                     content: 'The answer [1]',
                     documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
+                }),
+            );
+        });
+
+        it('gives an answer the documents of the earlier answers it cites', async () => {
+            jest.mocked(runAiSearchRoutine).mockResolvedValueOnce({
+                answer: 'First [uid:/old]',
+                documents: [{ uri: 'uid:/old', title: 'Old', ref: '7' }],
+            });
+            const first = createContext({ body: { question: 'First?' } });
+            await postMessage(first);
+            const { discussionId } = first.body;
+            await waitForAnswer(discussionId);
+
+            jest.mocked(runAiSearchRoutine).mockResolvedValueOnce({
+                answer: 'Second [uid:/old]',
+                documents: [],
+            });
+            const second = createContext({
+                body: { discussionId, question: 'Second?' },
+            });
+            await postMessage(second);
+            const discussion = await waitForAnswer(discussionId);
+
+            expect(discussion?.messages[3]).toEqual(
+                expect.objectContaining({
+                    content: 'Second [uid:/old]',
+                    documents: [{ uri: 'uid:/old', title: 'Old', ref: '7' }],
+                }),
+            );
+        });
+
+        it('gives an answer the title of the published resources it cites, not of the removed ones', async () => {
+            jest.mocked(runAiSearchRoutine).mockResolvedValueOnce({
+                answer: 'See [uid:/1], [uid:/pub], [uid:/sub] and [uid:/gone]',
+                documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
+            });
+            const context = createContext({
+                body: { question: 'First?' },
+                findFields: async () => [
+                    RESUME_FIELD,
+                    { name: 'title', overview: 1 },
+                    { name: 'subTitle', overview: 5, subresourceId: 'sr' },
+                ],
+                publishedResources: [
+                    {
+                        uri: 'uid:/pub',
+                        versions: [{ title: 'Old title' }, { title: 'Pub' }],
+                    },
+                    {
+                        uri: 'uid:/sub',
+                        subresourceId: 'sr',
+                        versions: [{ subTitle: 'Sub' }],
+                    },
+                    {
+                        uri: 'uid:/gone',
+                        removedAt: new Date(),
+                        versions: [{ title: 'Removed' }],
+                    },
+                ],
+            });
+            await postMessage(context);
+            const discussion = await waitForAnswer(context.body.discussionId);
+
+            // a removed resource is no chip: its marker is removed
+            expect(discussion?.messages[1]).toEqual(
+                expect.objectContaining({
+                    content: 'See [uid:/1], [uid:/pub], [uid:/sub] and',
+                    documents: [
+                        { uri: 'uid:/1', title: 'One', ref: '1' },
+                        { uri: 'uid:/pub', title: 'Pub' },
+                        { uri: 'uid:/sub', title: 'Sub' },
+                    ],
                 }),
             );
         });
@@ -457,6 +547,62 @@ describe('aiSearch controller', () => {
             });
         });
 
+        it('processQuestion stores the cited resources and removes the unknown citations', async () => {
+            jest.mocked(runAiSearchRoutine).mockResolvedValue({
+                answer: 'A [uid:/1] B [uid:/old] C [uid:/x].',
+                documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
+            });
+            const { discussionId, messageId } = await ask();
+
+            await process(
+                { discussionId, messageId },
+                {
+                    previousDocuments: [
+                        { uri: 'uid:/old', title: 'Old', ref: '7' },
+                    ],
+                },
+            );
+
+            const discussion = await repository.findById(discussionId);
+            expect(discussion?.messages[1]).toEqual(
+                expect.objectContaining({
+                    status: 'done',
+                    content: 'A [uid:/1] B [uid:/old] C.',
+                    documents: [
+                        { uri: 'uid:/1', title: 'One', ref: '1' },
+                        { uri: 'uid:/old', title: 'Old', ref: '7' },
+                    ],
+                }),
+            );
+        });
+
+        it("processQuestion stores the routine's answer when the lookup of the citations fails", async () => {
+            jest.mocked(runAiSearchRoutine).mockResolvedValue({
+                answer: 'A [uid:/x].',
+                documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
+            });
+            const { discussionId, messageId } = await ask();
+
+            await process(
+                { discussionId, messageId },
+                {
+                    findPublished: async () => {
+                        throw new Error('db');
+                    },
+                },
+            );
+
+            const discussion = await repository.findById(discussionId);
+            expect(discussion?.messages[1]).toEqual(
+                expect.objectContaining({
+                    status: 'done',
+                    content: 'A [uid:/x].',
+                    documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
+                }),
+            );
+            expect(getLogger('test').error).toHaveBeenCalled();
+        });
+
         it('processQuestion stores an error when the routine fails', async () => {
             jest.mocked(runAiSearchRoutine).mockRejectedValue(
                 new Error('RAG down'),
@@ -464,16 +610,7 @@ describe('aiSearch controller', () => {
             const { discussionId, messageId } = await ask();
 
             await expect(
-                processQuestion({
-                    repository,
-                    tenant: 'test',
-                    precomputedName: 'vectors',
-                    discussionId,
-                    messageId,
-                    question: 'Hello?',
-                    history: [],
-                    textFields: TEXT_FIELDS,
-                }),
+                process({ discussionId, messageId }),
             ).resolves.toBeUndefined();
 
             const discussion = await repository.findById(discussionId);
@@ -497,16 +634,10 @@ describe('aiSearch controller', () => {
             };
 
             await expect(
-                processQuestion({
-                    repository: failing,
-                    tenant: 'test',
-                    precomputedName: 'vectors',
-                    discussionId: 'd',
-                    messageId: 'm',
-                    question: 'Hello?',
-                    history: [],
-                    textFields: TEXT_FIELDS,
-                }),
+                process(
+                    { discussionId: 'd', messageId: 'm' },
+                    { repository: failing },
+                ),
             ).resolves.toBeUndefined();
             expect(getLogger('test').error).toHaveBeenCalledTimes(2);
         });

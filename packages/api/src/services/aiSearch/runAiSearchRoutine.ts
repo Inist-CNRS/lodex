@@ -59,7 +59,8 @@ const PENDING_MARGIN = 60000;
 export const getAiSearchPendingTimeout = () =>
     getAiSearchRoutineTimeout() + PENDING_MARGIN;
 
-const toTitle = (title: unknown): string | null => {
+// a title of a document: the first value of a list, null when empty
+export const toTitle = (title: unknown): string | null => {
     const value = Array.isArray(title) ? title[0] : title;
     return typeof value === 'string' && value.trim() !== '' ? value : null;
 };
