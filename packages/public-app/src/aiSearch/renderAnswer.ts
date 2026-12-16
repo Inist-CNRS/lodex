@@ -1,17 +1,17 @@
 // @ts-expect-error TS7016
 import MarkdownIt from 'markdown-it';
-import { getResourceUri, type AiSearchDocument } from '@lodex/common';
+import {
+    AI_SEARCH_CITATION_SOURCE,
+    getResourceUri,
+    splitCitationUris,
+    type AiSearchDocument,
+} from '@lodex/common';
 import { mathRule, renderMath } from './mathRule';
 
 const TITLE_MAX_LENGTH = 20;
 
-// a citation marker, matched at the parser's position: `[<uri>]`, or
-// several uris in one marker: `[<uri>, <uri>]`
-const URI = '[a-z][\\w+.-]*:[^[\\],;\\s]+';
-const STICKY_CITATION = new RegExp(
-    `\\[(${URI}(?:\\s*[,;]\\s*${URI})*)\\]`,
-    'y',
-);
+// a citation marker, matched at the parser's position
+const STICKY_CITATION = new RegExp(AI_SEARCH_CITATION_SOURCE, 'y');
 
 const findDocument = (documents: AiSearchDocument[], uri: string) =>
     documents.find((document) => document.uri === uri);
@@ -24,8 +24,7 @@ const citedAt = (src: string, pos: number, documents: AiSearchDocument[]) => {
     if (!match) {
         return null;
     }
-    const cited = match[1]
-        .split(/\s*[,;]\s*/)
+    const cited = splitCitationUris(match[1])
         .map((uri) => findDocument(documents, uri))
         .filter((document): document is AiSearchDocument => !!document);
     return cited.length ? { cited, length: match[0].length } : null;
@@ -129,7 +128,7 @@ markdown.renderer.rules.ai_citation = (
     // a shortened chip is still named after the whole title
     const name = shown === title ? '' : ` aria-label="${escape(title)}"`;
     // every resource of the group, to find the chips citing a resource
-    // (uris never contain spaces: see URI)
+    // (uris never contain spaces: see AI_SEARCH_CITATION_SOURCE)
     const cites = escape(env.citations[index].map(({ uri }) => uri).join(' '));
     const chip = `<a class="ai-search-citation" href="${escape(href)}" target="_blank" rel="noopener noreferrer"${name} data-citation="${index}" data-cites="${cites}">${escape(shown)}</a>`;
     if (!others.length) {
