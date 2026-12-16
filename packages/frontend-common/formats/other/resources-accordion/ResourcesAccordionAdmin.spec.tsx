@@ -5,7 +5,11 @@ import { TestI18N } from '../../../i18n/I18NContext';
 import ResourcesAccordionAdmin, {
     defaultArgs,
 } from './ResourcesAccordionAdmin';
-import { precomputed, routine } from '../resources-common/testFixtures';
+import {
+    expectLabelsInOrder,
+    precomputed,
+    routine,
+} from '../resources-common/testFixtures';
 
 jest.mock('../resources-common/useCollectionFields', () => ({
     useCollectionFields: () => [{ _id: '1', name: 'aaaa', label: 'Field A' }],
@@ -164,5 +168,43 @@ describe('ResourcesAccordionAdmin displayed information', () => {
         expect(
             screen.getByLabelText('use_search_syndication_info'),
         ).toBeChecked();
+    });
+});
+
+describe('ResourcesAccordionAdmin settings order and wording', () => {
+    const syndication = routine('/api/run/syndication');
+    it('orders the settings as the grid ones', () => {
+        setup(syndication, { ...defaultArgs, loadMoreMode: 'button' });
+        expectLabelsInOrder([
+            'use_search_syndication_info',
+            'slot_title',
+            'allow_to_load_more',
+            'load_more_mode',
+            'items_per_page',
+            'max_resources',
+            'open_in_new_tab',
+        ]);
+    });
+
+    it('names the resources loaded with each scroll in infinite scroll', () => {
+        setup(other, { ...defaultArgs, loadMoreMode: 'infiniteScroll' });
+        expect(screen.getByLabelText('items_per_scroll')).toBeInTheDocument();
+        expect(
+            screen.queryByLabelText('items_per_page'),
+        ).not.toBeInTheDocument();
+    });
+
+    it('keeps "per page" when loading more is not allowed', () => {
+        setup(other, {
+            ...defaultArgs,
+            allowToLoadMore: false,
+            loadMoreMode: 'infiniteScroll',
+        });
+        expect(screen.getByLabelText('items_per_page')).toBeInTheDocument();
+    });
+
+    it('keeps "per page" for a field saved before the modes', () => {
+        setup(other, { ...defaultArgs, loadMoreMode: undefined });
+        expect(screen.getByLabelText('items_per_page')).toBeInTheDocument();
     });
 });
