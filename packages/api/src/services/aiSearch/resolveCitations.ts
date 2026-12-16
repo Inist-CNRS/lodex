@@ -21,20 +21,35 @@ type ResolveCitationsInput = {
 
 // a marker, with the spaces before it (group 1) and the emphasis around it
 // (group 2): removed with it when it cites nothing. Its list of uris is group
-// 3. A marker followed by `(` or `[` is the text of a markdown link
-// (`[https://…](https://…)`, `[https://…][1]`), not a citation.
+// 3. A marker followed by `(`, or by a `[` that starts no other marker, is
+// the text of a markdown link (`[https://…](https://…)`, `[https://…][1]`),
+// not a citation; markers written back to back (`[uid:/a][uid:/b]`) are.
 // (matchAll and replace both start a global regex from 0: they can be shared)
 const CITATIONS = new RegExp(
-    `([ \\t]*)(\\*\\*|\\*|__|_)?${AI_SEARCH_CITATION_SOURCE}\\2(?![(\\[])`,
+    `([ \\t]*)(\\*\\*|\\*|__|_)?${AI_SEARCH_CITATION_SOURCE}\\2(?!\\()(?!(?!${AI_SEARCH_CITATION_SOURCE})\\[)`,
     'g',
 );
+
+// any text up to a blank line: a code span or a formula ends with its
+// paragraph, as in markdown-it (only a fenced block spans blank lines)
+const IN_PARAGRAPH = String.raw`(?:(?!\n[ \t]*\n)[\s\S])*?`;
 
 // where the public app never looks for citations: code blocks and spans, and
 // the formulas of mathRule ($$…$$, \[…\], \(…\), $…$). A lone $ follows its
 // isInlineDollar: it hugs its content and no digit follows the closing $
 // ("between $5 and $10" is no formula)
-const SKIPPED =
-    /```[\s\S]*?```|~~~[\s\S]*?~~~|(`+)[\s\S]*?\1|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$(?=\S)[^$\n]*?(?<=\S)\$(?!\d)/g;
+const SKIPPED = new RegExp(
+    [
+        String.raw`${'```'}[\s\S]*?${'```'}`,
+        String.raw`~~~[\s\S]*?~~~`,
+        String.raw`(${'`'}+)${IN_PARAGRAPH}\1`,
+        String.raw`\$\$${IN_PARAGRAPH}\$\$`,
+        String.raw`\\\[${IN_PARAGRAPH}\\\]`,
+        String.raw`\\\(${IN_PARAGRAPH}\\\)`,
+        String.raw`\$(?=\S)[^$\n]*?(?<=\S)\$(?!\d)`,
+    ].join('|'),
+    'g',
+);
 
 // the uri's scheme, with its colon: `uid:` for `uid:/x`
 const schemeOf = (uri: string) => uri.slice(0, uri.indexOf(':') + 1);
@@ -105,7 +120,9 @@ export const resolveCitations = async ({
     added.forEach(({ uri }) => known.add(uri));
 
     const cleaned = answer.replace(CITATIONS, (...match) => {
-        const [marker, spaces, emphasis = '', list, index] = match;
+        const [marker, spaces, emphasis = '', list] = match;
+        // the offset comes after every group, those of the lookahead included
+        const index = match[match.length - 2];
         if (isSkipped(bracketOf(index, marker))) {
             return marker;
         }

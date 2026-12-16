@@ -207,6 +207,35 @@ describe('resolveCitations', () => {
         },
     );
 
+    it('resolves markers written back to back', async () => {
+        const { result } = resolve({
+            answer: 'A [uid:/old][uid:/1]. B [uid:/x][uid:/1].',
+            previousDocuments: [OLD],
+        });
+
+        expect(await result).toEqual({
+            answer: 'A [uid:/old][uid:/1]. B[uid:/1].',
+            documents: [ONE, OLD],
+        });
+    });
+
+    it.each([
+        ['a stray backtick', 'l`exemple.\n\nVoir [uid:/x].\n\nOu `code`'],
+        ['a stray $$', '$$a\n\nVoir [uid:/x].\n\n$$'],
+        ['a stray \\[', '\\[a\n\nVoir [uid:/x].\n\n\\]'],
+    ])('does not let %s hide the next paragraphs', async (_, answer) => {
+        const { result } = resolve({ answer });
+
+        expect((await result).answer).not.toContain('[uid:/x]');
+    });
+
+    it('lets a code block span blank lines', async () => {
+        const answer = '```\na\n\n[uid:/x]\n```';
+        const { result } = resolve({ answer });
+
+        expect((await result).answer).toBe(answer);
+    });
+
     it('rejects when the lookup fails', async () => {
         const failing = jest.fn().mockRejectedValue(new Error('db'));
 
