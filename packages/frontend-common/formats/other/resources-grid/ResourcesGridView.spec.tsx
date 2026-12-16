@@ -1,7 +1,7 @@
 import { MemoryRouter } from 'react-router';
 // @ts-expect-error TS7016
 import { StyleSheetTestUtils } from 'aphrodite';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TestI18N } from '../../../i18n/I18NContext';
 import { ResourcesGridView } from './ResourcesGridView';
@@ -342,6 +342,21 @@ describe('ResourcesGridView displayed information', () => {
 describe('ResourcesGridView load more modes', () => {
     beforeEach(() => StyleSheetTestUtils.suppressStyleInjection());
 
+    let reportIntersection: (isIntersecting: boolean) => void;
+
+    beforeEach(() => {
+        window.IntersectionObserver = jest.fn((callback) => {
+            reportIntersection = (isIntersecting) =>
+                callback([{ isIntersecting }]);
+            return { observe: jest.fn(), disconnect: jest.fn() };
+        }) as unknown as typeof IntersectionObserver;
+    });
+
+    afterEach(() => {
+        // @ts-expect-error jsdom has no IntersectionObserver
+        delete window.IntersectionObserver;
+    });
+
     const renderGrid = (
         props: Partial<Parameters<typeof ResourcesGridView>[0]>,
     ) => {
@@ -464,11 +479,11 @@ describe('ResourcesGridView load more modes', () => {
     });
 
     describe('side panel', () => {
-        it('keeps one page in the grid and lists the others in a panel', async () => {
-            const { filterFormatData } = renderGrid({
+        it('keeps one page in the grid and loads the others in the panel as it scrolls', async () => {
+            const { filterFormatData, rerender } = renderGrid({
                 loadMoreMode: 'sidePanel',
-                data: makeItems(7, true),
-                total: 7,
+                data: makeItems(3, false),
+                total: 10,
             });
             expect(cards()).toHaveLength(3);
             expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -478,12 +493,83 @@ describe('ResourcesGridView load more modes', () => {
             );
             const panel = screen.getByRole('dialog');
             expect(panel).toHaveTextContent('Linked publications');
+            expect(
+                within(panel).queryByRole('button', {
+                    name: /see_more_result/,
+                }),
+            ).not.toBeInTheDocument();
+
+            act(() => reportIntersection(true));
+            expect(filterFormatData).toHaveBeenCalledWith({ maxSize: 6 });
+
+            rerender({ data: makeItems(6, false), total: 10 });
+            expect(
+                within(screen.getByRole('dialog')).getByText(/shown_results/),
+            ).toHaveTextContent('"shown":6,"total":10');
+        });
+
+        it('loads the next similar resources locally in the panel', async () => {
+            const { filterFormatData } = renderGrid({
+                loadMoreMode: 'sidePanel',
+                data: makeItems(7, true),
+                total: 7,
+            });
             await userEvent.click(
-                screen.getByRole('button', { name: /see_more_result/ }),
+                screen.getByRole('button', { name: /see_all_results/ }),
             );
+            act(() => reportIntersection(true));
             // 3 in the grid behind the panel, 6 in the panel
             expect(cards()).toHaveLength(9);
             expect(filterFormatData).not.toHaveBeenCalled();
+        });
+
+        it('keeps the loaded resources when the panel is reopened', async () => {
+            const { filterFormatData } = renderGrid({
+                loadMoreMode: 'sidePanel',
+                data: makeItems(7, true),
+                total: 7,
+            });
+            await userEvent.click(
+                screen.getByRole('button', { name: /see_all_results/ }),
+            );
+            act(() => reportIntersection(true));
+            await userEvent.click(
+                within(screen.getByRole('dialog')).getByRole('button', {
+                    name: 'close',
+                }),
+            );
+            await waitFor(() =>
+                expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+            );
+
+            await userEvent.click(
+                screen.getByRole('button', { name: /see_all_results/ }),
+            );
+            expect(
+                within(screen.getByRole('dialog')).getAllByText(/^title \d+$/),
+            ).toHaveLength(6);
+            expect(filterFormatData).not.toHaveBeenCalled();
+        });
+
+        it('stops loading at the maximum number of resources', async () => {
+            const { filterFormatData } = renderGrid({
+                loadMoreMode: 'sidePanel',
+                data: makeItems(6, false),
+                total: 20,
+                params: { maxResources: 6 },
+            });
+            const button = screen.getByRole('button', {
+                name: /see_all_results/,
+            });
+            expect(button).toHaveTextContent('"total":6');
+            await userEvent.click(button);
+            act(() => reportIntersection(true));
+            // the maximum is reached: no more request, nothing more watched
+            expect(filterFormatData).not.toHaveBeenCalled();
+            expect(window.IntersectionObserver).toHaveBeenCalledTimes(1);
+            expect(
+                within(screen.getByRole('dialog')).getAllByText(/^title \d+$/),
+            ).toHaveLength(6);
         });
 
         it('shows the cards of the charts side panel', async () => {
@@ -532,21 +618,6 @@ describe('ResourcesGridView load more modes', () => {
     });
 
     describe('infinite scroll', () => {
-        let reportIntersection: (isIntersecting: boolean) => void;
-
-        beforeEach(() => {
-            window.IntersectionObserver = jest.fn((callback) => {
-                reportIntersection = (isIntersecting) =>
-                    callback([{ isIntersecting }]);
-                return { observe: jest.fn(), disconnect: jest.fn() };
-            }) as unknown as typeof IntersectionObserver;
-        });
-
-        afterEach(() => {
-            // @ts-expect-error jsdom has no IntersectionObserver
-            delete window.IntersectionObserver;
-        });
-
         it('loads the next page when the end of the zone shows', () => {
             const { filterFormatData, rerender } = renderGrid({
                 loadMoreMode: 'infiniteScroll',
