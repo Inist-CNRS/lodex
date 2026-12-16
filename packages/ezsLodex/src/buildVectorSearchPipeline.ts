@@ -3,11 +3,36 @@ type BuildVectorSearchPipelineParams = {
     filter: object;
     filterDocuments: object;
     limit: number;
+    // threshold on the raw vectorSearchScore, used without minSimilarity
     minScore: number;
+    // threshold on the similarity rounded to 2 decimals, the displayed value
+    minSimilarity?: number;
+    // add the rounded similarity to each result
+    withSimilarity?: boolean;
 };
 
 // limit is capped at 10000 by $vectorSearch
 const MAX_VECTOR_SEARCH_LIMIT = 10000;
+
+// The similarity (cosine: 2 × score − 1, at least 0) rounded to 2 decimals,
+// as the page displays it: floor(200 × score − 99.5) / 100. Half up like
+// Intl.NumberFormat, not $round (half to even); 1e-9 absorbs floating-point
+// error (0.635 computed as 0.63499…).
+const ROUNDED_SIMILARITY = {
+    $max: [
+        0,
+        {
+            $divide: [
+                {
+                    $floor: {
+                        $add: [{ $multiply: ['$value', 200] }, -99.5, 1e-9],
+                    },
+                },
+                100,
+            ],
+        },
+    ],
+};
 
 export const buildVectorSearchPipeline = ({
     queryVector,
@@ -15,9 +40,19 @@ export const buildVectorSearchPipeline = ({
     filterDocuments,
     limit,
     minScore,
+    minSimilarity,
+    withSimilarity = false,
 }: BuildVectorSearchPipelineParams): object[] => {
     const hasDocumentFilter = Object.keys(filterDocuments).length > 0;
     const clampedLimit = Math.min(MAX_VECTOR_SEARCH_LIMIT, limit);
+    // No threshold applies without a document filter: this keeps the
+    // behaviour vsearch/vanswer had before minSimilarity was added.
+    // minSimilarity compares the displayed (rounded) similarity (#4095).
+    const hasSimilarityThreshold =
+        hasDocumentFilter && minSimilarity !== undefined;
+    const threshold = hasSimilarityThreshold
+        ? { similarity: { $gte: minSimilarity } }
+        : { value: { $gte: minScore } };
 
     return [
         {
@@ -40,12 +75,11 @@ export const buildVectorSearchPipeline = ({
                 value: { $meta: 'vectorSearchScore' },
             },
         },
-        // No threshold applies without a document filter: this keeps the
-        // behaviour vsearch/vanswer had before minSimilarity was added.
-        ...(hasDocumentFilter
-            ? [{ $match: { value: { $gte: minScore } } }]
+        ...(withSimilarity || hasSimilarityThreshold
+            ? [{ $addFields: { similarity: ROUNDED_SIMILARITY } }]
             : []),
-        // Sorted before the $lookup, while rows only carry id and score.
+        ...(hasDocumentFilter ? [{ $match: threshold }] : []),
+        // Sorted before the $lookup, while rows are still small.
         { $sort: { value: -1 } },
         {
             $lookup: {
