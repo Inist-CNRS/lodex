@@ -1,6 +1,7 @@
 import dump from './dump';
 import createDatasetModel from '../../models/dataset';
 import { MongoClient } from 'mongodb';
+import { Readable } from 'stream';
 import Koa from 'koa';
 import type { AddressInfo } from 'net';
 import type { Server } from 'http';
@@ -19,6 +20,8 @@ describe('API: Dump', () => {
         datasetModel = await createDatasetModel(connection.db());
 
         const app = new Koa();
+        // the error test makes Koa log the error: keep the output clean
+        app.silent = true;
         app.use(async (ctx: any, next) => {
             ctx.dataset = dataset;
             ctx.tenant = 'instance-name';
@@ -39,6 +42,11 @@ describe('API: Dump', () => {
     beforeEach(async () => {
         dataset = datasetModel;
         await datasetModel.deleteMany({});
+    });
+
+    afterEach(() => {
+        // a hanging response must not keep the server open
+        server.closeAllConnections();
     });
 
     describe('with two documents', () => {
@@ -105,5 +113,33 @@ describe('API: Dump', () => {
 
         expect(response.status).toBe(200);
         expect(await response.text()).toBe('');
+    });
+
+    it('answers with a 500 when the stream fails before the first row', async () => {
+        const stream = new Readable({
+            // fails as soon as Koa starts sending the body
+            read() {
+                this.destroy(new Error('cursor killed'));
+            },
+        });
+        dataset = { dumpAsJsonLStream: async () => stream };
+
+        const response = await fetch(url);
+
+        expect(response.status).toBe(500);
+        expect(await response.text()).toBe('Internal Server Error');
+    });
+
+    it('closes the connection when the stream fails after the first rows', async () => {
+        const stream = new Readable({ read() {} });
+        dataset = { dumpAsJsonLStream: async () => stream };
+        stream.push('{"uri":"uid:/1"}\n');
+
+        // fetch resolves once the headers, sent with the first row, arrive
+        const response = await fetch(url);
+        stream.destroy(new Error('cursor killed'));
+
+        expect(response.status).toBe(200);
+        await expect(response.text()).rejects.toThrow();
     });
 });
