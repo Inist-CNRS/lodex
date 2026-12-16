@@ -246,6 +246,18 @@ describe('AiSearchDiscussionsNav', () => {
         expect(screen.getByText('Combien y a-t-il d’IVG')).toBeVisible();
     });
 
+    it('keeps the title and divs only directly in the rename dialog', async () => {
+        renderNav();
+        await openActions('Combien y a-t-il d’IVG');
+        await userEvent.click(
+            screen.getByRole('menuitem', { name: 'ai_search_rename' }),
+        );
+        const dialog = screen.getByRole('dialog');
+        expect(
+            Array.from(dialog.children).map((child) => child.tagName),
+        ).toEqual(['H2', 'DIV', 'DIV']);
+    });
+
     it('renames a discussion', async () => {
         const { onRename } = renderNav();
 
