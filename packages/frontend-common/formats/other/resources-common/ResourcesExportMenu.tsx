@@ -12,6 +12,23 @@ import type { Resource, ResourcesField, SourceResource } from './types';
 
 type Exporter = { exportID: string; label: string; type?: string };
 
+// The tooltip of a format in this menu says which fields of the listed
+// resources it holds. Keep it in step with the exporters that run
+// [LodexInjectResourcesExport] (packages/workers/src/exporters): the tooltips
+// promise the export columns. The other formats keep the page export tooltip.
+const RESOURCES_TOOLTIP_BY_FORMAT: Record<string, string> = {
+    csv: 'resources_export_visible_fields_tooltip',
+    tsv: 'resources_export_visible_fields_tooltip',
+    'csv-full': 'resources_export_all_fields_tooltip',
+    'tsv-full': 'resources_export_all_fields_tooltip',
+    json: 'resources_export_json_tooltip',
+};
+
+export const getResourcesExportTooltipKey = (exportID: string): string => {
+    const id = exportID.toLowerCase();
+    return RESOURCES_TOOLTIP_BY_FORMAT[id] ?? `${id}-tooltip`;
+};
+
 type ResourcesExportMenuProps = {
     field?: ResourcesField;
     resource?: SourceResource;
@@ -81,7 +98,7 @@ const ExportMenu = ({
                     <Tooltip
                         key={exportID}
                         title={translate(
-                            `${String(exportID).toLowerCase()}-tooltip`,
+                            getResourcesExportTooltipKey(exportID),
                         )}
                         arrow
                         placement="right"
