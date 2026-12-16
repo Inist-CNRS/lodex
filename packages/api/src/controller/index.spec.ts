@@ -27,9 +27,9 @@ jest.mock('./front', () => {
     return app;
 });
 
-const request = (path: string, method = 'GET') =>
+const requestApp = (app: any, path: string, method = 'GET') =>
     new Promise<http.IncomingMessage>((resolve, reject) => {
-        const server = controller.listen(0, () => {
+        const server = app.listen(0, () => {
             const { port } = server.address() as { port: number };
             const headers = { accept: 'text/html' };
             http.request({ port, path, method, headers }, (response) => {
@@ -40,6 +40,9 @@ const request = (path: string, method = 'GET') =>
                 .end();
         });
     });
+
+const request = (path: string, method = 'GET') =>
+    requestApp(controller, path, method);
 
 describe('start instance protection', () => {
     it.each(['/instances/start', '/instances/start/', '/instances/Start?a=1'])(
@@ -65,5 +68,44 @@ describe('start instance protection', () => {
         const response = await request('/instances/login');
 
         expect(response.statusCode).toBe(200);
+    });
+});
+
+describe('auth mounting', () => {
+    afterEach(() => {
+        jest.dontMock('config');
+        jest.resetModules();
+    });
+
+    it('should mount /auth when forwardAuth is enabled', async () => {
+        // the test configuration (NODE_ENV=test-dist) enables forwardAuth
+        const response = await request('/auth/login');
+
+        expect(response.statusCode).toBe(302);
+        expect(response.headers.location).toContain('authFede');
+    });
+
+    it('should not mount /auth when forwardAuth is disabled', async () => {
+        const actualConfig = jest.requireActual('config');
+        jest.doMock('config', () => ({
+            __esModule: true,
+            default: {
+                ...actualConfig,
+                get: (key: string) =>
+                    key === 'forwardAuth.enabled'
+                        ? false
+                        : actualConfig.get(key),
+                has: (key: string) => actualConfig.has(key),
+            },
+        }));
+        jest.resetModules();
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const controllerWithoutAuth = require('./index').default;
+
+        const response = await requestApp(controllerWithoutAuth, '/auth/login');
+
+        // no /auth route: the request falls through to the front page
+        expect(response.statusCode).toBe(200);
+        expect(response.headers.location).toBeUndefined();
     });
 });

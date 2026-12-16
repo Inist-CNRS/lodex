@@ -32,6 +32,10 @@ describe('auth routes', () => {
     const app = new Koa();
     app.use(mount('/auth', auth));
 
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
     it('should redirect the login to authFede', async () => {
         const response = await request(app, '/auth/login');
 
@@ -41,28 +45,91 @@ describe('auth routes', () => {
         );
     });
 
-    it('should set the session cookie behind a TLS proxy', async () => {
+    it('should set the session cookie when authFede confirms it', async () => {
+        const fetchSpy = jest
+            .spyOn(global, 'fetch')
+            .mockResolvedValue(Response.json({ _id: 'jane' }));
+
         const response = await request(
             app,
-            '/auth/callback?cookie=_shibsession_abc%3Dxyz&returnTo=%2Finstances%2Fstart%2F',
+            '/auth/callback?cookie=_shibsession_valid%3Dabc&returnTo=%2Finstances%2Fstart%2F',
         );
 
+        expect(response.statusCode).toBe(302);
         expect(response.headers.location).toBe('/instances/start/');
         expect(response.headers['set-cookie']?.[0]).toMatch(
-            /^_shibsession_abc=xyz;.*secure; httponly/,
+            /^_shibsession_valid=abc;.*secure; httponly/,
+        );
+        // the callback URL carries the cookie: never forward it as a referer
+        expect(response.headers['referrer-policy']).toBe('no-referrer');
+        // the cookie was sent to authFede for verification
+        expect(fetchSpy).toHaveBeenCalledWith(
+            expect.any(String),
+            expect.objectContaining({
+                headers: expect.objectContaining({
+                    Cookie: '_shibsession_valid=abc',
+                }),
+            }),
         );
     });
 
-    it('should not let the browser forward the callback URL as a referer', async () => {
-        const response = await request(
-            app,
-            '/auth/callback?cookie=_shibsession_abc%3Dxyz',
+    it('should refuse a cookie that authFede does not confirm', async () => {
+        jest.spyOn(global, 'fetch').mockResolvedValue(
+            new Response('no', { status: 401 }),
         );
 
-        expect(response.headers['referrer-policy']).toBe('no-referrer');
+        const response = await request(
+            app,
+            '/auth/callback?cookie=_shibsession_evil%3Dx',
+        );
+
+        expect(response.statusCode).toBe(401);
+        expect(response.headers['set-cookie']).toBeUndefined();
+    });
+
+    it('should answer 503 when authFede is unreachable', async () => {
+        jest.spyOn(global, 'fetch').mockRejectedValue(
+            new Error('network down'),
+        );
+
+        const response = await request(
+            app,
+            '/auth/callback?cookie=_shibsession_down%3Dx',
+        );
+
+        expect(response.statusCode).toBe(503);
+        expect(response.headers['set-cookie']).toBeUndefined();
+    });
+
+    it('should refuse a cookie larger than the maximum size without calling authFede', async () => {
+        const fetchSpy = jest.spyOn(global, 'fetch');
+
+        const response = await request(
+            app,
+            `/auth/callback?cookie=_shibsession_big%3D${'a'.repeat(5000)}`,
+        );
+
+        expect(response.statusCode).toBe(413);
+        expect(response.headers['set-cookie']).toBeUndefined();
+        expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('should refuse a cookie with an invalid name without calling authFede', async () => {
+        const fetchSpy = jest.spyOn(global, 'fetch');
+
+        const response = await request(
+            app,
+            '/auth/callback?cookie=_shibsession_bad%20name%3Dx',
+        );
+
+        expect(response.statusCode).toBe(400);
+        expect(response.headers['set-cookie']).toBeUndefined();
+        expect(fetchSpy).not.toHaveBeenCalled();
     });
 
     it('should refuse any other cookie', async () => {
+        const fetchSpy = jest.spyOn(global, 'fetch');
+
         const response = await request(
             app,
             '/auth/callback?cookie=lodex_token_default%3Dxyz',
@@ -70,6 +137,7 @@ describe('auth routes', () => {
 
         expect(response.statusCode).toBe(400);
         expect(response.headers['set-cookie']).toBeUndefined();
+        expect(fetchSpy).not.toHaveBeenCalled();
     });
 });
 

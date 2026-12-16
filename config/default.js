@@ -274,6 +274,10 @@ module.exports = {
         url: 'https://api.istex.fr/authFede',
         // seuls les cookies dont le nom commence ainsi sont acceptés et transmis à authFede
         cookiePrefix: '_shibsession_',
+        // taille maximale du paramètre cookie reçu dans l'URL du callback :
+        // au-delà, le navigateur le refuserait ou la requête suivante dépasserait
+        // la taille max des headers
+        maxCookieLength: 4096,
         timeout: 5000,
         cache: {
             ttl: 30_000,

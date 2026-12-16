@@ -15,8 +15,9 @@ const getExpiration = () =>
     config.get('forwardAuth.cache.ttl') +
     Math.random() * config.get('forwardAuth.cache.jitter');
 
-// Récupération des informations utilisateur
-const getUser = async (cookie, ip) => {
+// Récupération des informations utilisateur (aussi utilisée par /auth/callback
+// pour valider le cookie reçu dans l'URL avant de l'installer)
+export const getUser = async (cookie, ip) => {
     const key = getCacheKey(cookie);
     const now = Date.now();
 
