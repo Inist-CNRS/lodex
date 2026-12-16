@@ -11,6 +11,10 @@ import { sendMail } from '../services/mail/mailer';
 import mongoClient from '../services/mongoClient';
 import { getUploadDir } from '../services/uploadCancellation';
 import { createTenant, removeTenant } from '../services/tenantLifecycle';
+import {
+    checkAuthorDailyQuota,
+    consumeAuthorDailyQuota,
+} from '../services/startInstanceQuota';
 
 jest.mock('../services/uploadCancellation', () => ({
     getUploadDir: jest.fn(),
@@ -24,6 +28,10 @@ jest.mock('../services/mongoClient', () => ({
 jest.mock('../services/tenantLifecycle', () => ({
     createTenant: jest.fn(),
     removeTenant: jest.fn(),
+}));
+jest.mock('../services/startInstanceQuota', () => ({
+    checkAuthorDailyQuota: jest.fn().mockResolvedValue({ allowed: true }),
+    consumeAuthorDailyQuota: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock('../services/logger', () => ({
     __esModule: true,
@@ -273,6 +281,32 @@ describe('postStartInstance', () => {
         expect(ctx.status).toBe(400);
         expect(ctx.body.error).toBe(code);
         expect(createTenant).not.toHaveBeenCalled();
+    });
+
+    it('should refuse an author over his daily quota without taking the global lock', async () => {
+        jest.mocked(checkAuthorDailyQuota).mockResolvedValueOnce({
+            allowed: false,
+            limit: 10,
+        });
+
+        const overQuota = createContext(validBody);
+        await postStartInstance(overQuota);
+
+        expect(overQuota.status).toBe(429);
+        expect(overQuota.body.error).toBe('daily_quota_exceeded');
+        expect(overQuota.body.limit).toBe(10);
+        expect(createTenant).not.toHaveBeenCalled();
+        expect(consumeAuthorDailyQuota).not.toHaveBeenCalled();
+
+        // the global lock was not consumed: another author can create at once
+        const other = createContext({ ...validBody, name: 'other' });
+        await postStartInstance(other);
+
+        expect(other.status).toBe(201);
+        expect(checkAuthorDailyQuota).toHaveBeenCalledWith('jane@example.org');
+        expect(consumeAuthorDailyQuota).toHaveBeenCalledWith(
+            'jane@example.org',
+        );
     });
 
     it('should allow only one creation every 5 minutes', async () => {

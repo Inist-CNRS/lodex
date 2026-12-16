@@ -149,6 +149,8 @@ module.exports = {
     alternativePrecomputedBaseUrl: process.env.PRECOMPUTED_URL, // if undefined, baseURL is used
     activateBullDashboard: false, // Active la route /bull pour avoir une vision sur toutes les taches de fond
     activateStartInstance: false, // Active la création d'instance sans authentification (/instances/start/) : à protéger par un proxy qui filtre les accès
+    // quota par identité (eppn ou mail) et par jour, en plus du verrou global d'une création toutes les 5 minutes
+    startInstanceMaxPerAuthorPerDay: 10,
     activateLagCheck: false, // Active le controle de latence et génére  une erreur 503 le cas écheant
     mail: {
         host,

@@ -32,6 +32,7 @@ const ERROR_KEYS: Record<string, string> = {
     name_not_allowed: 'start_instance_error_name_not_allowed',
     name_taken: 'start_instance_error_name_taken',
     too_many_requests: 'start_instance_error_too_many_requests',
+    daily_quota_exceeded: 'start_instance_error_daily_quota_exceeded',
     creation_failed: 'start_instance_error_creation_failed',
 };
 

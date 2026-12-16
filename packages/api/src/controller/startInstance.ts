@@ -15,6 +15,10 @@ import mongoClient, { mongoDatabasePrefix } from '../services/mongoClient';
 import { createTenant, removeTenant } from '../services/tenantLifecycle';
 import { getClientIp } from './api/clientError';
 import authMiddleware from '../services/authMiddleware';
+import {
+    checkAuthorDailyQuota,
+    consumeAuthorDailyQuota,
+} from '../services/startInstanceQuota';
 
 const requestSchema = z.object({
     name: z.string().min(1),
@@ -56,6 +60,7 @@ export type StartInstanceErrorCode =
     | 'name_not_allowed'
     | 'name_taken'
     | 'too_many_requests'
+    | 'daily_quota_exceeded'
     | 'creation_failed';
 
 const fail = (
@@ -120,6 +125,14 @@ export const postStartInstance = async (ctx: any) => {
         return fail(ctx, 400, 'name_not_allowed', { name });
     }
 
+    // Per-identity daily quota, checked before the global lock: an author who
+    // already created his instances of the day must not take the slot of the
+    // others
+    const quota = await checkAuthorDailyQuota(author);
+    if (!quota.allowed) {
+        return fail(ctx, 429, 'daily_quota_exceeded', { limit: quota.limit });
+    }
+
     let lock: Awaited<ReturnType<typeof acquireCreationLock>> | undefined;
     let creationStarted = false;
 
@@ -139,6 +152,10 @@ export const postStartInstance = async (ctx: any) => {
         ) {
             return fail(ctx, 409, 'name_taken', { name });
         }
+
+        // the creation is real from here: it consumes one slot of the
+        // author's daily quota
+        await consumeAuthorDailyQuota(author);
 
         // from here the lock is kept, even on failure: otherwise a script
         // could create and remove instances in a loop with undeliverable mails

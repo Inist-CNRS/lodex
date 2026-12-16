@@ -1835,6 +1835,7 @@ Ex : https://api.openalex.org/works?filter=authorships.institutions.id:I12953458
 "start_instance_error_name_not_allowed"	"The name “%{name}” is not allowed."	"Le nom « %{name} » n’est pas autorisé."
 "start_instance_error_name_taken"	"The name “%{name}” is not available."	"Le nom « %{name} » n’est pas disponible."
 "start_instance_error_too_many_requests"	"Only one instance can be created every 5 minutes. Please try again in %{minutes} min."	"Une seule instance peut être créée toutes les 5 minutes. Veuillez réessayer dans %{minutes} min."
+"start_instance_error_daily_quota_exceeded"	"You have already created %{limit} instances today. Please try again tomorrow."	"Vous avez déjà créé %{limit} instances aujourd’hui. Veuillez réessayer demain."
 "start_instance_error_creation_failed"	"The instance creation or the email sending failed. Please try again later."	"La création de l’instance ou l’envoi du mail a échoué. Veuillez réessayer plus tard."
 "start_instance_server_unreachable"	"The server is unreachable. Please check your connection."	"Le serveur est injoignable. Veuillez vérifier votre connexion."
 "start_instance_name_label"	"Instance name"	"Nom de l’instance"
