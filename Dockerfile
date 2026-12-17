@@ -5,6 +5,8 @@ COPY ./package.json /app
 COPY ./package-lock.json /app
 COPY ./packages /app/packages
 
+# The Cypress binary is only used by the e2e tests, outside this image
+ENV CYPRESS_INSTALL_BINARY=0
 RUN npm install --legacy-peer-deps
 # see .dockerignore to know all copied files
 COPY . /app/
