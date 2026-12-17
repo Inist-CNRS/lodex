@@ -152,6 +152,17 @@ describe('SimplifiedUpload', () => {
         expect(screen.getByText(/upload_max_size/)).toBeInTheDocument();
     });
 
+    // the model sets the loader: a zip loader hangs on another file
+    it('only offers zip files to a model with a zip loader', () => {
+        const { container } = renderPage({
+            model: { ...model, loader: 'zip-raw', importTypes: ['file'] },
+        });
+        expect(container.querySelector('input[type=file]')).toHaveAttribute(
+            'accept',
+            '.zip',
+        );
+    });
+
     it('keeps the button back to the wizard', async () => {
         const onOpenWizard = jest.fn();
         renderPage({ onOpenWizard });

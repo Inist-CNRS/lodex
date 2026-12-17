@@ -136,9 +136,16 @@ export const WizardStepper = ({
                                     <Typography
                                         fontSize={13}
                                         color="text.secondary"
+                                        // a long summary (a query URL) stops
+                                        // at 5 lines, the whole of it on hover
+                                        title={summary}
                                         sx={{
                                             overflowWrap: 'anywhere',
                                             opacity: 0.75,
+                                            display: '-webkit-box',
+                                            WebkitBoxOrient: 'vertical',
+                                            WebkitLineClamp: 5,
+                                            overflow: 'hidden',
                                         }}
                                     >
                                         {summary}

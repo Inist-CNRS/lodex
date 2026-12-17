@@ -1,11 +1,3 @@
-/** Converts a MongoDB vectorSearchScore (cosine) to a similarity in [0, 1]. */
-export const scoreToSimilarity = (score: number): number =>
-    Math.max(0, 2 * score - 1);
-
-/** Converts a similarity in [0, 1] to a MongoDB vectorSearchScore. */
-export const similarityToScore = (similarity: number): number =>
-    (1 + similarity) / 2;
-
 export const parseMinSimilarity = (value: unknown): number | undefined => {
     if (typeof value !== 'number' && typeof value !== 'string') {
         return undefined;

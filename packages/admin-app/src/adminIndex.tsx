@@ -58,7 +58,8 @@ export const { store, history } = configureStore(
 );
 
 if (process.env.NODE_ENV === 'e2e') {
-    sessionStorage.setItem('lodex-dbName', 'lodex_test');
+    // the rooms use the database prefix: the part before the first _
+    sessionStorage.setItem('lodex-dbName', 'lodex');
 } else {
     // @ts-expect-error TS2339
     const dbName = window.__DBNAME__;

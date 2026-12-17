@@ -1,4 +1,8 @@
-import { getResourcesLimit, toMaxResources } from './resourcesLimit';
+import {
+    getResourcesLimit,
+    toLoadMoreMode,
+    toMaxResources,
+} from './resourcesLimit';
 
 describe('toMaxResources', () => {
     it.each([
@@ -87,5 +91,19 @@ describe('getResourcesLimit', () => {
                 maxResources: 20,
             }),
         ).toBe(20);
+    });
+});
+
+describe('toLoadMoreMode', () => {
+    it('keeps the saved mode when more can be loaded', () => {
+        expect(toLoadMoreMode(true, 'sidePanel')).toBe('sidePanel');
+    });
+
+    it('shows the button for a format saved before the modes', () => {
+        expect(toLoadMoreMode(true, undefined)).toBe('button');
+    });
+
+    it('shows the button when nothing more can be loaded', () => {
+        expect(toLoadMoreMode(false, 'infiniteScroll')).toBe('button');
     });
 });

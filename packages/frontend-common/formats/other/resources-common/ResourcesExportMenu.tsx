@@ -12,6 +12,23 @@ import type { Resource, ResourcesField, SourceResource } from './types';
 
 type Exporter = { exportID: string; label: string; type?: string };
 
+// The tooltip of a format in this menu says which fields of the listed
+// resources it holds. Keep it in step with the exporters that run
+// [LodexInjectResourcesExport] (packages/workers/src/exporters): the tooltips
+// promise the export columns. The other formats keep the page export tooltip.
+const RESOURCES_TOOLTIP_BY_FORMAT: Record<string, string> = {
+    csv: 'resources_export_visible_fields_tooltip',
+    tsv: 'resources_export_visible_fields_tooltip',
+    'csv-full': 'resources_export_all_fields_tooltip',
+    'tsv-full': 'resources_export_all_fields_tooltip',
+    json: 'resources_export_json_tooltip',
+};
+
+export const getResourcesExportTooltipKey = (exportID: string): string => {
+    const id = exportID.toLowerCase();
+    return RESOURCES_TOOLTIP_BY_FORMAT[id] ?? `${id}-tooltip`;
+};
+
 type ResourcesExportMenuProps = {
     field?: ResourcesField;
     resource?: SourceResource;
@@ -49,14 +66,28 @@ const ExportMenu = ({
     const title = translate('resources_export_menu_title');
 
     return (
-        <GraphAction>
-            <IconButton
-                size="small"
-                aria-label={title}
-                onClick={(event) => setAnchorEl(event.currentTarget)}
-            >
-                <MoreHorizIcon />
-            </IconButton>
+        <GraphAction placement="title">
+            <Tooltip title={translate('resources_export_button_tooltip')}>
+                {/* Same look as the "…" button of the charts (vega-embed) */}
+                {/* Same size as the settings and annotation buttons beside it */}
+                {/* the Tooltip gives the accessible name */}
+                <IconButton
+                    onClick={(event) => setAnchorEl(event.currentTarget)}
+                >
+                    <MoreHorizIcon
+                        sx={{
+                            fontSize: '1.2rem',
+                            padding: '1px',
+                            boxSizing: 'border-box',
+                            color: 'var(--text-main)',
+                            backgroundColor: 'var(--background-paper)',
+                            border: '1px solid #aaa',
+                            borderRadius: '50%',
+                            boxShadow: '1px 1px 3px rgba(0, 0, 0, 0.1)',
+                        }}
+                    />
+                </IconButton>
+            </Tooltip>
             <Menu
                 anchorEl={anchorEl}
                 open={!!anchorEl}
@@ -67,7 +98,7 @@ const ExportMenu = ({
                     <Tooltip
                         key={exportID}
                         title={translate(
-                            `${String(exportID).toLowerCase()}-tooltip`,
+                            getResourcesExportTooltipKey(exportID),
                         )}
                         arrow
                         placement="right"

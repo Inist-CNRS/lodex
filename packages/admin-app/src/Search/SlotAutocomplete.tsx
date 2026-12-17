@@ -4,7 +4,12 @@ import FieldRepresentation from '@lodex/frontend-common/fields/FieldRepresentati
 import { filterOptions } from '@lodex/frontend-common/fields/searchUtils';
 
 // the "none" option has no name, like in SearchAutocomplete
-type SlotField = { _id?: string; label: string; name: string };
+type SlotField = {
+    _id?: string;
+    label: string;
+    name: string;
+    internalName?: string | null;
+};
 
 type SlotAutocompleteProps = {
     id: string;
@@ -18,7 +23,7 @@ type SlotAutocompleteProps = {
 };
 
 // A compact field picker labelled from outside (mockup A): the field shows
-// the label of the chosen field, its code apart on the right.
+// the label of the chosen field, its internal name and code apart on the right.
 export const SlotAutocomplete = ({
     id,
     testId,
@@ -59,6 +64,25 @@ export const SlotAutocomplete = ({
                     ...params.InputProps,
                     endAdornment: (
                         <>
+                            {value?.internalName && (
+                                <Box
+                                    component="span"
+                                    title={value.internalName}
+                                    sx={{
+                                        fontSize: '0.8rem',
+                                        fontStyle: 'italic',
+                                        color: 'text.secondary',
+                                        marginRight: 1,
+                                        maxWidth: '40%',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                        flexShrink: 0,
+                                    }}
+                                >
+                                    {value.internalName}
+                                </Box>
+                            )}
                             {value?.name && (
                                 <Box
                                     component="span"

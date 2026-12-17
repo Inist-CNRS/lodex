@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-    AI_SEARCH_MENU_ITEM,
-    AI_SEARCH_MENU_ROLE,
+    addAiSearchMenuItem,
     isVectorPrecomputed,
     toast,
     type AiSearchConfig,
@@ -15,22 +14,9 @@ import { useGetConfigTenant } from '../configTenant/useGetConfigTenant';
 
 const CONFIG_KEY = ['get-config-tenant'];
 
-type MenuItem = { role?: string; position?: string };
-
 const getPrecomputedList = () => {
     const { token } = getUserSessionStorageInfo();
     return fetch(getLoadPrecomputedRequest({ token }));
-};
-
-const addAiSearchMenuItem = (menu: MenuItem[] = []): MenuItem[] => {
-    if (menu.some((item) => item.role === AI_SEARCH_MENU_ROLE)) {
-        return menu;
-    }
-    const advancedIndex = menu.findIndex(
-        (item) => item.position === 'advanced' || item.role === 'advanced',
-    );
-    const index = advancedIndex === -1 ? menu.length : advancedIndex;
-    return [...menu.slice(0, index), AI_SEARCH_MENU_ITEM, ...menu.slice(index)];
 };
 
 export function useAiSearchConfig() {
@@ -51,7 +37,8 @@ export function useAiSearchConfig() {
     });
 
     const mutation = useMutation({
-        mutationFn: async (next: AiSearchConfig) => {
+        // the settings changed: the others are kept as stored
+        mutationFn: async (change: Partial<AiSearchConfig>) => {
             // re-read the stored config: the PUT replaces the whole document
             const { response: stored, error: readError } =
                 await getConfigTenant();
@@ -59,6 +46,19 @@ export function useAiSearchConfig() {
                 throw readError;
             }
             const wasEnabled = !!stored.aiSearch?.enabled;
+            const next: AiSearchConfig = {
+                enabled: false,
+                precomputedName: null,
+                ...stored.aiSearch,
+                ...change,
+            };
+            // per language: the other one may have been saved meanwhile
+            if (change.description) {
+                next.description = {
+                    ...stored.aiSearch?.description,
+                    ...change.description,
+                };
+            }
             const updated = { ...stored, aiSearch: next };
             // the menu item is only added when the AI search is turned on
             if (next.enabled && !wasEnabled) {

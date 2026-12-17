@@ -5,6 +5,7 @@ import ezs from '@ezs/core';
 import { cleanHost, type AiSearchDocument } from '@lodex/common';
 import { mongoConnectionString } from '../mongoClient';
 import type { RagTurn } from './ragHistory';
+import type { AiSearchTextField } from './aiSearchTextFields';
 
 export type AiSearchRoutineInput = {
     tenant: string;
@@ -12,6 +13,9 @@ export type AiSearchRoutineInput = {
     question: string;
     // the earlier turns of the discussion, sent to the RAG services
     history: RagTurn[];
+    // the fields whose values make the text of each document sent to the
+    // rerank and rag services, with their headings
+    textFields: AiSearchTextField[];
 };
 
 export type AiSearchRoutineResult = {
@@ -55,7 +59,8 @@ const PENDING_MARGIN = 60000;
 export const getAiSearchPendingTimeout = () =>
     getAiSearchRoutineTimeout() + PENDING_MARGIN;
 
-const toTitle = (title: unknown): string | null => {
+// a title of a document: the first value of a list, null when empty
+export const toTitle = (title: unknown): string | null => {
     const value = Array.isArray(title) ? title[0] : title;
     return typeof value === 'string' && value.trim() !== '' ? value : null;
 };
@@ -95,6 +100,7 @@ export const runAiSearchRoutine = ({
     precomputedName,
     question,
     history,
+    textFields,
 }: AiSearchRoutineInput): Promise<AiSearchRoutineResult> =>
     new Promise((resolve, reject) => {
         const timeout = getAiSearchRoutineTimeout();
@@ -143,6 +149,7 @@ export const runAiSearchRoutine = ({
                 precomputedName,
                 question,
                 history,
+                textFields,
                 maxSize: MAX_DOCUMENTS,
             });
             input.end();

@@ -8,6 +8,8 @@ export type Field<T extends object = { [key: string]: unknown }> = {
     scheme?: string;
     subresourceId?: string;
     overview?: number;
+    // the most lines the search result shows for its slot, 0: no limit
+    overviewLines?: number;
     position?: number;
     isDefaultSortField?: boolean;
     sortOrder?: 'asc' | 'desc';

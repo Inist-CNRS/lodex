@@ -1,4 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
+import { createMemoryHistory } from 'history';
+import { Router } from 'react-router-dom';
 import type { AiSearchMessage } from '@lodex/common';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import { AiSearchMessageList } from './AiSearchMessageList';
@@ -7,14 +9,18 @@ const renderList = (
     messages: AiSearchMessage[],
     animateMessageId?: string,
     locale: 'en' | 'fr' = 'en',
+    highlightedMessageId?: string,
 ) =>
     render(
-        <TestI18N locale={locale}>
-            <AiSearchMessageList
-                messages={messages}
-                animateMessageId={animateMessageId}
-            />
-        </TestI18N>,
+        <Router history={createMemoryHistory()}>
+            <TestI18N locale={locale}>
+                <AiSearchMessageList
+                    messages={messages}
+                    animateMessageId={animateMessageId}
+                    highlightedMessageId={highlightedMessageId}
+                />
+            </TestI18N>
+        </Router>,
     );
 
 const answer = (overrides: Partial<AiSearchMessage>): AiSearchMessage => ({
@@ -117,5 +123,45 @@ describe('AiSearchMessageList', () => {
             answer({ status: 'error', error: 'ai_search_answer_error' }),
         ]);
         expect(screen.getByText('ai_search_answer_error')).toBeInTheDocument();
+    });
+
+    const question = (id: string): AiSearchMessage => ({
+        id,
+        role: 'user',
+        content: `Question ${id}`,
+        createdAt: '2026-12-03T12:35:00.000Z',
+    });
+
+    it('marks each message with its id', () => {
+        const { container } = renderList([
+            question('m1'),
+            answer({ id: 'm2', content: 'The answer' }),
+            answer({ id: 'm3', status: 'pending' }),
+            answer({
+                id: 'm4',
+                status: 'error',
+                error: 'ai_search_answer_error',
+            }),
+        ]);
+        ['m1', 'm2', 'm3', 'm4'].forEach((id) =>
+            expect(
+                container.querySelectorAll(`[data-message-id="${id}"]`),
+            ).toHaveLength(1),
+        );
+    });
+
+    it('highlights the message given', () => {
+        const { container } = renderList(
+            [question('m1'), answer({ id: 'm2', content: 'The answer' })],
+            undefined,
+            'en',
+            'm2',
+        );
+        expect(
+            container.querySelector('[data-message-id="m2"]'),
+        ).toHaveAttribute('data-highlighted', 'true');
+        expect(
+            container.querySelector('[data-message-id="m1"]'),
+        ).not.toHaveAttribute('data-highlighted');
     });
 });

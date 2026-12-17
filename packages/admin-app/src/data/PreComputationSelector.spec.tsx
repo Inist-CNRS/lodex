@@ -56,23 +56,23 @@ describe('PreComputationSelector', () => {
         ];
         const expectedValues = [
             {
-                label: 'Precomp 1 (enrichment_status_not_started)',
+                label: 'Precomp 1 (precomputed_status_not_started)',
                 disabled: true,
             },
-            { label: 'Precomp 2 (enrichment_status_done)', disabled: false },
+            { label: 'Precomp 2 (precomputed_status_done)', disabled: false },
             {
-                label: 'Precomp 3 (enrichment_status_canceled)',
+                label: 'Precomp 3 (precomputed_status_canceled)',
                 disabled: true,
             },
-            { label: 'Precomp 4 (enrichment_status_error)', disabled: true },
+            { label: 'Precomp 4 (precomputed_status_error)', disabled: true },
             {
-                label: 'Precomp 5 (enrichment_status_running)',
+                label: 'Precomp 5 (precomputed_status_running)',
                 disabled: true,
             },
-            { label: 'Precomp 6 (enrichment_status_paused)', disabled: true },
-            { label: 'Precomp 7 (enrichment_status_paused)', disabled: true },
+            { label: 'Precomp 6 (precomputed_status_hold)', disabled: true },
+            { label: 'Precomp 7 (precomputed_status_paused)', disabled: true },
             {
-                label: 'Precomp 8 (enrichment_status_pending)',
+                label: 'Precomp 8 (precomputed_status_pending)',
                 disabled: true,
             },
         ];

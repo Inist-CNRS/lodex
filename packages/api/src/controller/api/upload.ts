@@ -66,6 +66,9 @@ const pickSiteWizardChoice = (raw: unknown): SiteWizardChoice | null => {
     if (isTrue(source.autoPublish)) {
         choice.autoPublish = true;
     }
+    if (isTrue(source.aiSearch)) {
+        choice.aiSearch = true;
+    }
     return choice;
 };
 

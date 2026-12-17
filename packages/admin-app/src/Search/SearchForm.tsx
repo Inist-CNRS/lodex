@@ -29,6 +29,11 @@ import { usePatchFieldOverview } from './usePatchFieldOverview';
 import { usePatchSortField } from './usePatchSortField';
 import { usePatchSortOrder } from './usePatchSortOrder';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { LinesSelect } from '@lodex/frontend-common/formats/utils/components/LinesSelect';
+import {
+    toLines,
+    type LinesKey,
+} from '@lodex/frontend-common/formats/utils/lines';
 
 // @ts-expect-error TS7006
 const getSearchableFields = (fields) =>
@@ -248,15 +253,18 @@ export const SearchForm = ({
     // The api takes the whole list: one save at a time keeps their order.
     const [isSavingSearchable, setIsSavingSearchable] = React.useState(false);
 
-    const handleSearchableToggle = async (field: SearchField) => {
-        const searchable = !searchableNames.includes(field.name);
-        setFieldProps(field.name, { searchable });
+    const handleSearchableChange = async (
+        changed: SearchField[],
+        searchable: boolean,
+    ) => {
+        const names = changed.map((field) => field.name);
+        names.forEach((name) => setFieldProps(name, { searchable }));
         setIsSavingSearchable(true);
         const res = await fieldApi.patchSearchableFields(
             fieldsResource.filter(
                 // @ts-expect-error TS7006
                 (item) =>
-                    item.name === field.name ? searchable : item.searchable,
+                    names.includes(item.name) ? searchable : item.searchable,
             ),
         );
         setIsSavingSearchable(false);
@@ -274,12 +282,59 @@ export const SearchForm = ({
     const patchSortFieldMutation = usePatchSortField();
     const patchSortOrderMutation = usePatchSortOrder();
 
+    // The lines of a slot are stored on its field. The two details share
+    // theirs: they are side by side.
+    const slotLines = toLines({
+        title: resourceTitle?.overviewLines,
+        subtitle: resourceDetailThird?.overviewLines,
+        summary: resourceDescription?.overviewLines,
+        details: (resourceDetailFirst ?? resourceDetailSecond)?.overviewLines,
+    });
+    const slotsByLinesKey = {
+        title: [[Overview.RESOURCE_TITLE, resourceTitle]],
+        subtitle: [[Overview.RESOURCE_DETAIL_3, resourceDetailThird]],
+        summary: [[Overview.RESOURCE_DESCRIPTION, resourceDescription]],
+        details: [
+            [Overview.RESOURCE_DETAIL_1, resourceDetailFirst],
+            [Overview.RESOURCE_DETAIL_2, resourceDetailSecond],
+        ],
+    } as Record<LinesKey, [number, { _id: string } | null][]>;
+
+    const handleLines = (key: LinesKey) => (overviewLines: number) =>
+        slotsByLinesKey[key].forEach(([overview, field]) => {
+            if (field) {
+                // @ts-expect-error TS2345
+                patchFieldOverviewMutation.mutate({
+                    _id: field._id,
+                    overview,
+                    overviewLines,
+                });
+            }
+        });
+
+    const linesLabelKeys: Record<LinesKey, string> = {
+        title: 'slot_title',
+        subtitle: 'slot_subtitle',
+        summary: 'slot_description',
+        details: 'slot_details',
+    };
+    const renderLinesSelect = (key: LinesKey) => (
+        <LinesSelect
+            ariaLabel={`${translate('max_lines')} – ${translate(linesLabelKeys[key])}`}
+            value={slotLines[key]}
+            onChange={handleLines(key)}
+            // stored on the field: none without a field in the slot
+            disabled={!slotsByLinesKey[key].some(([, field]) => field)}
+        />
+    );
+
     // @ts-expect-error TS7006
     const handleSResourceTitle = async (_event, value) => {
         // @ts-expect-error TS2345
         patchFieldOverviewMutation.mutate({
             _id: value?._id,
             overview: Overview.RESOURCE_TITLE,
+            overviewLines: slotLines.title,
         });
     };
     // @ts-expect-error TS7006
@@ -288,6 +343,7 @@ export const SearchForm = ({
         patchFieldOverviewMutation.mutate({
             _id: value?._id,
             overview: Overview.RESOURCE_DESCRIPTION,
+            overviewLines: slotLines.summary,
         });
     };
 
@@ -297,6 +353,7 @@ export const SearchForm = ({
         patchFieldOverviewMutation.mutate({
             _id: value?._id,
             overview: Overview.RESOURCE_DETAIL_1,
+            overviewLines: slotLines.details,
         });
     };
 
@@ -306,6 +363,7 @@ export const SearchForm = ({
         patchFieldOverviewMutation.mutate({
             _id: value?._id,
             overview: Overview.RESOURCE_DETAIL_2,
+            overviewLines: slotLines.details,
         });
     };
     // @ts-expect-error TS7006
@@ -314,6 +372,7 @@ export const SearchForm = ({
         patchFieldOverviewMutation.mutate({
             _id: value?._id,
             overview: Overview.RESOURCE_DETAIL_3,
+            overviewLines: slotLines.subtitle,
         });
     };
 
@@ -370,19 +429,35 @@ export const SearchForm = ({
         [],
     );
 
-    const handleFacetToggle = async (field: SearchField) => {
-        const isFacet = !facetNames.includes(field.name);
-        setFieldProps(field.name, { isFacet });
-        setSavingFacetNames((names) => [...names, field.name]);
-        const res = await fieldApi.patchField({ _id: field._id, isFacet });
-        setSavingFacetNames((names) =>
-            names.filter((name) => name !== field.name),
-        );
-        if (!res) {
+    // ponytail: one save at a time, each one reads the whole published
+    // dataset; a bulk facet route if checking many fields gets too slow
+    const handleFacetChange = async (
+        changed: SearchField[],
+        isFacet: boolean,
+    ) => {
+        changed.forEach((field) => setFieldProps(field.name, { isFacet }));
+        setSavingFacetNames((names) => [
+            ...names,
+            ...changed.map((field) => field.name),
+        ]);
+        let failed = false;
+        for (const field of changed) {
+            // A throw must not leave the rest of the column locked.
+            const res = await fieldApi
+                .patchField({ _id: field._id, isFacet })
+                .catch(() => null);
+            setSavingFacetNames((names) =>
+                names.filter((name) => name !== field.name),
+            );
+            if (!res) {
+                failed = true;
+                setFieldProps(field.name, { isFacet: !isFacet });
+            }
+        }
+        if (failed) {
             toast(translate('facet_error'), {
                 type: 'error',
             });
-            setFieldProps(field.name, { isFacet: !isFacet });
         }
     };
 
@@ -494,8 +569,8 @@ export const SearchForm = ({
                             fields={fieldsResource}
                             searchableNames={searchableNames}
                             facetNames={facetNames}
-                            onToggleSearchable={handleSearchableToggle}
-                            onToggleFacet={handleFacetToggle}
+                            onSetSearchable={handleSearchableChange}
+                            onSetFacet={handleFacetChange}
                             isSavingSearchable={isSavingSearchable}
                             savingFacetNames={savingFacetNames}
                         />
@@ -521,40 +596,49 @@ export const SearchForm = ({
                                 <SlotLabel htmlFor="slot-title">
                                     {translate('slot_title')}
                                 </SlotLabel>
-                                <SlotAutocomplete
-                                    id="slot-title"
-                                    testId={`autocomplete_search_syndication_${Overview.RESOURCE_TITLE}`}
-                                    fields={fieldsForResourceSyndication}
-                                    onChange={handleSResourceTitle}
-                                    value={resourceTitle}
-                                    clearText={translate('clear')}
-                                    isLoading={isPending}
-                                />
+                                <Box display="flex" gap={1} alignItems="center">
+                                    <SlotAutocomplete
+                                        id="slot-title"
+                                        testId={`autocomplete_search_syndication_${Overview.RESOURCE_TITLE}`}
+                                        fields={fieldsForResourceSyndication}
+                                        onChange={handleSResourceTitle}
+                                        value={resourceTitle}
+                                        clearText={translate('clear')}
+                                        isLoading={isPending}
+                                    />
+                                    {renderLinesSelect('title')}
+                                </Box>
                                 {/* Resource detail 3 is used as subtitle. */}
                                 <SlotLabel htmlFor="slot-subtitle">
                                     {translate('slot_subtitle')}
                                 </SlotLabel>
-                                <SlotAutocomplete
-                                    id="slot-subtitle"
-                                    testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_3}`}
-                                    fields={fieldsForResourceSyndication}
-                                    onChange={handleSResourceDetailThird}
-                                    value={resourceDetailThird}
-                                    clearText={translate('clear')}
-                                    isLoading={isPending}
-                                />
+                                <Box display="flex" gap={1} alignItems="center">
+                                    <SlotAutocomplete
+                                        id="slot-subtitle"
+                                        testId={`autocomplete_search_syndication_${Overview.RESOURCE_DETAIL_3}`}
+                                        fields={fieldsForResourceSyndication}
+                                        onChange={handleSResourceDetailThird}
+                                        value={resourceDetailThird}
+                                        clearText={translate('clear')}
+                                        isLoading={isPending}
+                                    />
+                                    {renderLinesSelect('subtitle')}
+                                </Box>
                                 <SlotLabel htmlFor="slot-description">
                                     {translate('slot_description')}
                                 </SlotLabel>
-                                <SlotAutocomplete
-                                    id="slot-description"
-                                    testId={`autocomplete_search_syndication_${Overview.RESOURCE_DESCRIPTION}`}
-                                    fields={fieldsForResourceSyndication}
-                                    onChange={handleSResourceDescription}
-                                    value={resourceDescription}
-                                    clearText={translate('clear')}
-                                    isLoading={isPending}
-                                />
+                                <Box display="flex" gap={1} alignItems="center">
+                                    <SlotAutocomplete
+                                        id="slot-description"
+                                        testId={`autocomplete_search_syndication_${Overview.RESOURCE_DESCRIPTION}`}
+                                        fields={fieldsForResourceSyndication}
+                                        onChange={handleSResourceDescription}
+                                        value={resourceDescription}
+                                        clearText={translate('clear')}
+                                        isLoading={isPending}
+                                    />
+                                    {renderLinesSelect('summary')}
+                                </Box>
                                 <SlotLabel htmlFor="slot-detail-1">
                                     {translate('slot_detail_1')}
                                 </SlotLabel>
@@ -580,6 +664,7 @@ export const SearchForm = ({
                                         clearText={translate('clear')}
                                         isLoading={isPending}
                                     />
+                                    {renderLinesSelect('details')}
                                 </Box>
                                 <SlotLabel htmlFor="slot-sort">
                                     {translate('resource_sort_default')}
@@ -636,6 +721,7 @@ export const SearchForm = ({
                                         detail1: resourceDetailFirst,
                                         detail2: resourceDetailSecond,
                                     }}
+                                    slotLines={slotLines}
                                 />
                             </Box>
                         </Paper>

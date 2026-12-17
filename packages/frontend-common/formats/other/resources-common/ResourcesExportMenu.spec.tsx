@@ -2,7 +2,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { TestI18N } from '../../../i18n/I18NContext';
-import { ResourcesExportMenu } from './ResourcesExportMenu';
+import {
+    getResourcesExportTooltipKey,
+    ResourcesExportMenu,
+} from './ResourcesExportMenu';
 
 const mockExportList = jest.fn();
 let mockIsExporting = false;
@@ -60,7 +63,7 @@ describe('ResourcesExportMenu', () => {
         setup();
         await userEvent.click(
             screen.getByRole('button', {
-                name: 'resources_export_menu_title',
+                name: 'resources_export_button_tooltip',
             }),
         );
 
@@ -73,12 +76,26 @@ describe('ResourcesExportMenu', () => {
         setup();
         await userEvent.click(
             screen.getByRole('button', {
-                name: 'resources_export_menu_title',
+                name: 'resources_export_button_tooltip',
             }),
         );
         await userEvent.click(screen.getByText('JSONL'));
 
         expect(mockExportList).toHaveBeenCalledWith('jsonl');
+    });
+
+    it('shows the resources tooltip of a format on hover', async () => {
+        setup();
+        await userEvent.click(
+            screen.getByRole('button', {
+                name: 'resources_export_button_tooltip',
+            }),
+        );
+        await userEvent.hover(screen.getByText('CSV'));
+
+        expect(
+            await screen.findByText('resources_export_visible_fields_tooltip'),
+        ).toBeInTheDocument();
     });
 
     it('renders nothing without items', () => {
@@ -103,5 +120,17 @@ describe('ResourcesExportMenu', () => {
             resource: { similar: 'http://elsewhere.test/api/run/similar' },
         });
         expect(container).toBeEmptyDOMElement();
+    });
+});
+
+describe('getResourcesExportTooltipKey', () => {
+    it.each([
+        ['csv', 'resources_export_visible_fields_tooltip'],
+        ['TSV', 'resources_export_visible_fields_tooltip'],
+        ['tsv-full', 'resources_export_all_fields_tooltip'],
+        ['json', 'resources_export_json_tooltip'],
+        ['ris', 'ris-tooltip'],
+    ])('%s → %s', (exportID, key) => {
+        expect(getResourcesExportTooltipKey(exportID)).toBe(key);
     });
 });

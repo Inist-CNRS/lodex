@@ -1,8 +1,8 @@
 import groupBy from 'lodash/groupBy';
 import {
     compareLaunchSteps,
-    type ModelLaunchStep,
     type ModelLaunchStepType,
+    type PlannedLaunchStep,
 } from '@lodex/common';
 import { DATASET_ID } from '../../models/dataSource';
 import type { Enrichment } from '../../models/enrichment';
@@ -11,7 +11,7 @@ import type { SiteGenerationStep } from '../../models/siteGeneration';
 import { orderEnrichmentsByDependencies } from '../orderEnrichmentsByDependencies';
 
 type BuildLaunchStepsParams = {
-    launchOrder?: ModelLaunchStep[];
+    launchOrder?: PlannedLaunchStep[];
     enrichments: Enrichment[];
     precomputeds: PreComputation[];
     columnsByDataSource: Record<string, string[]>;
@@ -67,12 +67,16 @@ export const buildLaunchSteps = (
             precomputeds.map((precomputed) => [precomputed.name, precomputed]),
         );
 
-        const steps = launchOrder.flatMap(({ name, type, position }) => {
+        const steps = launchOrder.flatMap(({ name, type, position, role }) => {
             const target =
                 type === 'precomputed'
                     ? precomputedsByName.get(name)
                     : enrichmentsByName.get(name);
-            return target ? [toStep(name, type, target._id, position)] : [];
+            if (!target) {
+                return [];
+            }
+            const step = toStep(name, type, target._id, position);
+            return [role ? { ...step, role } : step];
         });
 
         return sortSteps(steps);

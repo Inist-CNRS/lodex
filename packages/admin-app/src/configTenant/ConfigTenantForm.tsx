@@ -109,8 +109,15 @@ export const ConfigTenantFormView = ({
             enableAutoPublication,
             userAuth,
             contributorAuth,
-            theme,
-            antispamFilter,
+            // configs created before the theme or the antispam filter existed
+            // lack them, and the schema then refuses to submit without any
+            // visible error
+            theme: theme ?? 'default',
+            antispamFilter: antispamFilter ?? {
+                active: false,
+                recaptchaClientKey: null,
+                recaptchaSecretKey: null,
+            },
             enrichmentBatchSize,
             notificationEmail,
             config,
@@ -129,17 +136,24 @@ export const ConfigTenantFormView = ({
                 config,
             } = value;
 
-            await handleSave({
-                ...config,
-                _id,
-                enableAutoPublication,
-                userAuth,
-                contributorAuth,
-                theme,
-                antispamFilter,
-                enrichmentBatchSize,
-                notificationEmail,
-            });
+            try {
+                await handleSave({
+                    ...config,
+                    _id,
+                    enableAutoPublication,
+                    userAuth,
+                    contributorAuth,
+                    theme,
+                    antispamFilter,
+                    enrichmentBatchSize,
+                    notificationEmail,
+                });
+            } catch {
+                // the error is already reported to the user: keep the changes to save
+                return;
+            }
+            // the saved values become the new reference: nothing left to save
+            form.reset(value);
         },
         validators: {
             onChange: configTenantSchema,
@@ -483,7 +497,7 @@ export const ConfigTenantFormView = ({
                     <SaveButton
                         isFormModified={isFormModified}
                         type="submit"
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || !isFormModified}
                     />
                 </Box>
             </Box>
@@ -538,8 +552,8 @@ export const ConfigTenantForm = ({
             initialConfig={data}
             availableThemes={availableThemesResponse.data ?? []}
             recommendedTheme={siteModelTheme}
-            handleSave={(data) => {
-                handleUpdateConfigTenant(data);
+            handleSave={async (data) => {
+                await handleUpdateConfigTenant(data);
                 // update configTenant in redux store
                 loadConfigTenant();
             }}

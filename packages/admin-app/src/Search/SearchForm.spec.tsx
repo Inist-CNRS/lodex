@@ -84,6 +84,7 @@ describe('saveSyndication', () => {
         expect(fieldApi.patchOverview).toHaveBeenCalledWith({
             _id: '1',
             overview: 1,
+            overviewLines: 1,
         });
     });
     it('should call fieldApi.patchOverview when update description syndication', async () => {
@@ -137,6 +138,7 @@ describe('saveSyndication', () => {
         expect(fieldApi.patchOverview).toHaveBeenCalledWith({
             _id: '1',
             overview: 2,
+            overviewLines: 3,
         });
     });
     it('should call fieldApi.patchOverview when update first detail syndication', async () => {
@@ -190,6 +192,7 @@ describe('saveSyndication', () => {
         expect(fieldApi.patchOverview).toHaveBeenCalledWith({
             _id: '1',
             overview: 3,
+            overviewLines: 1,
         });
     });
 
@@ -244,6 +247,7 @@ describe('saveSyndication', () => {
         expect(fieldApi.patchOverview).toHaveBeenCalledWith({
             _id: '1',
             overview: 4,
+            overviewLines: 1,
         });
     });
 });
@@ -287,6 +291,102 @@ describe('sort order', () => {
                 .getByRole('button', { name: '↑ asc' })
                 .getAttribute('aria-pressed'),
         ).toBe('true');
+    });
+});
+
+describe('slot lines', () => {
+    const fields = [
+        {
+            _id: '1',
+            label: 'Titre',
+            name: 'Q98n',
+            scope: 'collection',
+            overview: Overview.RESOURCE_TITLE,
+            overviewLines: 2,
+        },
+        {
+            _id: '2',
+            label: 'Auteur',
+            name: 'aut1',
+            scope: 'collection',
+            overview: Overview.RESOURCE_DETAIL_1,
+        },
+        {
+            _id: '3',
+            label: 'Date',
+            name: 'dat1',
+            scope: 'collection',
+            overview: Overview.RESOURCE_DETAIL_2,
+        },
+    ];
+
+    const linesSelect = (screen: ReturnType<typeof render>, slot: string) =>
+        screen.getByRole('combobox', { name: `max_lines – ${slot}` });
+
+    it('shows the lines of each slot, the defaults when none is saved', () => {
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+        expect(linesSelect(screen, 'slot_title')).toHaveTextContent(
+            'lines_count',
+        );
+        // no field in the slot: nothing to store the lines on
+        expect(linesSelect(screen, 'slot_subtitle')).toHaveAttribute(
+            'aria-disabled',
+            'true',
+        );
+    });
+
+    it('saves the lines of the details on both detail fields', async () => {
+        // @ts-expect-error TS2339
+        fieldApi.patchOverview.mockClear().mockResolvedValue(true);
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+        fireEvent.mouseDown(linesSelect(screen, 'slot_details'));
+        fireEvent.click(screen.getAllByRole('option')[5]);
+
+        await waitFor(() =>
+            expect(fieldApi.patchOverview).toHaveBeenCalledTimes(2),
+        );
+        expect(fieldApi.patchOverview).toHaveBeenCalledWith({
+            _id: '2',
+            overview: Overview.RESOURCE_DETAIL_1,
+            overviewLines: 5,
+        });
+        expect(fieldApi.patchOverview).toHaveBeenCalledWith({
+            _id: '3',
+            overview: Overview.RESOURCE_DETAIL_2,
+            overviewLines: 5,
+        });
+    });
+
+    it('keeps the lines of a slot when its field changes', async () => {
+        // @ts-expect-error TS2339
+        fieldApi.patchOverview.mockClear().mockResolvedValue(true);
+        const screen = render(
+            <TestSearchForm loadField={jest.fn()} fields={fields} />,
+        );
+        const autocomplete = screen.getByTestId(
+            `autocomplete_search_syndication_${Overview.RESOURCE_TITLE}`,
+        );
+        const input = within(autocomplete).getByRole('combobox');
+        autocomplete.focus();
+        await waitFor(() => {
+            fireEvent.change(input, { target: { value: 'Auteur' } });
+        });
+        await waitFor(() => {
+            fireEvent.keyDown(autocomplete, { key: 'ArrowDown' });
+        });
+        await waitFor(() => {
+            fireEvent.keyDown(autocomplete, { key: 'Enter' });
+        });
+
+        expect(fieldApi.patchOverview).toHaveBeenCalledWith({
+            _id: '2',
+            overview: Overview.RESOURCE_TITLE,
+            overviewLines: 2,
+        });
     });
 });
 

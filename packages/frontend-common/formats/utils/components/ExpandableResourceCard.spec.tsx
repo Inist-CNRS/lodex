@@ -94,15 +94,27 @@ describe('ExpandableResourceCard', () => {
         expect(onClick).toHaveBeenCalledTimes(1);
     });
 
-    it('passes expanded to the slots', async () => {
+    it('passes the lines to the slots, no limit once unfolded', async () => {
         setup({
-            afterDescription: (expanded) => (
-                <span>{expanded ? 'open' : 'closed'}</span>
-            ),
+            lines: { details: 2 },
+            afterDescription: (lines) => <span>details {lines.details}</span>,
         });
-        expect(screen.getByText('closed')).toBeInTheDocument();
+        expect(screen.getByText('details 2')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button'));
-        expect(screen.getByText('open')).toBeInTheDocument();
+        expect(screen.getByText('details 0')).toBeInTheDocument();
+    });
+
+    // jsdom drops -webkit-line-clamp: the count is tested in lines.spec.ts
+    it('clamps the title, not a description without limit', async () => {
+        setup({ lines: { title: 2, summary: 0 } });
+        expect(screen.getByText('T')).toHaveStyle({ display: '-webkit-box' });
+        expect(screen.getByText('D')).not.toHaveStyle({
+            display: '-webkit-box',
+        });
+        await userEvent.click(screen.getByRole('button'));
+        expect(screen.getByText('T')).not.toHaveStyle({
+            display: '-webkit-box',
+        });
     });
 
     it('opens in a new tab', () => {
@@ -142,10 +154,34 @@ describe('ExpandableResourceCard', () => {
         expect(css.content).not.toContain('color:black !important');
     });
 
+    it('keeps a long unbroken title inside the card when a theme makes the link a flex row', () => {
+        const { css } = StyleSheetServer.renderStatic(() => setup());
+
+        const containerRule = css.content.match(/\.container_\w+\{[^}]*\}/);
+        expect(containerRule?.[0]).toContain('min-width:0');
+        expect(containerRule?.[0]).toContain('overflow-wrap:anywhere');
+    });
+
     it('does not highlight a link that was not visited', () => {
         setup();
         expect(screen.getByRole('link')).not.toHaveClass(
             'search-result-activeLink',
         );
+    });
+
+    it('shows an action outside the link', async () => {
+        const onAction = jest.fn();
+        setup({ action: <button onClick={onAction}>act</button> });
+        const button = screen.getByRole('button', { name: 'act' });
+        expect(screen.getByRole('link')).not.toContainElement(button);
+        await userEvent.click(button);
+        expect(onAction).toHaveBeenCalled();
+    });
+
+    it('shows the action in place of the unfold arrow', () => {
+        setup({ action: <button>act</button> });
+        expect(
+            screen.queryByRole('button', { name: 'resource_card_expand' }),
+        ).toBeNull();
     });
 });

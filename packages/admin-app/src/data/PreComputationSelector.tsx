@@ -2,9 +2,9 @@ import { MenuItem, Select } from '@mui/material';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import {
     FINISHED,
-    labelByStatus,
     type TaskStatusType,
 } from '@lodex/common/src/taskStatusType';
+import { getPrecomputedStatusConfig } from '../precomputed/precomputedStatusConfig';
 
 type PreComputationSelectorProps = {
     disabled?: boolean;
@@ -58,7 +58,8 @@ export const PreComputationSelector = ({
                         onClick={() => onChange(id)}
                         disabled={status !== FINISHED}
                     >
-                        {name} ({translate(labelByStatus[status ?? ''])})
+                        {name} (
+                        {translate(getPrecomputedStatusConfig(status).label)})
                     </MenuItem>
                 ),
             ) || null}

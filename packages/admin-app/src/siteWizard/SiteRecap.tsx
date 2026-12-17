@@ -10,20 +10,39 @@ export type SiteRecapChoices = {
     // the display name of the theme
     theme: string;
     autoPublish: boolean;
+    // absent when the model does not offer the AI search
+    aiSearch?: boolean;
 };
 
-type EditableStep = 'model' | 'data' | 'personalization';
+export type EditableStep = 'model' | 'data' | 'personalization' | 'aiSearch';
 
 type SiteRecapProps = {
     choices: SiteRecapChoices;
     models: CatalogModel[];
     // without it, the recap is read only
     onEdit?: (step: EditableStep) => void;
+    // the generation is over: no word about its duration
+    isDone?: boolean;
 };
 
 // the aside of the publication step: what the generation will use
-export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
+export const SiteRecap = ({
+    choices,
+    models,
+    onEdit,
+    isDone = false,
+}: SiteRecapProps) => {
     const { translate } = useTranslate();
+    const aiSearchRows =
+        choices.aiSearch === undefined
+            ? []
+            : [
+                  {
+                      label: translate('site_recap_ai_search'),
+                      value: translate(choices.aiSearch ? 'yes' : 'no'),
+                      step: 'aiSearch' as const,
+                  },
+              ];
     const rows: { label: string; value: string; step?: EditableStep }[] = [
         {
             label: translate('site_wizard_step_model'),
@@ -47,6 +66,7 @@ export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
             value: choices.theme || '—',
             step: 'personalization',
         },
+        ...aiSearchRows,
         {
             label: translate('site_wizard_publish_title'),
             value: translate(
@@ -90,7 +110,25 @@ export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
                             fontSize={15}
                             sx={{ m: 0, wordBreak: 'break-word' }}
                         >
-                            {value}
+                            {/* a long value (a query URL) stops at 5 lines
+                                and "…", the whole value on hover. Inline: the
+                                edit link stays next to it */}
+                            <Box
+                                component="span"
+                                title={value}
+                                sx={{
+                                    display: '-webkit-inline-box',
+                                    WebkitBoxOrient: 'vertical',
+                                    WebkitLineClamp: 5,
+                                    overflow: 'hidden',
+                                    // hidden overflow moves its baseline to
+                                    // its bottom edge: the link would sit
+                                    // lower than the text
+                                    verticalAlign: 'top',
+                                }}
+                            >
+                                {value}
+                            </Box>
                             {onEdit && step && (
                                 <>
                                     {' · '}
@@ -111,14 +149,16 @@ export const SiteRecap = ({ choices, models, onEdit }: SiteRecapProps) => {
                     </Box>
                 ))}
             </Box>
-            <Typography
-                color="text.secondary"
-                fontSize={14}
-                lineHeight={1.6}
-                sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}
-            >
-                {translate('site_wizard_generation_time')}
-            </Typography>
+            {!isDone && (
+                <Typography
+                    color="text.secondary"
+                    fontSize={14}
+                    lineHeight={1.6}
+                    sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}
+                >
+                    {translate('site_wizard_generation_time')}
+                </Typography>
+            )}
         </Box>
     );
 };

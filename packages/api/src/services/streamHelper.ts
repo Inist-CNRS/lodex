@@ -1,12 +1,5 @@
 import { Transform } from 'stream';
 
-export const streamEnd = (fd: any) =>
-    new Promise((resolve: any, reject: any) => {
-        fd.on('end', () => resolve());
-        fd.on('finish', () => resolve());
-        fd.on('error', reject);
-    });
-
 /**
  * Passes data through. When the stream ends without any data, calls onEmpty
  * and sends what it returns, if anything.

@@ -2,7 +2,14 @@ import config from 'config';
 import Koa from 'koa';
 import koaBodyParser from 'koa-bodyparser';
 import route from 'koa-route';
-import { getAiSearchPrecomputedName, isAiSearchAvailable } from '@lodex/common';
+import {
+    AI_SEARCH_MAX_DISCUSSION_IDS,
+    getAiSearchDescription,
+    getAiSearchPrecomputedName,
+    isAiSearchAvailable,
+    Overview,
+    type AiSearchDocument,
+} from '@lodex/common';
 import type {
     AiSearchDiscussion,
     AiSearchDiscussionRepository,
@@ -14,9 +21,19 @@ import {
 import {
     getAiSearchPendingTimeout,
     runAiSearchRoutine,
+    toTitle,
 } from '../../services/aiSearch/runAiSearchRoutine';
+import {
+    resolveCitations,
+    type FindPublishedDocuments,
+} from '../../services/aiSearch/resolveCitations';
 import { toRagHistory, type RagTurn } from '../../services/aiSearch/ragHistory';
+import {
+    toAiSearchTextFields,
+    type AiSearchTextField,
+} from '../../services/aiSearch/aiSearchTextFields';
 import getLogger from '../../services/logger';
+import { getResourceTitle } from '../../services/resourceTitle';
 import { verifyReCaptchaToken } from './recaptcha';
 
 type AiSearchSettings = {
@@ -65,7 +82,7 @@ const isHuman = async (ctx: any, reCaptchaToken: unknown) => {
 };
 
 export const getConfig = async (ctx: any) => {
-    const { documentationUrl, pollIntervalMs, maxQuestionLength } =
+    const { documentationUrl, pollIntervalMs, maxQuestionLength, maxMessages } =
         getSettings();
     ctx.status = 200;
     ctx.body = {
@@ -73,6 +90,8 @@ export const getConfig = async (ctx: any) => {
         documentationUrl: documentationUrl || null,
         pollIntervalMs,
         maxQuestionLength,
+        maxMessages,
+        description: getAiSearchDescription(ctx.configTenant?.aiSearch),
     };
 };
 
@@ -84,7 +103,39 @@ type ProcessQuestionInput = {
     messageId: string;
     question: string;
     history: RagTurn[];
+    textFields: AiSearchTextField[];
+    // the documents of the earlier answers, which the answer may cite again
+    previousDocuments: AiSearchDocument[];
+    findPublished: FindPublishedDocuments;
 };
+
+// The documents of the published resources of these uris, with their title.
+// Kept until the answer comes: holds the collection and the title fields
+// only, not the request.
+const findPublishedDocuments =
+    (publishedDataset: any, fields: any[]): FindPublishedDocuments =>
+    async (uris) => {
+        const titleField = fields.find(
+            ({ overview }) => overview === Overview.RESOURCE_TITLE,
+        );
+        const subResourceTitleFields = fields.filter(
+            ({ overview }) => overview === Overview.SUBRESOURCE_TITLE,
+        );
+        const resources = await publishedDataset.findManyByUris(uris);
+        // a removed resource (moderated) must not show its title in a chip
+        return resources
+            .filter(({ removedAt }: any) => !removedAt)
+            .map((resource: any) => ({
+                uri: resource.uri,
+                title: toTitle(
+                    getResourceTitle(
+                        resource,
+                        titleField,
+                        subResourceTitleFields,
+                    ),
+                ),
+            }));
+    };
 
 /**
  * The background part of a question: asks the routine, then stores the
@@ -98,6 +149,9 @@ export const processQuestion = async ({
     messageId,
     question,
     history,
+    textFields,
+    previousDocuments,
+    findPublished,
 }: ProcessQuestionInput): Promise<void> => {
     // the discussion id is its access secret: only the message id is logged
     const logger = getLogger(tenant);
@@ -107,10 +161,25 @@ export const processQuestion = async ({
             precomputedName,
             question,
             history,
+            textFields,
         });
+        let resolved = result;
+        // a failed lookup must not lose the answer: stored as the routine
+        // returned it
+        try {
+            resolved = await resolveCitations({
+                ...result,
+                previousDocuments,
+                findPublished,
+            });
+        } catch (error) {
+            logger.error(
+                `AI search citations of ${messageId} not resolved: ${errorMessage(error)}`,
+            );
+        }
         await repository.completeAnswer(discussionId, messageId, {
-            content: result.answer,
-            documents: result.documents,
+            content: resolved.answer,
+            documents: resolved.documents,
         });
     } catch (error) {
         logger.error(
@@ -197,6 +266,10 @@ export const postMessage = async (ctx: any) => {
         return refuse(ctx, 429, 'ai_search_too_many_questions');
     }
 
+    // read before the question is stored: a failure leaves no pending answer
+    const fields = await ctx.field.findAll();
+    const textFields = toAiSearchTextFields(fields);
+
     const discussion = existing ?? (await repository.create());
 
     // an answer lost by a restarted process must not block the discussion
@@ -233,6 +306,11 @@ export const postMessage = async (ctx: any) => {
         messageId: added.assistant.id,
         question: trimmedQuestion,
         history: toRagHistory(added.previousMessages, maxHistoryTurns),
+        textFields,
+        previousDocuments: added.previousMessages.flatMap(
+            ({ documents }) => documents ?? [],
+        ),
+        findPublished: findPublishedDocuments(ctx.publishedDataset, fields),
     });
 };
 
@@ -251,6 +329,41 @@ export const getDiscussion = async (ctx: any, discussionId: string) => {
     }
     ctx.status = 200;
     ctx.body = { discussionId: discussion._id, messages: discussion.messages };
+};
+
+// the id is the only proof of access, as for reading the discussion
+export const deleteDiscussion = async (ctx: any, discussionId: string) => {
+    const repository: AiSearchDiscussionRepository = ctx.aiSearchDiscussion;
+    ctx.status = (await repository.delete(discussionId)) ? 204 : 404;
+};
+
+const isDiscussionIds = (ids: unknown): ids is string[] =>
+    Array.isArray(ids) &&
+    ids.length <= AI_SEARCH_MAX_DISCUSSION_IDS &&
+    ids.every((id) => typeof id === 'string' && id !== '');
+
+// The ids are secrets: they come in the body, never in the URL, and are not
+// logged. Ids of discussions that do not exist are skipped.
+export const postDiscussions = async (ctx: any) => {
+    const repository: AiSearchDiscussionRepository = ctx.aiSearchDiscussion;
+    const { ids } = ctx.request.body ?? {};
+
+    if (!getPrecomputedName(ctx)) {
+        return refuse(ctx, 400, 'ai_search_disabled');
+    }
+    // only strings: an object would be a MongoDB query
+    if (!isDiscussionIds(ids)) {
+        return refuse(ctx, 400, 'ai_search_invalid_ids');
+    }
+
+    const discussions = await repository.findByIds(ids);
+    ctx.status = 200;
+    ctx.body = {
+        discussions: discussions.map(({ _id, messages }) => ({
+            discussionId: _id,
+            messages,
+        })),
+    };
 };
 
 const handleErrors = async (ctx: any, next: any) => {
@@ -275,7 +388,9 @@ const app = new Koa();
 app.use(handleErrors);
 app.use(route.get('/config', getConfig));
 app.use(route.get('/:discussionId', getDiscussion));
+app.use(route.delete('/:discussionId', deleteDiscussion));
 app.use(koaBodyParser({ enableTypes: ['json'], jsonLimit: '32kb' }));
 app.use(route.post('/messages', postMessage));
+app.use(route.post('/discussions', postDiscussions));
 
 export default app;

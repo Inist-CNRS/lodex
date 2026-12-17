@@ -1,4 +1,7 @@
 import {
+    AI_SEARCH_MENU_ITEM,
+    addAiSearchMenuItem,
+    getAiSearchDescription,
     getAiSearchPrecomputedName,
     isAiSearchAvailable,
     isVectorPrecomputed,
@@ -43,5 +46,66 @@ describe('isVectorPrecomputed', () => {
         [undefined, false],
     ])('%s: %s', (webServiceUrl, expected) => {
         expect(isVectorPrecomputed({ webServiceUrl })).toBe(expected);
+    });
+});
+
+describe('getAiSearchDescription', () => {
+    it('keeps the trimmed texts', () => {
+        expect(
+            getAiSearchDescription({
+                description: { fr: '  Bonjour  ', en: 'Hi' },
+            }),
+        ).toEqual({ fr: 'Bonjour', en: 'Hi' });
+    });
+
+    it('ignores blank and non-string texts', () => {
+        expect(
+            getAiSearchDescription({
+                description: { fr: '   ', en: 42 },
+            } as any),
+        ).toBeNull();
+        expect(
+            getAiSearchDescription({ description: 'text' } as any),
+        ).toBeNull();
+        expect(getAiSearchDescription(undefined)).toBeNull();
+        expect(
+            getAiSearchDescription({ description: { fr: 'Texte', en: '' } }),
+        ).toEqual({ fr: 'Texte' });
+    });
+
+    it('cuts a text to 500 characters', () => {
+        expect(
+            getAiSearchDescription({ description: { fr: 'a'.repeat(600) } })
+                ?.fr,
+        ).toHaveLength(500);
+    });
+});
+
+describe('addAiSearchMenuItem', () => {
+    const home = { role: 'home', position: 'left' };
+    const advanced = { role: 'advanced', position: 'advanced' };
+
+    it('adds the item before the advanced one', () => {
+        expect(addAiSearchMenuItem([home, advanced])).toEqual([
+            home,
+            AI_SEARCH_MENU_ITEM,
+            advanced,
+        ]);
+    });
+
+    it('adds the item at the end without an advanced one', () => {
+        expect(addAiSearchMenuItem([home])).toEqual([
+            home,
+            AI_SEARCH_MENU_ITEM,
+        ]);
+    });
+
+    it('does not add it twice', () => {
+        const menu = [home, AI_SEARCH_MENU_ITEM, advanced];
+        expect(addAiSearchMenuItem(menu)).toEqual(menu);
+    });
+
+    it('accepts no menu', () => {
+        expect(addAiSearchMenuItem()).toEqual([AI_SEARCH_MENU_ITEM]);
     });
 });
