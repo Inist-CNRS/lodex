@@ -6,6 +6,7 @@ import {
     AI_SEARCH_MAX_DISCUSSION_IDS,
     getAiSearchDescription,
     getAiSearchPrecomputedName,
+    getLocale,
     isAiSearchAvailable,
     Overview,
     type AiSearchDocument,
@@ -32,7 +33,12 @@ import {
     toAiSearchTextFields,
     type AiSearchTextField,
 } from '../../services/aiSearch/aiSearchTextFields';
+import {
+    getAiSearchSiteName,
+    getOutOfScopeAnswer,
+} from '../../services/aiSearch/outOfScopeAnswer';
 import getLogger from '../../services/logger';
+import { getTheme } from '../../models/themes';
 import { getResourceTitle } from '../../services/resourceTitle';
 import { verifyReCaptchaToken } from './recaptcha';
 
@@ -107,6 +113,9 @@ type ProcessQuestionInput = {
     // the documents of the earlier answers, which the answer may cite again
     previousDocuments: AiSearchDocument[];
     findPublished: FindPublishedDocuments;
+    // stored instead of the answer when the rag could not answer from the
+    // documents
+    outOfScopeAnswer: string;
 };
 
 // The documents of the published resources of these uris, with their title.
@@ -152,6 +161,7 @@ export const processQuestion = async ({
     textFields,
     previousDocuments,
     findPublished,
+    outOfScopeAnswer,
 }: ProcessQuestionInput): Promise<void> => {
     // the discussion id is its access secret: only the message id is logged
     const logger = getLogger(tenant);
@@ -163,7 +173,16 @@ export const processQuestion = async ({
             history,
             textFields,
         });
-        let resolved = result;
+        // nothing in the out-of-scope answer cites the documents
+        if (!result.answered) {
+            await repository.completeAnswer(discussionId, messageId, {
+                content: outOfScopeAnswer,
+                documents: [],
+            });
+            return;
+        }
+        let resolved: { answer: string; documents: AiSearchDocument[] } =
+            result;
         // a failed lookup must not lose the answer: stored as the routine
         // returned it
         try {
@@ -193,6 +212,15 @@ export const processQuestion = async ({
             );
         }
     }
+};
+
+// the language the site is shown in, sent by the public app (the visitor
+// may have switched it), else the one of the browser, else English
+const getVisitorLanguage = (ctx: any, locale: unknown): 'fr' | 'en' => {
+    if (locale === 'fr' || locale === 'en') {
+        return locale;
+    }
+    return getLocale(ctx) === 'fr' ? 'fr' : 'en';
 };
 
 const getPendingCutoff = () =>
@@ -226,7 +254,8 @@ const getRefusal = (
 export const postMessage = async (ctx: any) => {
     const { maxQuestionLength, maxMessages, maxHistoryTurns } = getSettings();
     const repository: AiSearchDiscussionRepository = ctx.aiSearchDiscussion;
-    const { discussionId, question, reCaptchaToken } = ctx.request.body ?? {};
+    const { discussionId, question, reCaptchaToken, locale } =
+        ctx.request.body ?? {};
 
     const precomputedName = getPrecomputedName(ctx);
     if (!precomputedName) {
@@ -267,8 +296,28 @@ export const postMessage = async (ctx: any) => {
     }
 
     // read before the question is stored: a failure leaves no pending answer
-    const fields = await ctx.field.findAll();
+    const [fields, characteristics] = await Promise.all([
+        ctx.field.findAll(),
+        ctx.publishedCharacteristic.findLastVersion(),
+    ]);
     const textFields = toAiSearchTextFields(fields);
+    const datasetTitleField = fields.find(
+        ({ overview }: { overview?: number }) =>
+            overview === Overview.DATASET_TITLE,
+    );
+    const siteName = getAiSearchSiteName({
+        themeVariables: getTheme(ctx.configTenant.theme)
+            ?.customTemplateVariables,
+        tenantVariables: ctx.configTenant.front?.theme,
+        datasetTitle: datasetTitleField?.name
+            ? characteristics?.[datasetTitleField.name]
+            : undefined,
+        tenant: ctx.tenant,
+    });
+    const outOfScopeAnswer = getOutOfScopeAnswer(
+        getVisitorLanguage(ctx, locale),
+        siteName,
+    );
 
     const discussion = existing ?? (await repository.create());
 
@@ -311,6 +360,7 @@ export const postMessage = async (ctx: any) => {
             ({ documents }) => documents ?? [],
         ),
         findPublished: findPublishedDocuments(ctx.publishedDataset, fields),
+        outOfScopeAnswer,
     });
 };
 
