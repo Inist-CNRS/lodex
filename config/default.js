@@ -219,6 +219,7 @@ module.exports = {
             'join-by',
             'get-fields',
             'graph-by',
+            'graph-by-v2',
             'segments-precomputed',
             'segments-precomputed-nofilter',
             'values-precomputed',
