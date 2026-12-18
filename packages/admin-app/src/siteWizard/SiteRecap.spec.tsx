@@ -19,6 +19,9 @@ describe('SiteRecap', () => {
     it('should list the choices', () => {
         render(<SiteRecap choices={choices} models={models} />);
         expect(screen.getByText('mc_a_name')).toBeInTheDocument();
+        expect(
+            screen.getByText('site_wizard_import_mode+{"smart_count":1}'),
+        ).toBeInTheDocument();
         expect(screen.getByText('data.csv')).toBeInTheDocument();
         expect(screen.getByText('My site')).toBeInTheDocument();
         expect(screen.getByText('Nougat')).toBeInTheDocument();
