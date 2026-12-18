@@ -7,6 +7,10 @@ import config from 'config';
 import {
     doNotKeep,
     revalidateUntilDataChanges,
+import {
+    doNotKeep,
+    getDataVersion,
+    revalidateUntilDataChanges,
 } from '../../services/dataVersion';
 
 import Script from '../../services/script';
