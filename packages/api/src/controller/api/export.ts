@@ -5,6 +5,7 @@ import route from 'koa-route';
 import ezs from '@ezs/core';
 import { PassThrough } from 'stream';
 import config from 'config';
+import { getBaseUrl } from '../../services/baseUrl';
 import {
     doNotKeep,
     revalidateUntilDataChanges,
@@ -21,10 +22,7 @@ import {
     withEmptyFallback,
 } from '../../services/streamHelper';
 
-const baseURL: string = config.has('baseURL')
-    ? config.get('baseURL')
-    : `http://localhost:${config.get('port')}`;
-const host = cleanHost(baseURL);
+const host = cleanHost(getBaseUrl());
 const exportersScripts = new Script('exporters');
 const formatExportersScripts = new Script('formatExporters');
 

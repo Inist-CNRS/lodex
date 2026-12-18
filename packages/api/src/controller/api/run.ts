@@ -4,6 +4,7 @@ import route from 'koa-route';
 import ezs from '@ezs/core';
 import { PassThrough } from 'stream';
 import config from 'config';
+import { getBaseUrl } from '../../services/baseUrl';
 import {
     doNotKeep,
     revalidateUntilDataChanges,
@@ -17,10 +18,6 @@ import {
     closeIfHeadersSent,
     withEmptyFallback,
 } from '../../services/streamHelper';
-
-const baseURL: string = config.has('baseURL')
-    ? config.get('baseURL')
-    : `http://localhost:${config.get('port')}`;
 
 const scripts = new Script('routines');
 
@@ -61,7 +58,7 @@ const middlewareScript = async (
             await ctx.publishedDataset.getLastPublicationDate();
         const field = parseFieldsParams(fieldsParams);
         const environment = {};
-        const host = cleanHost(baseURL);
+        const host = cleanHost(getBaseUrl());
         const query = {
             orderBy,
             field,
