@@ -230,6 +230,30 @@ describe('AiSearchPage', () => {
         });
     });
 
+    // the API answers an out-of-scope question in this language
+    it('sends the language the site is shown in with the question', async () => {
+        setupApi({
+            post: () => ({
+                response: {
+                    discussionId: 'd1',
+                    messages: [userMessage, pendingMessage],
+                },
+            }),
+        });
+        renderPage('fr');
+
+        const input = await screen.findByPlaceholderText(
+            'ai_search_placeholder',
+        );
+        await userEvent.type(input, 'Bonjour{enter}');
+
+        await waitFor(() => expect(calls('POST')).toHaveLength(1));
+        expect(JSON.parse(calls('POST')[0].body)).toMatchObject({
+            question: 'Bonjour',
+            locale: 'fr',
+        });
+    });
+
     it('sends the question on the send button', async () => {
         setupApi({
             post: () => ({

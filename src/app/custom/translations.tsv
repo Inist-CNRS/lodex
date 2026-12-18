@@ -1917,6 +1917,7 @@ https://api.openalex.org/works?filter=authorships.institutions.id:I1295345811,pu
 "ai_search_answer_pending"	"An answer is already on its way"	"Une réponse est déjà en cours"
 "ai_search_too_many_questions"	"Too many questions, try again in a moment"	"Trop de questions, réessayez dans un moment"
 "ai_search_answer_error"	"The answer could not be produced. You can ask your question again."	"La réponse n'a pas pu être produite. Vous pouvez reposer votre question."
+"ai_search_out_of_scope_answer"	"I found no answer in the documents of this site. Do you have another question I could help you find the answer to in the documents of the site **%{siteName}**?"	"Je n'ai trouvé aucune réponse dans les documents de ce site. Avez-vous une autre question pour laquelle je pourrai vous aider à trouver la réponse dans les documents du site **%{siteName}** ?"
 "ai_search"	"AI Search"	"Recherche IA"
 "ai_search_precomputed"	"Existing precomputed"	"Précalcul existant"
 "ai_search_saved"	"AI Search settings saved"	"Réglages de la Recherche IA enregistrés"
