@@ -262,6 +262,10 @@ describe('Dataset Publication', () => {
             );
 
             cy.get('[data-testid="KeyboardArrowRightIcon"]').click();
+            // wait for the rows of the second page: the grid closes an open
+            // column menu when its rows change
+            cy.contains('26–40 of 40').should('be.visible');
+            cy.get('[data-rowindex=15]').should('not.exist');
 
             datagridFilter('firstName');
             cy.focused().type('Helga');
@@ -467,7 +471,8 @@ describe('Dataset Publication', () => {
             adminNavigation.goToDisplay();
             cy.get('.sidebar').contains('Main resource').click();
 
-            datasetImportPage.addColumn('Column 1');
+            // a publication needs a resource title (syndication level 1)
+            datasetImportPage.addColumn('Column 1', { syndication: 1 });
             cy.get('.btn-publish button', { timeout: 300 }).should(
                 'not.be.disabled',
             );
@@ -481,7 +486,9 @@ describe('Dataset Publication', () => {
 
             cy.get('.sidebar').contains('Main resource').click();
 
-            datasetImportPage.addColumn('Column 1');
+            // a publication needs a resource title (syndication level 1)
+            datasetImportPage.addColumn('Column 1', { syndication: 1 });
+            cy.get('.sidebar').contains('Main resource').click();
 
             cy.contains('button', 'Published data').click();
 

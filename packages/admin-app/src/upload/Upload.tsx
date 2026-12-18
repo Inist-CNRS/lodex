@@ -3,10 +3,10 @@ import { connect } from 'react-redux';
 import compose from 'recompose/compose';
 import { withRouter } from 'react-router';
 import { type FileObject } from 'mui-file-dropzone';
+import { getExtension, getLoaderForExtension } from '@lodex/common';
 import Alert from '@lodex/frontend-common/components/Alert';
-import { Box, Button } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 import PublishIcon from '@mui/icons-material/Publish';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 
 import {
     uploadFile,
@@ -24,29 +24,10 @@ import type { State } from '../reducers';
 import type { Loader } from './ListDialog';
 import {
     DatasetSourceInput,
+    ZIP_LOADERS,
     type DatasetSourceTab,
 } from './DatasetSourceInput';
-
-const styles = {
-    button: {
-        marginLeft: 4,
-        marginRight: 4,
-        alignSelf: 'center',
-        alignItems: 'flex-start',
-    },
-    wizardButton: {
-        alignSelf: 'flex-start',
-        textDecoration: 'underline',
-        marginLeft: 4,
-        marginBottom: 2,
-    },
-    container: {
-        width: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        marginTop: '24px',
-    },
-};
+import { importPageStyles as styles, OpenWizardCard } from './importPage';
 
 export type UploadComponentProps = {
     history: {
@@ -62,7 +43,7 @@ export type UploadComponentProps = {
     onChangeUrl: React.ChangeEventHandler<HTMLInputElement>;
     onChangeTextContent: (e: string) => void;
     onChangeLoaderName: (val: string) => void;
-    onFileLoad: (file: File) => void;
+    onFileLoad: (files: File[]) => void;
     onUrlUpload: (...params: unknown[]) => void;
     onTextUpload: (...params: unknown[]) => void;
     loaders: Loader[];
@@ -92,6 +73,38 @@ export const UploadComponent = ({
     const [tab, setTab] = useState<DatasetSourceTab>('file');
     const [files, setFiles] = useState<FileObject[]>([]);
     const [isOpenPopupConfirm, setIsOpenPopupConfirm] = useState(false);
+    // the automatic loader takes the format from the extension, as the server
+    // does: a text has none, nor an API query, and an extension without a
+    // loader must not fail after the upload
+    const hasLoaderForExtension = (source: string) =>
+        loaders.some(
+            (loader) =>
+                loader.name === getLoaderForExtension(getExtension(source)),
+        );
+    // several files are read by the same loader: the automatic one only
+    // suits files of one format
+    const hasMixedFormats =
+        new Set(files.map(({ file }) => getExtension(file.name))).size > 1;
+    const allowAutomatic =
+        (tab === 'file' &&
+            (files.length === 0 ||
+                (!hasMixedFormats &&
+                    hasLoaderForExtension(files[0].file.name)))) ||
+        (tab === 'url' && hasLoaderForExtension(url));
+    const refuseZip =
+        tab === 'file' &&
+        files.some(({ file }) => getExtension(file.name) !== 'zip');
+    const loader =
+        (loaderName === 'automatic' && !allowAutomatic) ||
+        (ZIP_LOADERS.includes(loaderName) && refuseZip)
+            ? null
+            : loaderName;
+    // the source of the current tab only, as handleConfirm sends it
+    const hasSource = {
+        file: files.length > 0,
+        url: files.length === 0 && !!url && isUrlValid,
+        text: !!textContent,
+    }[tab];
     const path = history.location.pathname;
     const successRedirectPath = '/data/existing';
 
@@ -99,7 +112,7 @@ export const UploadComponent = ({
         switch (tab) {
             case 'file': {
                 if (files.length === 0) return;
-                onFileLoad(files[0].file);
+                onFileLoad(files.map(({ file }) => file));
                 break;
             }
             case 'url': {
@@ -128,19 +141,20 @@ export const UploadComponent = ({
     };
     return (
         <Box sx={styles.container}>
-            {onOpenWizard && (
-                <Button
-                    variant="text"
-                    color="primary"
-                    className="btn-open-site-wizard"
-                    sx={styles.wizardButton}
-                    startIcon={<ArrowBackIcon />}
-                    onClick={onOpenWizard}
-                >
-                    {translate('site_wizard_open')}
-                </Button>
-            )}
+            {/* the models first: they build the whole site. The title below
+                the "or" introduces the import only */}
+            {onOpenWizard && <OpenWizardCard above onOpen={onOpenWizard} />}
+            <Box>
+                <Typography variant="h5" component="h1">
+                    {translate('upload_title')}
+                </Typography>
+                <Typography color="text.secondary">
+                    {translate('upload_subtitle')}
+                </Typography>
+            </Box>
             <DatasetSourceInput
+                narrow
+                hideDescriptions
                 tab={tab}
                 onTabChange={setTab}
                 files={files}
@@ -161,38 +175,52 @@ export const UploadComponent = ({
                         {/* a failed import sends a translation key */}
                         <p>{translate(String(error))}</p>
                     </Alert>
-                ) : (
-                    <span />
-                )}
+                ) : null}
             </DatasetSourceInput>
 
-            <LoaderSelect
-                loaders={loaders}
-                setLoader={onChangeLoaderName}
-                value={loaderName}
-                disabled={
-                    files.length === 0 &&
-                    (!url || !isUrlValid) &&
-                    (!textContent || textContent === '')
-                }
-            />
-            <Button
-                variant="contained"
-                color="primary"
-                className="btn-upload-dataset"
-                sx={styles.button}
-                disabled={
-                    isUploading ||
-                    (files.length === 0 &&
-                        (!url || !isUrlValid) &&
-                        (!textContent || textContent === '')) ||
-                    !loaderName
-                }
-                onClick={handleSubmit}
-                startIcon={<PublishIcon />}
-            >
-                {translate('upload_data')}
-            </Button>
+            <Box sx={styles.actions}>
+                <LoaderSelect
+                    loaders={
+                        refuseZip
+                            ? loaders.filter(
+                                  ({ name }) => !ZIP_LOADERS.includes(name),
+                              )
+                            : loaders
+                    }
+                    setLoader={onChangeLoaderName}
+                    value={loader}
+                    allowAutomatic={allowAutomatic}
+                    // a zip loader was refused for a file that is not a zip,
+                    // or the automatic one for the format of a file or a URL:
+                    // say why it is gone (a text has no format)
+                    helperText={
+                        ZIP_LOADERS.includes(loaderName) && !loader
+                            ? translate('loader_zip_only')
+                            : tab !== 'text' &&
+                                hasSource &&
+                                loaderName === 'automatic' &&
+                                !loader
+                              ? translate(
+                                    tab === 'file' && hasMixedFormats
+                                        ? 'loader_mixed_formats'
+                                        : 'loader_unknown_format',
+                                )
+                              : undefined
+                    }
+                />
+                <Button
+                    variant="contained"
+                    color="primary"
+                    className="btn-upload-dataset"
+                    size="large"
+                    sx={styles.uploadButton}
+                    disabled={isUploading || !hasSource || !loader}
+                    onClick={handleSubmit}
+                    startIcon={<PublishIcon />}
+                >
+                    {translate('upload_data')}
+                </Button>
+            </Box>
 
             <ConfirmPopup
                 cancelLabel={translate('Cancel')}

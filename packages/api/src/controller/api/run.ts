@@ -3,8 +3,13 @@ import route from 'koa-route';
 // @ts-expect-error TS(2792): Cannot find module '@ezs/core'. Did you mean to se... Remove this comment to see the full error message
 import ezs from '@ezs/core';
 import { PassThrough } from 'stream';
-import cacheControl from 'koa-cache-control';
 import config from 'config';
+import { getBaseUrl } from '../../services/baseUrl';
+import {
+    doNotKeep,
+    getDataVersion,
+    revalidateUntilDataChanges,
+} from '../../services/dataVersion';
 
 import Script from '../../services/script';
 import { cleanHost } from '@lodex/common';
@@ -14,10 +19,6 @@ import {
     closeIfHeadersSent,
     withEmptyFallback,
 } from '../../services/streamHelper';
-
-const baseURL: string = config.has('baseURL')
-    ? config.get('baseURL')
-    : `http://localhost:${config.get('port')}`;
 
 const scripts = new Script('routines');
 
@@ -54,9 +55,11 @@ const middlewareScript = async (
             String(ctx.query.sortDir || 'asc').toLowerCase(),
         ].join('/');
 
+        const publicationDate =
+            await ctx.publishedDataset.getLastPublicationDate();
         const field = parseFieldsParams(fieldsParams);
         const environment = {};
-        const host = cleanHost(baseURL);
+        const host = cleanHost(getBaseUrl());
         const query = {
             orderBy,
             field,
@@ -65,10 +68,12 @@ const middlewareScript = async (
             connectionStringURI: mongoConnectionString(ctx.tenant),
             host,
             maxTimeMS: config.get('mongo.maxTimeMS'),
+            publicationDate,
         };
         const input = new PassThrough({ objectMode: true });
         const errorHandle = (err: any) => {
             ctx.status = 503;
+            doNotKeep(ctx);
             ctx.body.destroy();
             closeIfHeadersSent(ctx);
             input.destroy();
@@ -76,6 +81,7 @@ const middlewareScript = async (
         };
         // called only when the routine sent no data at all
         const emptyHandle = () => {
+            doNotKeep(ctx);
             logger.error('Empty response with ', ctx.path, ' and', ctx.query);
             return '{"total":0}';
         };
@@ -88,26 +94,27 @@ const middlewareScript = async (
         [use]
         plugin = basics
 
-        ; decode dat from the parent process
-        [unpack]
-
         ; connect to the ezs server
         [URLConnect]
         url = ${workers_url}
         // @ts-expect-error TS(2304): Cannot find name 'Number'.
-        timeout = ${config.get('timeout')}
+        timeout = ${config.get('workersStreamTimeout')}
         streaming = ${config.get('streaming')}
         json = false
         encoder = pack
 
         `;
         ctx.body = input
-            .pipe(ezs('pack')) // encode to transfert to the thread
             .pipe(
                 ezs(
                     config.get('ezs.mainStatement.run'),
                     {
                         script,
+                        key: JSON.stringify({
+                            routineName,
+                            query,
+                            dataVersion: getDataVersion(ctx.tenant),
+                        }),
                         encoder: 'transit',
                         decoder: 'transit',
                     },
@@ -131,12 +138,7 @@ export async function getScripts(ctx: any) {
 }
 
 const app = new Koa();
-app.use(
-    cacheControl({
-        public: true,
-        maxAge: config.get('cache.maxAge'),
-    }),
-);
+app.use(revalidateUntilDataChanges);
 
 app.use(async (ctx: any, next: any) => {
     await next();

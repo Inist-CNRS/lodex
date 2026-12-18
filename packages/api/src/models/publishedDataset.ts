@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb';
 import chunk from 'lodash/chunk';
 import omit from 'lodash/omit';
-import config from 'config';
+import { getBaseUrl } from '../services/baseUrl';
 
 import { getFullResourceUri, PropositionStatus } from '@lodex/common';
 import getPublishedDatasetFilter from './getPublishedDatasetFilter';
@@ -11,9 +11,6 @@ import getLogger from '../services/logger';
 
 const logger = getLogger();
 
-const baseURL: string = config.has('baseURL')
-    ? config.get('baseURL')
-    : `http://localhost:${config.get('port')}`;
 const getMeta = (match: any, searchableFieldNames: any) => {
     if (!match || !searchableFieldNames || !searchableFieldNames.length) {
         return null;
@@ -76,7 +73,11 @@ export default async (db: any) => {
     // Aprés publication
     collection.createIndexesAfterInsert = async () => {
         await collection.dropIndex('avoidDuplicates');
-        await collection.createIndex({ removedAt: 1, subresourceId: 1 });
+        await collection.createIndex({
+            removedAt: 1,
+            subresourceId: 1,
+            publicationDate: -1,
+        });
         // default list sort ({ uri, _id }, see findPage): the hashed uri index cannot sort
         await collection.createIndex({ uri: 1, _id: 1 });
     };
@@ -97,6 +98,21 @@ export default async (db: any) => {
                     }),
             ),
         );
+
+    collection.getLastPublicationDate = async () => {
+        const doc = await collection.findOne(
+            {
+                removedAt: null,
+                subresourceId: null,
+                publicationDate: { $exists: true },
+            },
+            {
+                projection: { publicationDate: 1, _id: 0 },
+                sort: { publicationDate: -1 },
+            },
+        );
+        return doc?.publicationDate ?? null;
+    };
 
     collection.getFindCursor = ({ filter, meta, sort }: any) => {
         const cursor = meta
@@ -252,7 +268,7 @@ export default async (db: any) => {
                     ? resource
                     : {
                           ...resource,
-                          uri: getFullResourceUri(resource, baseURL),
+                          uri: getFullResourceUri(resource, getBaseUrl()),
                       },
             )
             .stream();

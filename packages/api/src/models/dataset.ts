@@ -5,7 +5,7 @@ import groupBy from 'lodash/groupBy';
 import omit from 'lodash/omit';
 import uniqWith from 'lodash/uniqWith';
 import { ObjectId } from 'mongodb';
-import { Transform } from 'stream';
+import { Transform, pipeline } from 'stream';
 import countNotUnique from './countNotUnique';
 import countNotUniqueSubresources from './countNotUniqueSubresources';
 import { getCreatedCollection } from './utils';
@@ -160,22 +160,24 @@ export default async (db: any) => {
             cb();
         };
 
-        return (
-            await collection
-                .find(
-                    {},
-                    {
-                        projection: fieldsToExports.reduce(
-                            (acc, field) => ({
-                                ...acc,
-                                [field]: 1,
-                            }),
-                            { _id: 0 },
-                        ),
-                    },
-                )
-                .stream()
-        ).pipe(stringify);
+        const cursorStream = collection
+            .find(
+                {},
+                {
+                    projection: fieldsToExports.reduce(
+                        (acc, field) => ({
+                            ...acc,
+                            [field]: 1,
+                        }),
+                        { _id: 0 },
+                    ),
+                },
+            )
+            .stream();
+
+        // pipeline: errors reach the returned stream (the caller handles them),
+        // and destroying it closes the cursor
+        return pipeline(cursorStream, stringify, () => {});
     };
 
     collection.removeAttribute = async (attribute: any) =>

@@ -29,6 +29,7 @@ import {
     importFields,
     patchField,
     patchOverview,
+    patchSearchableFields,
     patchSortField,
     patchSortOrder,
     postField,
@@ -1138,6 +1139,81 @@ describe('field routes', () => {
     });
 
     describe('patchOverview', () => {
+        it('stores the lines with the overview, and takes them from the field leaving the slot', async () => {
+            await fieldModel.updateOne(
+                { _id: insertedFields[1]._id },
+                { $set: { overviewLines: 4 } },
+            );
+            const ctx = {
+                request: {
+                    body: {
+                        _id: insertedFields[0]._id.toString(),
+                        overview: Overview.RESOURCE_DETAIL_1,
+                        overviewLines: 2,
+                    },
+                },
+                field: fieldModel,
+            };
+            await patchOverview(ctx);
+
+            await expect(
+                fieldModel.findOneById(insertedFields[0]._id),
+            ).resolves.toMatchObject({ overviewLines: 2 });
+            await expect(
+                fieldModel.findOneById(insertedFields[1]._id),
+            ).resolves.not.toHaveProperty('overviewLines');
+        });
+
+        it('ignores lines that are not a count', async () => {
+            const ctx = {
+                request: {
+                    body: {
+                        _id: insertedFields[0]._id.toString(),
+                        overview: Overview.RESOURCE_DETAIL_1,
+                        overviewLines: '{ $gt: 1 }',
+                    },
+                },
+                field: fieldModel,
+            };
+            await patchOverview(ctx);
+
+            await expect(
+                fieldModel.findOneById(insertedFields[0]._id),
+            ).resolves.not.toHaveProperty('overviewLines');
+        });
+
+        it('keeps the default sort of the field when only its lines change', async () => {
+            await fieldModel.updateOne(
+                { _id: insertedFields[0]._id },
+                {
+                    $set: {
+                        overview: Overview.RESOURCE_TITLE,
+                        isDefaultSortField: true,
+                        sortOrder: 'asc',
+                    },
+                },
+            );
+            const ctx = {
+                request: {
+                    body: {
+                        _id: insertedFields[0]._id.toString(),
+                        overview: Overview.RESOURCE_TITLE,
+                        overviewLines: 2,
+                    },
+                },
+                field: fieldModel,
+            };
+            await patchOverview(ctx);
+
+            await expect(
+                fieldModel.findOneById(insertedFields[0]._id),
+            ).resolves.toMatchObject({
+                isDefaultSortField: true,
+                sortOrder: 'asc',
+                overviewLines: 2,
+            });
+        });
+
         it('should remove overview from other field with same overview', async () => {
             const ctx = {
                 request: {
@@ -1386,6 +1462,28 @@ describe('field routes', () => {
                 ...insertedFields[1],
                 sortOrder: 'desc',
             });
+        });
+    });
+
+    describe('patchSearchableFields', () => {
+        it('answers json, which the admin reads as a success', async () => {
+            const ctx: Record<string, unknown> = {
+                request: { body: [{ _id: `${insertedFields[0]._id}` }] },
+                field: fieldModel,
+                publishedDataset: publishedDatasetModel,
+            };
+
+            await patchSearchableFields(ctx);
+
+            expect(ctx.body).toEqual({ ok: true });
+            expect(
+                (await fieldModel.findOneById(insertedFields[0]._id))
+                    .searchable,
+            ).toBe(true);
+            expect(
+                (await fieldModel.findOneById(insertedFields[1]._id))
+                    .searchable,
+            ).toBe(false);
         });
     });
 

@@ -173,7 +173,7 @@ const RoutineCatalog = ({
         setValue(newValue);
         onChange({
             target: {
-                value: newValue.url,
+                value: newValue?.url ?? '',
             },
         });
     };

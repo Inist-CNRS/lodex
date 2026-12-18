@@ -1,10 +1,10 @@
 import { getSiteModelLaunchView, getSiteModelView } from './siteModel';
 import { findCatalogModel } from './catalogModel';
-import { readLaunchSteps } from './siteGeneration/wizardGeneration';
+import { readDataAddSteps } from './siteGeneration/wizardGeneration';
 
 jest.mock('./catalogModel', () => ({ findCatalogModel: jest.fn() }));
 jest.mock('./siteGeneration/wizardGeneration', () => ({
-    readLaunchSteps: jest.fn(),
+    readDataAddSteps: jest.fn(),
 }));
 
 describe('getSiteModelView', () => {
@@ -39,7 +39,7 @@ describe('getSiteModelView', () => {
         findCurrent.mockResolvedValue({ modelId: 'm' });
         (findCatalogModel as jest.Mock).mockReturnValue({ id: 'm' });
         expect(await getSiteModelView(ctx)).toEqual({ modelId: 'm' });
-        expect(readLaunchSteps).not.toHaveBeenCalled();
+        expect(readDataAddSteps).not.toHaveBeenCalled();
     });
 });
 
@@ -58,14 +58,14 @@ describe('getSiteModelLaunchView', () => {
     it('returns null when the site has no remembered model', async () => {
         findCurrent.mockResolvedValue(null);
         expect(await getSiteModelLaunchView(ctx)).toBeNull();
-        expect(readLaunchSteps).not.toHaveBeenCalled();
+        expect(readDataAddSteps).not.toHaveBeenCalled();
     });
 
     it('returns null when the model left the catalog', async () => {
         findCurrent.mockResolvedValue({ modelId: 'gone' });
         (findCatalogModel as jest.Mock).mockReturnValue(null);
         expect(await getSiteModelLaunchView(ctx)).toBeNull();
-        expect(readLaunchSteps).not.toHaveBeenCalled();
+        expect(readDataAddSteps).not.toHaveBeenCalled();
     });
 
     it('counts the launch steps by type', async () => {
@@ -74,25 +74,77 @@ describe('getSiteModelLaunchView', () => {
             id: 'm',
             launchOrder: [],
         });
-        (readLaunchSteps as jest.Mock).mockResolvedValue([
-            { type: 'enrichment' },
-            { type: 'precomputed' },
-            { type: 'enrichment' },
+        (readDataAddSteps as jest.Mock).mockResolvedValue([
+            {
+                name: 'p',
+                type: 'precomputed',
+                position: 1,
+                targetId: 't1',
+                attempts: 0,
+            },
+            {
+                name: 'e1',
+                type: 'enrichment',
+                position: 2,
+                targetId: 't2',
+                attempts: 0,
+            },
+            {
+                name: 'e2',
+                type: 'enrichment',
+                position: 3,
+                targetId: 't3',
+                attempts: 0,
+            },
         ]);
         expect(await getSiteModelLaunchView(ctx)).toEqual({
             enrichment: 2,
             precomputed: 1,
+            // only what the admin shows
+            steps: [
+                { name: 'p', type: 'precomputed', position: 1 },
+                { name: 'e1', type: 'enrichment', position: 2 },
+                { name: 'e2', type: 'enrichment', position: 3 },
+            ],
         });
-        expect(readLaunchSteps).toHaveBeenCalledWith(ctx, []);
+        expect(readDataAddSteps).toHaveBeenCalledWith(ctx, []);
+    });
+
+    it('offers the relaunch with the AI search step only', async () => {
+        findCurrent.mockResolvedValue({ modelId: 'm' });
+        (findCatalogModel as jest.Mock).mockReturnValue({ id: 'm' });
+        (readDataAddSteps as jest.Mock).mockResolvedValue([
+            {
+                name: 'ai',
+                type: 'precomputed',
+                position: 1,
+                role: 'aiSearch',
+                targetId: 't',
+                attempts: 0,
+            },
+        ]);
+        expect(await getSiteModelLaunchView(ctx)).toEqual({
+            enrichment: 0,
+            precomputed: 1,
+            steps: [
+                {
+                    name: 'ai',
+                    type: 'precomputed',
+                    position: 1,
+                    role: 'aiSearch',
+                },
+            ],
+        });
     });
 
     it('counts zero when there is no step', async () => {
         findCurrent.mockResolvedValue({ modelId: 'm' });
         (findCatalogModel as jest.Mock).mockReturnValue({ id: 'm' });
-        (readLaunchSteps as jest.Mock).mockResolvedValue([]);
+        (readDataAddSteps as jest.Mock).mockResolvedValue([]);
         expect(await getSiteModelLaunchView(ctx)).toEqual({
             enrichment: 0,
             precomputed: 0,
+            steps: [],
         });
     });
 });

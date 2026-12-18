@@ -1,6 +1,7 @@
-import { ProgressStatus, TaskStatus } from '@lodex/common';
+import { ProgressStatus, sanitizeUris, TaskStatus } from '@lodex/common';
 import streamToPromise from 'stream-to-promise';
 import config from 'config';
+import { getBaseUrl } from '../baseUrl';
 import { unlinkFile } from '../fsHelpers';
 import progress from '../progress';
 // @ts-expect-error TS(2792): Cannot find module 'fetch-with-proxy'. Did you mea... Remove this comment to see the full error message
@@ -20,13 +21,9 @@ import { addSidToUrl, ezsProtocolUrl } from '../enrichment/enrichment';
 
 const RETRIEVE_ENTRY_POINT = 'retrieve-json'; // The path must be identical to the Web service entry point.
 const tmpDirectory = path.resolve(tmpdir(), 'precomputed');
-const baseURL: string = config.has('baseURL')
-    ? config.get('baseURL')
-    : `http://localhost:${config.get('port')}`;
-
 const webhookBaseUrl: string = config.has('alternativePrecomputedBaseUrl')
     ? config.get('alternativePrecomputedBaseUrl')
-    : baseURL;
+    : getBaseUrl();
 export const getPrecomputedDataPreview = async (ctx: any) => {
     const { enrichmentBatchSize: BATCH_SIZE = 10 } = ctx.configTenant;
     const { sourceColumns } = ctx.request.body;
@@ -390,6 +387,17 @@ const tryParseJsonString = (str: any) => {
     }
 };
 
+// The id is the uri of the published resource (the import uri, prefixed by
+// `uid:/` at publication), so the results can be joined with publishedDataset.
+export const toPrecomputedEntry = (entry: any, sourceColumns: string[]) => {
+    const columns = sourceColumns.map((column) => entry[column]);
+    return {
+        id: sanitizeUris({ uri: entry.uri }).uri,
+        value: tryParseJsonString(columns.length > 1 ? columns : columns[0]),
+        name: sourceColumns, // special case, see vectors.ini
+    };
+};
+
 export const processPrecomputed = async (precomputed: any, ctx: any) => {
     const precomputedId = precomputed._id.toString();
     let logData = {};
@@ -432,21 +440,7 @@ export const processPrecomputed = async (precomputed: any, ctx: any) => {
                 if (self.isLast()) {
                     return feed.close();
                 }
-                const colums: any = [];
-                const columsNames: any = [];
-                precomputed.sourceColumns.map((column: any) => {
-                    colums.push(entry[column]);
-                });
-                precomputed.sourceColumns.map((column: any) => {
-                    columsNames.push(column);
-                });
-                feed.send({
-                    id: entry.uri,
-                    value: tryParseJsonString(
-                        colums.length > 1 ? colums : colums[0],
-                    ),
-                    name: columsNames, // special case, see vectors.ini
-                });
+                feed.send(toPrecomputedEntry(entry, precomputed.sourceColumns));
             }),
         )
         .pipe(

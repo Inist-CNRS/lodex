@@ -7,7 +7,6 @@ import {
     loadFormatData,
     getQuery,
     getQueryType,
-    splitPrecomputedNameAndRoutine,
 } from './sagas';
 import { loadFormatDataSuccess, loadFormatDataError } from './reducer';
 import getQueryString from '@lodex/frontend-common/utils/getQueryString';
@@ -89,20 +88,22 @@ describe('format sagas', () => {
                 done: false,
             });
             expect(it.next('filter')).toEqual({
-                // @ts-expect-error TS2769
-                value: call(getQueryString, {
-                    facets: { facetName: ['facetValue'] },
-                    invertedFacets: 'invertedFacets',
-                    match: 'filter',
-                    params: {
-                        params: 'data',
-                        filter: 'data',
-                    },
-                }),
-                done: false,
-            });
-            expect(it.next('queryString')).toEqual({
-                value: call(loadFormatData, 'name', '/url/', 'queryString'),
+                value: call(
+                    loadFormatData,
+                    'name',
+                    '/url/',
+                    getQueryString({
+                        // @ts-expect-error TS2322
+                        facets: { facetName: ['facetValue'] },
+                        // @ts-expect-error TS2322
+                        invertedFacets: 'invertedFacets',
+                        match: 'filter',
+                        params: {
+                            params: 'data',
+                            filter: 'data',
+                        },
+                    }),
+                ),
                 done: false,
             });
             expect(it.next()).toEqual({
@@ -313,21 +314,16 @@ describe('format sagas', () => {
 
             expect(iterator.next({ paramsKey: 'paramsValue' })).toEqual({
                 done: false,
-                value: call(getQueryString, {
-                    params: {
-                        filterKey: 'filterValue',
-                        paramsKey: 'paramsValue',
-                    },
-                }),
-            });
-
-            expect(iterator.next('queryString')).toEqual({
-                done: false,
                 value: call(
                     loadFormatData,
                     'fieldName',
                     'https://api.lodex.fr/',
-                    'queryString',
+                    getQueryString({
+                        params: {
+                            paramsKey: 'paramsValue',
+                            filterKey: 'filterValue',
+                        },
+                    }),
                 ),
             });
 
@@ -358,22 +354,17 @@ describe('format sagas', () => {
 
             expect(iterator.next({ paramsKey: 'paramsValue' })).toEqual({
                 done: false,
-                value: call(getQueryString, {
-                    params: {
-                        filterKey: 'filterValue',
-                        paramsKey: 'paramsValue',
-                        uri: 'thisIsAnUri',
-                    },
-                }),
-            });
-
-            expect(iterator.next('queryString')).toEqual({
-                done: false,
                 value: call(
                     loadFormatData,
                     'fieldName',
                     'https://api.lodex.fr/',
-                    'queryString',
+                    getQueryString({
+                        params: {
+                            paramsKey: 'paramsValue',
+                            filterKey: 'filterValue',
+                            uri: 'thisIsAnUri',
+                        },
+                    }),
                 ),
             });
 
@@ -394,6 +385,14 @@ describe('format sagas', () => {
             });
 
             expect(iterator.next()).toEqual({
+                done: false,
+                value: select(
+                    fromFields.getGraphFieldParamsByName,
+                    'fieldName',
+                ),
+            });
+
+            expect(iterator.next({ paramsKey: 'paramsValue' })).toEqual({
                 done: false,
                 value: put(
                     loadFormatDataError({
@@ -439,71 +438,6 @@ describe('format sagas', () => {
                 done: true,
                 value: undefined,
             });
-        });
-    });
-
-    describe('splitPrecomputedNameAndRoutine', () => {
-        it('should return routine and precomputeName for correct local precompted url', () => {
-            const it = splitPrecomputedNameAndRoutine(
-                '/api/run/routine?precomputedName=name',
-            );
-
-            expect(it.routine).toBe('/api/run/routine');
-            expect(it.precomputedName).toBe('name');
-        });
-
-        it('should return routine and precomputeName for correct distant precompted url', () => {
-            const it = splitPrecomputedNameAndRoutine(
-                'https://someserver/routine?precomputedName=name',
-            );
-
-            expect(it.routine).toBe('https://someserver/routine');
-            expect(it.precomputedName).toBe('name');
-        });
-
-        it('should return routine and precomputeName for correct local routine url', () => {
-            const it = splitPrecomputedNameAndRoutine('/api/run/routine');
-
-            expect(it.routine).toBe('/api/run/routine');
-            expect(it.precomputedName).toBeNull();
-        });
-
-        it('should return routine and precomputeName for correct distant routine url', () => {
-            const it = splitPrecomputedNameAndRoutine(
-                'https://someserver/routine',
-            );
-
-            expect(it.routine).toBe('https://someserver/routine');
-            expect(it.precomputedName).toBeNull();
-        });
-
-        it('should return raw text for incorrect url', () => {
-            const it = splitPrecomputedNameAndRoutine('something');
-
-            expect(it.routine).toBe('/something/');
-            expect(it.precomputedName).toBeNull();
-        });
-
-        it('should return null for empty url', () => {
-            const it = splitPrecomputedNameAndRoutine('');
-
-            expect(it.routine).toBeNull();
-            expect(it.precomputedName).toBeNull();
-        });
-
-        it('should return null for missing url', () => {
-            // @ts-expect-error TS2554
-            const it = splitPrecomputedNameAndRoutine();
-
-            expect(it.routine).toBeNull();
-            expect(it.precomputedName).toBeNull();
-        });
-
-        it('should return null for not a string url', () => {
-            const it = splitPrecomputedNameAndRoutine(['an', 'array']);
-
-            expect(it.routine).toBeNull();
-            expect(it.precomputedName).toBeNull();
         });
     });
 });

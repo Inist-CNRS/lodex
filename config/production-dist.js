@@ -8,8 +8,6 @@ module.exports = {
         ).replace(/(-[^-]*)-[0-9]+$/, '$1'),
     },
     auth: {
-        cookieSecret: 'cookie',
-        headerSecret: 'header',
         expiresIn: 10 * 3600, // 10 hours
     },
     cache: {
@@ -19,6 +17,9 @@ module.exports = {
     ezs: {
         verbose: 'ezs:*,-ezs:debug,-ezs:trace',
         cacheEnable: true,
+        mainStatement: {
+            run: 'cache',
+        },
     },
     logger: {
         level: 'info',

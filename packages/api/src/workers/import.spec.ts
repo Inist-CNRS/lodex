@@ -46,17 +46,29 @@ jest.mock('./index', () => ({
 
 import { cancelImportJob, processImport } from './import';
 import { disableFusible } from '@ezs/core/fusible';
-import { CancelWorkerError } from './index';
+import { CancelWorkerError, cleanWaitingJobsOfType } from './index';
 
 const run = (job: any) =>
     new Promise<any>((resolve) => processImport(job, resolve));
 
-const makeJob = (data: object = {}, id = 1) => ({
+const makeJob = (
+    data: object = {},
+    id = 1,
+    stalledCounter: string | null = null,
+) => ({
     id,
     data: { tenant: 'lodex_test', siteGenerationRunId: 'run-1', ...data },
     progress: jest.fn(),
-    isFailed: jest.fn().mockResolvedValue(false),
+    // Bull counts in Redis the times the job stalled
+    queue: {
+        client: { hget: jest.fn().mockResolvedValue(stalledCounter) },
+        toKey: (key: string) => `bull:lodex_test:${key}`,
+    },
+    // Bull's state: never read, Bull also fails a job that stalled
+    isFailed: jest.fn().mockResolvedValue(true),
 });
+
+const IMPORTED = { cancelled: false };
 
 describe('processImport and the wizard generation', () => {
     beforeEach(() => {
@@ -123,6 +135,7 @@ describe('processImport and the wizard generation', () => {
         mockStartImport.mockImplementation(async (_ctx, givenFusible) => {
             fusible = givenFusible;
             await cancelImportJob(7);
+            return { cancelled: true };
         });
         await run(makeJob({}, 7));
         expect(fusible).toBe('fusible');
@@ -140,13 +153,14 @@ describe('processImport and the wizard generation', () => {
 
     it('does not cancel another import job', async () => {
         await cancelImportJob(9);
-        mockStartImport.mockResolvedValue(undefined);
+        mockStartImport.mockResolvedValue(IMPORTED);
         await run(makeJob({}, 10));
         expect(mockStartImport).toHaveBeenCalled();
     });
 
+    // even once Bull failed its job: it stalled while it still ran here
     it('notifies the end of a successful import', async () => {
-        mockStartImport.mockResolvedValue(undefined);
+        mockStartImport.mockResolvedValue(IMPORTED);
         await run(makeJob());
         expect(mockOnWizardImportEnd).toHaveBeenCalledWith(
             expect.anything(),
@@ -197,14 +211,60 @@ describe('processImport and the wizard generation', () => {
         );
     });
 
+    it('notifies the import its fusible cut as failed', async () => {
+        // cancelJob disabled the fusible: the breakers cut the stream
+        mockStartImport.mockResolvedValue({ cancelled: true });
+        await run(makeJob());
+        expect(mockOnWizardImportEnd).toHaveBeenCalledWith(
+            expect.anything(),
+            'run-1',
+            { success: false, cancelled: false, message: 'import_failed' },
+        );
+    });
+
+    // its first run died with the API: running it again would import
+    // everything a second time on top of the rows already written
+    it('fails an import Bull runs again after a restart', async () => {
+        const job = makeJob({}, 9, '1');
+        const err = await run(job);
+        expect(mockStartImport).not.toHaveBeenCalled();
+        // the imports waiting behind it still run
+        expect(cleanWaitingJobsOfType).not.toHaveBeenCalled();
+        expect(err).toBeInstanceOf(Error);
+        expect(job.queue.client.hget).toHaveBeenCalledWith(
+            'bull:lodex_test:9',
+            'stalledCounter',
+        );
+        expect(mockOnWizardImportEnd).toHaveBeenCalledWith(
+            expect.anything(),
+            'run-1',
+            expect.objectContaining({
+                success: false,
+                cancelled: false,
+                message: 'import_error_interrupted',
+            }),
+        );
+    });
+
+    it('runs an import that never stalled', async () => {
+        mockStartImport.mockResolvedValue(IMPORTED);
+        const err = await run(makeJob({}, 10, null));
+        expect(mockStartImport).toHaveBeenCalledTimes(1);
+        expect(cleanWaitingJobsOfType).toHaveBeenCalledWith(
+            'lodex_test',
+            'import',
+        );
+        expect(err).toBeUndefined();
+    });
+
     it('leaves the generation alone for an import without a run', async () => {
-        mockStartImport.mockResolvedValue(undefined);
+        mockStartImport.mockResolvedValue(IMPORTED);
         await run(makeJob({ siteGenerationRunId: undefined }));
         expect(mockOnWizardImportEnd).not.toHaveBeenCalled();
     });
 
     it('does not change the import result when the wizard notification fails', async () => {
-        mockStartImport.mockResolvedValue(undefined);
+        mockStartImport.mockResolvedValue(IMPORTED);
         mockOnWizardImportEnd.mockRejectedValue(new Error('boom'));
         const err = await run(makeJob());
         expect(err).toBeUndefined();

@@ -2,8 +2,14 @@ import { useCallback, useMemo } from 'react';
 
 export function useReCaptcha() {
     const reCaptcha = useMemo(() => {
-        // @ts-expect-error TS2339
-        if (window.RECAPTCHA_CLIENT_KEY && window.grecaptcha) {
+        if (
+            // rendered on the server too: no window there
+            typeof window !== 'undefined' &&
+            // @ts-expect-error TS2339
+            window.RECAPTCHA_CLIENT_KEY &&
+            // @ts-expect-error TS2339
+            window.grecaptcha
+        ) {
             // @ts-expect-error TS2339
             return window.grecaptcha;
         }

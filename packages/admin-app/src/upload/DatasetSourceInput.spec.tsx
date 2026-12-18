@@ -1,9 +1,11 @@
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, waitFor } from '@testing-library/react';
+import { toast } from '@lodex/common';
 
 // @ts-expect-error TS7017
 global.UPLOAD_LIMIT = 1;
 
 import { render } from '../test-utils';
+jest.mock('@lodex/common/src/tools/toast');
 import {
     DatasetSourceInput,
     getDatasetSource,
@@ -20,7 +22,7 @@ describe('getDatasetSource', () => {
                 ...base,
                 files: [{ file, data: '' }],
             }),
-        ).toEqual({ type: 'file', file });
+        ).toEqual({ type: 'file', files: [file] });
     });
 
     it('should return a url source for http and https urls', () => {
@@ -104,8 +106,129 @@ describe('<DatasetSourceInput />', () => {
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
         expect(
-            alert.compareDocumentPosition(getByText('import_file_text')) &
+            alert.compareDocumentPosition(getByText('upload_drop_file')) &
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
+    });
+
+    describe('the size of the added files', () => {
+        // a file of UPLOAD_LIMIT GB is not created for real
+        const fileOf = (name: string, gigabytes: number) =>
+            Object.defineProperty(new File(['a'], name), 'size', {
+                value: gigabytes * 1024 * 1024 * 1024,
+            });
+        const addFiles = (container: HTMLElement, files: File[]) =>
+            fireEvent.change(container.querySelector('input[type=file]')!, {
+                target: { files },
+            });
+
+        beforeEach(() => {
+            (toast as unknown as jest.Mock).mockClear();
+        });
+
+        it('should refuse the files over UPLOAD_LIMIT in total, before reading them', async () => {
+            const onFilesChange = jest.fn();
+            const { container } = render(
+                <DatasetSourceInput
+                    {...props}
+                    files={[{ file: fileOf('a.csv', 0.5), data: '' }]}
+                    onFilesChange={onFilesChange}
+                />,
+            );
+
+            addFiles(container, [fileOf('b.csv', 0.3), fileOf('c.csv', 0.3)]);
+
+            await waitFor(() =>
+                expect(toast).toHaveBeenCalledWith(
+                    'upload_max_size+{"limit":1}',
+                    {
+                        type: 'error',
+                    },
+                ),
+            );
+            expect(onFilesChange).not.toHaveBeenCalled();
+        });
+
+        it('should add the files within UPLOAD_LIMIT in total', async () => {
+            const onFilesChange = jest.fn();
+            const { container } = render(
+                <DatasetSourceInput {...props} onFilesChange={onFilesChange} />,
+            );
+
+            addFiles(container, [fileOf('b.csv', 0.3), fileOf('c.csv', 0.3)]);
+
+            await waitFor(() => expect(onFilesChange).toHaveBeenCalled());
+            expect(toast).not.toHaveBeenCalledWith(
+                'upload_max_size+{"limit":1}',
+                {
+                    type: 'error',
+                },
+            );
+        });
+    });
+
+    describe('the accepted files', () => {
+        const addFiles = (container: HTMLElement, files: File[]) =>
+            fireEvent.change(container.querySelector('input[type=file]')!, {
+                target: { files },
+            });
+
+        beforeEach(() => {
+            (toast as unknown as jest.Mock).mockClear();
+        });
+
+        it('should only offer the accepted extensions in the file picker', () => {
+            const { container } = render(
+                <DatasetSourceInput {...props} acceptedFiles={['.zip']} />,
+            );
+
+            expect(container.querySelector('input[type=file]')).toHaveAttribute(
+                'accept',
+                '.zip',
+            );
+        });
+
+        it('should refuse the files of another extension, naming the accepted ones', async () => {
+            const onFilesChange = jest.fn();
+            const { container } = render(
+                <DatasetSourceInput
+                    {...props}
+                    acceptedFiles={['.zip']}
+                    onFilesChange={onFilesChange}
+                />,
+            );
+
+            addFiles(container, [
+                new File(['a'], 'a.zip'),
+                new File(['{}'], 'b.jsonl'),
+            ]);
+
+            await waitFor(() =>
+                expect(toast).toHaveBeenCalledWith(
+                    'upload_file_not_accepted+{"files":"b.jsonl","formats":".zip"}',
+                    { type: 'error' },
+                ),
+            );
+            expect(onFilesChange).not.toHaveBeenCalled();
+        });
+
+        it('should add the files of an accepted extension, whatever its case', async () => {
+            const onFilesChange = jest.fn();
+            const { container } = render(
+                <DatasetSourceInput
+                    {...props}
+                    acceptedFiles={['.zip']}
+                    onFilesChange={onFilesChange}
+                />,
+            );
+
+            addFiles(container, [new File(['a'], 'A.ZIP')]);
+
+            await waitFor(() => expect(onFilesChange).toHaveBeenCalled());
+            expect(toast).not.toHaveBeenCalledWith(
+                expect.stringContaining('upload_file_not_accepted'),
+                expect.anything(),
+            );
+        });
     });
 });

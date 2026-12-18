@@ -72,7 +72,10 @@ export const importPrecomputationResults = ({
     filePath: string;
 }) => {
     cy.findByText('Import').click();
-    cy.get('input[type="file"]').attachFile(filePath);
+    cy.get('input[type="file"]').selectFile(`cypress/fixtures/${filePath}`, {
+        // the input is visually hidden behind the MUI button label
+        force: true,
+    });
     cy.findByRole('button', { name: 'Import' }).click();
     cy.contains('Import completed successfully').should('be.visible');
 };
@@ -87,11 +90,24 @@ export const importPrecomputationResultsWithDialog = ({
     cy.contains('Warning: this will overwrite the current results').should(
         'be.visible',
     );
-    cy.get('input[type="file"]').attachFile(filePath);
+    cy.get('input[type="file"]').selectFile(`cypress/fixtures/${filePath}`, {
+        // the input is visually hidden behind the MUI button label
+        force: true,
+    });
     cy.findByRole('button', { name: 'confirm' }).click();
     cy.contains('Import completed successfully').should('be.visible');
 };
 
 export const exportPrecomputationResults = () => {
     cy.findByText('Download data').click();
+};
+
+// On the data page, nothing is selected by default: the results of a
+// precomputation are only loaded once it is chosen.
+export const selectPrecomputedData = (name: string) => {
+    cy.findByLabelText('Select precomputed data').click();
+    // options read "<name> (<status>)"
+    cy.findByRole('option', {
+        name: new RegExp(`^${Cypress._.escapeRegExp(name)} \\(`),
+    }).click();
 };

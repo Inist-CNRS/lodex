@@ -15,6 +15,7 @@ import getLastCharacteristic from './getLastCharacteristic.js';
 import homogenizedObject from './homogenizedObject.js';
 import injectCountFrom from './injectCountFrom.js';
 import injectDatasetFields from './injectDatasetFields.js';
+import injectResourcesExport from './injectResourcesExport.js';
 import injectSyndicationFrom from './injectSyndicationFrom.js';
 import keyMapping from './keyMapping.js';
 import labelizeFieldID from './labelizeFieldID.js';
@@ -53,6 +54,7 @@ const funcs = {
     getFields,
     getCharacteristics,
     injectDatasetFields,
+    injectResourcesExport,
     injectSyndicationFrom,
     injectCountFrom,
     labelizeFieldID,
@@ -90,6 +92,7 @@ const funcs = {
     LodexReduceQuery: reduceQuery.reduceQuery,
     LodexOutput: formatOutput.formatOutput,
     LodexBuildContext: buildContext.buildContext,
+    LodexInjectResourcesExport: injectResourcesExport,
     LodexInjectSyndicationFrom: injectSyndicationFrom.injectSyndicationFrom,
     LodexInjectCountFrom: injectCountFrom.injectCountFrom,
     LodexAggregateQuery: aggregateQuery.aggregateQuery,

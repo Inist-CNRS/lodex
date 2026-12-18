@@ -1,4 +1,5 @@
 import { MongoClient } from 'mongodb';
+import { Readable } from 'stream';
 import createDatasetModel from './dataset';
 
 describe('Dataset Model', () => {
@@ -287,6 +288,44 @@ describe('Dataset Model', () => {
                 '{}\n',
                 '{}\n',
             ]);
+        });
+
+        describe('when the cursor stream fails or is abandoned', () => {
+            let cursorStream: Readable;
+
+            beforeEach(() => {
+                cursorStream = new Readable({ objectMode: true, read() {} });
+                jest.spyOn(datasetModel, 'find').mockReturnValue({
+                    stream: () => cursorStream,
+                });
+            });
+
+            afterEach(() => {
+                jest.restoreAllMocks();
+            });
+
+            it('should pass a cursor error on to the returned stream', async () => {
+                const stream = await datasetModel.dumpAsJsonLStream();
+                const error = new Error('cursor killed');
+                const emitted = new Promise((resolve) =>
+                    stream.once('error', resolve),
+                );
+
+                cursorStream.destroy(error);
+
+                await expect(emitted).resolves.toBe(error);
+            });
+
+            it('should close the cursor stream when the returned stream is destroyed', async () => {
+                const stream = await datasetModel.dumpAsJsonLStream();
+                const closed = new Promise((resolve) =>
+                    cursorStream.once('close', resolve),
+                );
+
+                stream.destroy();
+
+                await closed;
+            });
         });
     });
 });

@@ -1,4 +1,4 @@
-import { loadDatasetFile, loadFile } from './loadFile';
+import { loadDatasetFile, loadDatasetFiles, loadFile } from './loadFile';
 // @ts-expect-error TS2306
 import Resumable from '@recuperateur/resumablejs';
 
@@ -192,5 +192,100 @@ describe('loadFile', () => {
             }),
         ).rejects.toThrow('upload_cancelled');
         expect(mockResumable.upload).not.toHaveBeenCalled();
+    });
+});
+
+describe('loadDatasetFiles', () => {
+    beforeEach(() => {
+        mockResumable.handlers = {};
+        jest.clearAllMocks();
+    });
+
+    it('uploads the files in turn, the last one with the list of the others', async () => {
+        const files = [new File(['aaa'], 'a.csv'), new File(['b'], 'b.csv')];
+        const onProgress = jest.fn();
+        const promise = loadDatasetFiles(files, 'token', 'csv', null, {
+            onProgress,
+        });
+        // the progress weighs each file by its size: 3 bytes of 4
+        mockResumable.progress.mockReturnValueOnce(1);
+        mockResumable.handlers.progress();
+        expect(onProgress).toHaveBeenLastCalledWith(0.75);
+        mockResumable.handlers.fileSuccess(
+            { uniqueIdentifier: '1-a', chunks: [1, 2] },
+            'uploaded',
+        );
+        await new Promise(process.nextTick);
+        mockResumable.handlers.fileSuccess(
+            { uniqueIdentifier: '2-b', chunks: [1] },
+            'pending',
+        );
+        await promise;
+        const queries = (Resumable as jest.Mock).mock.calls.map(
+            ([options]) => options.query,
+        );
+        expect(queries).toEqual([
+            { deferImport: 'true', previousSize: '0', allFilesSize: '4' },
+            {
+                previousSize: '3',
+                allFilesSize: '4',
+                previousUploads: JSON.stringify([
+                    { identifier: '1-a', totalChunks: 2, name: 'a.csv' },
+                ]),
+            },
+        ]);
+    });
+
+    it('drops the files sent before when a later one fails', async () => {
+        const fetchMock = jest.fn(async () => ({
+            json: async () => ({ status: 'cancelled' }),
+        }));
+        global.fetch = fetchMock as unknown as typeof fetch;
+        const files = [new File(['a'], 'a.csv'), new File(['b'], 'b.csv')];
+        const promise = loadDatasetFiles(files, 'token', 'csv', null);
+        mockResumable.handlers.fileSuccess(
+            { uniqueIdentifier: '1-a', chunks: [1] },
+            'uploaded',
+        );
+        await new Promise(process.nextTick);
+        mockResumable.handlers.error(
+            JSON.stringify({ error: 'model_not_found' }),
+        );
+        await expect(promise).rejects.toThrow('model_not_found');
+        expect(fetchMock).toHaveBeenCalledWith(
+            '/api/upload/cancel',
+            expect.objectContaining({
+                body: JSON.stringify({ identifier: '1-a' }),
+            }),
+        );
+    });
+
+    it('keeps the files sent before once the import is queued', async () => {
+        // set by an earlier test
+        mockResumable.cancel.mockReset();
+        const fetchMock = jest.fn(async () => ({
+            json: async () => ({ status: 'import_started' }),
+        }));
+        global.fetch = fetchMock as unknown as typeof fetch;
+        const controller = new AbortController();
+        const files = [new File(['a'], 'a.csv'), new File(['b'], 'b.csv')];
+        const promise = loadDatasetFiles(files, 'token', 'csv', null, {
+            signal: controller.signal,
+        });
+        mockResumable.handlers.fileSuccess(
+            { uniqueIdentifier: '1-a', chunks: [1] },
+            'uploaded',
+        );
+        await new Promise(process.nextTick);
+        controller.abort();
+        await expect(promise).rejects.toThrow('upload_import_started');
+        // the cancel of the last file only
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(fetchMock).toHaveBeenCalledWith(
+            '/api/upload/cancel',
+            expect.objectContaining({
+                body: JSON.stringify({ identifier: 'upload-id' }),
+            }),
+        );
     });
 });

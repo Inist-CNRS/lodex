@@ -97,7 +97,7 @@ const CustomLoader = ({
                 scroll="body"
                 maxWidth="xl"
             >
-                <DialogTitle>{translate('custom-loader')}</DialogTitle>
+                <DialogTitle>{translate('custom-loader-title')}</DialogTitle>
                 <DialogContent>
                     <Box display="flex">
                         {isLoading ? (

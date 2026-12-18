@@ -5,7 +5,7 @@ import CSV from 'csv-string';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient } from '@tanstack/react-query';
-import { useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, useLocation } from 'react-router-dom';
 import { toast, type SiteGenerationView } from '@lodex/common';
 import { LOAD_FIELD } from '@lodex/frontend-common/fields/reducer';
 import { loginSuccess } from '@lodex/frontend-common/user/reducer';
@@ -26,7 +26,14 @@ import { LOAD_PUBLICATION } from '../publication';
 import { LOAD_SUBRESOURCES } from '../subresource';
 import { SITE_MODEL_QUERY_KEY } from '../upload/useSiteModel';
 import { hasTranslation } from '../siteWizard/hasTranslation';
+import {
+    recallWizardChoices,
+    rememberWizardChoices,
+} from '../siteWizard/wizardMemory';
+import { SITE_WIZARD_PATH } from '../siteWizard/paths';
+import { SiteGenerationContent } from './SiteGenerationContent';
 import { SiteGenerationDialog } from './SiteGenerationDialog';
+import { useGenerationDisplay } from './useGenerationDisplay';
 import { SiteGenerationSteps } from './SiteGenerationSteps';
 import {
     getRefetchInterval,
@@ -51,6 +58,11 @@ const mockSocket = {
     disconnect: jest.fn(),
 };
 jest.mock('socket.io-client', () => ({ io: jest.fn(() => mockSocket) }));
+// a canvas animation, which jsdom does not draw
+jest.mock('./Fireworks', () => ({
+    Fireworks: () => <div data-testid="fireworks" />,
+}));
+const onSuccessClose = jest.fn();
 jest.mock('../siteWizard/hasTranslation', () => ({
     hasTranslation: jest.fn(() => false),
 }));
@@ -95,6 +107,18 @@ const counter = (total: number, done = 0, error = 0) => ({
     error,
 });
 
+const waitingSteps = (
+    type: 'enrichment' | 'precomputed',
+    count: number,
+    position = (index: number) => index + 1,
+) =>
+    Array.from({ length: count }, (_, index) => ({
+        name: `${type}${index + 1}`,
+        type,
+        position: position(index),
+        state: 'waiting' as const,
+    }));
+
 const buildGeneration = (
     overrides: Partial<SiteGenerationView> = {},
 ): SiteGenerationView => ({
@@ -114,13 +138,27 @@ const buildGeneration = (
 const LocationDisplay = () => {
     const location = useLocation();
     return (
-        <div
-            data-testid="location"
-            data-state={JSON.stringify(location.state ?? null)}
-        >
+        <div data-testid="location" data-search={location.search}>
             {location.pathname}
         </div>
     );
+};
+
+// the page of the wizard, which follows the generation of the wizard as the
+// dialog follows a data add
+const WizardPage = () => {
+    const display = useGenerationDisplay('wizard');
+    return display.generation && (display.isOpen || display.isSuccess) ? (
+        <SiteGenerationContent
+            generation={display.generation}
+            isSuccess={display.isSuccess}
+            onSuccessClose={() => {
+                display.closeSuccess();
+                onSuccessClose();
+            }}
+            onHold={display.hold}
+        />
+    ) : null;
 };
 
 const RELOADS = [
@@ -142,10 +180,14 @@ describe('SiteGenerationDialog', () => {
             isLoggedIn = true,
             translate,
             french = false,
+            withWizardPage = true,
+            entry = '/',
         }: {
             isLoggedIn?: boolean;
             translate?: (label: string, options?: unknown) => string;
             french?: boolean;
+            withWizardPage?: boolean;
+            entry?: string;
         } = {},
     ) => {
         (getSiteGeneration as jest.Mock).mockResolvedValue({ generation });
@@ -179,10 +221,15 @@ describe('SiteGenerationDialog', () => {
             return children;
         };
         const result = render(
-            <>
+            <MemoryRouter initialEntries={[entry]}>
                 <SiteGenerationDialog />
+                {withWizardPage && (
+                    <Route path={SITE_WIZARD_PATH}>
+                        <WizardPage />
+                    </Route>
+                )}
                 <LocationDisplay />
-            </>,
+            </MemoryRouter>,
             {
                 wrapper: ({ children }) => (
                     <Wrapper store={store} client={client}>
@@ -213,6 +260,7 @@ describe('SiteGenerationDialog', () => {
         (hasTranslation as jest.Mock).mockReturnValue(false);
         // the store persists the logged-in user in the local storage
         window.localStorage.clear();
+        window.sessionStorage.clear();
         dispatched = [];
         client = new QueryClient({
             // the hook sets its own retry: retry at once in tests
@@ -238,22 +286,65 @@ describe('SiteGenerationDialog', () => {
         expect(dispatched).not.toContain(LOAD_FIELD);
     });
 
+    it('follows a generation of the wizard on its page, without popup', async () => {
+        renderDialog(buildGeneration(), { withWizardPage: false });
+        await waitFor(() =>
+            expect(screen.getByTestId('location')).toHaveTextContent(
+                '/site-wizard',
+            ),
+        );
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByText('site_generation_title')).toBeNull();
+    });
+
+    it('shows nothing on the page of the wizard, which follows its generation', async () => {
+        renderDialog(buildGeneration(), {
+            withWizardPage: false,
+            entry: '/site-wizard',
+        });
+        await waitFor(() => expect(getSiteGeneration).toHaveBeenCalled());
+        // let the query tell its data
+        await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByText('site_generation_title')).toBeNull();
+    });
+
+    it('shows a data add in a popup, where the admin is', async () => {
+        renderDialog(buildGeneration({ kind: 'addData', modelId: undefined }), {
+            withWizardPage: false,
+            entry: '/data/existing',
+        });
+        const dialog = await screen.findByRole('dialog');
+        expect(dialog).toHaveTextContent('site_generation_title');
+        expect(screen.getByTestId('location')).toHaveTextContent(
+            '/data/existing',
+        );
+    });
+
     it('shows every step of a running generation as in the mock-up', async () => {
         (hasTranslation as jest.Mock).mockImplementation(
             (key: string) => !!frenchPhrases[key],
         );
-        renderDialog(buildGeneration(), { french: true });
+        renderDialog(
+            buildGeneration({
+                steps: [
+                    ...waitingSteps('precomputed', 3, () => 1),
+                    ...waitingSteps('enrichment', 7),
+                ],
+            }),
+            { french: true },
+        );
         expect(
-            await screen.findByText('Configuration du site en cours…'),
+            await screen.findByText('Génération du site en cours…'),
         ).toBeInTheDocument();
         expect(
-            screen.getByText('La configuration peut prendre du temps'),
+            screen.getByText(/^La génération peut prendre du temps/),
         ).toBeInTheDocument();
         // the steps show the progress: no pages counter as in the wizard
         expect(screen.queryByText('2/4')).not.toBeInTheDocument();
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-        expect(screen.getAllByLabelText('done')).toHaveLength(1);
-        expect(screen.getAllByLabelText('running')).toHaveLength(1);
+        expect(screen.getAllByLabelText('Terminé')).toHaveLength(1);
+        expect(screen.getAllByLabelText('En cours')).toHaveLength(1);
         expect(
             screen.getByText('Import du jeu de données'),
         ).toBeInTheDocument();
@@ -278,14 +369,12 @@ describe('SiteGenerationDialog', () => {
             screen.getByText('Lancement des enrichissements et précalculs'),
         ).toBeInTheDocument();
         expect(screen.getByText('Lancement de')).toBeInTheDocument();
+        expect(screen.getByText(byText('Précalculs 0/3'))).toBeInTheDocument();
         expect(
-            screen.getByText(byText('0/7 enrichissements')),
+            screen.getByText(byText('Enrichissements 0/7')),
         ).toBeInTheDocument();
-        expect(screen.getByText(byText('0/3 précalculs'))).toBeInTheDocument();
         expect(screen.queryByText('Réessayer')).toBeNull();
-        expect(
-            screen.getByText('Arrêter la configuration'),
-        ).toBeInTheDocument();
+        expect(screen.getByText('Arrêter la génération')).toBeInTheDocument();
     });
 
     it('tells which launch steps are tried again, and why', async () => {
@@ -312,10 +401,12 @@ describe('SiteGenerationDialog', () => {
         );
         expect(
             await screen.findByText(
-                byText('Auteurs : nouvelle tentative (2/3) - timeout'),
+                byText(
+                    'Enrichissement 1 (Auteurs) : nouvelle tentative (2/3) - timeout',
+                ),
             ),
         ).toBeInTheDocument();
-        expect(screen.queryByText(/Résumé : nouvelle tentative/)).toBeNull();
+        expect(screen.queryByText(/Résumé\) : nouvelle tentative/)).toBeNull();
     });
 
     it('names the launch steps running now, but not those tried again', async () => {
@@ -352,13 +443,15 @@ describe('SiteGenerationDialog', () => {
             }),
             { french: true },
         );
-        // next to the counter of their type
+        // next to the counter of their group
         expect(
-            (await screen.findByText('En cours : Résumé')).closest('li'),
-        ).toHaveTextContent(/enrichissements/);
+            (await screen.findByText('En cours : Enrichissement 2')).closest(
+                'li',
+            ),
+        ).toHaveTextContent(/Enrichissements 2\/3/);
         expect(
-            screen.getByText('En cours : Cluster').closest('li'),
-        ).toHaveTextContent(/précalculs/);
+            screen.getByText('En cours : Précalcul 1').closest('li'),
+        ).toHaveTextContent(/Précalcul 1\/1/);
     });
 
     it('names no launch step once the launch is over', async () => {
@@ -414,14 +507,32 @@ describe('SiteGenerationDialog', () => {
                 status: 'error',
                 phase: 'launch',
                 launch: {
-                    enrichment: counter(7, 2, 1),
-                    precomputed: counter(3, 2),
+                    enrichment: counter(3, 2, 1),
+                    precomputed: counter(1, 1),
                 },
                 steps: [
                     {
+                        name: 'clusterRameau',
+                        type: 'precomputed',
+                        position: 1,
+                        state: 'done',
+                    },
+                    {
+                        name: 'xml',
+                        type: 'enrichment',
+                        position: 2,
+                        state: 'done',
+                    },
+                    {
+                        name: 'resume',
+                        type: 'enrichment',
+                        position: 3,
+                        state: 'done',
+                    },
+                    {
                         name: 'lienHAL',
                         type: 'enrichment',
-                        position: 0,
+                        position: 4,
                         state: 'error',
                         message: 'precomputed_no_response',
                     },
@@ -431,18 +542,236 @@ describe('SiteGenerationDialog', () => {
         );
         expect(
             await screen.findByText(
-                byText('2/7 enrichissements - 1 enrichissement en erreur'),
+                // a step in error was launched: the count does not go back
+                byText('Enrichissements 3/3 - 1 enrichissement en erreur'),
             ),
         ).toBeInTheDocument();
-        expect(screen.getByText(byText('2/3 précalculs'))).toBeInTheDocument();
-        expect(screen.getAllByLabelText('done')).toHaveLength(3);
-        expect(screen.getByText(/lienHAL/)).toBeInTheDocument();
+        expect(screen.getByText(byText('Précalcul 1/1'))).toBeInTheDocument();
+        expect(screen.getAllByLabelText('Terminé')).toHaveLength(3);
+        expect(
+            screen.getByText(/^Enrichissement 3 \(lienHAL\) — /),
+        ).toBeInTheDocument();
         expect(screen.getByText('Réessayer')).toBeInTheDocument();
     });
 
-    it('leaves out a launch counter without anything to launch', async () => {
+    const THESES_STEPS: SiteGenerationView['steps'] = [
+        {
+            name: 'xml',
+            type: 'enrichment',
+            position: 2,
+            state: 'done',
+        },
+        {
+            name: 'resume',
+            type: 'enrichment',
+            position: 3,
+            state: 'running',
+        },
+        {
+            name: 'lienHAL',
+            type: 'enrichment',
+            position: 4,
+            state: 'waiting',
+        },
+        {
+            name: 'clusterRameau',
+            type: 'precomputed',
+            position: 1,
+            state: 'done',
+        },
+    ];
+
+    // a label of the theses-fr model for its enrichment resume
+    const withResumeLabel = () => {
+        const key = 'mc_theses-fr_enrichment_resume';
+        (hasTranslation as jest.Mock).mockImplementation(
+            (asked: string) => asked === key,
+        );
+        frenchPhrases[key] = 'Résumé';
+        return () => {
+            delete frenchPhrases[key];
+        };
+    };
+
+    it('shows the precomputation of theses-fr before its enrichments, the running one counted', async () => {
         renderDialog(
             buildGeneration({
+                phase: 'launch',
+                modelId: 'theses-fr',
+                steps: THESES_STEPS,
+            }),
+            { french: true },
+        );
+        const precomputed = await screen.findByText(byText('Précalcul 1/1'));
+        const enrichments = screen.getByText(byText('Enrichissements 2/3'));
+        expect(
+            precomputed.compareDocumentPosition(enrichments) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            screen.getByText('En cours : Enrichissement 2'),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/resume/)).toBeNull();
+    });
+
+    it('names a launch step with its label for the model', async () => {
+        const removeLabel = withResumeLabel();
+        try {
+            renderDialog(
+                buildGeneration({
+                    phase: 'launch',
+                    modelId: 'theses-fr',
+                    steps: THESES_STEPS,
+                }),
+                { french: true },
+            );
+            expect(
+                await screen.findByText('En cours : Résumé'),
+            ).toBeInTheDocument();
+        } finally {
+            removeLabel();
+        }
+    });
+
+    it('names the AI search step with its own label, whatever its name', async () => {
+        renderDialog(
+            buildGeneration({
+                phase: 'launch',
+                modelId: 'theses-fr',
+                steps: [
+                    ...THESES_STEPS,
+                    {
+                        name: 'whatever',
+                        type: 'precomputed',
+                        position: 4,
+                        state: 'running',
+                        role: 'aiSearch',
+                    },
+                ],
+            }),
+            { french: true },
+        );
+        expect(
+            await screen.findByText(/En cours : .*Recherche IA/),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/Précalcul 2/)).toBeNull();
+    });
+
+    it('names a launch step of a data add with the label of its model', async () => {
+        const removeLabel = withResumeLabel();
+        try {
+            renderDialog(
+                buildGeneration({
+                    kind: 'addData',
+                    modelId: 'theses-fr',
+                    settings: undefined,
+                    phase: 'launch',
+                    steps: THESES_STEPS,
+                }),
+                { french: true },
+            );
+            expect(
+                await screen.findByText('En cours : Résumé'),
+            ).toBeInTheDocument();
+            expect(screen.queryByText(/Import du modèle/)).toBeNull();
+        } finally {
+            removeLabel();
+        }
+    });
+
+    it('falls back on the rank for a data add without model id', async () => {
+        renderDialog(
+            buildGeneration({
+                kind: 'addData',
+                modelId: undefined,
+                settings: undefined,
+                phase: 'launch',
+                steps: THESES_STEPS,
+            }),
+            { french: true },
+        );
+        expect(
+            await screen.findByText('En cours : Enrichissement 2'),
+        ).toBeInTheDocument();
+    });
+
+    it('gives the technical name of a launch step in error or tried again', async () => {
+        renderDialog(
+            buildGeneration({
+                status: 'error',
+                phase: 'launch',
+                modelId: 'theses-fr',
+                steps: [
+                    {
+                        name: 'xml',
+                        type: 'enrichment',
+                        position: 1,
+                        state: 'done',
+                    },
+                    {
+                        name: 'resume',
+                        type: 'enrichment',
+                        position: 2,
+                        state: 'running',
+                        retry: { attempt: 1, max: 3 },
+                    },
+                    {
+                        name: 'lienHAL',
+                        type: 'enrichment',
+                        position: 3,
+                        state: 'error',
+                        message: 'precomputed_no_response',
+                    },
+                ],
+            }),
+            { french: true },
+        );
+        expect(
+            await screen.findByText(/^Enrichissement 3 \(lienHAL\) — /),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                byText('Enrichissement 2 (resume) : nouvelle tentative (1/3)'),
+            ),
+        ).toBeInTheDocument();
+    });
+
+    it('tells a step tried again under the line of its group', async () => {
+        renderDialog(
+            buildGeneration({
+                phase: 'launch',
+                steps: [
+                    {
+                        name: 'clusterRameau',
+                        type: 'precomputed',
+                        position: 1,
+                        state: 'running',
+                        retry: { attempt: 1, max: 3 },
+                    },
+                    {
+                        name: 'xml',
+                        type: 'enrichment',
+                        position: 2,
+                        state: 'waiting',
+                    },
+                ],
+            }),
+            { french: true },
+        );
+        const retry = await screen.findByText(
+            byText('Précalcul 1 (clusterRameau) : nouvelle tentative (1/3)'),
+        );
+        const enrichments = screen.getByText(byText('Enrichissement 0/1'));
+        expect(
+            retry.compareDocumentPosition(enrichments) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('shows no launch line for a type without steps', async () => {
+        renderDialog(
+            buildGeneration({
+                steps: waitingSteps('enrichment', 2),
                 launch: {
                     enrichment: counter(2),
                     precomputed: counter(0),
@@ -451,9 +780,9 @@ describe('SiteGenerationDialog', () => {
             { french: true },
         );
         expect(
-            await screen.findByText(byText('0/2 enrichissements')),
+            await screen.findByText(byText('Enrichissements 0/2')),
         ).toBeInTheDocument();
-        expect(screen.queryByText(/^\d+\/\d+ précalcul/)).toBeNull();
+        expect(screen.queryByText(/^Précalculs? \d+\/\d+/)).toBeNull();
     });
 
     it.each([
@@ -487,7 +816,7 @@ describe('SiteGenerationDialog', () => {
         expect(
             await screen.findByText("L'import des données a échoué."),
         ).toBeInTheDocument();
-        expect(screen.getByLabelText('error')).toBeInTheDocument();
+        expect(screen.getByLabelText('En échec')).toBeInTheDocument();
     });
 
     it('hides the technical detail of a failed data import behind an arrow', async () => {
@@ -526,24 +855,134 @@ describe('SiteGenerationDialog', () => {
         delete Element.prototype.scrollIntoView;
     });
 
-    it('relaunches and reopens the wizard on a retry of the data import', async () => {
+    it.each(['import_failed', 'import_error_source_timeout'])(
+        'relaunches and reopens the wizard on a retry of the data import (%s)',
+        async (message) => {
+            renderDialog(
+                buildGeneration({
+                    status: 'error',
+                    phase: 'data',
+                    message,
+                }),
+            );
+            await userEvent.click(
+                await screen.findByText('site_generation_retry'),
+            );
+            await waitFor(() =>
+                expect(screen.getByTestId('location')).toHaveAttribute(
+                    'data-search',
+                    '?reopenSiteWizard=retryImport',
+                ),
+            );
+            expect(relaunchSiteGeneration).toHaveBeenCalled();
+            expect(screen.getByTestId('location')).toHaveTextContent(
+                '/site-wizard',
+            );
+        },
+    );
+
+    it.each([
+        'import_error_no_line',
+        'import_error_invalid_query',
+        'import_error_source_not_found',
+        'import_error_invalid_format',
+        'import_error_loader',
+    ])(
+        'offers to change the data on %s: the same data would fail again',
+        async (message) => {
+            renderDialog(
+                buildGeneration({
+                    status: 'error',
+                    phase: 'data',
+                    message,
+                }),
+            );
+            expect(
+                screen.queryByText('site_generation_retry'),
+            ).not.toBeInTheDocument();
+            await userEvent.click(
+                await screen.findByText('site_generation_change_data'),
+            );
+            await waitFor(() =>
+                expect(screen.getByTestId('location')).toHaveAttribute(
+                    'data-search',
+                    '?reopenSiteWizard=changeData',
+                ),
+            );
+            expect(relaunchSiteGeneration).toHaveBeenCalled();
+        },
+    );
+
+    it('stays on screen until the wizard takes over: the stop of the data import is pushed before the relaunch answers', async () => {
+        let finishRelaunch = () => {};
+        (relaunchSiteGeneration as jest.Mock).mockReturnValue(
+            new Promise<void>((resolve) => {
+                finishRelaunch = resolve;
+            }),
+        );
         renderDialog(
             buildGeneration({
                 status: 'error',
                 phase: 'data',
-                message: 'import_failed',
+                message: 'import_error_no_line',
             }),
         );
-        await userEvent.click(await screen.findByText('site_generation_retry'));
-        await waitFor(() =>
-            expect(screen.getByTestId('location')).toHaveTextContent(
-                '/data/existing',
-            ),
+        await userEvent.click(
+            await screen.findByText('site_generation_change_data'),
         );
-        expect(relaunchSiteGeneration).toHaveBeenCalled();
+        await changeGeneration(
+            buildGeneration({ status: 'stopped', phase: 'data' }),
+        );
+        // let the query tell its new data
+        await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+        expect(
+            screen.getByText('site_generation_change_data'),
+        ).toBeInTheDocument();
         expect(screen.getByTestId('location')).toHaveAttribute(
-            'data-state',
-            JSON.stringify({ reopenSiteWizard: true }),
+            'data-search',
+            '',
+        );
+
+        await act(async () => finishRelaunch());
+        await waitFor(() =>
+            expect(
+                screen.queryByText('site_generation_change_data'),
+            ).not.toBeInTheDocument(),
+        );
+        expect(screen.getByTestId('location')).toHaveAttribute(
+            'data-search',
+            '?reopenSiteWizard=changeData',
+        );
+    });
+
+    it('does not reopen the wizard on a failed relaunch, even once stopped: the failed import may have left rows', async () => {
+        (relaunchSiteGeneration as jest.Mock).mockImplementation(async () => {
+            (getSiteGeneration as jest.Mock).mockResolvedValue({
+                generation: buildGeneration({
+                    runId: 'run-1',
+                    status: 'stopped',
+                    phase: 'data',
+                }),
+            });
+            throw new Error('drop failed');
+        });
+        renderDialog(
+            buildGeneration({
+                runId: 'run-1',
+                status: 'error',
+                phase: 'data',
+                message: 'import_error_no_line',
+            }),
+        );
+        await userEvent.click(
+            await screen.findByText('site_generation_change_data'),
+        );
+        await waitFor(() => expect(toast).toHaveBeenCalled());
+        // let the query tell its new data
+        await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+        expect(screen.getByTestId('location')).toHaveAttribute(
+            'data-search',
+            '',
         );
     });
 
@@ -566,8 +1005,8 @@ describe('SiteGenerationDialog', () => {
         );
         expect(relaunchSiteGeneration).toHaveBeenCalled();
         expect(screen.getByTestId('location')).not.toHaveAttribute(
-            'data-state',
-            JSON.stringify({ reopenSiteWizard: true }),
+            'data-search',
+            '?reopenSiteWizard=retryImport',
         );
     });
 
@@ -608,6 +1047,42 @@ describe('SiteGenerationDialog', () => {
         expect(
             screen.queryByText(/site_generation_launch_intro|Lancement de/),
         ).not.toBeInTheDocument();
+    });
+
+    it('warns in the dialog that the AI search of a done data add was turned off', async () => {
+        const addData = {
+            kind: 'addData' as const,
+            modelId: undefined,
+            settings: undefined,
+            phase: 'launch' as const,
+        };
+        renderDialog(buildGeneration(addData));
+        await screen.findByText('site_generation_step_launch');
+        await changeGeneration(
+            buildGeneration({
+                ...addData,
+                status: 'done',
+                aiSearchFailure: {
+                    precomputedName: 'Recherche IA',
+                    message: 'index failed',
+                },
+            }),
+        );
+        expect(
+            await screen.findByText(/site_generation_ai_search_disabled/),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'error_detail' }),
+        ).toBeVisible();
+        // the header of a data add, without the success of a new site
+        expect(
+            screen.getByText('site_generation_data_added_title'),
+        ).toBeInTheDocument();
+        expect(screen.queryByText('site_generation_done_hint')).toBeNull();
+        expect(
+            screen.queryByText('site_generation_configured_hint'),
+        ).toBeNull();
+        expect(screen.queryByTestId('fireworks')).toBeNull();
     });
 
     it('shows no launch intro when the counts are unknown', async () => {
@@ -709,7 +1184,7 @@ describe('SiteGenerationDialog', () => {
         });
         expect(await screen.findByText(/^Arrêt en cours…/)).toBeInTheDocument();
         expect(
-            screen.getByText('Arrêter la configuration').closest('button'),
+            screen.getByText('Arrêter la génération').closest('button'),
         ).toBeDisabled();
     });
 
@@ -722,7 +1197,7 @@ describe('SiteGenerationDialog', () => {
         );
     });
 
-    it('reloads the admin data and closes once the generation is done', async () => {
+    it('reloads the admin data and tells the site is configured once the generation is done', async () => {
         renderDialog(buildGeneration());
         // the model import changes the name, description and theme
         client.setQueryData(['get-config-tenant'], { theme: 'default' });
@@ -735,9 +1210,24 @@ describe('SiteGenerationDialog', () => {
         await changeGeneration(
             buildGeneration({ status: 'done', phase: 'launch' }),
         );
-        await waitFor(() =>
-            expect(screen.queryByText('site_generation_title')).toBeNull(),
-        );
+        expect(
+            await screen.findByText('site_generation_configured_title'),
+        ).toBeInTheDocument();
+        expect(screen.queryByText('site_generation_title')).toBeNull();
+        // the import succeeded: an invitation to publish later
+        expect(
+            screen.getByText('site_generation_configured_hint'),
+        ).toBeInTheDocument();
+        expect(screen.queryByText('site_generation_done_hint')).toBeNull();
+        // every step stays on screen, done
+        expect(
+            screen.getAllByLabelText('site_generation_step_state_done'),
+        ).toHaveLength(4);
+        // nothing left to stop, and no site to see before its publication,
+        // but a celebration all the same
+        expect(screen.queryByText('site_generation_stop')).toBeNull();
+        expect(screen.queryByText('site_generation_view_site')).toBeNull();
+        expect(screen.getByTestId('fireworks')).toBeInTheDocument();
         expect(dispatched).toEqual(expect.arrayContaining(RELOADS));
         expect(client.getQueryData(['get-config-tenant'])).toBeUndefined();
         expect(client.getQueryData(SITE_MODEL_QUERY_KEY)).toBeUndefined();
@@ -745,6 +1235,60 @@ describe('SiteGenerationDialog', () => {
             client.getQueryData([...SITE_MODEL_QUERY_KEY, 'launch']),
         ).toBeUndefined();
         expect(toast).not.toHaveBeenCalled();
+    });
+
+    it('closes the configured site popup without a site to see', async () => {
+        renderDialog(buildGeneration());
+        await screen.findByText('site_generation_title');
+        await changeGeneration(
+            buildGeneration({ status: 'done', phase: 'launch' }),
+        );
+        await userEvent.click(await screen.findByText('close'));
+        await waitFor(() =>
+            expect(
+                screen.queryByText('site_generation_configured_title'),
+            ).toBeNull(),
+        );
+        expect(onSuccessClose).toHaveBeenCalled();
+    });
+
+    it('closes at once when a data add is done', async () => {
+        renderDialog(buildGeneration({ kind: 'addData', modelId: undefined }));
+        await screen.findByText('site_generation_title');
+        await changeGeneration(
+            buildGeneration({
+                kind: 'addData',
+                modelId: undefined,
+                status: 'done',
+                phase: 'launch',
+            }),
+        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(dispatched).toEqual(expect.arrayContaining(RELOADS));
+    });
+
+    it('does not show a generation already done after a data add seen running', async () => {
+        renderDialog(buildGeneration({ kind: 'addData', modelId: undefined }));
+        await screen.findByText('site_generation_title');
+        await changeGeneration(
+            buildGeneration({
+                kind: 'addData',
+                modelId: undefined,
+                status: 'done',
+                phase: 'launch',
+            }),
+        );
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        // a wizard run of which this tab missed every push
+        await changeGeneration(
+            buildGeneration({ status: 'done', phase: 'launch' }),
+        );
+        // let the query tell its new data
+        await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(
+            screen.queryByText('site_generation_configured_title'),
+        ).toBeNull();
     });
 
     it('tells when the theme was not found once the generation is done', async () => {
@@ -769,7 +1313,9 @@ describe('SiteGenerationDialog', () => {
         sessionStorage.setItem('lodex-tenant', 'my-tenant');
         sessionStorage.setItem('lodex-dbName', 'lodex');
         renderDialog(buildGeneration({ phase: 'model' }));
-        expect(await screen.findAllByLabelText('done')).toHaveLength(1);
+        expect(
+            await screen.findAllByLabelText('site_generation_step_state_done'),
+        ).toHaveLength(1);
         // the next poll would answer late: a task blocks the server
         (getSiteGeneration as jest.Mock).mockReturnValue(new Promise(() => {}));
         const handler = mockSocketHandlers.get(
@@ -782,7 +1328,9 @@ describe('SiteGenerationDialog', () => {
         );
 
         await waitFor(() =>
-            expect(screen.getAllByLabelText('done')).toHaveLength(3),
+            expect(
+                screen.getAllByLabelText('site_generation_step_state_done'),
+            ).toHaveLength(3),
         );
     });
 
@@ -912,7 +1460,9 @@ describe('SiteGenerationDialog', () => {
             expect(
                 await screen.findByText('site_generation_step_publication'),
             ).toBeInTheDocument();
-            expect(screen.getAllByLabelText('done')).toHaveLength(4);
+            expect(
+                screen.getAllByLabelText('site_generation_step_state_done'),
+            ).toHaveLength(4);
             expect(
                 getRefetchInterval(
                     {
@@ -962,14 +1512,53 @@ describe('SiteGenerationDialog', () => {
             expect(screen.queryByRole('link')).toBeNull();
         });
 
-        it('reloads the publication once published', async () => {
+        it('reloads the publication and celebrates the site once published', async () => {
+            sessionStorage.setItem('lodex-tenant', 'my-tenant');
             renderDialog(publishing('publishing', { state: 'running' }));
             await screen.findByText('site_generation_title');
             await changeGeneration(publishing('done', { state: 'done' }));
-            await waitFor(() =>
-                expect(screen.queryByText('site_generation_title')).toBeNull(),
-            );
+            expect(
+                await screen.findByText('site_generation_done_title'),
+            ).toBeInTheDocument();
+            expect(screen.getByTestId('fireworks')).toBeInTheDocument();
+            expect(
+                screen.getByText('site_generation_done_hint'),
+            ).toBeInTheDocument();
+            // the admin stays open behind the site
+            const link = screen.getByRole('link', {
+                name: 'site_generation_view_site',
+            });
+            expect(link).toHaveAttribute('href', '/instance/my-tenant');
+            expect(link).toHaveAttribute('target', '_blank');
             expect(dispatched).toEqual(expect.arrayContaining(RELOADS));
+        });
+
+        it('closes the published site popup and tells so', async () => {
+            renderDialog(publishing('publishing', { state: 'running' }));
+            await screen.findByText('site_generation_title');
+            await changeGeneration(publishing('done', { state: 'done' }));
+            await userEvent.click(await screen.findByText('close'));
+            await waitFor(() =>
+                expect(
+                    screen.queryByText('site_generation_done_title'),
+                ).toBeNull(),
+            );
+            expect(onSuccessClose).toHaveBeenCalled();
+        });
+
+        it('tells the popup closed on a site to see, when it leaves for the site', async () => {
+            renderDialog(publishing('publishing', { state: 'running' }));
+            await screen.findByText('site_generation_title');
+            await changeGeneration(publishing('done', { state: 'done' }));
+            await userEvent.click(
+                await screen.findByText('site_generation_view_site'),
+            );
+            await waitFor(() =>
+                expect(
+                    screen.queryByText('site_generation_done_title'),
+                ).toBeNull(),
+            );
+            expect(onSuccessClose).toHaveBeenCalled();
         });
     });
 
@@ -984,6 +1573,60 @@ describe('SiteGenerationDialog', () => {
         expect(dispatched).toEqual(expect.arrayContaining(RELOADS));
         // a model imported before the stop is kept
         expect(client.getQueryData(['get-config-tenant'])).toBeUndefined();
+    });
+
+    describe('the choices of the wizard, kept for a failed data import', () => {
+        const choices = {
+            modelId: 'a',
+            tab: 'text' as const,
+            url: '',
+            text: 'type:article',
+            fileNames: [],
+            siteName: '',
+            siteDescription: '',
+            theme: 'default',
+            autoPublish: false,
+        };
+
+        beforeEach(() => {
+            rememberWizardChoices(choices);
+        });
+
+        it('are forgotten once the generation is done', async () => {
+            renderDialog(buildGeneration());
+            await screen.findByText('site_generation_title');
+            await changeGeneration(
+                buildGeneration({ status: 'done', phase: 'launch' }),
+            );
+            await waitFor(() => expect(recallWizardChoices()).toBeNull());
+        });
+
+        it('are forgotten once the user stops the generation', async () => {
+            renderDialog(buildGeneration());
+            await userEvent.click(
+                await screen.findByText('site_generation_stop'),
+            );
+            await userEvent.click(screen.getByText('confirm'));
+            await waitFor(() => expect(recallWizardChoices()).toBeNull());
+        });
+
+        it('are kept when the data import is relaunched, which stops the generation', async () => {
+            renderDialog(
+                buildGeneration({
+                    status: 'error',
+                    phase: 'data',
+                    message: 'import_error_no_line',
+                }),
+            );
+            await userEvent.click(
+                await screen.findByText('site_generation_change_data'),
+            );
+            await waitFor(() =>
+                expect(relaunchSiteGeneration).toHaveBeenCalled(),
+            );
+            await changeGeneration(buildGeneration({ status: 'stopped' }));
+            expect(recallWizardChoices()).toEqual(choices);
+        });
     });
 
     it('does not close with Escape', async () => {
@@ -1138,5 +1781,176 @@ describe('SiteGenerationSteps', () => {
         expect(
             screen.getByText('Import du modèle hal2lodex'),
         ).toBeInTheDocument();
+    });
+
+    it('shows the progress of the running enrichment in the launch block', () => {
+        render(
+            <French>
+                <SiteGenerationSteps
+                    steps={[{ key: 'launch', state: 'running' }]}
+                    view={buildGeneration({
+                        phase: 'launch',
+                        steps: [
+                            {
+                                name: 'enrichment1',
+                                type: 'enrichment',
+                                position: 1,
+                                state: 'running',
+                            },
+                            ...waitingSteps('precomputed', 1),
+                        ],
+                    })}
+                    jobProgress={{
+                        type: 'enricher',
+                        status: 'ENRICHING',
+                        progress: 1200,
+                        target: 5000,
+                    }}
+                />
+            </French>,
+        );
+        const bars = screen.getAllByRole('progressbar');
+        expect(bars).toHaveLength(1);
+        expect(bars[0]).toHaveAttribute('aria-valuenow', '24');
+        expect(screen.getByText(byText('1 200 / 5 000'))).toBeInTheDocument();
+    });
+
+    it('shows the progress of the running enrichment once, when two enrichment groups have a running step', () => {
+        render(
+            <French>
+                <SiteGenerationSteps
+                    steps={[{ key: 'launch', state: 'running' }]}
+                    view={buildGeneration({
+                        phase: 'launch',
+                        steps: [
+                            {
+                                name: 'enrichment1',
+                                type: 'enrichment',
+                                position: 1,
+                                state: 'running',
+                            },
+                            {
+                                name: 'precomputed1',
+                                type: 'precomputed',
+                                position: 2,
+                                state: 'waiting',
+                            },
+                            {
+                                name: 'enrichment2',
+                                type: 'enrichment',
+                                position: 3,
+                                state: 'running',
+                            },
+                        ],
+                    })}
+                    jobProgress={{
+                        type: 'enricher',
+                        status: 'ENRICHING',
+                        progress: 1200,
+                        target: 5000,
+                    }}
+                />
+            </French>,
+        );
+        expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+    });
+
+    it('shows the progress of a precomputation in percent, and none for another type', () => {
+        const { rerender } = render(
+            <French>
+                <SiteGenerationSteps
+                    steps={[{ key: 'launch', state: 'running' }]}
+                    view={buildGeneration({
+                        phase: 'launch',
+                        steps: [
+                            {
+                                name: 'precomputed1',
+                                type: 'precomputed',
+                                position: 1,
+                                state: 'running',
+                            },
+                        ],
+                    })}
+                    jobProgress={{
+                        type: 'precomputer',
+                        status: 'PRECOMPUTING',
+                        progress: 55,
+                        target: 100,
+                    }}
+                />
+            </French>,
+        );
+        expect(screen.getByText('55 %')).toBeInTheDocument();
+        rerender(
+            <French>
+                <SiteGenerationSteps
+                    steps={[{ key: 'launch', state: 'running' }]}
+                    view={buildGeneration({
+                        phase: 'launch',
+                        steps: [
+                            {
+                                name: 'precomputed1',
+                                type: 'precomputed',
+                                position: 1,
+                                state: 'running',
+                            },
+                        ],
+                    })}
+                    jobProgress={{
+                        type: 'import',
+                        status: 'IMPORT_RUNNING',
+                        progress: 12,
+                    }}
+                />
+            </French>,
+        );
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    it('shows no count beside the bar when the job has nothing to do', () => {
+        render(
+            <French>
+                <SiteGenerationSteps
+                    steps={[{ key: 'publication', state: 'running' }]}
+                    view={buildGeneration({
+                        status: 'publishing',
+                        publication: { state: 'running' },
+                    })}
+                    jobProgress={{
+                        type: 'publisher',
+                        status: 'PUBLISH_DOCUMENT',
+                        progress: 0,
+                        target: 0,
+                    }}
+                />
+            </French>,
+        );
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByText('0')).not.toBeInTheDocument();
+    });
+
+    it('shows the progress of the publication in its block', () => {
+        render(
+            <French>
+                <SiteGenerationSteps
+                    steps={[{ key: 'publication', state: 'running' }]}
+                    view={buildGeneration({
+                        status: 'publishing',
+                        publication: { state: 'running' },
+                    })}
+                    jobProgress={{
+                        type: 'publisher',
+                        status: 'PUBLISH_DOCUMENT',
+                        progress: 10,
+                        target: 40,
+                    }}
+                />
+            </French>,
+        );
+        expect(screen.getByRole('progressbar')).toHaveAttribute(
+            'aria-valuenow',
+            '25',
+        );
+        expect(screen.getByText(byText('10 / 40'))).toBeInTheDocument();
     });
 });

@@ -7,7 +7,7 @@ import {
     LOAD_PARSING_RESULT_ERROR,
     LOAD_PARSING_RESULT_SUCCESS,
 } from '../../parsing';
-import { loadDatasetFile } from '@lodex/frontend-common/utils/loadFile';
+import { loadDatasetFiles } from '@lodex/frontend-common/utils/loadFile';
 import fetch from '@lodex/frontend-common/fetch/fetch';
 import { handleFinishUpload, handleUploadFile } from './uploadFile';
 import { handleUploadUrl } from './uploadUrl';
@@ -16,6 +16,7 @@ import {
     rememberManualImportDismissal,
 } from '../../siteWizard/wizardDismissal';
 import { handleUploadText } from './uploadText';
+import { selectHasResourceTitle } from '../../publish/resourceTitle';
 
 describe('upload', () => {
     describe('handleUploadFile saga', () => {
@@ -59,7 +60,7 @@ describe('upload', () => {
             expect(value).toEqual(select(fromUser.getToken));
         });
 
-        it('should race call(loadDatasetFile) and take(LOCATION_CHANGE)', () => {
+        it('should race call(loadDatasetFiles) and take(LOCATION_CHANGE)', () => {
             // @ts-expect-error TS7005
             saga.next();
             // @ts-expect-error TS7005
@@ -71,7 +72,8 @@ describe('upload', () => {
 
             expect(value).toEqual(
                 call(
-                    loadDatasetFile,
+                    // @ts-expect-error TS2769: the payload is a placeholder
+                    loadDatasetFiles,
                     'payload',
                     'token',
                     'loaderName',
@@ -153,7 +155,7 @@ describe('upload', () => {
             );
         });
 
-        it('should race call(loadDatasetFile) and take(LOCATION_CHANGE)', () => {
+        it('should race call(loadDatasetFiles) and take(LOCATION_CHANGE)', () => {
             // @ts-expect-error TS7005
             saga.next();
             // @ts-expect-error TS7005
@@ -248,7 +250,7 @@ describe('upload', () => {
             );
         });
 
-        it('should race call(loadDatasetFile) and take(LOCATION_CHANGE)', () => {
+        it('should race call(loadDatasetFiles) and take(LOCATION_CHANGE)', () => {
             // @ts-expect-error TS7005
             saga.next();
             // @ts-expect-error TS7005
@@ -337,17 +339,25 @@ describe('upload', () => {
             expect(value).toEqual(select(fromPublication.hasPublishedDataset));
         });
 
-        it('should put clearPublished if hasPublishedDataset is true', () => {
+        // the publisher job clears the published site itself: a refused
+        // publication leaves it online
+        it('should put publishAction without clearing if hasPublishedDataset is true', () => {
             // @ts-expect-error TS7005
             runUntilUploadSuccess(saga);
             // @ts-expect-error TS7005
             saga.next();
             // @ts-expect-error TS7005
-            const { value } = saga.next(true);
-            expect(value).toEqual(put({ type: 'CLEAR_PUBLISHED' }));
+            expect(saga.next(true).value).toEqual(
+                select(selectHasResourceTitle),
+            );
+            // @ts-expect-error TS7005
+            expect(saga.next(true).value).toEqual(put({ type: 'PUBLISH' }));
+            // @ts-expect-error TS7005
+            expect(saga.next().done).toBe(true);
         });
 
-        it('should put publishAction if hasPublishedDataset is true', () => {
+        // the API would refuse it: the publication button says why
+        it('should not republish without a resource title', () => {
             // @ts-expect-error TS7005
             runUntilUploadSuccess(saga);
             // @ts-expect-error TS7005
@@ -355,8 +365,7 @@ describe('upload', () => {
             // @ts-expect-error TS7005
             saga.next(true);
             // @ts-expect-error TS7005
-            const { value } = saga.next();
-            expect(value).toEqual(put({ type: 'PUBLISH' }));
+            expect(saga.next(false).done).toBe(true);
         });
     });
 });

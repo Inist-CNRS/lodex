@@ -7,8 +7,6 @@ module.exports = {
         dbName: 'lodex_test',
     },
     auth: {
-        cookieSecret: 'cookie',
-        headerSecret: 'header',
         expiresIn: 10 * 3600, // 10 hours
     },
     cache: {
@@ -26,6 +24,9 @@ module.exports = {
     },
     ezs: {
         cacheEnable: true,
+        mainStatement: {
+            run: 'cache',
+        },
     },
     toobusy: {
         enabled: false,
@@ -35,5 +36,8 @@ module.exports = {
     },
     cpuLagProfiler: {
         enabled: false,
+    },
+    forwardAuth: {
+        enabled: true,
     },
 };

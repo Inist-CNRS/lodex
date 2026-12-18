@@ -368,15 +368,17 @@ describe('Search', () => {
             cy.findByRole('link', { name: 'Display' }).click();
             cy.findByRole('menuitem', { name: 'Search & Facets' }).click();
 
-            cy.findByLabelText('Resource sort field').click();
+            cy.findByLabelText('Default sort').click();
             cy.findByRole('option', { name: /Première mise/ }).click();
             cy.waitForNetworkIdle(1000);
 
-            cy.findByLabelText('Sort order').click();
-            cy.findByRole('option', { name: /Descending/ }).should(
-                'be.visible',
+            cy.findByRole('button', { name: '↓ Descending' }).click();
+            cy.findByRole('button', { name: '↓ Descending' }).should(
+                'have.attr',
+                'aria-pressed',
+                'true',
             );
-            cy.findByRole('option', { name: /Descending/ }).click();
+            cy.waitForNetworkIdle(1000);
 
             datasetImportPage.goToPublishedResources();
 

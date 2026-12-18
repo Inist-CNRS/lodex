@@ -45,6 +45,12 @@ describe('Subresource Page', () => {
         subresourcePage.createSubresource();
         subresourcePage.addField('name', 'myField');
 
+        // a publication needs a resource title (syndication level 1)
+        cy.get('.sidebar').contains('a', 'Main resource').click();
+        cy.url().should('contain', '/display/document/main');
+        cy.wait(200); // fix unexpected refresh after page change
+        datasetImportPage.addColumn('name', { syndication: 1 });
+
         navigationPage.publishAndGoToPublishedData();
     });
 
@@ -66,6 +72,11 @@ describe('Subresource Page', () => {
 
         cy.contains('From Subresource').click();
 
+        cy.get('.wizard')
+            .find('#value-preview')
+            .invoke('text')
+            .should('match', /uid:\/[0-9a-f]{32}/);
+
         cy.get('#tab-display').click();
 
         datasetImportPage.fillTabDisplayFormat('link');
@@ -76,9 +87,7 @@ describe('Subresource Page', () => {
 
         datasetImportPage.addColumn('name', { syndication: 1 });
 
-        cy.get('.sidebar').contains('Search & Facet').click();
-        cy.get('[data-testid="autocomplete_search_in_fields"]').click();
-        cy.get('[role="listbox"]').contains('Resource field').click();
+        datasetImportPage.setSearchable('Resource field');
 
         navigationPage.publishAndGoToPublishedData();
 
@@ -161,9 +170,7 @@ describe('Subresource Page', () => {
 
         datasetImportPage.addColumn('name', { syndication: 1 });
 
-        cy.get('.sidebar').contains('Search & Facet').click();
-        cy.get('[data-testid="autocomplete_search_in_fields"]').click();
-        cy.get('[role="listbox"]').contains('Animal link').click();
+        datasetImportPage.setSearchable('Animal link');
 
         navigationPage.publishAndGoToPublishedData();
 

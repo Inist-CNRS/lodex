@@ -6,6 +6,7 @@ import { publish as publishAction } from './index';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 import { fromPublish } from '../selectors';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { selectHasResourceTitle } from './resourceTitle';
 
 interface PublishButtonComponentProps {
     canPublish?: boolean;
@@ -48,17 +49,21 @@ export const PublishButtonComponent = ({
     );
 };
 
-// @ts-expect-error TS7006
-export const canPublish = (areAllFieldsValid, allListFields) => {
-    // @ts-expect-error TS7006
-    return areAllFieldsValid && allListFields.some((f) => f.name !== 'uri');
-};
+export const canPublish = (
+    areAllFieldsValid: boolean,
+    allListFields: { name: string }[],
+    hasResourceTitle: boolean,
+) =>
+    areAllFieldsValid &&
+    allListFields.some((f) => f.name !== 'uri') &&
+    hasResourceTitle;
 
 // @ts-expect-error TS7006
 const mapStateToProps = (state) => ({
     canPublish: canPublish(
         fromFields.areAllFieldsValid(state),
         fromFields.getAllListFields(state),
+        selectHasResourceTitle(state),
     ),
     isPublishing: fromPublish.getIsPublishing(state),
 });

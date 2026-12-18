@@ -1,4 +1,8 @@
-import type { ModelLaunchStepType, SiteInfo } from './models/modelCatalog';
+import {
+    type ModelLaunchStep,
+    type ModelLaunchStepType,
+    type SiteInfo,
+} from './models/modelCatalog';
 
 // publishing: every step is done, the site is being published (autoPublish)
 export type SiteGenerationStatus =
@@ -35,11 +39,17 @@ export type SiteGenerationCounter = {
 
 export type SiteGenerationStepState = 'waiting' | 'running' | 'done' | 'error';
 
+// aiSearch: the precomputed of the AI search, enabled once the steps are done
+export type LaunchStepRole = 'aiSearch';
+
+export type PlannedLaunchStep = ModelLaunchStep & { role?: LaunchStepRole };
+
 export type SiteGenerationStepView = {
     name: string;
     type: ModelLaunchStepType;
     position: number;
     state: SiteGenerationStepState;
+    role?: LaunchStepRole;
     message?: string;
     // the automatic relaunch running now (attempt out of max), and why the
     // previous run failed
@@ -47,6 +57,9 @@ export type SiteGenerationStepView = {
 };
 
 export type SiteGenerationView = {
+    // one per generation: the document of the tenant is reused by the next.
+    // Absent from the views of an upload, built before the server has one
+    runId?: string;
     // absent means 'wizard'
     kind?: SiteGenerationKind;
     status: SiteGenerationStatus;
@@ -63,6 +76,8 @@ export type SiteGenerationView = {
     // the technical error behind the message, shown on demand
     detail?: string;
     themeNotFound?: string;
+    // the AI search step failed: the site is still generated without it
+    aiSearchFailure?: { precomputedName: string; message?: string };
     // only when the site is published at the end of the generation
     publication?: Pick<SiteGenerationStepView, 'state' | 'message'>;
 };
@@ -72,8 +87,35 @@ export type SiteModelView = {
     modelId: string;
 };
 
-// How many enrichments and precomputations a relaunch would run
+// How many enrichments and precomputations a relaunch would run, and which
 export type SiteModelLaunchView = {
     enrichment: number;
     precomputed: number;
+    steps: PlannedLaunchStep[];
 };
+
+// The launch steps of the model to run: with the AI search, its step gets its
+// role; without, it is left out. Undefined stays undefined: the steps are
+// unknown until the launch
+export const planLaunchOrder = (
+    launchOrder: ModelLaunchStep[] | undefined,
+    aiSearch: boolean,
+): PlannedLaunchStep[] | undefined =>
+    launchOrder?.flatMap(({ aiSearch: isAiSearch, ...step }) => {
+        if (!isAiSearch) {
+            return [step];
+        }
+        return aiSearch ? [{ ...step, role: 'aiSearch' as const }] : [];
+    });
+
+// The launch steps to come, before they run: waiting (the admin sorts them)
+export const toWaitingLaunchSteps = (
+    steps: PlannedLaunchStep[],
+): SiteGenerationStepView[] =>
+    steps.map(({ name, type, position, role }) => ({
+        name,
+        type,
+        position,
+        ...(role ? { role } : {}),
+        state: 'waiting',
+    }));

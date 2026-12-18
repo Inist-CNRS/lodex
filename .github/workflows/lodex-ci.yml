@@ -31,8 +31,17 @@ jobs:
               with:
                   node-version: ${{ matrix.node-version }}
 
+            # Keep Jest's babel transforms between runs: a cold cache costs most of the run.
+            # A new entry is saved on every run (run_id) and the latest one is restored.
+            # ponytail: entries keep stale transforms until the lockfiles change; add a size cap if the cache grows too much
+            - uses: actions/cache@v4
+              with:
+                  path: /tmp/jest-cache
+                  key: jest-${{ runner.os }}-${{ hashFiles('package-lock.json', 'packages/*/package-lock.json', 'babel.config.js', 'jest.config.js') }}-${{ github.run_id }}
+                  restore-keys: jest-${{ runner.os }}-${{ hashFiles('package-lock.json', 'packages/*/package-lock.json', 'babel.config.js', 'jest.config.js') }}-
+
             # Run unit test suite
-            - run: npm run test:unit
+            - run: npm run test:unit -- --cacheDirectory=/tmp/jest-cache
 
     # Job use to create the test environment and run e2e test suite
     test-e2e:

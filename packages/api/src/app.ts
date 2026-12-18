@@ -8,7 +8,7 @@ import koaQs from 'koa-qs';
 import moment from 'moment';
 import { KoaAdapter } from '@bull-board/koa';
 import toobusy from 'toobusy-js';
-import blocked from 'blocked-at';
+import { runInBlockedContext, startBlockedMonitor } from './blockedMonitor';
 import {
     startCpuLagProfiler,
     stopCpuLagProfiler,
@@ -36,6 +36,7 @@ import tracer, { eventTrace, eventError } from '@uswitch/koa-tracer';
 // @ts-expect-error TS(2792): Cannot find module '@uswitch/koa-access'. Did you ... Remove this comment to see the full error message
 import access, { eventAccess } from '@uswitch/koa-access';
 import getLogger, { getHttpLogger } from './services/logger';
+import { MASK, sanitizeUrlForLog } from './services/sanitizeUrlForLog';
 import tenant from './models/tenant';
 import {
     isSweepingProcess,
@@ -52,6 +53,9 @@ import { isAbandonedEzsPipelineError } from './services/abandonedEzsPipeline';
 ezs.settings.feed.timeout = config.get('ezs.timeout');
 ezs.settings.cacheEnable = config.get('ezs.cacheEnable');
 ezs.settings.cacheDelay = config.get('ezs.cacheDelay');
+// the ezs cache was created on import with EZS_CACHE_DELAY (1 hour by
+// default): the setting above does not reach it
+ezs.getCache().maxAge = Number(config.get('ezs.cacheDelay')) * 1000;
 ezs.settings.mainStatement = config.get('ezs.mainStatement.workers');
 ezs.settings.encoding = config.get('ezs.encoding');
 ezs.use(Basics);
@@ -61,24 +65,23 @@ ezs.use(Transformers);
 
 const meters = Meter([], { loadStandards: true, loadDefaults: true });
 
-// Detects slow synchronous execution and reports where it started.
+// blocked-at raised it for the whole process: the dev logs keep long stacks
+if (process.env.NODE_ENV !== 'production') {
+    Error.stackTraceLimit = 50;
+}
+
+// Detects slow synchronous execution and the request or job it ran for. The
+// CPU profile (cpuLagProfiler) tells which code it was.
 if (config.get('blocked.enabled')) {
-    blocked(
-        (time, stack) => {
-            // Restarting the CPU profiler (every rotation) blocks ~200ms by itself:
-            // not an incident, and it must not trigger a profile dump.
-            if (isProfilerBusy()) {
-                return;
-            }
-            const logger = getLogger();
-            logger.error(
-                `Blocked for ${time}ms, operation started here:`,
-                stack,
-            );
-            onBlockedEvent();
-        },
-        { threshold: config.get('blocked.threshold') },
-    );
+    startBlockedMonitor(config.get('blocked.threshold'), (time, context) => {
+        // Restarting the CPU profiler (every rotation) blocks ~200ms by itself:
+        // not an incident, and it must not trigger a profile dump.
+        if (isProfilerBusy()) {
+            return;
+        }
+        getLogger().error(`Blocked for ${Math.round(time)}ms in ${context}`);
+        onBlockedEvent();
+    });
 }
 
 // set 503 error parameter
@@ -99,6 +102,28 @@ process.on('SIGTERM', () => {
 // https://github.com/ljharb/qs#parsing-arrays
 // @ts-expect-error The third argument of koaQs is not defined in the type definition, but it is supported.
 const app = koaQs(new Koa(), 'extended', { arrayLimit: 1000 });
+
+// Lodex is expected to run behind reverse proxies (ezmaster): ctx.ip is the
+// client address they appended to X-Forwarded-For, not a proxy's (the AI
+// search rate limit counts per ip). Only the last `proxyHops` addresses are
+// trusted (one per proxy, default 1): the ones before are sent by the client
+// and could be forged. With no proxy in front, set it to 0: X-Forwarded-For
+// is then ignored, since the client could write anything in it.
+const proxyHops = Number(config.get('proxyHops'));
+app.proxy = proxyHops > 0;
+if (app.proxy) {
+    app.maxIpsCount = proxyHops;
+}
+
+// names the request in the blocked event loop reports (no query string: it
+// can hold tokens)
+app.use((ctx, next) => {
+    const tenantHeader = ctx.get('X-Lodex-Tenant');
+    return runInBlockedContext(
+        `${ctx.method} ${ctx.path}${tenantHeader ? ` (${tenantHeader})` : ''}`,
+        next,
+    );
+});
 
 // Prometheus metrics
 // to enable koa-prometheus log process.env.DEBUG_KOA = true;
@@ -242,16 +267,24 @@ app.use(async (ctx: any, next: any) => {
     const requestReceived = moment();
     await next();
 
+    // Never log credentials: the authorization header holds a token (only its
+    // scheme is kept), and the url/referer can carry one in the query string
+    // (the Shibboleth callback arrives as /auth/callback?cookie=_shibsession_...=...)
+    const authorization = ctx.get('authorization');
+    const authorizationScheme = authorization.includes(' ')
+        ? authorization.slice(0, authorization.indexOf(' '))
+        : MASK;
+
     getHttpLogger().info('http_request', {
         ip: ctx.request.ip,
-        user: ctx.get('authorization') || '-',
+        user: authorization ? authorizationScheme : '-',
         date: requestReceived.toISOString(),
         method: ctx.request.method,
-        url: ctx.url,
+        url: sanitizeUrlForLog(ctx.url),
         httpVersion: ctx.req.httpVersion,
         status: ctx.status,
         size: ctx.response.length || 0,
-        referer: ctx.get('referer') || '-',
+        referer: sanitizeUrlForLog(ctx.get('referer')) || '-',
         ua: ctx.get('user-agent') || '-',
     });
 });

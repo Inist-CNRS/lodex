@@ -6,7 +6,7 @@ import { Overview, SCOPE_DATASET } from '@lodex/common';
 import { loadField } from '@lodex/frontend-common/fields/reducer';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 import fieldApi from '../api/field';
-import FieldRepresentation from './FieldRepresentation';
+import FieldRepresentation from '@lodex/frontend-common/fields/FieldRepresentation';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import type { Field } from '@lodex/frontend-common/fields/types';
 

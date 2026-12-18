@@ -33,12 +33,9 @@ describe('Precomputation', () => {
         });
         adminNavigation.goToData();
         cy.waitForNetworkIdle(500);
-        cy.contains('Precomputed data').click();
-        cy.waitForNetworkIdle(500);
-        cy.contains('No rows').should('be.visible');
-        cy.findByLabelText('Select precomputed data').should(
-            'contain',
-            'Statistics (Not started)',
+        // a precomputation not run yet has no result: its tab is disabled
+        cy.findByRole('tab', { name: /Precomputed data/ }).should(
+            'be.disabled',
         );
         adminNavigation.goToPreComputation();
         cy.waitForNetworkIdle(500);
@@ -60,7 +57,8 @@ describe('Precomputation', () => {
         });
         adminNavigation.goToData();
         cy.waitForNetworkIdle(500);
-        cy.contains('Precomputed data').click();
+        cy.findByText('Precomputed data').click();
+        precomputation.selectPrecomputedData('Statistics');
         cy.waitForNetworkIdle(500);
         cy.findByLabelText('Select precomputed data').should(
             'contain',
@@ -94,7 +92,8 @@ describe('Precomputation', () => {
         });
         adminNavigation.goToData();
         cy.waitForNetworkIdle(500);
-        cy.contains('Precomputed data').click();
+        cy.findByText('Precomputed data').click();
+        precomputation.selectPrecomputedData('Statistics');
         cy.waitForNetworkIdle(500);
         cy.contains('1–25 of 30').should('be.visible');
 
@@ -129,7 +128,8 @@ describe('Precomputation', () => {
         });
         adminNavigation.goToData();
         cy.waitForNetworkIdle(500);
-        cy.contains('Precomputed data').click();
+        cy.findByText('Precomputed data').click();
+        precomputation.selectPrecomputedData('Statistics');
         cy.waitForNetworkIdle(500);
         cy.contains('1–25 of 26').should('be.visible');
     });
@@ -154,7 +154,8 @@ describe('Precomputation', () => {
 
         adminNavigation.goToData();
         cy.waitForNetworkIdle(500);
-        cy.contains('Precomputed data').click();
+        cy.findByText('Precomputed data').click();
+        precomputation.selectPrecomputedData('Statistics');
         cy.waitForNetworkIdle(500);
 
         cy.contains('1–25 of 30').should('be.visible');
@@ -178,7 +179,8 @@ describe('Precomputation', () => {
 
         adminNavigation.goToData();
         cy.waitForNetworkIdle(500);
-        cy.contains('Precomputed data').click();
+        cy.findByText('Precomputed data').click();
+        precomputation.selectPrecomputedData('Statistics');
         cy.waitForNetworkIdle(500);
         cy.contains('1–25 of 26').should('be.visible');
     });

@@ -8,6 +8,7 @@ import {
     fromConfigTenant,
 } from '../../selectors';
 import { publish } from '../../publish';
+import { selectHasResourceTitle } from '../../publish/resourceTitle';
 
 import {
     handleComputePublicationPreview,
@@ -34,11 +35,23 @@ describe('publication saga', () => {
         });
 
         describe('if published', () => {
-            it('should put publish', () => {
+            it('should put publish with a resource title', () => {
                 const saga = handleRecomputePublication();
+                saga.next();
                 saga.next(true);
-                saga.next(true);
+                expect(saga.next(true).value).toEqual(
+                    select(selectHasResourceTitle),
+                );
                 expect(saga.next(true).value).toEqual(put(publish()));
+            });
+
+            // the API would refuse it: the publication button says why
+            it('should not publish without a resource title', () => {
+                const saga = handleRecomputePublication();
+                saga.next();
+                saga.next(true);
+                saga.next(true);
+                expect(saga.next(false).done).toBe(true);
             });
         });
     });
@@ -93,22 +106,28 @@ describe('publication saga', () => {
             );
         });
 
-        it('should end if no fields returned', () => {
+        it('should put an empty preview and end if no fields returned', () => {
             const it = handleComputePublicationPreview();
             expect(it.next().value).toEqual(select(fromFields.getFields));
             expect(it.next([]).value).toEqual(
                 select(fromParsing.getExcerptLines),
             );
-            expect(it.next(lines).done).toBe(true);
+            expect(it.next(lines).value).toEqual(
+                put(computePublicationPreviewSuccess([])),
+            );
+            expect(it.next().done).toBe(true);
         });
 
-        it('should end if no lines returned', () => {
+        it('should put an empty preview and end if no lines returned', () => {
             const it = handleComputePublicationPreview();
             expect(it.next().value).toEqual(select(fromFields.getFields));
             expect(it.next(fields).value).toEqual(
                 select(fromParsing.getExcerptLines),
             );
-            expect(it.next([]).done).toBe(true);
+            expect(it.next([]).value).toEqual(
+                put(computePublicationPreviewSuccess([])),
+            );
+            expect(it.next().done).toBe(true);
         });
     });
 });

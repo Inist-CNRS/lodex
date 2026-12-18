@@ -1,3 +1,5 @@
+import deburr from 'lodash/deburr';
+
 export const DEFAULT_TENANT = 'default';
 export const ROOT_ROLE = 'root';
 export const ADMIN_ROLE = 'admin';
@@ -12,6 +14,15 @@ export const getTenantMaxSize = (dbName: string) =>
 
 export const checkForbiddenNames = (value: any) =>
     INVALID_NAMES.includes(value);
+
+// Replaces any accented and special char with the base letter or a dash
+// https://stackoverflow.com/questions/36557202/replacing-special-characters-with-dashes
+export const cleanUpTenantName = (name: string, dbName: string) =>
+    deburr(name)
+        .replace(/[\s_\W]+/g, '-')
+        .replace(/^-/, '')
+        .substring(0, getTenantMaxSize(dbName))
+        .toLowerCase();
 
 export const forbiddenNamesMessage = INVALID_NAMES.filter((name) => !!name)
     .map((name, index, list) =>

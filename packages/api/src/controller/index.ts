@@ -10,12 +10,19 @@ import customPage from './customPage';
 import embedded from './embedded';
 import front from './front';
 import rootAdmin from './rootAdmin';
+import startInstance, { requireActivation } from './startInstance';
 import webhook from './webhook';
+import auth from './auth';
+import authMiddleware from '../services/authMiddleware';
 
 import fs from 'fs';
 import { cloneDeep } from 'lodash';
 import configTenantDefault from '../../../../configTenant.json';
-import { DEFAULT_TENANT } from '@lodex/common';
+import {
+    AI_SEARCH_MENU_ROLE,
+    DEFAULT_TENANT,
+    isAiSearchAvailable,
+} from '@lodex/common';
 import repositoryMiddleware, {
     mongoRootAdminClient,
 } from '../services/repositoryMiddleware';
@@ -38,6 +45,22 @@ if (simulatedLatency) {
 
 app.use(mongoRootAdminClient);
 app.use(mount('/rootAdmin', rootAdmin));
+app.use(mount('/startInstance', startInstance));
+// /auth n'existe que si l'authentification fédérée est activée : sinon le
+// callback installerait un cookie que rien n'a vérifié
+if (config.get('forwardAuth.enabled') === true) {
+    // before the 404 middleware: the cookie given to the callback may contain "404"
+    app.use(mount('/auth', auth));
+}
+// the page of the creation form needs the same session as /startInstance,
+// and like the API it answers 404 directly when the feature is disabled:
+// no point sending the visitor to the Shibboleth login first
+// (koa-route takes a single middleware, hence the manual composition)
+app.use(
+    route.get('/instances/start', async (ctx: any, next: any) => {
+        await requireActivation(ctx, () => authMiddleware(ctx, next));
+    }),
+);
 
 // #######################
 // # 404 error middleware
@@ -86,7 +109,7 @@ app.use(async (ctx: any, next: any) => {
 // # CURRENT CONFIG MIDDLEWARE
 // ###########################
 app.use(repositoryMiddleware);
-const configTenantInstanceMiddleware = async (ctx: any, next: any) => {
+export const configTenantInstanceMiddleware = async (ctx: any, next: any) => {
     const configTenant = await ctx.configTenantCollection.findLast();
 
     ctx.configTenant = merge(
@@ -94,19 +117,22 @@ const configTenantInstanceMiddleware = async (ctx: any, next: any) => {
         configTenant || {},
     );
 
-    ctx.configTenant.leftMenu = []
+    const menu = []
         .concat(configTenant?.front?.menu)
         .filter(Boolean)
+        .filter(
+            (item: any) =>
+                isAiSearchAvailable(ctx.configTenant.aiSearch) ||
+                item.role !== AI_SEARCH_MENU_ROLE,
+        );
+
+    ctx.configTenant.leftMenu = menu
         .filter((item: any) => item.position)
         .filter(({ position }: any) => position === 'left');
-    ctx.configTenant.rightMenu = []
-        .concat(configTenant?.front?.menu)
-        .filter(Boolean)
+    ctx.configTenant.rightMenu = menu
         .filter((item: any) => item.position)
         .filter(({ position }: any) => position === 'right');
-    ctx.configTenant.advancedMenu = []
-        .concat(configTenant?.front?.menu)
-        .filter(Boolean)
+    ctx.configTenant.advancedMenu = menu
         .filter((item: any) => item.position)
         .filter(
             ({ position }: any) =>

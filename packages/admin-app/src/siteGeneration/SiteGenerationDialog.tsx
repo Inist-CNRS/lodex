@@ -1,17 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
 import { useQueryClient } from '@tanstack/react-query';
-import { useHistory } from 'react-router-dom';
-import {
-    Box,
-    Button,
-    CircularProgress,
-    Dialog,
-    DialogActions,
-    DialogContent,
-} from '@mui/material';
+import { Redirect, useRouteMatch } from 'react-router-dom';
+import { Dialog } from '@mui/material';
 import { isSiteGenerationActive, toast } from '@lodex/common';
-import { ConfirmPopup } from '@lodex/frontend-common/components/ConfirmPopup';
 import { loadField } from '@lodex/frontend-common/fields/reducer';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { loadEnrichments } from '../enrichment';
@@ -19,46 +11,29 @@ import { loadParsingResult } from '../parsing';
 import { loadPrecomputed } from '../precomputed';
 import { loadPublication } from '../publication';
 import { loadSubresources } from '../subresource';
-import { getErrorDetail } from '../commons/getErrorDetail';
-import { getDisplayedSteps } from './displayedSteps';
-import { SiteGenerationHeader } from './SiteGenerationHeader';
-import { SiteGenerationSteps } from './SiteGenerationSteps';
-import { useSiteGeneration, useSiteGenerationPush } from './useSiteGeneration';
 import { SITE_MODEL_QUERY_KEY } from '../upload/useSiteModel';
 import { GENERATION_DIALOG_PAPER_PROPS } from '../siteWizard/wizardDialogPaper';
+import { SITE_WIZARD_PATH } from '../siteWizard/paths';
+import { forgetWizardChoices } from '../siteWizard/wizardMemory';
+import { SiteGenerationContent } from './SiteGenerationContent';
+import { useGenerationDisplay } from './useGenerationDisplay';
+import { useSiteGeneration, useSiteGenerationPush } from './useSiteGeneration';
 
-const SUPPORT_EMAIL = 'support-lodex@listes.istex.fr';
-
-// turns the support email of a translated text into a mailto link
-const WithEmailLink = ({ text }: { text: string }) => {
-    const [before, ...rest] = text.split(SUPPORT_EMAIL);
-    return (
-        <>
-            {before}
-            <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
-            {rest.join(SUPPORT_EMAIL)}
-        </>
-    );
-};
-
+// Mounted once in the app: the end of any generation reloads the admin, a
+// generation of the wizard is followed on its page, a data add in a popup.
 export const SiteGenerationDialog = () => {
     const { translate } = useTranslate();
     const dispatch = useDispatch();
-    const history = useHistory();
     const queryClient = useQueryClient();
-    const { generation, relaunch, stop, isActing, isStopping } =
-        useSiteGeneration();
-    const importProgress = useSiteGenerationPush();
-    const [isStopConfirmOpen, setIsStopConfirmOpen] = useState(false);
-    const previousStatus = useRef(generation?.status);
-
+    const { generation } = useSiteGeneration();
+    // a generation started from anywhere shows without waiting for a poll
+    useSiteGenerationPush();
+    const wizard = useGenerationDisplay('wizard');
+    const dataAdd = useGenerationDisplay('addData');
+    const isWizardPage = !!useRouteMatch(SITE_WIZARD_PATH);
     const status = generation?.status;
-    const isOpen = isSiteGenerationActive(status);
-    useEffect(() => {
-        if (!isOpen) {
-            setIsStopConfirmOpen(false);
-        }
-    }, [isOpen]);
+    const previousStatus = useRef(status);
+
     useEffect(() => {
         const previous = previousStatus.current;
         previousStatus.current = status;
@@ -78,6 +53,11 @@ export const SiteGenerationDialog = () => {
         queryClient.resetQueries({ queryKey: ['get-config-tenant'] });
         // the wizard writes the memory of the site model
         queryClient.resetQueries({ queryKey: SITE_MODEL_QUERY_KEY });
+        // the data were imported: nothing to send again. A stopped one keeps
+        // them: a relaunched data import stops it, the wizard takes over.
+        if (status === 'done') {
+            forgetWizardChoices();
+        }
         if (status === 'done' && generation?.themeNotFound) {
             toast(
                 translate('site_wizard_theme_not_found', {
@@ -88,60 +68,13 @@ export const SiteGenerationDialog = () => {
         }
     }, [status, generation?.themeNotFound, dispatch, translate, queryClient]);
 
-    if (!generation || !isOpen) {
-        return null;
+    if (wizard.isOpen && !isWizardPage) {
+        return <Redirect to={SITE_WIZARD_PATH} />;
     }
 
-    const steps = getDisplayedSteps(generation);
-    const isGenerationStopping = status === 'stopping';
-    // only the publication failed: nothing for the support
-    const hasPublicationError = generation.publication?.state === 'error';
-    const hasStepError = status === 'error' && !hasPublicationError;
-    const stopDescription =
-        status === 'publishing'
-            ? 'site_generation_stop_publication_description'
-            : hasPublicationError
-              ? 'site_generation_stop_failed_publication_description'
-              : 'site_generation_stop_description';
-
-    const run = async (action: () => Promise<void>) => {
-        try {
-            await action();
-            return true;
-        } catch (error) {
-            toast(
-                translate('site_generation_action_error', {
-                    // the API answers with a translation key (e.g. a 409)
-                    error: translate(getErrorDetail(error)),
-                }),
-                { type: 'error' },
-            );
-            return false;
-        }
-    };
-
-    const handleRetry = async () => {
-        // a failed data import of the wizard leaves the instance empty: the
-        // wizard opens again, on the data screen, to send the data anew. A
-        // failed data add keeps the dataset: back to the data add page
-        const isDataRetry = generation.phase === 'data';
-        const retryTarget =
-            generation.kind === 'addData'
-                ? { pathname: '/data/add' }
-                : {
-                      pathname: '/data/existing',
-                      state: { reopenSiteWizard: true },
-                  };
-        const isRelaunched = await run(relaunch);
-        if (isRelaunched && isDataRetry) {
-            history.push(retryTarget.pathname, retryTarget.state);
-        }
-    };
-
-    const handleStop = async () => {
-        await run(stop);
-        setIsStopConfirmOpen(false);
-    };
+    if (!dataAdd.generation || !(dataAdd.isOpen || dataAdd.isSuccess)) {
+        return null;
+    }
 
     return (
         <Dialog
@@ -155,79 +88,13 @@ export const SiteGenerationDialog = () => {
             transitionDuration={{ enter: 0 }}
             PaperProps={GENERATION_DIALOG_PAPER_PROPS}
         >
-            <SiteGenerationHeader />
-            {/* room for the halo of the running step, which the content clips */}
-            <DialogContent sx={{ px: 1.5, mx: -1.5 }}>
-                <SiteGenerationSteps
-                    steps={steps}
-                    view={generation}
-                    importProgress={importProgress}
-                    onRetry={handleRetry}
-                    retryDisabled={isActing || isGenerationStopping}
-                />
-                {isGenerationStopping && (
-                    <Box
-                        role="status"
-                        sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 1,
-                            mt: 3,
-                        }}
-                    >
-                        <CircularProgress size={20} />
-                        {translate('site_generation_stopping')}
-                    </Box>
-                )}
-            </DialogContent>
-            <DialogActions sx={{ px: 0, pb: 0 }}>
-                <Button
-                    color="inherit"
-                    onClick={() => setIsStopConfirmOpen(true)}
-                    disabled={isActing || isGenerationStopping}
-                >
-                    {translate('site_generation_stop')}
-                </Button>
-            </DialogActions>
-            <ConfirmPopup
-                isOpen={isStopConfirmOpen}
-                title={translate('site_generation_stop_title')}
-                description={
-                    <>
-                        {translate(stopDescription)}
-                        {hasStepError && (
-                            <>
-                                {' '}
-                                <WithEmailLink
-                                    text={translate(
-                                        'site_generation_stop_support',
-                                        { email: SUPPORT_EMAIL },
-                                    )}
-                                />
-                            </>
-                        )}
-                        {isStopping && (
-                            <Box
-                                role="status"
-                                sx={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: 1,
-                                    mt: 2,
-                                }}
-                            >
-                                <CircularProgress size={20} />
-                                {translate('site_generation_stopping')}
-                            </Box>
-                        )}
-                    </>
-                }
-                cancelLabel={translate('cancel')}
-                confirmLabel={translate('confirm')}
-                isLoading={isActing}
-                // the backdrop must not hide the popup while it stops
-                onCancel={() => !isStopping && setIsStopConfirmOpen(false)}
-                onConfirm={handleStop}
+            <SiteGenerationContent
+                generation={dataAdd.generation}
+                // a data add closes at once once done, unless its AI search
+                // failed
+                isSuccess={dataAdd.isSuccess}
+                onSuccessClose={dataAdd.closeSuccess}
+                onHold={dataAdd.hold}
             />
         </Dialog>
     );

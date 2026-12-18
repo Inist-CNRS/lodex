@@ -1,15 +1,33 @@
-import { useState } from 'react';
 import compose from 'recompose/compose';
 import { connect } from 'react-redux';
-import { Button } from '@mui/material';
 import memoize from 'lodash/memoize';
 
 import LodexResource from '../../utils/components/LodexResource';
 import injectData from '../../injectData';
 import stylesToClassname from '../../../utils/stylesToClassName';
-import { useTranslate } from '../../../i18n/I18NContext';
+import {
+    MinSimilaritySentence,
+    SimilarityDegree,
+} from '../resources-common/SimilarityParts';
+import { ResourcesLoadMore } from '../resources-common/ResourcesLoadMore';
+import { ResourceCards } from '../resources-common/ResourceCards';
+import {
+    hasSimilarity,
+    useResourcesPagination,
+} from '../resources-common/useResourcesPagination';
+import { GRID_DEFAULT_LINES, toItemsPerRow } from './ResourcesGridAdmin';
+import { toLines, type Lines } from '../../utils/lines';
+import { getDisplayedInfo } from '../resources-common/displayedInfo';
+import { isKnownResourcesSource } from '../resources-common/similarity';
+import { ResourcesExportMenu } from '../resources-common/ResourcesExportMenu';
+import type {
+    LoadMoreMode,
+    Resource,
+    ResourcesField,
+    SourceResource,
+} from '../resources-common/types';
 
-const createStyles = memoize((spaceWidth) =>
+const createStyles = memoize((itemsPerRow: number) =>
     stylesToClassname(
         {
             list: {
@@ -28,11 +46,12 @@ const createStyles = memoize((spaceWidth) =>
                 background: 'white',
                 boxShadow: '0 2px 1px rgba(170, 170, 170, 0.25)',
                 '@media all and (min-width: 40em)': {
-                    width: '50%',
+                    width: itemsPerRow === 1 ? '100%' : '50%',
                     margin: '0',
                 },
                 '@media all and (min-width: 60em)': {
-                    width: `${spaceWidth}`,
+                    // minus the 1% margin on each side
+                    width: `calc(${100 / itemsPerRow}% - 2%)`,
                     margin: '1%',
                 },
             },
@@ -49,50 +68,80 @@ const createStyles = memoize((spaceWidth) =>
 );
 
 interface ResourcesGridViewProps {
-    field: unknown;
-    data: object[];
-    total: number;
+    field?: ResourcesField;
+    resource?: SourceResource;
+    data: Resource[];
+    total?: number;
+    isLoading?: boolean;
+    loadMoreMode?: LoadMoreMode;
     pageSize: number;
-    titleSize: number;
-    summarySize: number;
+    lines?: Lines;
     openInNewTab: boolean;
-    spaceWidth: string;
+    itemsPerRow?: number;
+    spaceWidth?: string;
     filterFormatData(...args: unknown[]): unknown;
     allowToLoadMore: boolean;
+    params?: { minSimilarity?: number; maxResources?: number };
+    showMinSimilarity?: boolean;
+    useSearchSyndication?: boolean;
 }
 
-const ResourcesGridView = ({
-    field: _field,
+export const ResourcesGridView = ({
+    field,
+    resource,
     data,
     total,
-    pageSize,
-    titleSize,
-    summarySize,
+    isLoading,
+    loadMoreMode,
+    pageSize: pageSizeArg,
+    lines: linesArg,
     openInNewTab,
+    itemsPerRow,
     spaceWidth,
     filterFormatData,
     allowToLoadMore,
+    params,
+    showMinSimilarity,
+    useSearchSyndication,
 }: ResourcesGridViewProps) => {
-    const { translate } = useTranslate();
-    const [more, setMore] = useState(pageSize);
+    const isKnownSource = isKnownResourcesSource(field?.transformers);
+    const list = useResourcesPagination({
+        data,
+        total,
+        pageSize: pageSizeArg,
+        allowToLoadMore,
+        maxResources: params?.maxResources,
+        filterFormatData,
+        isLoading,
+    });
+    const gridPerRow = toItemsPerRow({ itemsPerRow, spaceWidth });
+    const lines = toLines(linesArg, GRID_DEFAULT_LINES);
 
-    const handleMore = () => {
-        const newMore = more + pageSize;
-        setMore(newMore);
-        filterFormatData({ maxSize: newMore });
-    };
-
-    const styles = createStyles(spaceWidth);
-    const filteredData = allowToLoadMore ? data.slice(0, more) : data;
-
-    return (
-        <div>
-            {/*
-            // @ts-expect-error TS2322 */}
+    const renderList = (items: Resource[], inPanel: boolean) => {
+        if (inPanel) {
+            // the cards of the charts side panel: the themes style the grid
+            // cards for a grid, not for a narrow list
+            return (
+                <ResourceCards
+                    items={items}
+                    inPanel
+                    classPrefix="resources-grid"
+                    openInNewTab={openInNewTab}
+                    useSearchSyndication={useSearchSyndication}
+                    isKnownSource={isKnownSource}
+                    lines={lines}
+                />
+            );
+        }
+        const styles = createStyles(gridPerRow);
+        return (
+            // @ts-expect-error TS2322
             <ul className={styles.list}>
-                {filteredData.map((entry, index) => (
+                {items.map((entry, index) => (
                     <li
                         key={`${index}-resources-grid`}
+                        // stable hook for themes: the generated class names change with the width
+                        data-items-per-row={gridPerRow}
                         // @ts-expect-error TS2322
                         className={styles.item}
                     >
@@ -100,44 +149,71 @@ const ResourcesGridView = ({
                         // @ts-expect-error TS2322 */}
                         <div className={styles.content}>
                             <LodexResource
-                                {...entry}
-                                titleSize={titleSize}
-                                summarySize={summarySize}
+                                id={entry.id}
+                                url={entry.url}
+                                {...getDisplayedInfo(entry, {
+                                    useSearchSyndication,
+                                    isKnownSource,
+                                })}
+                                lines={lines}
                                 openInNewTab={openInNewTab}
+                                footer={
+                                    hasSimilarity(entry) ? (
+                                        <SimilarityDegree
+                                            classPrefix="resources-grid"
+                                            similarity={entry.similarity}
+                                        />
+                                    ) : undefined
+                                }
                             />
                         </div>
                     </li>
                 ))}
             </ul>
-            {allowToLoadMore && more < total && (
-                // @ts-expect-error TS2322
-                <div className={styles.button}>
-                    <Button
-                        variant="contained"
-                        onClick={handleMore}
-                        startIcon={null}
-                    >
-                        {translate('see_more_result')}
-                    </Button>
-                </div>
-            )}
+        );
+    };
+
+    return (
+        <div>
+            <ResourcesExportMenu
+                field={field}
+                resource={resource}
+                data={list.data}
+                total={list.total}
+                allowToLoadMore={allowToLoadMore}
+                maxResources={params?.maxResources}
+            />
+            <MinSimilaritySentence
+                classPrefix="resources-grid"
+                isSimilarityMode={list.isSimilarityMode}
+                show={showMinSimilarity}
+                minSimilarity={params?.minSimilarity}
+            />
+            <ResourcesLoadMore
+                mode={loadMoreMode}
+                list={list}
+                classPrefix="resources-grid"
+                title={field?.label}
+                renderList={renderList}
+            />
         </div>
     );
 };
 
 // @ts-expect-error TS7006
-const mapStateToProps = (_, { formatData, spaceWidth }) => {
+const mapStateToProps = (_, { formatData }) => {
     if (!formatData || !formatData.items) {
         return {
             data: [],
             total: 0,
+            // no formatData: the routine is (re)loading
+            isLoading: !formatData,
         };
     }
 
     return {
         data: formatData.items,
         total: formatData.total,
-        spaceWidth,
     };
 };
 

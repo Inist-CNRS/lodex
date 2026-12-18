@@ -132,14 +132,14 @@ export const enrichmentAction = async (ctx: any, action: any, id: any) => {
     }
 
     if (action === 'launch') {
-        await queueEnrichment(ctx, id);
+        await queueEnrichment(ctx, id, { lifo: false });
         ctx.body = {
             status: 'pending',
         };
     }
 
     if (action === 'relaunch') {
-        await queueEnrichment(ctx, id, { relaunch: true });
+        await queueEnrichment(ctx, id, { relaunch: true, lifo: false });
         ctx.body = {
             status: 'pending',
         };
@@ -231,7 +231,7 @@ export const launchAllEnrichment = async (ctx: Koa.Context) => {
 };
 
 export const retryEnrichmentOnFailedRow = async (ctx: any, id: any) => {
-    await queueEnrichmentJob(ctx, id, RETRY_ENRICHER);
+    await queueEnrichmentJob(ctx, id, RETRY_ENRICHER, { lifo: false });
     ctx.body = {
         status: 'pending',
     };

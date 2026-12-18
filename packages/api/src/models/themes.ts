@@ -97,6 +97,13 @@ export const getAvailableThemes = () => {
             name: theme.name,
             description: theme.description,
             defaultVariables: theme.customTemplateVariables,
+            // the main colors of the theme, to preview it in the admin
+            palette: {
+                primary: theme.muiTheme.palette?.primary?.main,
+                secondary: theme.muiTheme.palette?.secondary?.main,
+                info: theme.muiTheme.palette?.info?.main,
+                background: theme.muiTheme.palette?.background?.default,
+            },
         });
     });
     return toReturn;

@@ -6,6 +6,7 @@ debug.enable(String(process.env.DEBUG));
 import app from './app';
 import { Server } from 'socket.io';
 import progress from './services/progress';
+import { getBaseUrl } from './services/baseUrl';
 import {
     addPublisherListener,
     removePublisherListener,
@@ -24,6 +25,7 @@ import {
     removeSiteGenerationListener,
 } from './services/siteGeneration/push';
 import getLogger from './services/logger';
+import { getAuthSecrets } from './services/authSecrets';
 import {
     mongoDatabasePrefix,
     mongoConnectionString,
@@ -50,11 +52,9 @@ function logAsciiBox(lines: string[]): string {
     ].join('\n');
 }
 
-if (!module.parent) {
+const start = () => {
     const port = Number(config.get('port'));
-    const baseURL = config.has('baseURL')
-        ? config.get('baseURL')
-        : `http://localhost:${port}`;
+    const baseURL = getBaseUrl();
     const httpServer = app.listen(port, () => {
         const logger = getLogger();
         logger.info(
@@ -110,4 +110,13 @@ if (!module.parent) {
             `[memory] rss=${toMB(rss)}MB heapUsed=${toMB(heapUsed)}MB heapTotal=${toMB(heapTotal)}MB external=${toMB(external)}MB sockets=${io.engine.clientsCount}`,
         );
     }, 60_000).unref();
+};
+
+if (!module.parent) {
+    // read once before listening: no request depends on that Mongo read, so a
+    // failing read cannot pass for a missing session and log the user out
+    getAuthSecrets().then(start, (error) => {
+        getLogger().error('Unable to load the JWT secrets', error);
+        process.exit(1);
+    });
 }

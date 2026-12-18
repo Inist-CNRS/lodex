@@ -1,5 +1,9 @@
 import groupBy from 'lodash/groupBy';
-import type { ModelLaunchStep, ModelLaunchStepType } from '@lodex/common';
+import {
+    compareLaunchSteps,
+    type ModelLaunchStepType,
+    type PlannedLaunchStep,
+} from '@lodex/common';
 import { DATASET_ID } from '../../models/dataSource';
 import type { Enrichment } from '../../models/enrichment';
 import type { PreComputation } from '../../models/precomputed';
@@ -7,7 +11,7 @@ import type { SiteGenerationStep } from '../../models/siteGeneration';
 import { orderEnrichmentsByDependencies } from '../orderEnrichmentsByDependencies';
 
 type BuildLaunchStepsParams = {
-    launchOrder?: ModelLaunchStep[];
+    launchOrder?: PlannedLaunchStep[];
     enrichments: Enrichment[];
     precomputeds: PreComputation[];
     columnsByDataSource: Record<string, string[]>;
@@ -63,12 +67,16 @@ export const buildLaunchSteps = (
             precomputeds.map((precomputed) => [precomputed.name, precomputed]),
         );
 
-        const steps = launchOrder.flatMap(({ name, type, position }) => {
+        const steps = launchOrder.flatMap(({ name, type, position, role }) => {
             const target =
                 type === 'precomputed'
                     ? precomputedsByName.get(name)
                     : enrichmentsByName.get(name);
-            return target ? [toStep(name, type, target._id, position)] : [];
+            if (!target) {
+                return [];
+            }
+            const step = toStep(name, type, target._id, position);
+            return [role ? { ...step, role } : step];
         });
 
         return sortSteps(steps);
@@ -104,11 +112,7 @@ export const buildLaunchSteps = (
 
 // Array.prototype.sort is stable: the original order is kept on ties
 const sortSteps = (steps: SiteGenerationStep[]) =>
-    [...steps].sort(
-        (a, b) =>
-            a.position - b.position ||
-            Number(b.type === 'precomputed') - Number(a.type === 'precomputed'),
-    );
+    [...steps].sort(compareLaunchSteps);
 
 export const countStepsByType = (
     steps: Pick<SiteGenerationStep, 'type'>[],

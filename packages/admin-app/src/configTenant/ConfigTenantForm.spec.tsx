@@ -95,8 +95,7 @@ describe('ConfigTenantForm', () => {
             'secret',
         );
 
-        expect(screen.getByLabelText('theme')).toBeInTheDocument();
-        expect(screen.getByLabelText('theme')).toHaveValue('default');
+        expect(screen.getByRole('radio', { name: /^System/ })).toBeChecked();
 
         expect(
             screen.getByLabelText('enrichment_batch_size'),
@@ -105,7 +104,11 @@ describe('ConfigTenantForm', () => {
 
         // Cannot test AceEditor presence nor its value
 
-        expect(screen.getByText('save')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'save' })).toBeDisabled();
+
+        await userEvent.click(screen.getByLabelText('enableAutoPublication'));
+        await userEvent.click(screen.getByLabelText('enableAutoPublication'));
+        expect(screen.getByRole('button', { name: 'save' })).toBeEnabled();
 
         await waitFor(() => {
             fireEvent.click(screen.getByText('save'));
@@ -113,6 +116,92 @@ describe('ConfigTenantForm', () => {
 
         expect(handleSave).toHaveBeenCalledTimes(1);
         expect(handleSave).toHaveBeenCalledWith(configTenant);
+    });
+    it('should disable save again once the changes are saved', async () => {
+        const handleSave = jest.fn();
+        const screen = render(
+            <TestConfigTenantFormView
+                initialConfig={configTenant}
+                availableThemes={availableThemes}
+                handleCancel={() => {}}
+                handleSave={handleSave}
+            />,
+        );
+
+        await userEvent.click(screen.getByLabelText('enableAutoPublication'));
+        expect(screen.getByRole('button', { name: 'save' })).toBeEnabled();
+
+        await userEvent.click(screen.getByRole('button', { name: 'save' }));
+
+        expect(handleSave).toHaveBeenCalledTimes(1);
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: 'save' })).toBeDisabled();
+        });
+
+        // the page then receives the saved config
+        screen.rerender(
+            <TestConfigTenantFormView
+                initialConfig={handleSave.mock.calls[0][0]}
+                availableThemes={availableThemes}
+                handleCancel={() => {}}
+                handleSave={handleSave}
+            />,
+        );
+        expect(screen.getByRole('button', { name: 'save' })).toBeDisabled();
+        expect(
+            screen.getByLabelText('enableAutoPublication'),
+        ).not.toBeChecked();
+    });
+    it('should keep save enabled when saving fails', async () => {
+        const handleSave = jest.fn().mockRejectedValue(new Error('boom'));
+        const screen = render(
+            <TestConfigTenantFormView
+                initialConfig={configTenant}
+                availableThemes={availableThemes}
+                handleCancel={() => {}}
+                handleSave={handleSave}
+            />,
+        );
+
+        await userEvent.click(screen.getByLabelText('enableAutoPublication'));
+        await userEvent.click(screen.getByRole('button', { name: 'save' }));
+
+        expect(handleSave).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('button', { name: 'save' })).toBeEnabled();
+    });
+    it('should save a config created before the antispam filter and the theme existed', async () => {
+        const handleSave = jest.fn();
+        const {
+            antispamFilter: _antispamFilter,
+            theme: _theme,
+            ...oldConfigTenant
+        } = configTenant;
+        const screen = render(
+            <TestConfigTenantFormView
+                initialConfig={oldConfigTenant}
+                availableThemes={availableThemes}
+                handleCancel={() => {}}
+                handleSave={handleSave}
+            />,
+        );
+
+        expect(screen.getByRole('radio', { name: /^System/ })).toBeChecked();
+        expect(screen.getByLabelText('antispam_filter')).not.toBeChecked();
+
+        await userEvent.click(screen.getByLabelText('enableAutoPublication'));
+        await userEvent.click(screen.getByRole('button', { name: 'save' }));
+
+        expect(handleSave).toHaveBeenCalledTimes(1);
+        expect(handleSave).toHaveBeenCalledWith({
+            ...oldConfigTenant,
+            enableAutoPublication: false,
+            theme: 'default',
+            antispamFilter: {
+                active: false,
+                recaptchaClientKey: null,
+                recaptchaSecretKey: null,
+            },
+        });
     });
     it('should update front theme when changing theme', async () => {
         const handleSave = jest.fn();
@@ -125,15 +214,10 @@ describe('ConfigTenantForm', () => {
             />,
         );
 
-        expect(screen.getByLabelText('theme')).toBeInTheDocument();
-        expect(screen.getByLabelText('theme')).toHaveValue('default');
+        expect(screen.getByRole('radio', { name: /^System/ })).toBeChecked();
 
-        await waitFor(() => {
-            fireEvent.change(screen.getByLabelText('theme'), {
-                target: { value: 'nougat' },
-            });
-        });
-        expect(screen.getByLabelText('theme')).toHaveValue('nougat');
+        await userEvent.click(screen.getByRole('radio', { name: /^Nougat/ }));
+        expect(screen.getByRole('radio', { name: /^Nougat/ })).toBeChecked();
 
         expect(screen.getByText('save')).toBeInTheDocument();
 
@@ -163,44 +247,29 @@ describe('ConfigTenantForm', () => {
                     handleSave={() => {}}
                 />,
             );
-        // the theme input is the hidden native input of the select
-        const themeSelect = (screen: ReturnType<typeof render>) =>
-            screen
-                .getByLabelText('theme')
-                .parentElement!.querySelector<HTMLElement>(
-                    '[role="combobox"]',
-                )!;
-        const openThemes = async (screen: ReturnType<typeof render>) => {
-            await userEvent.click(themeSelect(screen));
-            return within(screen.getByRole('listbox'));
-        };
+        const themeCard = (screen: ReturnType<typeof render>, name: RegExp) =>
+            screen.getByRole('radio', { name }).closest('label')!;
 
-        it('tags the recommended theme in the list', async () => {
-            const screen = renderWithRecommendedTheme('nougat');
-            const list = await openThemes(screen);
-            expect(
-                list.getByRole('option', { name: /Nougat/ }),
-            ).toHaveTextContent('site_wizard_theme_recommended');
-            expect(
-                list.getByRole('option', { name: /^System/ }),
-            ).not.toHaveTextContent('site_wizard_theme_recommended');
+        it('lists the themes as radio buttons in a group', () => {
+            const screen = renderWithRecommendedTheme();
+            const group = screen.getByRole('radiogroup', { name: 'theme' });
+            expect(within(group).getAllByRole('radio')).toHaveLength(2);
         });
 
-        it('does not tag the selected value', () => {
-            const screen = renderWithRecommendedTheme('default');
-            expect(themeSelect(screen)).toHaveTextContent(
-                'System - System theme',
+        it('tags the recommended theme', () => {
+            const screen = renderWithRecommendedTheme('nougat');
+            expect(themeCard(screen, /^Nougat/)).toHaveTextContent(
+                'site_wizard_theme_recommended',
             );
-            expect(themeSelect(screen)).not.toHaveTextContent(
+            expect(themeCard(screen, /^System/)).not.toHaveTextContent(
                 'site_wizard_theme_recommended',
             );
         });
 
-        it('tags no theme without recommendation', async () => {
+        it('tags no theme without recommendation', () => {
             const screen = renderWithRecommendedTheme();
-            const list = await openThemes(screen);
             expect(
-                list.queryByText('site_wizard_theme_recommended'),
+                screen.queryByText('site_wizard_theme_recommended'),
             ).not.toBeInTheDocument();
         });
     });
@@ -384,7 +453,8 @@ describe('ConfigTenantForm', () => {
         ).toBeInTheDocument();
         expect(screen.getByLabelText('recaptcha_secret_key')).toHaveValue('');
 
-        expect(screen.getByText('save')).toBeInTheDocument();
+        await userEvent.click(screen.getByLabelText('enableAutoPublication'));
+        await userEvent.click(screen.getByLabelText('enableAutoPublication'));
 
         await waitFor(() => {
             fireEvent.click(screen.getByText('save'));
@@ -479,12 +549,8 @@ describe('ConfigTenantForm', () => {
             screen.getAllByLabelText('notification_email').at(0)!,
         ).toHaveValue('admin@inist.fr');
 
-        await waitFor(() => {
-            fireEvent.change(screen.getByLabelText('theme'), {
-                target: { value: 'nougat' },
-            });
-        });
-        expect(screen.getByLabelText('theme')).toHaveValue('nougat');
+        await userEvent.click(screen.getByRole('radio', { name: /^Nougat/ }));
+        expect(screen.getByRole('radio', { name: /^Nougat/ })).toBeChecked();
         await waitFor(() => {
             fireEvent.change(screen.getByLabelText('enrichment_batch_size'), {
                 target: { value: '20' },

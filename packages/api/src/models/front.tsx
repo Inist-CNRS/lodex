@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { version } from '../../../../package.json';
 import rootTheme from '../../../../src/app/custom/themes/rootTheme';
-import { getSiteTitleKey } from './siteTitleKey';
+import { getSiteTitle } from './siteTitle';
 import { getTheme } from './themes';
 import { REPO_ROOT } from '../paths';
 
@@ -123,22 +123,6 @@ const renderTemplate = (file, data) => {
  * @property {string?} istexApi
  * @property {object?} customTemplateVariables
  */
-
-/**
- * Site title set by the admin in the theme configuration.
- * The theme's own default is ignored: it is a placeholder ("Titre a modifier...").
- * Legacy ISTEX configurations store it as `title`.
- */
-export const getSiteTitle = (
-    themeVariables: Record<string, unknown> = {},
-    tenantVariables: Record<string, unknown> = {},
-): string | null => {
-    const value = tenantVariables[getSiteTitleKey(tenantVariables)];
-    if (typeof value !== 'string' || value === themeVariables.siteTitle) {
-        return null;
-    }
-    return value.trim() || null;
-};
 
 /**
  * Use the site title as the page <title>, and expose it to the public app

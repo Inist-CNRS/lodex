@@ -1,21 +1,34 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { Box, Button, Typography } from '@mui/material';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import {
+    Box,
+    Button,
+    CircularProgress,
+    LinearProgress,
+    Typography,
+} from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import CheckIcon from '@mui/icons-material/Check';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import {
+    getModelLaunchStepLabelKey,
     getModelNameKey,
     type ModelLaunchStepType,
     ProgressStatus,
-    type SiteGenerationCounter,
     type SiteGenerationStepState,
     type SiteGenerationView,
 } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { ErrorWithDetail } from '@lodex/frontend-common/components/ErrorWithDetail';
 import { hasTranslation } from '../siteWizard/hasTranslation';
-import type { DisplayedStep } from './displayedSteps';
-import type { ImportProgress } from './useSiteGeneration';
+import {
+    getLaunchGroups,
+    type DisplayedStep,
+    type LaunchGroup,
+    type RankedLaunchStep,
+} from './displayedSteps';
+import type { ImportProgress, JobProgress } from './useSiteGeneration';
 
 type Translate = ReturnType<typeof useTranslate>['translate'];
 
@@ -24,7 +37,7 @@ const ICON_SIZE = 24;
 const StepIcon = ({ state }: { state: SiteGenerationStepState }) => {
     switch (state) {
         case 'done':
-            return <CheckCircleIcon color="primary" aria-label={state} />;
+            return <CheckCircleIcon color="primary" />;
         case 'running':
             // a halo spreads from the circle while the step runs
             return (
@@ -51,18 +64,14 @@ const StepIcon = ({ state }: { state: SiteGenerationStepState }) => {
                         },
                     }}
                 >
-                    <RadioButtonUncheckedIcon
-                        color="primary"
-                        aria-label={state}
-                    />
+                    <RadioButtonUncheckedIcon color="primary" />
                 </Box>
             );
         case 'error':
-            return <CancelIcon color="warning" aria-label={state} />;
+            return <CancelIcon color="warning" />;
         default:
             return (
                 <Box
-                    aria-label={state}
                     sx={{
                         width: ICON_SIZE,
                         height: ICON_SIZE,
@@ -85,6 +94,61 @@ const StepIcon = ({ state }: { state: SiteGenerationStepState }) => {
     }
 };
 
+const CARD_ICON_SIZE = 28;
+
+// the icon of a step in the cards of the wizard page
+const CardStepIcon = ({
+    state,
+    index,
+}: {
+    state: SiteGenerationStepState;
+    index: number;
+}) => {
+    switch (state) {
+        case 'done':
+            return (
+                <Box
+                    sx={{
+                        width: CARD_ICON_SIZE,
+                        height: CARD_ICON_SIZE,
+                        borderRadius: '50%',
+                        bgcolor: 'primary.main',
+                        color: 'primary.contrastText',
+                        display: 'grid',
+                        placeItems: 'center',
+                    }}
+                >
+                    <CheckIcon sx={{ fontSize: 16 }} />
+                </Box>
+            );
+        case 'running':
+            return <CircularProgress size={CARD_ICON_SIZE} thickness={5} />;
+        case 'error':
+            return (
+                <CancelIcon color="warning" sx={{ fontSize: CARD_ICON_SIZE }} />
+            );
+        default:
+            return (
+                <Box
+                    sx={{
+                        width: CARD_ICON_SIZE,
+                        height: CARD_ICON_SIZE,
+                        boxSizing: 'border-box',
+                        borderRadius: '50%',
+                        border: '1px solid rgba(0,0,0,0.23)',
+                        color: 'text.secondary',
+                        opacity: 0.75,
+                        fontSize: 13,
+                        display: 'grid',
+                        placeItems: 'center',
+                    }}
+                >
+                    {index + 1}
+                </Box>
+            );
+    }
+};
+
 // the short name of the catalog model when it has one, its id otherwise
 const getModelName = (translate: Translate, modelId?: string) => {
     if (!modelId) {
@@ -92,6 +156,37 @@ const getModelName = (translate: Translate, modelId?: string) => {
     }
     const nameKey = getModelNameKey(modelId);
     return hasTranslation(nameKey) ? translate(nameKey) : modelId;
+};
+
+// the label of a launch step for its model when it has one, its rank among
+// the steps of its type otherwise
+const getStepLabel = (
+    translate: Translate,
+    modelId: string | undefined,
+    step: RankedLaunchStep,
+) => {
+    if (step.role === 'aiSearch') {
+        return translate('site_generation_step_ai_search');
+    }
+    const labelKey =
+        modelId && getModelLaunchStepLabelKey(modelId, step.type, step.name);
+    return labelKey && hasTranslation(labelKey)
+        ? translate(labelKey)
+        : translate(`site_generation_step_fallback_${step.type}`, {
+              rank: step.rank,
+          });
+};
+
+// the label of a launch step, with its name to find it in the model
+const getStepFullLabel = (
+    translate: Translate,
+    modelId: string | undefined,
+    step: RankedLaunchStep,
+) => `${getStepLabel(translate, modelId, step)} (${step.name})`;
+
+const ERROR_KEYS: Record<ModelLaunchStepType, string> = {
+    enrichment: 'site_generation_enrichments_error',
+    precomputed: 'site_generation_precomputed_error',
 };
 
 const getSettingsDescriptionKey = (
@@ -167,38 +262,85 @@ const LaunchRunning = ({ names }: { names: string[] }) => {
     );
 };
 
-const LaunchCounter = ({
-    counter,
-    countKey,
-    errorKey,
-    running,
+// the job types of the app bar progress, by launch step type
+const JOB_TYPES: Record<ModelLaunchStepType, string> = {
+    enrichment: 'enricher',
+    precomputed: 'precomputer',
+};
+
+// the progress of the running job, in the block it belongs to: rows (or
+// documents) done out of the total, a percentage for a precomputation
+const JobProgressBar = ({ job }: { job: JobProgress }) => {
+    const { translate, locale } = useTranslate();
+    const value = job.target
+        ? Math.min(100, (100 * job.progress) / job.target)
+        : undefined;
+    return (
+        <Box
+            sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.5,
+                mt: 0.75,
+                maxWidth: 420,
+            }}
+        >
+            <LinearProgress
+                variant={value === undefined ? 'indeterminate' : 'determinate'}
+                value={value}
+                aria-label={translate(job.status)}
+                sx={{ flex: 1, height: 6, borderRadius: 3 }}
+            />
+            {job.target ? (
+                <Typography
+                    component="span"
+                    fontSize={12}
+                    color="text.secondary"
+                    sx={{ fontVariantNumeric: 'tabular-nums' }}
+                >
+                    {job.type === 'precomputer'
+                        ? `${Math.floor(value!)} %`
+                        : `${job.progress.toLocaleString(locale)} / ${job.target.toLocaleString(locale)}`}
+                </Typography>
+            ) : null}
+        </Box>
+    );
+};
+
+// a line of the launch: its count, its steps in error, and those running now
+const LaunchLine = ({
+    count,
+    error,
+    type,
+    running = [],
+    job,
 }: {
-    counter: SiteGenerationCounter;
-    countKey: string;
-    errorKey: string;
-    // the names of its steps running now
-    running: string[];
+    count: string;
+    error: number;
+    type: ModelLaunchStepType;
+    // the labels of its steps running now
+    running?: string[];
+    // the progress of its step running now
+    job?: JobProgress | null;
 }) => {
     const { translate } = useTranslate();
-    if (counter.total === 0) {
-        return null;
-    }
     return (
         <li>
-            {translate(countKey, {
-                smart_count: counter.total,
-                done: counter.done,
-                total: counter.total,
-            })}
-            {counter.error > 0 && (
-                <>
-                    {' - '}
-                    <Box component="span" sx={{ color: 'warning.main' }}>
-                        {translate(errorKey, { smart_count: counter.error })}
-                    </Box>
-                </>
-            )}
+            <span>
+                {count}
+                {error > 0 && (
+                    <>
+                        {' - '}
+                        <Box component="span" sx={{ color: 'warning.main' }}>
+                            {translate(ERROR_KEYS[type], {
+                                smart_count: error,
+                            })}
+                        </Box>
+                    </>
+                )}
+            </span>
             <LaunchRunning names={running} />
+            {job && <JobProgressBar job={job} />}
         </li>
     );
 };
@@ -238,8 +380,11 @@ type StepContent = { title: string; description?: ReactNode };
 const useStepContent = (
     step: DisplayedStep,
     view: SiteGenerationView | undefined,
+    // the groups of the launch step, empty for the other steps
+    launchGroups: LaunchGroup[],
     uploadProgress: number | null | undefined,
     importProgress: ImportProgress | null | undefined,
+    jobProgress: JobProgress | null | undefined,
 ): StepContent => {
     const { translate, locale } = useTranslate();
     const importedLines = (lines: number) =>
@@ -254,17 +399,21 @@ const useStepContent = (
             count: lines.toLocaleString(locale),
         });
     const isRunning = step.state === 'running';
-    const getRunningNames = (type: ModelLaunchStepType) =>
-        isRunning && view
-            ? view.steps
+    // a tenant runs one job at a time: the one of the given type is this one
+    const getJob = (type: string) =>
+        isRunning && jobProgress?.type === type ? jobProgress : null;
+    const getRunningLabels = (group: LaunchGroup) =>
+        isRunning
+            ? group.steps
                   .filter(
                       (launchStep) =>
-                          launchStep.type === type &&
                           launchStep.state === 'running' &&
                           // shown with its attempt
                           !launchStep.retry,
                   )
-                  .map(({ name }) => name)
+                  .map((launchStep) =>
+                      getStepLabel(translate, view?.modelId, launchStep),
+                  )
             : [];
     switch (step.key) {
         case 'data':
@@ -305,41 +454,75 @@ const useStepContent = (
         case 'launch':
             return {
                 title: translate('site_generation_step_launch'),
-                description: view?.launch &&
-                    view.launch.enrichment.total +
-                        view.launch.precomputed.total >
-                        0 && (
-                        <>
-                            {translate('site_generation_launch_intro')}
-                            <Box component="ul" sx={{ m: 0, pl: 3 }}>
-                                <LaunchCounter
-                                    counter={view.launch.enrichment}
-                                    countKey="site_generation_enrichments"
-                                    errorKey="site_generation_enrichments_error"
-                                    running={getRunningNames('enrichment')}
-                                />
-                                <LaunchCounter
-                                    counter={view.launch.precomputed}
-                                    countKey="site_generation_precomputed"
-                                    errorKey="site_generation_precomputed_error"
-                                    running={getRunningNames('precomputed')}
-                                />
-                                {view.steps.map(
-                                    (launchStep) =>
-                                        launchStep.retry && (
+                description: launchGroups.length > 0 && (
+                    <>
+                        {translate('site_generation_launch_intro')}
+                        <Box component="ul" sx={{ m: 0, pl: 3 }}>
+                            {launchGroups.map((group, index) => (
+                                <Fragment
+                                    key={`${group.type}-${group.steps[0].rank}`}
+                                >
+                                    <LaunchLine
+                                        count={translate(
+                                            `site_generation_launch_group_${group.type}`,
+                                            {
+                                                smart_count: group.total,
+                                                // the steps launched, so that
+                                                // the count never goes back
+                                                current:
+                                                    group.done +
+                                                    group.running +
+                                                    group.error,
+                                                total: group.total,
+                                            },
+                                        )}
+                                        error={group.error}
+                                        type={group.type}
+                                        running={getRunningLabels(group)}
+                                        job={
+                                            // one job of a type runs at a
+                                            // time: two groups of that type
+                                            // with a step running (queued
+                                            // ones included) show it once
+                                            index ===
+                                            launchGroups.findIndex(
+                                                ({ type, running }) =>
+                                                    type === group.type &&
+                                                    running > 0,
+                                            )
+                                                ? getJob(JOB_TYPES[group.type])
+                                                : null
+                                        }
+                                    />
+                                    {/* under the line of its group */}
+                                    {group.steps
+                                        .filter(
+                                            (launchStep) => launchStep.retry,
+                                        )
+                                        .map((launchStep) => (
                                             <LaunchRetry
-                                                key={`${launchStep.type}-${launchStep.name}`}
-                                                name={launchStep.name}
-                                                retry={launchStep.retry}
+                                                key={`${launchStep.type}-${launchStep.rank}`}
+                                                name={getStepFullLabel(
+                                                    translate,
+                                                    view?.modelId,
+                                                    launchStep,
+                                                )}
+                                                retry={launchStep.retry!}
                                             />
-                                        ),
-                                )}
-                            </Box>
-                        </>
-                    ),
+                                        ))}
+                                </Fragment>
+                            ))}
+                        </Box>
+                    </>
+                ),
             };
-        case 'publication':
-            return { title: translate('site_generation_step_publication') };
+        case 'publication': {
+            const job = getJob('publisher');
+            return {
+                title: translate('site_generation_step_publication'),
+                description: job && <JobProgressBar job={job} />,
+            };
+        }
     }
 };
 
@@ -351,6 +534,7 @@ const getErrorMessages = (
     translate: Translate,
     step: DisplayedStep,
     view: SiteGenerationView | undefined,
+    launchGroups: LaunchGroup[],
 ): ErrorMessage[] => {
     if (step.state !== 'error' || !view) {
         return [];
@@ -361,13 +545,14 @@ const getErrorMessages = (
     }
     const launchErrors =
         step.key === 'launch'
-            ? view.steps
+            ? launchGroups
+                  .flatMap(({ steps }) => steps)
                   .filter(
                       (launchStep) =>
                           launchStep.state === 'error' && launchStep.message,
                   )
                   .map((launchStep) => ({
-                      message: `${launchStep.name} — ${translate(launchStep.message!)}`,
+                      message: `${getStepFullLabel(translate, view.modelId, launchStep)} — ${translate(launchStep.message!)}`,
                   }))
             : [];
     // the server sends a translation key, or the raw error
@@ -416,27 +601,37 @@ const Step = ({
     view,
     uploadProgress,
     importProgress,
+    jobProgress,
     onRetry,
+    retryLabel = 'site_generation_retry',
     retryDisabled,
+    cards,
 }: {
     step: DisplayedStep;
     index: number;
     isLast: boolean;
+    cards?: boolean;
     appear?: boolean;
     view?: SiteGenerationView;
     uploadProgress?: number | null;
     importProgress?: ImportProgress | null;
+    jobProgress?: JobProgress | null;
     onRetry?: () => void;
+    retryLabel?: string;
     retryDisabled?: boolean;
 }) => {
     const { translate } = useTranslate();
+    const launchGroups =
+        step.key === 'launch' && view ? getLaunchGroups(view.steps) : [];
     const { title, description } = useStepContent(
         step,
         view,
+        launchGroups,
         uploadProgress,
         importProgress,
+        jobProgress,
     );
-    const errors = getErrorMessages(translate, step, view);
+    const errors = getErrorMessages(translate, step, view, launchGroups);
     const isRetryShown = step.state === 'error' && !!onRetry;
     // the dialog keeps one height: on a small screen, a failed last step and
     // its Retry button can be below the fold
@@ -453,14 +648,33 @@ const Step = ({
         <Box
             component="li"
             ref={ref}
-            sx={{
+            sx={(theme) => ({
                 display: 'flex',
                 gap: 1.5,
+                ...(cards && {
+                    gap: 1.75,
+                    py: 1.75,
+                    px: 2,
+                    borderRadius: `${theme.shape.borderRadius * 2}px`,
+                    border: 1,
+                    borderColor: 'divider',
+                    bgcolor: 'background.paper',
+                    ...(step.state === 'running' && {
+                        py: '13px',
+                        px: '15px',
+                        border: 2,
+                        borderColor: 'primary.main',
+                        bgcolor: alpha(theme.palette.primary.main, 0.1),
+                    }),
+                    ...(step.state === 'waiting' && {
+                        bgcolor: 'transparent',
+                    }),
+                }),
                 ...(appear && {
                     // one after the other, from the top
                     animation: `lodex-step-appear 400ms ${index * 70}ms cubic-bezier(0.2, 0, 0, 1) both`,
                 }),
-            }}
+            })}
         >
             <Box
                 sx={{
@@ -470,15 +684,66 @@ const Step = ({
                     alignItems: 'center',
                 }}
             >
-                <Box sx={{ height: ICON_SIZE }}>
-                    <StepIcon state={step.state} />
-                </Box>
-                {!isLast && <Connector isFilled={step.state === 'done'} />}
+                {cards ? (
+                    <Box
+                        role="img"
+                        aria-label={translate(
+                            `site_generation_step_state_${step.state}`,
+                        )}
+                        sx={{ display: 'flex' }}
+                    >
+                        <CardStepIcon state={step.state} index={index} />
+                    </Box>
+                ) : (
+                    <>
+                        <Box
+                            role="img"
+                            aria-label={translate(
+                                `site_generation_step_state_${step.state}`,
+                            )}
+                            sx={{ height: ICON_SIZE }}
+                        >
+                            <StepIcon state={step.state} />
+                        </Box>
+                        {!isLast && (
+                            <Connector isFilled={step.state === 'done'} />
+                        )}
+                    </>
+                )}
             </Box>
-            <Box sx={{ flex: 1, minWidth: 0, pb: isLast ? 0 : 3 }}>
-                <Typography fontWeight="bold">{title}</Typography>
+            <Box
+                sx={{
+                    flex: 1,
+                    minWidth: 0,
+                    pb: isLast || cards ? 0 : 3,
+                    pt: cards && step.state === 'waiting' ? 0.5 : 0,
+                }}
+            >
+                <Typography
+                    fontWeight={
+                        !cards || step.state === 'running'
+                            ? 700
+                            : step.state === 'waiting'
+                              ? 400
+                              : 500
+                    }
+                    fontSize={cards ? 15 : undefined}
+                >
+                    {title}
+                </Typography>
                 {description && (
-                    <Typography component="div" sx={{ mt: 0.5 }}>
+                    <Typography
+                        component="div"
+                        sx={{
+                            mt: 0.5,
+                            ...(cards && {
+                                fontSize: 13,
+                                ...(step.state !== 'running' && {
+                                    color: 'text.secondary',
+                                }),
+                            }),
+                        }}
+                    >
                         {description}
                     </Typography>
                 )}
@@ -500,7 +765,7 @@ const Step = ({
                         onClick={onRetry}
                         disabled={retryDisabled}
                     >
-                        {translate('site_generation_retry')}
+                        {translate(retryLabel)}
                     </Button>
                 </Box>
             )}
@@ -515,10 +780,16 @@ type SiteGenerationStepsProps = {
     uploadProgress?: number | null;
     // lines saved so far, on the running data step
     importProgress?: ImportProgress | null;
+    // the job running now, in the block of its step
+    jobProgress?: JobProgress | null;
     onRetry?: () => void;
+    // the translation key of the retry button
+    retryLabel?: string;
     retryDisabled?: boolean;
     // the steps come in one after the other: the wizard turns into them
     appear?: boolean;
+    // framed steps, without connector: the wizard page
+    cards?: boolean;
 };
 
 export const SiteGenerationSteps = ({
@@ -527,8 +798,11 @@ export const SiteGenerationSteps = ({
     view,
     uploadProgress,
     importProgress,
+    jobProgress,
     onRetry,
+    retryLabel,
     retryDisabled,
+    cards,
 }: SiteGenerationStepsProps) => (
     <Box
         component="ol"
@@ -536,6 +810,11 @@ export const SiteGenerationSteps = ({
             listStyle: 'none',
             m: 0,
             p: 0,
+            ...(cards && {
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 1,
+            }),
             '@keyframes lodex-step-appear': {
                 from: { transform: 'translateY(12px)', opacity: 0 },
                 to: { transform: 'none', opacity: 1 },
@@ -555,8 +834,11 @@ export const SiteGenerationSteps = ({
                 view={view}
                 uploadProgress={uploadProgress}
                 importProgress={importProgress}
+                jobProgress={jobProgress}
                 onRetry={onRetry}
+                retryLabel={retryLabel}
                 retryDisabled={retryDisabled}
+                cards={cards}
             />
         ))}
     </Box>

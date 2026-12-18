@@ -32,6 +32,8 @@ import LoginAdmin from './LoginAdmin';
 import PrivateRoute from './PrivateRoute';
 import reducers from './reducers';
 import sagas from './sagas';
+import { SITE_WIZARD_PATH } from './siteWizard/paths';
+import { SiteWizardPage } from './siteWizard/SiteWizardPage';
 
 const localesMUI = new Map([
     ['fr', { ...frFR, ...frFRDatagrid }],
@@ -56,7 +58,8 @@ export const { store, history } = configureStore(
 );
 
 if (process.env.NODE_ENV === 'e2e') {
-    sessionStorage.setItem('lodex-dbName', 'lodex_test');
+    // the rooms use the database prefix: the part before the first _
+    sessionStorage.setItem('lodex-dbName', 'lodex');
 } else {
     // @ts-expect-error TS2339
     const dbName = window.__DBNAME__;
@@ -109,6 +112,12 @@ root.render(
                                 // @ts-expect-error TS2322
                                 path="/config"
                                 component={ConfigTenantRoute}
+                            />
+                            <PrivateRoute
+                                // @ts-expect-error TS2322
+                                path={SITE_WIZARD_PATH}
+                                component={SiteWizardPage}
+                                exact
                             />
                             <Route path="/login" exact component={LoginAdmin} />
                         </App>

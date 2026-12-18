@@ -49,8 +49,24 @@
 		]
 	},
 	{
+		"id": "r-count-distinct-by-v2",
+		"url": "/api/run/count-distinct-by-v2/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#count-by-fields",
+		"recommendedWith": [
+			"All"
+		]
+	},
+	{
 		"id": "r-cross-by",
 		"url": "/api/run/cross-by/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#cross-by",
+		"recommendedWith": [
+			"All"
+		]
+	},
+	{
+		"id": "r-cross-by-v2",
+		"url": "/api/run/cross-by-v2/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#cross-by",
 		"recommendedWith": [
 			"All"
@@ -76,8 +92,25 @@
 		]
 	},
 	{
+		"id": "r-decompose-by-v2",
+		"url": "/api/run/decompose-by-v2/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#decompose-by",
+		"recommendedWith": [
+			"Network",
+			"HeatMap"
+		]
+	},
+	{
 		"id": "r-distinct-ISO3166-1-alpha2-from",
 		"url": "/api/run/distinct-ISO3166-1-alpha2-from/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distinct-iso3166-1-alpha2-from",
+		"recommendedWith": [
+			"Cartography"
+		]
+	},
+	{
+		"id": "r-distinct-ISO3166-1-alpha2-from-v2",
+		"url": "/api/run/distinct-ISO3166-1-alpha2-from-v2/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distinct-iso3166-1-alpha2-from",
 		"recommendedWith": [
 			"Cartography"
@@ -92,8 +125,24 @@
 		]
 	},
 	{
+		"id": "r-distinct-ISO3166-1-alpha3-from-v2",
+		"url": "/api/run/distinct-ISO3166-1-alpha3-from-v2/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distinct-iso3166-1-alpha3-from",
+		"recommendedWith": [
+			"Cartography"
+		]
+	},
+	{
 		"id": "r-distinct-alpha-2-alpha3-from",
 		"url": "/api/run/distinct-alpha-2-alpha3-from/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distinct-alpha-2-alpha3-from",
+		"recommendedWith": [
+			"Cartography"
+		]
+	},
+	{
+		"id": "r-distinct-alpha-2-alpha3-from-v2",
+		"url": "/api/run/distinct-alpha-2-alpha3-from-v2/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distinct-alpha-2-alpha3-from",
 		"recommendedWith": [
 			"Cartography"
@@ -108,6 +157,14 @@
 		]
 	},
 	{
+		"id": "r-distinct-alpha-3-alpha2-from-v2",
+		"url": "/api/run/distinct-alpha-3-alpha2-from-v2/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distinct-alpha-3-alpha-2-from",
+		"recommendedWith": [
+			"All"
+		]
+	},
+	{
 		"id": "r-distinct-alpha-3-ISO3166-1-from",
 		"url": "/api/run/distinct-alpha-3-ISO3166-1-from/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distinct-alpha-3-iso3166-1-from",
@@ -116,8 +173,24 @@
 		]
 	},
 	{
+		"id": "r-distinct-alpha-3-ISO3166-1-from-v2",
+		"url": "/api/run/distinct-alpha-3-ISO3166-1-from-v2/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distinct-alpha-3-iso3166-1-from",
+		"recommendedWith": [
+			"All"
+		]
+	},
+	{
 		"id": "r-distinct-alpha-3-ISO639-from",
 		"url": "/api/run/distinct-alpha-3-ISO639-from/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distinct-alpha-3-iso639-from",
+		"recommendedWith": [
+			"All"
+		]
+	},
+	{
+		"id": "r-distinct-alpha-3-ISO639-from-v2",
+		"url": "/api/run/distinct-alpha-3-ISO639-from-v2/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distinct-alpha-3-iso639-from",
 		"recommendedWith": [
 			"All"
@@ -135,6 +208,18 @@
 	{
 		"id": "r-distinct-by",
 		"url": "/api/run/distinct-by/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distinct-by",
+		"recommendedWith": [
+			"BubbleChart",
+			"BarChart",
+			"PieChart",
+			"RadarChart",
+			"Cartography"
+		]
+	},
+	{
+		"id": "r-distinct-by-v2",
+		"url": "/api/run/distinct-by-v2/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distinct-by",
 		"recommendedWith": [
 			"BubbleChart",
@@ -218,6 +303,29 @@
 		]
 	},
 	{
+		"id": "r-group-and-sum-with-v2",
+		"url": "/api/run/group-and-sum-with-v2/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#group-and-sum-with",
+		"recommendedWith": [
+			"BarChart"
+		]
+	},
+	{
+		"id": "r-group-and-sum-with-series",
+		"url": "/api/run/group-and-sum-with-series/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#group-and-sum-with",
+		"recommendedWith": [
+			"BarChart"
+		]
+	},
+	{
+		"id": "r-group-and-statistics-with",
+		"url": "/api/run/group-and-statistics-with/",
+		"recommendedWith": [
+			"All"
+		]
+	},
+	{
 		"id": "r-pairing-with",
 		"url": "/api/run/pairing-with/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#pairing-with",
@@ -287,8 +395,24 @@
 		]
 	},
 	{
+		"id": "r-total-of-v2",
+		"url": "/api/run/total-of-v2/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#total-of",
+		"recommendedWith": [
+			"EmphasedNumber"
+		]
+	},
+	{
 		"id": "r-tree-by",
 		"url": "/api/run/tree-by/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#tree-by",
+		"recommendedWith": [
+			"HierarchicalGraph"
+		]
+	},
+	{
+		"id": "r-tree-by-v2",
+		"url": "/api/run/tree-by-v2/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#tree-by",
 		"recommendedWith": [
 			"HierarchicalGraph"
@@ -299,6 +423,11 @@
 		"url": "/api/run/hierarchy-by/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#hierarchy-by",
 		"recommendedWith": []
+	},
+	{
+		"id": "r-hierarchical-paths-by",
+		"url": "/api/run/hierarchical-paths-by/",
+		"recommendedWith": ["All"]
 	},
 	{
 		"id": "r-ventilate-by",

@@ -2,6 +2,7 @@ import { DEFAULT_TENANT } from '@lodex/common';
 import config from 'config';
 import { MongoClient, type Db } from 'mongodb';
 import getLogger from './logger';
+import { runOutsideBlockedContext } from '../blockedMonitor';
 import ConnectionString from 'mongodb-connection-string-url';
 
 /**
@@ -48,8 +49,12 @@ const mongoClientConnectionFactory = async (tenant: string) => {
 
     const cnxstr = mongoConnectionString(tenant);
     try {
-        const client = new MongoClient(cnxstr, config.get('mongo.options'));
-        clients.set(tenant, await client.connect());
+        // its pool and monitoring outlive the request that creates it: they
+        // must not report blocks under that request's name
+        const client = await runOutsideBlockedContext(() =>
+            new MongoClient(cnxstr, config.get('mongo.options')).connect(),
+        );
+        clients.set(tenant, client);
         return client;
     } catch (error) {
         const logger = getLogger(tenant);

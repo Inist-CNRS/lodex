@@ -1,10 +1,12 @@
 import config from 'config';
+import type { Db } from 'mongodb';
 import { ProgressStatus, TaskStatus } from '@lodex/common';
 
 import repositoryMiddleware, {
     getTenantCollection,
 } from '../repositoryMiddleware';
 import mongoClient from '../mongoClient';
+import { heartbeatSiteGeneration } from '../../models/siteGeneration';
 import { PRECOMPUTED_NO_RESPONSE } from '../../models/precomputed';
 import getLogger from '../logger';
 import progress from '../progress';
@@ -12,6 +14,7 @@ import { notifyListeners } from '../precomputed/precomputed';
 import {
     advanceSiteGeneration,
     failLostSiteGenerationJob,
+    claimSiteGeneration,
     settleStoppingSiteGeneration,
 } from './siteGeneration';
 
@@ -41,6 +44,24 @@ const releasePrecomputing = async (ctx: any) => {
     });
 };
 
+// One tenant failing must not leave the others without heartbeat: another
+// instance of the site would take their generations over
+export const heartbeatTenants = async (
+    tenants: string[],
+    connect: (tenantName: string) => Promise<Db> = mongoClient,
+): Promise<void> => {
+    for (const tenantName of tenants) {
+        try {
+            await heartbeatSiteGeneration(await connect(tenantName));
+        } catch (error) {
+            getLogger(tenantName).error(
+                `Site generation heartbeat failed for tenant ${tenantName}`,
+                error,
+            );
+        }
+    }
+};
+
 export const sweepTenants = async (
     tenants: string[],
     now = new Date(),
@@ -56,6 +77,9 @@ export const sweepTenants = async (
             );
             if (expired > 0) {
                 await releasePrecomputing(ctx);
+            }
+            if (!(await claimSiteGeneration(ctx, now))) {
+                continue;
             }
             await advanceSiteGeneration(ctx, now);
             await settleStoppingSiteGeneration(ctx);
@@ -93,9 +117,22 @@ export const startSiteGenerationSweep = (): (() => void) => {
             running = false;
         }
     };
-    const timer = setInterval(
-        run,
-        config.get<number>('siteGenerationSweepInterval'),
-    );
-    return () => clearInterval(timer);
+    // On a timer of its own: a long sweep pass (the next ones skipped
+    // meanwhile) must not make this instance look gone to another instance of
+    // the site, which would take its generations over
+    const beat = async () => {
+        try {
+            const adminDb = await mongoClient('admin');
+            const tenantCollection = await getTenantCollection(adminDb);
+            const tenants = await tenantCollection.findAll();
+            await heartbeatTenants(
+                tenants.map(({ name }: { name: string }) => name),
+            );
+        } catch (error) {
+            getLogger().error('Site generation heartbeat failed', error);
+        }
+    };
+    const interval = config.get<number>('siteGenerationSweepInterval');
+    const timers = [setInterval(run, interval), setInterval(beat, interval)];
+    return () => timers.forEach(clearInterval);
 };

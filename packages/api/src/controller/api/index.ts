@@ -1,4 +1,3 @@
-import config from 'config';
 import Koa from 'koa';
 import jwt from 'koa-jwt';
 import mount from 'koa-mount';
@@ -6,6 +5,13 @@ import route from 'koa-route';
 import get from 'lodash/get';
 
 import { ADMIN_ROLE, CONTRIBUTOR_ROLE, USER_ROLE } from '@lodex/common';
+import { bumpAfterAdminWrite } from '../../services/dataVersion';
+import {
+    cookieSecret,
+    headerSecret,
+    isFromAnotherTenant,
+} from '../../services/authSecrets';
+import aiSearch from './aiSearch';
 import annotation from './annotation';
 import breadcrumbs from './breadcrumb';
 import characteristic from './characteristic';
@@ -40,8 +46,6 @@ import themes from './themes';
 import translate from './translate';
 import upload from './upload';
 
-const auth = config.get('auth');
-
 const app = new Koa();
 
 app.use(route.post('/client-errors', rateLimitClientErrors));
@@ -74,18 +78,24 @@ app.use(mount('/themes', themes));
 
 app.use(async (ctx: any, next: any) => {
     const jwtMid = await jwt({
-        // @ts-expect-error TS(18046): auth is of type unknown
-        secret: auth.cookieSecret,
+        secret: cookieSecret,
         cookie: `lodex_token_${ctx.tenant}`,
         key: 'cookie',
         passthrough: true,
+        isRevoked: isFromAnotherTenant,
     });
 
     return jwtMid(ctx, next);
 });
 
-// @ts-expect-error TS(18046): auth is of type unknown
-app.use(jwt({ secret: auth.headerSecret, key: 'header', passthrough: true }));
+app.use(
+    jwt({
+        secret: headerSecret,
+        key: 'header',
+        passthrough: true,
+        isRevoked: isFromAnotherTenant,
+    }),
+);
 
 app.use(async (ctx: any, next: any) => {
     if (
@@ -109,7 +119,10 @@ app.use(async (ctx: any, next: any) => {
     await next();
 });
 
+app.use(bumpAfterAdminWrite);
+
 app.use(mount('/annotation', annotation));
+app.use(mount('/ai-search', aiSearch));
 app.use(mount('/export', exportPublishedDataset));
 app.use(mount('/pdf', exportPDFPublishedDataset));
 app.use(mount('/facet', facet));

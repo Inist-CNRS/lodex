@@ -90,6 +90,13 @@ export const fillSyndication = (syndication: string, columnName: string) => {
     cy.get('[role="listbox"]').contains(columnName).click({ force: true });
 };
 
+export const setSearchable = (fieldLabel: string) => {
+    cy.get('.sidebar').contains('Search & Facet').click();
+    cy.get(
+        `tr[data-field-label="${fieldLabel}"] [data-testid="toggle-searchable"] input`,
+    ).check();
+};
+
 export const addColumn = (columnName: string, options: any = {}) => {
     const name = columnName.replaceAll(' ', '-');
     cy.get(`[data-testid="add-field-dropdown"]`).click();
@@ -125,9 +132,7 @@ export const addColumn = (columnName: string, options: any = {}) => {
     cy.wait(1000);
 
     if (options.searchable) {
-        cy.get('.sidebar').contains('Search & Facet').click();
-        cy.get('[data-testid="autocomplete_search_in_fields"]').click();
-        cy.get('[role="listbox"]').contains(columnName).click();
+        setSearchable(columnName);
     }
 
     if (options.syndication) {

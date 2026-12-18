@@ -1,16 +1,20 @@
 import {
-    countLaunchSteps,
     type CatalogModel,
+    countLaunchSteps,
     type SiteGenerationCounter,
     type SiteDataAddChoice,
     type SiteGenerationView,
     type SiteModelLaunchView,
+    planLaunchOrder,
+    toWaitingLaunchSteps,
 } from '@lodex/common';
 
 type SiteInfoChoice = {
     siteName: string;
     siteDescription: string;
     autoPublish: boolean;
+    // the site gets the AI search: the model's step for it is launched
+    aiSearch?: boolean;
 };
 
 const counter = (total: number): SiteGenerationCounter => ({
@@ -20,30 +24,34 @@ const counter = (total: number): SiteGenerationCounter => ({
 });
 
 const estimate = (
-    model: CatalogModel,
+    launchOrder: CatalogModel['launchOrder'],
     type: 'enrichment' | 'precomputed',
-): SiteGenerationCounter => counter(countLaunchSteps(model, type));
+): SiteGenerationCounter => counter(countLaunchSteps({ launchOrder }, type));
 
 // what the server will show once it runs the generation, while the data is
 // still being sent: the data step runs, the next ones wait
 export const getUploadView = (
     model: CatalogModel,
-    { siteName, siteDescription, autoPublish }: SiteInfoChoice,
-): SiteGenerationView => ({
-    kind: 'wizard',
-    status: 'running',
-    phase: 'data',
-    steps: [],
-    modelId: model.id,
-    settings: { siteName: !!siteName, siteDescription: !!siteDescription },
-    launch: model.launchOrder
-        ? {
-              enrichment: estimate(model, 'enrichment'),
-              precomputed: estimate(model, 'precomputed'),
-          }
-        : null,
-    ...(autoPublish && { publication: { state: 'waiting' } }),
-});
+    { siteName, siteDescription, autoPublish, aiSearch }: SiteInfoChoice,
+): SiteGenerationView => {
+    // as on the server: no launch order, no step
+    const launchOrder = planLaunchOrder(model.launchOrder, !!aiSearch);
+    return {
+        kind: 'wizard',
+        status: 'running',
+        phase: 'data',
+        steps: toWaitingLaunchSteps(launchOrder ?? []),
+        modelId: model.id,
+        settings: { siteName: !!siteName, siteDescription: !!siteDescription },
+        launch: launchOrder?.length
+            ? {
+                  enrichment: estimate(launchOrder, 'enrichment'),
+                  precomputed: estimate(launchOrder, 'precomputed'),
+              }
+            : null,
+        ...(autoPublish && { publication: { state: 'waiting' } }),
+    };
+};
 
 // the same for a data add: no model nor settings, and a launch only when there
 // are steps to relaunch. Unknown counts (null) with a relaunch still show the
@@ -75,7 +83,8 @@ export const getDataAddUploadView = (
     kind: 'addData',
     status: 'running',
     phase: 'data',
-    steps: [],
+    // steps is missing from the response of an older API
+    steps: relaunch && launch ? toWaitingLaunchSteps(launch.steps ?? []) : [],
     launch: getDataAddLaunch(launch, relaunch),
     ...(autoPublish && { publication: { state: 'waiting' } }),
 });

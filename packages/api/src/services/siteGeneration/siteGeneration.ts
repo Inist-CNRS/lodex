@@ -1,22 +1,28 @@
 import { randomUUID } from 'node:crypto';
+import config from 'config';
 
 import {
     isSiteGenerationActive as isActiveStatus,
+    toWaitingLaunchSteps,
     TaskStatus,
     type SiteGenerationCounter,
     type SiteGenerationView,
 } from '@lodex/common';
-import type {
-    SiteGeneration,
-    SiteGenerationCollection,
-    SiteGenerationStep,
+import {
+    SITE_GENERATION_OWNER,
+    lastMovedAt,
+    type SiteGeneration,
+    type SiteGenerationCollection,
+    type SiteGenerationStep,
 } from '../../models/siteGeneration';
-import { getOrCreateWorkerQueue } from '../../workers';
+import { getOrCreateWorkerQueue, isJobRunning } from '../../workers';
+import { cancelImportJob } from '../../workers/import';
 import {
     cancelJob,
     cancelPublisherJob,
     getActiveJob,
     getJobState,
+    getPublisherJobStateSince,
     getWaitingJobs,
     queuePublisher,
 } from '../../workers/tools';
@@ -25,7 +31,16 @@ import {
     queuePrecomputed,
     type LaunchContext,
 } from '../launchTasks';
+import {
+    enableAiSearch,
+    updateAiSearchConfig,
+} from '../aiSearch/generationAiSearch';
 import getLogger from '../logger';
+import {
+    hasResourceTitle,
+    RESOURCE_TITLE_REQUIRED,
+    type ResourceTitleContext,
+} from '../resourceTitle';
 import { invalidateRepositories } from '../repositoryMiddleware';
 import { failWizardGeneration, queueModelImport } from './wizardJobs';
 
@@ -41,13 +56,63 @@ export const SITE_GENERATION_JOB_GRACE_PERIOD = 60_000;
 
 // just moved on: the job of its new state may not be queued yet
 const isInGracePeriod = (generation: SiteGeneration, now: Date) =>
-    now.getTime() - generation.updatedAt.getTime() <
+    now.getTime() - lastMovedAt(generation).getTime() <
     SITE_GENERATION_JOB_GRACE_PERIOD;
 
 export type SiteGenerationContext = LaunchContext & {
     siteGeneration: SiteGenerationCollection;
     // dropped when « Réessayer » ends a generation failed in its data phase
     dataset: LaunchContext['dataset'] & { drop(): Promise<unknown> };
+    // the AI search is turned on (or off) at the end of the launch
+    configTenantCollection: {
+        findLast(): Promise<unknown>;
+        update(id: unknown, data: unknown): Promise<unknown>;
+    };
+    field: ResourceTitleContext['field'];
+};
+
+// The owner of an active generation shows it still runs on each tick of the
+// sweep timer (see heartbeatSiteGeneration): past a few missed ticks, another
+// instance of the site takes the generation over
+export const SITE_GENERATION_OWNER_TIMEOUT =
+    4 * config.get<number>('siteGenerationSweepInterval');
+
+// Another instance of the site (sharing its database) would look for the jobs
+// of this generation in its own Redis and find them lost: only its owner moves
+// it on, unless that owner went silent (stopped after an upgrade). Taking it
+// over is a plain write, lost to another instance that claimed it first.
+export const claimSiteGeneration = async (
+    ctx: { tenant: string; siteGeneration: SiteGenerationCollection },
+    now: Date,
+): Promise<boolean> => {
+    const generation = await ctx.siteGeneration.findCurrent();
+    if (!generation || !isActiveStatus(generation.status)) {
+        return true;
+    }
+    const { owner, ownerSeenAt } = generation;
+    if (owner === SITE_GENERATION_OWNER) {
+        return true;
+    }
+    if (
+        owner &&
+        ownerSeenAt &&
+        now.getTime() - ownerSeenAt.getTime() < SITE_GENERATION_OWNER_TIMEOUT
+    ) {
+        return false;
+    }
+    // a generation stored before owners has neither field
+    const { matchedCount } = await ctx.siteGeneration.updateOne(
+        {
+            _id: generation._id,
+            owner: owner ?? { $exists: false },
+            ownerSeenAt: ownerSeenAt ?? { $exists: false },
+        },
+        { $set: { owner: SITE_GENERATION_OWNER, ownerSeenAt: new Date() } },
+    );
+    if (matchedCount && owner) {
+        getLogger(ctx.tenant).warn(`Site generation taken over from ${owner}`);
+    }
+    return matchedCount === 1;
 };
 
 // The publisher job is gone (Bull keeps the last finished jobs only, a
@@ -237,6 +302,9 @@ const startPublication = async (
         return false;
     }
     try {
+        if (!(await hasResourceTitle(ctx))) {
+            throw new Error(RESOURCE_TITLE_REQUIRED);
+        }
         await queuePublisher(ctx.tenant, publishJobId);
     } catch (error) {
         await ctx.siteGeneration.transition(publishing, {
@@ -269,7 +337,15 @@ const advancePublication = async (
     generation: SiteGeneration,
     now: Date,
 ) => {
-    const job = await getJobState(ctx.tenant, generation.publishJobId!);
+    // its own job, else the publication that dropped it from the queue (one
+    // launched by hand meanwhile): the site is published all the same
+    const job =
+        (await getJobState(ctx.tenant, generation.publishJobId!)) ??
+        (await getPublisherJobStateSince(
+            ctx.tenant,
+            lastMovedAt(generation),
+        )) ??
+        null;
     if (job?.state === 'completed') {
         await ctx.siteGeneration.transition(generation, { status: 'done' });
         return;
@@ -295,12 +371,72 @@ const advancePublication = async (
     });
 };
 
+const findAiSearchStep = (generation: SiteGeneration) =>
+    generation.steps.find((step) => step.role === 'aiSearch');
+
+// « Arrêter » may have won since the generation was read
+const isStillLaunching = async (
+    ctx: SiteGenerationContext,
+    generation: SiteGeneration,
+) => {
+    const current = await ctx.siteGeneration.findCurrent();
+    return (
+        current?.runId === generation.runId &&
+        current.status === 'running' &&
+        current.phase === 'launch'
+    );
+};
+
+// The AI search is turned on only once its precomputed is done, before the
+// publication: a wizard turns it on, under the current name of its
+// precomputed; a data add whose AI search failed turns it off (a wizard never
+// turned it on). A failure is logged: the site is generated all the same.
+// Once on, it stays on even if the publication is then stopped: its index is
+// complete.
+const settleAiSearch = async (
+    ctx: SiteGenerationContext,
+    generation: SiteGeneration,
+) => {
+    const step = findAiSearchStep(generation);
+    if (!step) {
+        return;
+    }
+    const isDataAdd = generation.kind === 'addData';
+    try {
+        if (generation.aiSearchError != null) {
+            if (isDataAdd) {
+                await updateAiSearchConfig(ctx, { enabled: false });
+            }
+            return;
+        }
+        if (isDataAdd) {
+            return;
+        }
+        const precomputed = await ctx.precomputed.findOneById(step.targetId);
+        if (!precomputed) {
+            getLogger(ctx.tenant).warn(
+                'Site generation: the precomputed of the AI search is gone, the AI search stays off',
+            );
+            return;
+        }
+        if (!(await isStillLaunching(ctx, generation))) {
+            return;
+        }
+        await enableAiSearch(ctx, precomputed.name);
+    } catch (error) {
+        getLogger(ctx.tenant).error(
+            `Site generation: unable to set up the AI search: ${(error as Error).message}`,
+        );
+    }
+};
+
 // Every step is done (or the model launches nothing): the generation ends, or
 // publishes the site first
 const endLaunch = async (
     ctx: SiteGenerationContext,
     generation: SiteGeneration,
 ) => {
+    await settleAiSearch(ctx, generation);
     if (generation.autoPublish) {
         await startPublication(ctx, generation);
         return;
@@ -364,13 +500,32 @@ export const advanceSiteGeneration = async (
     }
 
     const failed = current.filter(isInError);
-    const errors = failed.map(({ step }) => step);
-    if (
-        errors.some((step) => step.attempts >= SITE_GENERATION_MAX_RELAUNCHES)
-    ) {
+    const failedForGood = failed.filter(
+        ({ step }) => step.attempts >= SITE_GENERATION_MAX_RELAUNCHES,
+    );
+    // the AI search failing for good does not stop the generation: the site
+    // is generated without it, its step counts as over
+    const aiSearchGivenUp = failedForGood.filter(
+        ({ step }) => step.role === 'aiSearch',
+    );
+    if (failedForGood.length > aiSearchGivenUp.length) {
         await ctx.siteGeneration.transition(generation, { status: 'error' });
         return;
     }
+    if (aiSearchGivenUp.length && generation.aiSearchError == null) {
+        const withoutAiSearch = await ctx.siteGeneration.transition(
+            generation,
+            { aiSearchError: aiSearchGivenUp[0].target?.message ?? '' },
+        );
+        if (withoutAiSearch) {
+            // the other steps of the position go on
+            await advanceSiteGeneration(ctx, now);
+        }
+        return;
+    }
+    const errors = failed
+        .filter((failure) => !aiSearchGivenUp.includes(failure))
+        .map(({ step }) => step);
 
     if (errors.length) {
         // the relaunch clears the target: its error is kept on the step, for
@@ -393,7 +548,13 @@ export const advanceSiteGeneration = async (
         return;
     }
 
-    if (current.every(isFinished)) {
+    if (
+        current.every(
+            (stepWithTarget) =>
+                isFinished(stepWithTarget) ||
+                aiSearchGivenUp.includes(stepWithTarget),
+        )
+    ) {
         const position = nextPosition(generation);
         if (position !== null) {
             // launch the next steps now rather than on the next pass
@@ -406,17 +567,85 @@ export const advanceSiteGeneration = async (
     }
 };
 
-// What a failed import may have left in the dataset (a plain failure does not
-// empty it, unlike a cancellation). A data add keeps the dataset it was adding
-// to: only the wizard drops.
-const dropFailedImport = async (
+// The job of the wizard (data import or model), by its bull job id. A job
+// that no longer exists (crash, restart, removed from Redis) gives null.
+const findWizardJob = async (
+    ctx: SiteGenerationContext,
+    jobId: string | undefined,
+) => {
+    if (!jobId) {
+        return null;
+    }
+    const job = await getOrCreateWorkerQueue(ctx.tenant, 1).getJob(jobId);
+    return job ? { job, state: await job.getState() } : null;
+};
+
+type WizardJob = NonNullable<Awaited<ReturnType<typeof findWizardJob>>>;
+
+const NOT_STARTED_STATES = ['waiting', 'delayed', 'paused'];
+
+// A job running or not started yet will still move its generation on
+const isAlive = (found: WizardJob | null) =>
+    !!found &&
+    (found.state === 'active' || NOT_STARTED_STATES.includes(found.state));
+
+// The import ends the generation as well when cancelled; a stopped generation
+// is left alone by the end of its import
+const stopDataImport = async (
     ctx: SiteGenerationContext,
     generation: SiteGeneration,
 ) => {
-    if (generation.kind === 'addData') {
+    // Bull may see it failed (its lock lost) while it still runs here: its
+    // fusible stops it
+    if (isJobRunning(generation.importJobId)) {
+        await cancelImportJob(generation.importJobId!);
         return;
     }
-    await ctx.dataset.drop();
+    const found = await findWizardJob(ctx, generation.importJobId);
+    if (found && NOT_STARTED_STATES.includes(found.state)) {
+        try {
+            await found.job.remove();
+            return;
+        } catch {
+            // started meanwhile: cancelled below
+        }
+    }
+    if (!found || found.state === 'completed' || found.state === 'failed') {
+        return;
+    }
+    // the import may have ended meanwhile, and another one started by hand:
+    // only the generation's own import is cancelled
+    const activeJob = await getActiveJob(ctx.tenant);
+    if (activeJob && String(activeJob.id) === generation.importJobId) {
+        await cancelJob(ctx, 'import');
+    }
+};
+
+// What a failed import may have left in the dataset (a plain failure does not
+// empty it, unlike a cancellation). A data add keeps the dataset it was adding
+// to: only the wizard drops. Dropped once `failed` is `stopped` (no other stop
+// or relaunch drops at the same time). A failed drop leaves rows that a new
+// import would mix with: the generation goes back to its error, for the
+// admin to stop or relaunch it again, and the error goes on.
+const dropFailedImport = async (
+    ctx: SiteGenerationContext,
+    failed: SiteGeneration,
+    stopped: SiteGeneration,
+) => {
+    // a generation put in error while its import still runs or waits (seen
+    // lost from another instance of the site) would see it go on writing
+    await stopDataImport(ctx, failed);
+    if (failed.kind === 'addData') {
+        return;
+    }
+    try {
+        await ctx.dataset.drop();
+    } catch (e) {
+        await ctx.siteGeneration.transition(stopped, {
+            status: failed.status,
+        });
+        throw e;
+    }
     invalidateRepositories(ctx.tenant);
 };
 
@@ -432,7 +661,7 @@ const relaunchDataPhase = async (
     if (!stopped) {
         return false;
     }
-    await dropFailedImport(ctx, generation);
+    await dropFailedImport(ctx, generation, stopped);
     return true;
 };
 
@@ -465,6 +694,8 @@ export const relaunchSiteGeneration = async (
     if (!generation || generation.status !== 'error') {
         return false;
     }
+    // relaunched here: its jobs are queued here
+    await ctx.siteGeneration.takeOver();
     // every step was done: only the publication failed
     if (generation.publishJobId) {
         return startPublication(ctx, generation);
@@ -487,10 +718,18 @@ export const relaunchSiteGeneration = async (
         attempts: 0,
         jobId: randomUUID(),
     }));
+    // an AI search given up runs again: its earlier failure no longer counts
+    const retriesAiSearch = errors.some((step) => step.role === 'aiSearch');
     const relaunched = await ctx.siteGeneration.transition(
         generation,
         { status: 'running', steps },
-        { unset: ['message', 'detail'] },
+        {
+            unset: [
+                'message',
+                'detail',
+                ...(retriesAiSearch ? (['aiSearchError'] as const) : []),
+            ],
+        },
     );
     if (!relaunched) {
         return false;
@@ -527,28 +766,6 @@ export const refusedDuringSiteGeneration =
         }
         await handler(ctx, ...args);
     };
-// The job of the wizard (data import or model), by its bull job id. A job
-// that no longer exists (crash, restart, removed from Redis) gives null.
-const findWizardJob = async (
-    ctx: SiteGenerationContext,
-    jobId: string | undefined,
-) => {
-    if (!jobId) {
-        return null;
-    }
-    const job = await getOrCreateWorkerQueue(ctx.tenant, 1).getJob(jobId);
-    return job ? { job, state: await job.getState() } : null;
-};
-
-type WizardJob = NonNullable<Awaited<ReturnType<typeof findWizardJob>>>;
-
-const NOT_STARTED_STATES = ['waiting', 'delayed', 'paused'];
-
-// A job running or not started yet will still move its generation on
-const isAlive = (found: WizardJob | null) =>
-    !!found &&
-    (found.state === 'active' || NOT_STARTED_STATES.includes(found.state));
-
 // A restoration stopped halfway would leave the instance inconsistent: an
 // active model job ends on its own and turns `stopping` into `stopped`. A job
 // not started yet is removed (it may start meanwhile: it then ends as well).
@@ -556,6 +773,10 @@ const modelPhaseStopStatus = async (
     ctx: SiteGenerationContext,
     generation: SiteGeneration,
 ): Promise<'stopped' | 'stopping'> => {
+    // Bull may see it failed (its lock lost) while it still runs here
+    if (isJobRunning(generation.modelJobId)) {
+        return 'stopping';
+    }
     const found = await findWizardJob(ctx, generation.modelJobId);
     if (found?.state === 'active') {
         return 'stopping';
@@ -570,32 +791,6 @@ const modelPhaseStopStatus = async (
     return 'stopped';
 };
 
-// The import ends the generation as well when cancelled; a stopped generation
-// is left alone by the end of its import
-const stopDataImport = async (
-    ctx: SiteGenerationContext,
-    generation: SiteGeneration,
-) => {
-    const found = await findWizardJob(ctx, generation.importJobId);
-    if (found && NOT_STARTED_STATES.includes(found.state)) {
-        try {
-            await found.job.remove();
-            return;
-        } catch {
-            // started meanwhile: cancelled below
-        }
-    }
-    if (!found || found.state === 'completed' || found.state === 'failed') {
-        return;
-    }
-    // the import may have ended meanwhile, and another one started by hand:
-    // only the generation's own import is cancelled
-    const activeJob = await getActiveJob(ctx.tenant);
-    if (activeJob && String(activeJob.id) === generation.importJobId) {
-        await cancelJob(ctx, 'import');
-    }
-};
-
 // The model job of a generation in `stopping` ends it. A job that died (crash,
 // restart, removed from Redis) never will: the periodic pass ends it instead.
 // Losing the transition is fine (the job, or another pass, won it).
@@ -606,11 +801,18 @@ export const settleStoppingSiteGeneration = async (
     if (generation?.status !== 'stopping') {
         return;
     }
-    if (isAlive(await findWizardJob(ctx, generation.modelJobId))) {
+    if (
+        isJobRunning(generation.modelJobId) ||
+        isAlive(await findWizardJob(ctx, generation.modelJobId))
+    ) {
         return;
     }
     await ctx.siteGeneration.transition(generation, { status: 'stopped' });
 };
+
+// Bull fails a job that stalls a second time, as when the API restarts
+// during a job that had already stalled once
+const BULL_STALL_LIMIT_REASON = 'job stalled more than allowable limit';
 
 const isLost = (found: WizardJob | null, now: Date) =>
     !found ||
@@ -640,12 +842,27 @@ export const failLostSiteGenerationJob = async (
         generation.phase === 'data'
             ? generation.importJobId
             : generation.modelJobId;
-    if (!isLost(await findWizardJob(ctx, jobId), now)) {
+    // Bull may no longer see as running a job this process still runs (its
+    // lock lost): its end moves the generation on
+    if (isJobRunning(jobId)) {
         return;
     }
+    const found = await findWizardJob(ctx, jobId);
+    if (!isLost(found, now)) {
+        return;
+    }
+    getLogger(ctx.tenant).warn(`Site generation job lost: ${jobId}`, {
+        phase: generation.phase,
+        state: found?.state ?? 'missing',
+        failedReason: found?.job.failedReason,
+        finishedOn: found?.job.finishedOn,
+    });
     await ctx.siteGeneration.transition(generation, {
         status: 'error',
-        message: 'site_generation_job_lost',
+        message:
+            found?.job.failedReason === BULL_STALL_LIMIT_REASON
+                ? 'site_generation_job_interrupted'
+                : 'site_generation_job_lost',
     });
 };
 
@@ -679,6 +896,11 @@ const transitionToStopped = async (
 export const stopSiteGeneration = async (
     ctx: SiteGenerationContext,
 ): Promise<boolean> => {
+    const current = await ctx.siteGeneration.findCurrent();
+    if (current && STOPPABLE_STATUSES.includes(current.status)) {
+        // stopped from here, whatever instance ran it
+        await ctx.siteGeneration.takeOver();
+    }
     const transitioned = await transitionToStopped(ctx);
     if (!transitioned) {
         return false;
@@ -690,7 +912,7 @@ export const stopSiteGeneration = async (
         // unless the import keeps it (a data add: its job carries
         // keepDatasetOnCancel).
         if (previous.status === 'error') {
-            await dropFailedImport(ctx, previous);
+            await dropFailedImport(ctx, previous, stopped);
             return true;
         }
         await stopDataImport(ctx, stopped);
@@ -715,6 +937,20 @@ export const stopSiteGeneration = async (
     const unfinished = launched.filter(
         (stepWithTarget) => !isFinished(stepWithTarget),
     );
+    // a data add stopped while indexing: its AI search would answer from a
+    // partial index
+    if (
+        stopped.kind === 'addData' &&
+        unfinished.some(({ step }) => step.role === 'aiSearch')
+    ) {
+        try {
+            await updateAiSearchConfig(ctx, { enabled: false });
+        } catch (error) {
+            getLogger(ctx.tenant).error(
+                `Site generation: unable to turn off the AI search of a stopped data add: ${(error as Error).message}`,
+            );
+        }
+    }
     const toCancel = unfinished.map(({ step }) => step);
     if (!toCancel.length) {
         return true;
@@ -833,6 +1069,24 @@ const launchCounters = (
     };
 };
 
+// Named after its precomputed, which the admin may have renamed since
+const readAiSearchFailure = async (
+    ctx: ReadContext,
+    generation: SiteGeneration,
+): Promise<SiteGenerationView['aiSearchFailure']> => {
+    const step = findAiSearchStep(generation);
+    if (generation.aiSearchError == null || !step) {
+        return undefined;
+    }
+    const precomputed = await ctx.precomputed.findOneById(step.targetId);
+    return {
+        precomputedName: precomputed?.name ?? step.name,
+        ...(generation.aiSearchError && {
+            message: generation.aiSearchError,
+        }),
+    };
+};
+
 export const getSiteGenerationView = async (
     ctx: ReadContext,
 ): Promise<SiteGenerationView | null> => {
@@ -840,21 +1094,33 @@ export const getSiteGenerationView = async (
     if (!generation) {
         return null;
     }
-    const targets = await readTargets(ctx, generation.steps);
-    const steps = targets.map(({ step, target }) => ({
-        name: step.name,
-        type: step.type,
-        position: step.position,
-        ...toState(step, target),
-    }));
+    const [targets, aiSearchFailure] = await Promise.all([
+        readTargets(ctx, generation.steps),
+        readAiSearchFailure(ctx, generation),
+    ]);
+    // before the launch, the steps of the site are unknown: those planned
+    // by the model wait
+    const steps =
+        generation.phase !== 'launch' && generation.plannedSteps
+            ? toWaitingLaunchSteps(generation.plannedSteps)
+            : targets.map(({ step, target }) => ({
+                  name: step.name,
+                  type: step.type,
+                  position: step.position,
+                  ...(step.role && { role: step.role }),
+                  ...toState(step, target),
+              }));
     const { choice, importedLines, message, detail, themeNotFound } =
         generation;
+    // a wizard has its model in its choice, a data add on its own
+    const modelId = generation.modelId ?? choice?.modelId;
     return {
+        runId: generation.runId,
         kind: generation.kind,
         status: generation.status,
         phase: generation.phase,
+        ...(modelId && { modelId }),
         ...(choice && {
-            modelId: choice.modelId,
             settings: {
                 siteName: !!choice.siteName,
                 siteDescription: !!choice.siteDescription,
@@ -864,6 +1130,7 @@ export const getSiteGenerationView = async (
         ...(message && { message }),
         ...(detail && { detail }),
         ...(themeNotFound && { themeNotFound }),
+        ...(aiSearchFailure && { aiSearchFailure }),
         launch: launchCounters(generation, steps),
         steps,
         ...(generation.autoPublish && {

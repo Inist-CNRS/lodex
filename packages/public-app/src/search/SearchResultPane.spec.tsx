@@ -1,5 +1,5 @@
 import { useSearchPaneContext } from '@lodex/frontend-common/search/useSearchPaneContext';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { SearchResultPane } from './SearchResultPane';
 import { useListSearchResult } from './useListSearchResult';
 
@@ -457,5 +457,39 @@ describe('SearchResultPane', () => {
             name: 'Load more',
         });
         expect(loadMoreButton).not.toBeDisabled();
+    });
+
+    it('should keep the theme hook class and a close button on the panel', () => {
+        mockUseSearchPaneContext.mockReturnValue({
+            filters: [{ fieldName: 'category', value: 'Science' }],
+            selectOne: jest.fn(),
+            selectMany: jest.fn(),
+            clearFilters: jest.fn(),
+        });
+        mockUseListSearchResult.mockReturnValue({
+            isListSearchResultPending: false,
+            totalSearchResult: 0,
+            searchResult: [],
+            fields: [],
+            fieldNames: {
+                uri: 'uri',
+                title: undefined,
+                description: undefined,
+                detail1: undefined,
+                detail2: undefined,
+                detail3: undefined,
+            },
+            fetchMoreResults: jest.fn(),
+        });
+
+        render(<SearchResultPane />);
+
+        const region = screen.getByRole('region');
+        expect(region).toHaveClass('search-result-pane');
+        expect(
+            within(region).getByRole('button', { name: 'close' }),
+        ).toBeInTheDocument();
+        // the fixed menu would hide the last results and "load more"
+        expect(region).toHaveStyle({ height: 'calc(100% - 80px)' });
     });
 });

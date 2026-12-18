@@ -1,5 +1,5 @@
 import fetch from '@lodex/frontend-common/fetch/fetch';
-import { loadDatasetFile } from '@lodex/frontend-common/utils/loadFile';
+import { loadDatasetFiles } from '@lodex/frontend-common/utils/loadFile';
 import { uploadDataset } from './uploadDataset';
 
 jest.mock('@lodex/frontend-common/fetch/fetch', () => ({
@@ -7,7 +7,7 @@ jest.mock('@lodex/frontend-common/fetch/fetch', () => ({
     default: jest.fn(),
 }));
 jest.mock('@lodex/frontend-common/utils/loadFile', () => ({
-    loadDatasetFile: jest.fn(),
+    loadDatasetFiles: jest.fn(),
 }));
 jest.mock('@lodex/frontend-common/getUserSessionStorageInfo', () => ({
     getUserSessionStorageInfo: () => ({ token: 'tok' }),
@@ -17,14 +17,14 @@ describe('uploadDataset', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         (fetch as jest.Mock).mockResolvedValue({ response: {} });
-        (loadDatasetFile as jest.Mock).mockResolvedValue('ok');
+        (loadDatasetFiles as jest.Mock).mockResolvedValue('ok');
     });
 
-    it('uploads a file with loadDatasetFile', async () => {
+    it('uploads a file with loadDatasetFiles', async () => {
         const file = new File(['a'], 'a.csv');
-        await uploadDataset({ type: 'file', file }, 'csv');
-        expect(loadDatasetFile).toHaveBeenCalledWith(
-            file,
+        await uploadDataset({ type: 'file', files: [file] }, 'csv');
+        expect(loadDatasetFiles).toHaveBeenCalledWith(
+            [file],
             'tok',
             'csv',
             null,
@@ -39,9 +39,9 @@ describe('uploadDataset', () => {
             onProgress: jest.fn(),
             signal: new AbortController().signal,
         };
-        await uploadDataset({ type: 'file', file }, 'csv', options);
-        expect(loadDatasetFile).toHaveBeenCalledWith(
-            file,
+        await uploadDataset({ type: 'file', files: [file] }, 'csv', options);
+        expect(loadDatasetFiles).toHaveBeenCalledWith(
+            [file],
             'tok',
             'csv',
             null,
@@ -51,7 +51,7 @@ describe('uploadDataset', () => {
 
     it('sends the choice as query fields with a file', async () => {
         const file = new File(['a'], 'a.csv');
-        await uploadDataset({ type: 'file', file }, 'csv', {
+        await uploadDataset({ type: 'file', files: [file] }, 'csv', {
             choice: {
                 modelId: 'a',
                 siteName: 'Site',
@@ -59,8 +59,8 @@ describe('uploadDataset', () => {
                 theme: 'dark',
             },
         });
-        expect(loadDatasetFile).toHaveBeenCalledWith(
-            file,
+        expect(loadDatasetFiles).toHaveBeenCalledWith(
+            [file],
             'tok',
             'csv',
             null,
@@ -77,10 +77,10 @@ describe('uploadDataset', () => {
 
     it('leaves out the choice fields not given with a file', async () => {
         const file = new File(['a'], 'a.csv');
-        await uploadDataset({ type: 'file', file }, 'csv', {
+        await uploadDataset({ type: 'file', files: [file] }, 'csv', {
             choice: { modelId: 'a', siteName: undefined },
         });
-        expect((loadDatasetFile as jest.Mock).mock.calls[0][4].query).toEqual({
+        expect((loadDatasetFiles as jest.Mock).mock.calls[0][4].query).toEqual({
             modelId: 'a',
         });
     });
@@ -97,21 +97,21 @@ describe('uploadDataset', () => {
 
     it('lets the wizard choice win over a data add with a file', async () => {
         const file = new File(['a'], 'a.csv');
-        await uploadDataset({ type: 'file', file }, 'csv', {
+        await uploadDataset({ type: 'file', files: [file] }, 'csv', {
             choice: { modelId: 'a' },
             dataAdd: { relaunch: true, autoPublish: false },
         } as never);
-        expect((loadDatasetFile as jest.Mock).mock.calls[0][4].query).toEqual({
+        expect((loadDatasetFiles as jest.Mock).mock.calls[0][4].query).toEqual({
             modelId: 'a',
         });
     });
 
     it('sends the data add as query fields with a file', async () => {
         const file = new File(['a'], 'a.csv');
-        await uploadDataset({ type: 'file', file }, 'csv', {
+        await uploadDataset({ type: 'file', files: [file] }, 'csv', {
             dataAdd: { relaunch: true, autoPublish: false },
         });
-        expect((loadDatasetFile as jest.Mock).mock.calls[0][4].query).toEqual({
+        expect((loadDatasetFiles as jest.Mock).mock.calls[0][4].query).toEqual({
             dataAdd: 'true',
             relaunch: 'true',
             autoPublish: 'false',

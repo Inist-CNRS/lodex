@@ -27,15 +27,19 @@ export default async (stream: any, ctx: any) => {
     const method = datasetSize === 0 ? 'insertBatch' : 'bulkUpsertByUri';
     return new Promise((resolve: any, reject: any) => {
         let insertedTotal = 0;
+        const fail = (e: any) => {
+            const logger = getLogger(ctx.tenant);
+            logger.error('Error in the import stream pipeline', e);
+            reject(e.sourceError || e);
+        };
+        // .pipe does not pass on an error of the stream (a cursor killed by
+        // MongoDB, see importFiles): the save would never end
         stream
+            .on('error', fail)
             .pipe(ezs('group', { length: 100 }))
             .pipe(ezs(insert, { method }, ctx))
             .pipe(ezs.catch())
-            .on('error', (e: any) => {
-                const logger = getLogger(ctx.tenant);
-                logger.error('Error in the import stream pipeline', e);
-                reject(e.sourceError || e);
-            })
+            .on('error', fail)
             .on('data', ({ insertedCount = 0 }) => {
                 insertedTotal += insertedCount;
             })

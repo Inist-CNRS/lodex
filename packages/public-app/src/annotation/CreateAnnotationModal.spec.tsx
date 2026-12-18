@@ -1,5 +1,4 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { setTimeout } from 'node:timers/promises';
 
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import { fireEvent, waitFor } from '@testing-library/dom';
@@ -167,8 +166,11 @@ describe('CreateAnnotationModal', () => {
                 );
             });
 
-            // Wait for the submit button to be enabled
-            await waitFor(() => setTimeout(500));
+            await waitFor(() =>
+                expect(
+                    screen.getByRole('button', { name: 'validate' }),
+                ).toBeEnabled(),
+            );
 
             await waitFor(() => {
                 fireEvent.click(
@@ -223,8 +225,11 @@ describe('CreateAnnotationModal', () => {
                 );
             });
 
-            // Wait for the submit button to be enabled
-            await waitFor(() => setTimeout(500));
+            await waitFor(() =>
+                expect(
+                    screen.getByRole('button', { name: 'validate' }),
+                ).toBeEnabled(),
+            );
 
             await waitFor(() => {
                 fireEvent.click(
@@ -834,8 +839,11 @@ describe('CreateAnnotationModal', () => {
                 fireEvent.click(screen.getByRole('button', { name: 'next' }));
             });
 
-            // Wait for the submit button to be enabled
-            await waitFor(() => setTimeout(500));
+            await waitFor(() =>
+                expect(
+                    screen.getByRole('tab', { name: 'annotation_step_author' }),
+                ).toBeInTheDocument(),
+            );
 
             expect(
                 screen.queryByRole('tab', {
@@ -1060,8 +1068,11 @@ describe('CreateAnnotationModal', () => {
             );
         });
 
-        // Wait for the submit button to be enabled
-        await waitFor(() => setTimeout(500));
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: 'validate' }),
+            ).toBeEnabled(),
+        );
 
         await waitFor(() => {
             fireEvent.click(screen.getByRole('button', { name: 'validate' }));
@@ -1123,8 +1134,11 @@ describe('CreateAnnotationModal', () => {
             );
         });
 
-        // Wait for the submit button to be enabled
-        await waitFor(() => setTimeout(500));
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: 'validate' }),
+            ).toBeEnabled(),
+        );
 
         await waitFor(() => {
             fireEvent.click(screen.getByRole('button', { name: 'validate' }));
@@ -1187,8 +1201,11 @@ describe('CreateAnnotationModal', () => {
             );
         });
 
-        // Wait for the submit button to be enabled
-        await waitFor(() => setTimeout(500));
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: 'validate' }),
+            ).toBeEnabled(),
+        );
 
         await waitFor(() => {
             fireEvent.click(screen.getByRole('button', { name: 'validate' }));
@@ -1251,8 +1268,11 @@ describe('CreateAnnotationModal', () => {
             );
         });
 
-        // Wait for the submit button to be enabled
-        await waitFor(() => setTimeout(500));
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: 'validate' }),
+            ).toBeEnabled(),
+        );
 
         await waitFor(() => {
             fireEvent.click(screen.getByRole('button', { name: 'validate' }));
@@ -1331,8 +1351,11 @@ describe('CreateAnnotationModal', () => {
             );
         });
 
-        // Wait for the submit button to be enabled
-        await waitFor(() => setTimeout(500));
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: 'validate' }),
+            ).toBeEnabled(),
+        );
 
         await waitFor(() => {
             fireEvent.click(screen.getByRole('button', { name: 'validate' }));
@@ -1409,8 +1432,11 @@ describe('CreateAnnotationModal', () => {
             );
         });
 
-        // Wait for the submit button to be enabled
-        await waitFor(() => setTimeout(500));
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: 'validate' }),
+            ).toBeEnabled(),
+        );
 
         await waitFor(() => {
             fireEvent.click(screen.getByRole('button', { name: 'validate' }));
@@ -1484,8 +1510,11 @@ describe('CreateAnnotationModal', () => {
             );
         });
 
-        // Wait for the submit button to be enabled
-        await waitFor(() => setTimeout(500));
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: 'validate' }),
+            ).toBeEnabled(),
+        );
 
         await waitFor(() => {
             fireEvent.click(screen.getByRole('button', { name: 'validate' }));
@@ -1560,8 +1589,11 @@ describe('CreateAnnotationModal', () => {
             );
         });
 
-        // Wait for the submit button to be enabled
-        await waitFor(() => setTimeout(500));
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: 'validate' }),
+            ).toBeEnabled(),
+        );
 
         await waitFor(() => {
             fireEvent.click(screen.getByRole('button', { name: 'validate' }));
@@ -1652,8 +1684,11 @@ describe('CreateAnnotationModal', () => {
             );
         });
 
-        // Wait for the submit button to be enabled
-        await waitFor(() => setTimeout(500));
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: 'validate' }),
+            ).toBeEnabled(),
+        );
 
         await waitFor(() => {
             fireEvent.click(screen.getByRole('button', { name: 'validate' }));
@@ -1742,8 +1777,11 @@ describe('CreateAnnotationModal', () => {
             );
         });
 
-        // Wait for the submit button to be enabled
-        await waitFor(() => setTimeout(500));
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: 'validate' }),
+            ).toBeEnabled(),
+        );
 
         await waitFor(() => {
             fireEvent.click(screen.getByRole('button', { name: 'validate' }));
@@ -1818,8 +1856,11 @@ describe('CreateAnnotationModal', () => {
             );
         });
 
-        // Wait for the submit button to be enabled
-        await waitFor(() => setTimeout(500));
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: 'validate' }),
+            ).toBeEnabled(),
+        );
 
         await waitFor(() => {
             fireEvent.click(screen.getByRole('button', { name: 'validate' }));
@@ -1893,8 +1934,11 @@ describe('CreateAnnotationModal', () => {
             );
         });
 
-        // Wait for the submit button to be enabled
-        await waitFor(() => setTimeout(500));
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: 'validate' }),
+            ).toBeEnabled(),
+        );
 
         await waitFor(() => {
             fireEvent.click(screen.getByRole('button', { name: 'validate' }));
@@ -1972,8 +2016,11 @@ describe('CreateAnnotationModal', () => {
             );
         });
 
-        // Wait for the submit button to be enabled
-        await waitFor(() => setTimeout(500));
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: 'validate' }),
+            ).toBeEnabled(),
+        );
 
         await waitFor(() => {
             fireEvent.click(screen.getByRole('button', { name: 'validate' }));
@@ -2051,8 +2098,11 @@ describe('CreateAnnotationModal', () => {
             );
         });
 
-        // Wait for the submit button to be enabled
-        await waitFor(() => setTimeout(500));
+        await waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: 'validate' }),
+            ).toBeEnabled(),
+        );
 
         await waitFor(() => {
             fireEvent.click(screen.getByRole('button', { name: 'validate' }));

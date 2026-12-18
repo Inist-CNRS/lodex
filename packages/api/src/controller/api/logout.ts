@@ -2,10 +2,8 @@ import Koa from 'koa';
 import route from 'koa-route';
 import koaBodyParser from 'koa-bodyparser';
 import jwt from 'koa-jwt';
-import config from 'config';
+import { cookieSecret } from '../../services/authSecrets';
 import { ROOT_ROLE } from '@lodex/common';
-
-const auth = config.get('auth');
 
 export const logout = (ctx: any) => {
     // if cookie role is root, delete corresponding cookie else delete tenant cookie
@@ -26,8 +24,7 @@ app.use(koaBodyParser());
 
 app.use(async (ctx: any, next: any) => {
     const jwtMid = await jwt({
-        // @ts-expect-error TS(18046): auth is of type unknown
-        secret: auth.cookieSecret,
+        secret: cookieSecret,
         cookie:
             ctx.tenant === 'admin'
                 ? `lodex_token_root`

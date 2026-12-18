@@ -1,4 +1,4 @@
-import {
+import getPublishedDatasetFilter, {
     addFacetToFilters,
     addMatchToFilters,
     addRegexToFilters,
@@ -297,6 +297,29 @@ describe('getPublishedDatasetFilter', () => {
             ).toEqual({
                 filter: 'data',
             });
+        });
+    });
+
+    describe('uri filter', () => {
+        it('should filter on the uris with $in', () => {
+            expect(
+                getPublishedDatasetFilter({ uris: ['uid:/a', 'uid:/b'] }).uri,
+                // @ts-expect-error TS(2551): Property 'toEqual' does not exist on type 'Asserti... Remove this comment to see the full error message
+            ).toEqual({ $in: ['uid:/a', 'uid:/b'] });
+        });
+
+        it('should keep a single uri as is', () => {
+            expect(
+                getPublishedDatasetFilter({ uri: 'uid:/a' }).uri,
+                // @ts-expect-error TS(2551): Property 'toEqual' does not exist on type 'Asserti... Remove this comment to see the full error message
+            ).toEqual('uid:/a');
+        });
+
+        it('should not turn an array uri into $in', () => {
+            expect(
+                addKeyToFilters('uri', ['uid:/a', 'uid:/b'])({}),
+                // @ts-expect-error TS(2551): Property 'toEqual' does not exist on type 'Asserti... Remove this comment to see the full error message
+            ).toEqual({ uri: ['uid:/a', 'uid:/b'] });
         });
     });
 });

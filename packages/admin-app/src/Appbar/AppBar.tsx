@@ -17,6 +17,7 @@ import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { fromFields, fromUser } from '@lodex/frontend-common/sharedSelectors';
 import PublicationButton from '../publish/PublicationButton';
 import ValidationButton from '../publish/ValidationButton';
+import { MissingResourceTitleButton } from '../publish/MissingResourceTitleButton';
 import { fromPublication } from '../selectors';
 import GoToPublicationButton from './GoToPublicationButton';
 import JobProgress from './JobProgress';
@@ -63,6 +64,11 @@ interface AppbarComponentProps {
     isAdmin: boolean;
     hasPublishedDataset?: boolean;
     invalidFields?: object[];
+    // points at the site just generated
+    isPublishedSiteHighlighted?: boolean;
+    // the site wizard page is a focused flow: the logo and the link to the
+    // published site
+    minimal?: boolean;
 }
 
 const AppbarComponent = ({
@@ -70,6 +76,8 @@ const AppbarComponent = ({
     isAdmin,
     hasPublishedDataset,
     invalidFields,
+    isPublishedSiteHighlighted,
+    minimal = false,
 }: AppbarComponentProps) => {
     const { translate } = useTranslate();
     const leftElement = (
@@ -111,14 +119,25 @@ const AppbarComponent = ({
     const rightElement = (
         <>
             {isAdmin && (
-                <div style={{ display: 'flex' }}>
-                    <JobProgress />
-                    {hasPublishedDataset && <GoToPublicationButton />}
-                    {/*
-                     // @ts-expect-error TS18048 */}
-                    {invalidFields.length > 0 && <ValidationButton />}
-                    <PublicationButton />
-                    <Menu />
+                // on the right, even without the links on the left
+                <div style={{ display: 'flex', marginLeft: 'auto' }}>
+                    {/* the wizard page shows the progress in its blocks */}
+                    {!minimal && <JobProgress />}
+                    {hasPublishedDataset && (
+                        <GoToPublicationButton
+                            isHighlighted={isPublishedSiteHighlighted}
+                        />
+                    )}
+                    {!minimal && (
+                        <>
+                            {/*
+                             // @ts-expect-error TS18048 */}
+                            {invalidFields.length > 0 && <ValidationButton />}
+                            <MissingResourceTitleButton />
+                            <PublicationButton />
+                            <Menu />
+                        </>
+                    )}
                 </div>
             )}
             {isLoading && (
@@ -136,19 +155,20 @@ const AppbarComponent = ({
     return (
         <AppBar className="appbar">
             <Toolbar disableGutters>
-                {isAdmin && <SidebarToggleButton />}
+                {isAdmin && !minimal && <SidebarToggleButton />}
                 <MuiLink
                     component={Link}
                     to="/"
                     sx={{
                         ...styles.linkToHome,
-                        marginLeft: !isAdmin ? 2 : 0,
+                        // without the toggle button, the logo keeps a margin
+                        marginLeft: !isAdmin || minimal ? 2 : 0,
                     }}
                 >
                     Lodex
                 </MuiLink>
                 <Box sx={styles.linksContainer}>
-                    {leftElement}
+                    {!minimal && leftElement}
                     {rightElement}
                 </Box>
             </Toolbar>

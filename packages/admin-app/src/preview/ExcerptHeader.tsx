@@ -13,7 +13,7 @@ import {
 
 import type { Field } from '@lodex/frontend-common/fields/types';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import FieldInternalIcon from '../fields/FieldInternalIcon';
+import FieldInternalIcon from '@lodex/frontend-common/fields/FieldInternalIcon';
 
 const getStyle = memoize((field) => {
     if (field.scope === SCOPE_DATASET) {

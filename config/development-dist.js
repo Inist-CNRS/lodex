@@ -2,8 +2,6 @@ module.exports = {
     port: 3000,
     logs: true,
     auth: {
-        cookieSecret: 'cookie',
-        headerSecret: 'header',
         expiresIn: 10 * 3600, // 10 hours
     },
     cache: {
@@ -19,4 +17,10 @@ module.exports = {
     },
     themesHost: 'http://localhost:3000',
     activateBullDashboard: true,
+    // without it, each ezs pipeline searches its plugins again: about 9 s
+    // per chart or publication on a Docker volume. A changed .ini script
+    // then needs a restart of the workers.
+    ezs: { cacheEnable: true },
+    activateStartInstance: true,
+    baseURL: 'http://localhost:3000',
 };

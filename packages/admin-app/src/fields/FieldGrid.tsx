@@ -28,7 +28,7 @@ import {
 import { useHistory, useLocation } from 'react-router';
 import { SCOPE_DOCUMENT, toast } from '@lodex/common';
 import fieldApi from '../api/field';
-import FieldRepresentation from './FieldRepresentation';
+import FieldRepresentation from '@lodex/frontend-common/fields/FieldRepresentation';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import type { State } from '../reducers';
 

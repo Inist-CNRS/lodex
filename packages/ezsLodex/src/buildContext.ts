@@ -58,6 +58,7 @@ export const createFunction = () =>
             invertedFacets = [],
             $query,
             field,
+            resourcesExport,
             ...facets
         } = data;
         const searchableFieldNames = await findSearchableNames(collection);
@@ -65,6 +66,7 @@ export const createFunction = () =>
         const fields = await findAll(collection);
         const filter = getPublishedDatasetFilter({
             uri,
+            uris: resourcesExport?.uris,
             match,
             invertedFacets,
             facets,
@@ -106,6 +108,7 @@ export const createFunction = () =>
             tenant,
             precomputedName,
             precomputedId,
+            resourcesExport,
         };
         feed.send(context);
     };

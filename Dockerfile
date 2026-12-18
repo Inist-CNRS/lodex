@@ -16,6 +16,8 @@ COPY ./packages/root-admin-app/package*.json /app/packages/root-admin-app/
 COPY ./packages/transformers/package*.json /app/packages/transformers/
 COPY ./packages/workers/package*.json /app/packages/workers/
 
+# The Cypress binary is only used by the e2e tests, outside this image
+ENV CYPRESS_INSTALL_BINARY=0
 RUN npm install --legacy-peer-deps
 # see .dockerignore to know all copied files
 COPY . /app/
