@@ -202,6 +202,7 @@ module.exports = {
             'distinct-alpha-3-ISO639-from',
             'distinct-alpha-3-ISO639-from-v2',
             'distinct-by-field',
+            'distinct-by-field-v2',
             'distinct-by',
             'distinct-by-v2',
             'hierarchy-by',
