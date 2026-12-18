@@ -1051,6 +1051,8 @@
 "r-graph-by_description"	"Builds a co-occurrence graph from one or more fields and counts the number of occurrences of each relationship."	"Construit un graphe de cooccurrences à partir d’un ou plusieurs champs et compte le nombre d’occurrences de chaque relation."
 "r-pairing-with_title"	"pairing-with"	"pairing-with"
 "r-pairing-with_description"	"Crosses the values of two fields and counts the number of occurrences of each association."	"Croise les valeurs de deux champs et compte le nombre d’occurrences de chaque association."
+"r-pairing-with-v2_title"	"pairing-with-v2"	"pairing-with-v2"
+"r-pairing-with-v2_description"	"Pairs values from the selected fields and counts the occurrences of each combination."	"Croise deux à deux les valeurs des champs sélectionnés et compte le nombre d’occurrences de chaque association."
 "r-sparql-query_title"	"sparql-query"	"sparql-query"
 "r-sparql-query_description"	"Is used to make distribution graphs by taking its data from a tripleStore and not from Lodex."	"Sert à faire des graphiques de distribution en prenant ses données dans un tripleStore et non dans Lodex."
 "r-syndication_title"	"syndication"	"syndication"
