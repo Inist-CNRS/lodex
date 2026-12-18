@@ -116,6 +116,19 @@ const middlewareScript = async (
                         decoder: 'transit',
                     },
                     environment,
+                ezs(
+                    config.get('ezs.mainStatement.run'),
+                    {
+                        script,
+                        key: JSON.stringify({
+                            routineName,
+                            query,
+                            dataVersion: getDataVersion(ctx.tenant),
+                        }),
+                        encoder: 'transit',
+                        decoder: 'transit',
+                    },
+                    environment,
                 ),
             )
             .pipe(ezs.catch())
