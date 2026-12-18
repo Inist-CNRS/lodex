@@ -29,7 +29,7 @@ const MAX_DOCUMENTS = 10;
 // calls each may take (ai-search.ini: every service but rag is retried once)
 const SERVICES: [string, number][] = [
     ['aiSearch.reformulate', 2],
-    ['embedding', 2],
+    ['aiSearch.embedding', 2],
     ['aiSearch.rerank', 2],
     ['aiSearch.rag', 1],
 ];

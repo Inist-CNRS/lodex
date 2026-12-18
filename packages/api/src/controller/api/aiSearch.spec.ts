@@ -4,7 +4,10 @@ import createAiSearchDiscussionModel, {
     type AiSearchDiscussionRepository,
 } from '../../models/aiSearchDiscussion';
 import { checkAiSearchRateLimit } from '../../services/aiSearch/rateLimit';
-import { runAiSearchRoutine } from '../../services/aiSearch/runAiSearchRoutine';
+import {
+    getAiSearchPendingTimeout,
+    runAiSearchRoutine,
+} from '../../services/aiSearch/runAiSearchRoutine';
 import getLogger from '../../services/logger';
 import {
     deleteDiscussion,
@@ -666,9 +669,8 @@ describe('aiSearch controller', () => {
                 { _id: discussionId },
                 {
                     $set: {
-                        // older than getAiSearchPendingTimeout (~5.5 minutes)
                         'messages.$[].createdAt': new Date(
-                            Date.now() - 6 * 60 * 1000,
+                            Date.now() - getAiSearchPendingTimeout() - 1000,
                         ),
                     },
                 },
