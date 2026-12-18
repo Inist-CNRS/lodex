@@ -108,11 +108,20 @@ module.exports = {
                 url: 'https://rag-tool-2.tdmservices.intra.inist.fr/v1/reformulate',
                 timeout: 20000,
             },
+            // même modèle (bge-m3) et mêmes vecteurs que tdmservices.embedding, mais calculés
+            // par l'API iLaaS en parallèle : embedding traite une question à la fois sur le CPU
+            // du serveur (au-delà de 5 questions simultanées, elles expirent). Même serveur que
+            // tdmservices.embedding : les vecteurs des questions et du précalcul doivent concorder
+            embedding: {
+                url: 'https://rag-tool.tdmservices.intra.inist.fr/v1/embedding-api',
+                timeout: 30000,
+            },
             rerank: {
                 url: 'https://rag-tool-2.tdmservices.intra.inist.fr/v1/rerank',
                 size: 10,
-                // un appel au LLM, qui ne renvoie que des numéros de documents
-                timeout: 20000,
+                // un appel au LLM, qui ne renvoie que des numéros de documents ; sa durée
+                // varie beaucoup (jusqu'à 19 s sans charge, 34 s à 10 questions simultanées)
+                timeout: 45000,
             },
             rag: {
                 url: 'https://rag-tool-2.tdmservices.intra.inist.fr/v1/rag',
