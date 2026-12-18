@@ -52,7 +52,7 @@ export const SiteRecap = ({
             step: 'model',
         },
         {
-            label: translate('site_wizard_step_data'),
+            label: translate('site_wizard_import_mode', { smart_count: 1 }),
             value: choices.dataSummary || '—',
             step: 'data',
         },
