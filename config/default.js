@@ -184,6 +184,7 @@ module.exports = {
             'classif-by',
             'close-by',
             'count-all',
+            'count-all-v2',
             'count-by-fields',
             'count-distinct-by',
             'count-distinct-by-v2',
