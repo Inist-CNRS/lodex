@@ -74,10 +74,14 @@ const toDocuments = (documents: unknown): AiSearchDocument[] =>
             ...(typeof ref === 'string' ? { ref } : {}),
         }));
 
-type RoutineItem = { answer?: unknown; documents?: unknown };
+type RoutineItem = {
+    answer?: unknown;
+    documents?: unknown;
+    followup?: unknown;
+};
 
 const toResult = (item: unknown): AiSearchRoutineResult => {
-    const { answer, documents } = (item || {}) as RoutineItem;
+    const { answer, documents, followup } = (item || {}) as RoutineItem;
     if (
         item instanceof Error ||
         typeof answer !== 'string' ||
@@ -85,8 +89,12 @@ const toResult = (item: unknown): AiSearchRoutineResult => {
     ) {
         throw new Error(`The ${ROUTINE_NAME} routine returned no answer`);
     }
+    // the sentence inviting the visitor to go on, written by the rag in the
+    // language of the question: part of the answer, so that the history sent
+    // with the next question holds it and a "yes" answers it
+    const followupText = typeof followup === 'string' ? followup.trim() : '';
     return {
-        answer,
+        answer: followupText ? `${answer}\n\n${followupText}` : answer,
         documents: toDocuments(documents),
     };
 };

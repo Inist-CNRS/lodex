@@ -118,6 +118,58 @@ describe('runAiSearchRoutine', () => {
         expect(written).toEqual([expect.objectContaining({ history: [] })]);
     });
 
+    it('appends the follow-up of the rag to the answer, after a blank line', async () => {
+        mockWorkers({
+            items: [
+                {
+                    answer: 'Jupiter est une géante gazeuse [uid:/aaa].',
+                    followup:
+                        '  Souhaitez-vous en savoir plus sur son atmosphère ?\n',
+                    documents: [],
+                },
+            ],
+        });
+
+        await expect(runAiSearchRoutine(input)).resolves.toEqual({
+            answer: 'Jupiter est une géante gazeuse [uid:/aaa].\n\nSouhaitez-vous en savoir plus sur son atmosphère ?',
+            documents: [],
+        });
+    });
+
+    it.each([
+        ['missing', undefined],
+        ['empty', ' \n '],
+        ['not a string', { text: 'Et ensuite ?' }],
+    ])(
+        'keeps the answer alone when the follow-up is %s',
+        async (_, followup) => {
+            mockWorkers({
+                items: [{ answer: 'Bonjour', followup, documents: [] }],
+            });
+
+            await expect(runAiSearchRoutine(input)).resolves.toEqual({
+                answer: 'Bonjour',
+                documents: [],
+            });
+        },
+    );
+
+    it('rejects an empty answer, even with a follow-up', async () => {
+        mockWorkers({
+            items: [
+                {
+                    answer: ' ',
+                    followup: 'Pouvez-vous préciser votre question ?',
+                    documents: [],
+                },
+            ],
+        });
+
+        await expect(runAiSearchRoutine(input)).rejects.toThrow(
+            'The ai-search routine returned no answer',
+        );
+    });
+
     it('rejects when the routine returns nothing', async () => {
         mockWorkers({ items: [] });
 
