@@ -6,9 +6,6 @@ import { PassThrough } from 'stream';
 import config from 'config';
 import {
     doNotKeep,
-    revalidateUntilDataChanges,
-import {
-    doNotKeep,
     getDataVersion,
     revalidateUntilDataChanges,
 } from '../../services/dataVersion';
@@ -112,14 +109,6 @@ const middlewareScript = async (
         `;
         ctx.body = input
             .pipe(
-                ezs(
-                    config.get('ezs.mainStatement.run'),
-                    {
-                        script,
-                        encoder: 'transit',
-                        decoder: 'transit',
-                    },
-                    environment,
                 ezs(
                     config.get('ezs.mainStatement.run'),
                     {
