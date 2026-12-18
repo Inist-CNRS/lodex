@@ -7,6 +7,7 @@ import config from 'config';
 import { getBaseUrl } from '../../services/baseUrl';
 import {
     doNotKeep,
+    getDataVersion,
     revalidateUntilDataChanges,
 } from '../../services/dataVersion';
 
@@ -93,9 +94,6 @@ const middlewareScript = async (
         [use]
         plugin = basics
 
-        ; decode dat from the parent process
-        [unpack]
-
         ; connect to the ezs server
         [URLConnect]
         url = ${workers_url}
@@ -107,12 +105,16 @@ const middlewareScript = async (
 
         `;
         ctx.body = input
-            .pipe(ezs('pack')) // encode to transfert to the thread
             .pipe(
                 ezs(
                     config.get('ezs.mainStatement.run'),
                     {
                         script,
+                        key: JSON.stringify({
+                            routineName,
+                            query,
+                            dataVersion: getDataVersion(ctx.tenant),
+                        }),
                         encoder: 'transit',
                         decoder: 'transit',
                     },

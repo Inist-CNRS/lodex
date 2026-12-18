@@ -24,6 +24,9 @@ module.exports = {
     },
     ezs: {
         cacheEnable: true,
+        mainStatement: {
+            run: 'cache',
+        },
     },
     toobusy: {
         enabled: false,
