@@ -48,6 +48,7 @@ import redirect from './url/redirect';
 import uri from './url/uri';
 import vegaLite from './vega-lite';
 import globalBarchart from './vega-lite/component/bar-chart';
+import boxPlot from './vega-lite/component/box-plot';
 import bubblePlot from './vega-lite/component/bubble-plot';
 import cartography from './vega-lite/component/cartography';
 import heatmap from './vega-lite/component/heatmap';
@@ -55,6 +56,7 @@ import lineChart from './vega-lite/component/line-chart';
 import globalPiechart from './vega-lite/component/pie-chart';
 import flowMap from './vega/component/flow-map';
 import globalRadarchart from './vega/component/radar-chart';
+import sankey from './vega/component/sankey';
 import TreeMap from './vega/component/tree-map';
 
 export const FORMATS_CATALOG = [
@@ -106,6 +108,16 @@ export const FORMATS_CATALOG = [
         type: 'chart',
         isValueAnnotable: false,
         docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/#graphique-diagramme-radar',
+        isUrlValue: false,
+    },
+    {
+        name: 'formatSankey',
+        description: 'formatSankeyDescription',
+        componentName: 'sankey',
+        component: sankey,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
         isUrlValue: false,
     },
     {
@@ -413,6 +425,16 @@ export const FORMATS_CATALOG = [
         description: 'formatLineChartDescription',
         componentName: 'lineChart',
         component: lineChart,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
+        isUrlValue: false,
+    },
+    {
+        name: 'formatBoxPlot',
+        description: 'formatBoxPlotDescription',
+        componentName: 'boxPlot',
+        component: boxPlot,
         type: 'chart',
         isValueAnnotable: false,
         docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
