@@ -55,6 +55,7 @@ import globalPiechart from './vega-lite/component/pie-chart';
 import flowMap from './vega/component/flow-map';
 import globalRadarchart from './vega/component/radar-chart';
 import TreeMap from './vega/component/tree-map';
+import wordCloud from './vega/component/word-cloud';
 
 export const FORMATS_CATALOG = [
     {
@@ -115,6 +116,16 @@ export const FORMATS_CATALOG = [
         type: 'chart',
         isValueAnnotable: false,
         docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/#graphique-graphique-hi%C3%A9rarchique',
+        isUrlValue: false,
+    },
+    {
+        name: 'formatWordCloud',
+        description: 'formatWordCloudDescription',
+        componentName: 'wordCloud',
+        component: wordCloud,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
         isUrlValue: false,
     },
     {
