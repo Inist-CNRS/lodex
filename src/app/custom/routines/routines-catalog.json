@@ -270,6 +270,14 @@
 		]
 	},
 	{
+		"id": "r-distribute-by-date-v2",
+		"url": "/api/run/distribute-by-date-v2/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distribute-by-date",
+		"recommendedWith": [
+			"BarChart"
+		]
+	},
+	{
 		"id": "r-distribute-by-decadal",
 		"url": "/api/run/distribute-by-decadal/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distribute-by-decadal",
@@ -278,8 +286,26 @@
 		]
 	},
 	{
+		"id": "r-distribute-by-decadal-v2",
+		"url": "/api/run/distribute-by-decadal-v2/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distribute-by-decadal",
+		"recommendedWith": [
+			"BarChart"
+		]
+	},
+	{
 		"id": "r-distribute-by-interval",
 		"url": "/api/run/distribute-by-interval/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distribute-by-interval",
+		"recommendedWith": [
+			"BarChart",
+			"PieChart",
+			"RadarChart"
+		]
+	},
+	{
+		"id": "r-distribute-by-interval-v2",
+		"url": "/api/run/distribute-by-interval-v2/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#distribute-by-interval",
 		"recommendedWith": [
 			"BarChart",
