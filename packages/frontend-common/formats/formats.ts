@@ -54,6 +54,7 @@ import heatmap from './vega-lite/component/heatmap';
 import globalPiechart from './vega-lite/component/pie-chart';
 import flowMap from './vega/component/flow-map';
 import globalRadarchart from './vega/component/radar-chart';
+import sankey from './vega/component/sankey';
 import TreeMap from './vega/component/tree-map';
 
 export const FORMATS_CATALOG = [
@@ -105,6 +106,16 @@ export const FORMATS_CATALOG = [
         type: 'chart',
         isValueAnnotable: false,
         docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/#graphique-diagramme-radar',
+        isUrlValue: false,
+    },
+    {
+        name: 'formatSankey',
+        description: 'formatSankeyDescription',
+        componentName: 'sankey',
+        component: sankey,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
         isUrlValue: false,
     },
     {
