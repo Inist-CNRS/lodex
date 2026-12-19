@@ -48,6 +48,7 @@ import redirect from './url/redirect';
 import uri from './url/uri';
 import vegaLite from './vega-lite';
 import globalBarchart from './vega-lite/component/bar-chart';
+import boxPlot from './vega-lite/component/box-plot';
 import bubblePlot from './vega-lite/component/bubble-plot';
 import cartography from './vega-lite/component/cartography';
 import heatmap from './vega-lite/component/heatmap';
@@ -406,6 +407,16 @@ export const FORMATS_CATALOG = [
         isValueAnnotable: true,
         docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/#autre-tableau-non-pagin%C3%A9',
         isUrlValue: true,
+    },
+    {
+        name: 'formatBoxPlot',
+        description: 'formatBoxPlotDescription',
+        componentName: 'boxPlot',
+        component: boxPlot,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
+        isUrlValue: false,
     },
     {
         name: 'formatBubblePlot',
