@@ -51,6 +51,7 @@ import multiBarChart from './vega-lite/component/multi-bar-chart';
 import globalBarchart from './vega-lite/component/bar-chart';
 import boxPlot from './vega-lite/component/box-plot';
 import bubblePlot from './vega-lite/component/bubble-plot';
+import donut from './vega-lite/component/donut';
 import cartography from './vega-lite/component/cartography';
 import concentricRings from './vega-lite/component/concentric-rings';
 import heatmap from './vega-lite/component/heatmap';
@@ -138,6 +139,16 @@ export const FORMATS_CATALOG = [
         description: 'formatSankeyDescription',
         componentName: 'sankey',
         component: sankey,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
+        isUrlValue: false,
+    },
+    {
+        name: 'formatDonut',
+        description: 'formatDonutDescription',
+        componentName: 'donut',
+        component: donut,
         type: 'chart',
         isValueAnnotable: false,
         docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
