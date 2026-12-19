@@ -190,6 +190,7 @@ module.exports = {
             'count-distinct-by-v2',
             'cross-by',
             'cross-by-v2',
+            'cross-by-series',
             'decompose-by',
             'decompose-by-v2',
             'distance-with',
