@@ -47,6 +47,7 @@ import pdf from './url/pdf';
 import redirect from './url/redirect';
 import uri from './url/uri';
 import vegaLite from './vega-lite';
+import multiBarChart from './vega-lite/component/multi-bar-chart';
 import globalBarchart from './vega-lite/component/bar-chart';
 import boxPlot from './vega-lite/component/box-plot';
 import bubblePlot from './vega-lite/component/bubble-plot';
@@ -89,6 +90,16 @@ export const FORMATS_CATALOG = [
         type: 'chart',
         isValueAnnotable: false,
         docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/#graphique-diagramme-en-barres',
+        isUrlValue: false,
+    },
+    {
+        name: 'formatMultiBarChart',
+        description: 'formatMultiBarChartDescription',
+        componentName: 'multiBarChart',
+        component: multiBarChart,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
         isUrlValue: false,
     },
     {
