@@ -52,6 +52,7 @@ import globalBarchart from './vega-lite/component/bar-chart';
 import boxPlot from './vega-lite/component/box-plot';
 import bubblePlot from './vega-lite/component/bubble-plot';
 import cartography from './vega-lite/component/cartography';
+import concentricRings from './vega-lite/component/concentric-rings';
 import heatmap from './vega-lite/component/heatmap';
 import lineChart from './vega-lite/component/line-chart';
 import globalPiechart from './vega-lite/component/pie-chart';
@@ -97,6 +98,16 @@ export const FORMATS_CATALOG = [
         description: 'formatMultiBarChartDescription',
         componentName: 'multiBarChart',
         component: multiBarChart,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
+        isUrlValue: false,
+    },
+    {
+        name: 'formatConcentricRings',
+        description: 'formatConcentricRingsDescription',
+        componentName: 'concentricRings',
+        component: concentricRings,
         type: 'chart',
         isValueAnnotable: false,
         docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
