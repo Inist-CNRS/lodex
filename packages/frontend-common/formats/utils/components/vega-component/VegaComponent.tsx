@@ -18,15 +18,21 @@ export type VegaData = {
     values: { source: string; target: string; weight: number }[];
 };
 
-type CustomActionVegaProps = {
-    user: unknown;
+type VegaProps = {
     spec: {
         data: { name: string; values?: unknown[] }[];
     };
-    data: VegaData;
-    injectType: number;
     aspectRatio?: AspectRatio;
-};
+} & (
+    | { injectType: typeof VEGA_DATA_INJECT_TYPE_B; data: VegaData }
+    | {
+          injectType:
+              | typeof VEGA_DATA_INJECT_TYPE_A
+              | typeof VEGA_DATA_INJECT_TYPE_C;
+          data: { values: unknown[] };
+      }
+);
+type CustomActionVegaProps = VegaProps & { user: unknown };
 
 function CustomActionVega(props: CustomActionVegaProps) {
     const { translate } = useTranslate();
@@ -118,7 +124,6 @@ const mapStateToProps = (state: SharedState) => {
     };
 };
 
-export default compose<
-    CustomActionVegaProps,
-    Omit<CustomActionVegaProps, 'user'>
->(connect(mapStateToProps))(CustomActionVega);
+export default compose<CustomActionVegaProps, VegaProps>(
+    connect(mapStateToProps),
+)(CustomActionVega);
