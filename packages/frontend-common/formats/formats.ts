@@ -58,6 +58,7 @@ import heatmap from './vega-lite/component/heatmap';
 import lineChart from './vega-lite/component/line-chart';
 import globalPiechart from './vega-lite/component/pie-chart';
 import flowMap from './vega/component/flow-map';
+import combinedChart from './vega-lite/component/combined-chart';
 import globalRadarchart from './vega/component/radar-chart';
 import sankey from './vega/component/sankey';
 import TreeMap from './vega/component/tree-map';
@@ -502,6 +503,16 @@ export const FORMATS_CATALOG = [
         type: 'chart',
         isValueAnnotable: false,
         docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/#graphique-cartographie',
+        isUrlValue: false,
+    },
+    {
+        name: 'formatCombinedChart',
+        description: 'formatCombinedChartDescription',
+        componentName: 'combinedChart',
+        component: combinedChart,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
         isUrlValue: false,
     },
     {
