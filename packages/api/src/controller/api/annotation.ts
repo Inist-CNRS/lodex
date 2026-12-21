@@ -676,19 +676,24 @@ export async function deleteManyAnnotationByFilter(ctx: any) {
     }
 }
 
+// admin only: mounted after the admin check (controller/api/index.ts)
 const app = new Koa();
 
 app.use(route.get('/', getAnnotations));
-app.use(route.get('/field-annotations', getFieldAnnotations));
 app.use(route.get('/export', exportAnnotations));
-app.use(route.get('/can-annotate', canAnnotateRoute));
 app.use(route.get('/:id', getAnnotation));
 app.use(koaBodyParser());
 app.use(route.put('/:id', updateAnnotation));
 app.use(route.del('/batch-delete-filter', deleteManyAnnotationByFilter));
 app.use(route.del('/:id', deleteAnnotation));
 app.use(route.del('/', deleteManyAnnotationById));
-app.use(route.post('/', createAnnotation));
 app.use(route.post('/import', importAnnotations(asyncBusboy)));
+
+export const frontAnnotationRoutes = new Koa();
+
+frontAnnotationRoutes.use(route.get('/field-annotations', getFieldAnnotations));
+frontAnnotationRoutes.use(route.get('/can-annotate', canAnnotateRoute));
+frontAnnotationRoutes.use(koaBodyParser());
+frontAnnotationRoutes.use(route.post('/', createAnnotation));
 
 export default app;
