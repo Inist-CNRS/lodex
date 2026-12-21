@@ -24,19 +24,21 @@ const SimilarityFieldSet = <A extends ResourcesListArgs>({
     // but keep what the admin is typing when it already matches the stored value.
     useEffect(() => {
         setMinSimilarityText((text) =>
-            parseSimilarityInput(text) === storedMinSimilarity
+            (parseSimilarityInput(text) ?? null) ===
+            (storedMinSimilarity ?? null)
                 ? text
                 : storedMinSimilarity?.toString() ?? '',
         );
     }, [storedMinSimilarity]);
 
     const setMinSimilarity = useCallback(
-        (value?: number) => onChange(withParam(args, 'minSimilarity', value)),
+        (value?: number) =>
+            onChange(withParam(args, 'minSimilarity', value ?? null)),
         [onChange, args],
     );
 
     // The text is kept locally so intermediate input such as "0," can be
-    // typed. An empty or invalid input removes the setting, so what is saved
+    // typed. An empty or invalid input clears the setting, so what is saved
     // always matches what the field shows (an invalid field is shown in error).
     const handleMinSimilarity = useCallback(
         (event: ChangeEvent<HTMLInputElement>) => {
@@ -76,7 +78,7 @@ const SimilarityFieldSet = <A extends ResourcesListArgs>({
                         onChange={toggleShowMinSimilarity}
                         checked={args.showMinSimilarity ?? false}
                         // The sentence only shows an explicit minimum.
-                        disabled={storedMinSimilarity === undefined}
+                        disabled={storedMinSimilarity == null}
                     />
                 }
                 label={translate('similar_show_min_similarity')}
