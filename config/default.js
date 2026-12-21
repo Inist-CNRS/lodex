@@ -186,6 +186,7 @@ module.exports = {
             'count-all',
             'count-all-v2',
             'count-by-fields',
+            'count-by-fields-v2',
             'count-distinct-by',
             'count-distinct-by-v2',
             'cross-by',
