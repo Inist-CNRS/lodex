@@ -27,7 +27,11 @@ import {
     ZIP_LOADERS,
     type DatasetSourceTab,
 } from './DatasetSourceInput';
-import { importPageStyles as styles, OpenWizardCard } from './importPage';
+import {
+    ImportOrDivider,
+    importPageStyles as styles,
+    OpenWizardCard,
+} from './importPage';
 
 export type UploadComponentProps = {
     history: {
@@ -143,7 +147,12 @@ export const UploadComponent = ({
         <Box sx={styles.container}>
             {/* the models first: they build the whole site. The title below
                 the "or" introduces the import only */}
-            {onOpenWizard && <OpenWizardCard above onOpen={onOpenWizard} />}
+            {onOpenWizard && (
+                <>
+                    <OpenWizardCard onOpen={onOpenWizard} />
+                    <ImportOrDivider />
+                </>
+            )}
             <Box>
                 <Typography variant="h5" component="h1">
                     {translate('upload_title')}
