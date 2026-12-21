@@ -2101,6 +2101,8 @@ https://api.openalex.org/works?filter=authorships.institutions.id:I1295345811,pu
 "simplified_upload_model"	"You are using the **%{name}** model, please only add data matching its dataset:"	"Vous utilisez le modèle **%{name}**, veuillez uniquement ajouter des données qui correspondent au jeu de données :"
 "simplified_upload_model_no_doc"	"You are using the **%{name}** model, please only add data matching its dataset."	"Vous utilisez le modèle **%{name}**, veuillez uniquement ajouter des données qui correspondent au jeu de données."
 "simplified_upload_doc"	"access the documentation"	"accéder à la documentation"
+"simplified_upload_classic"	"Import in classic mode"	"Importer en mode classique"
+"simplified_upload_classic_desc"	"A file, a URL or a text, with the loader of your choice. The site keeps the model's configuration."	"Un fichier, une URL ou un texte, avec le loader de votre choix. Le site garde la configuration du modèle."
 "simplified_upload_relaunch"	"Automatically relaunch every enrichment and precomputation (recommended)"	"Automatiquement relancer tous les enrichissements et précalculs (conseillé)"
 "simplified_upload_publish"	"Publish the site after the import"	"Publier le site après l'import"
 "not_simplified"	"This site no longer uses a catalog model: reload the page."	"Ce site n'utilise plus un modèle du catalogue : rechargez la page."

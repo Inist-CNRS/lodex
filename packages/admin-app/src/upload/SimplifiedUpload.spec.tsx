@@ -80,7 +80,12 @@ describe('SimplifiedUpload', () => {
     ) =>
         render(
             <>
-                <SimplifiedUpload model={model} hasData {...props} />
+                <SimplifiedUpload
+                    model={model}
+                    hasData
+                    onOpenClassicImport={jest.fn()}
+                    {...props}
+                />
                 <Route
                     path="*"
                     render={({ location }) => (
@@ -170,6 +175,15 @@ describe('SimplifiedUpload', () => {
             screen.getByRole('button', { name: /site_wizard_open/ }),
         );
         expect(onOpenWizard).toHaveBeenCalled();
+    });
+
+    it('leaves for the classic import', async () => {
+        const onOpenClassicImport = jest.fn();
+        renderPage({ onOpenClassicImport });
+        await userEvent.click(
+            screen.getByRole('button', { name: /simplified_upload_classic/ }),
+        );
+        expect(onOpenClassicImport).toHaveBeenCalled();
     });
 
     it('asks for a confirmation with the replace warning when there is data', async () => {
@@ -346,7 +360,11 @@ describe('SimplifiedUpload', () => {
         const store = getStore({ publication: { published: false } });
         rtlRender(
             <Wrapper store={store}>
-                <SimplifiedUpload model={model} hasData />
+                <SimplifiedUpload
+                    model={model}
+                    hasData
+                    onOpenClassicImport={jest.fn()}
+                />
             </Wrapper>,
         );
         act(() => {
