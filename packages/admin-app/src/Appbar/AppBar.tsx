@@ -17,6 +17,7 @@ import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { fromFields, fromUser } from '@lodex/frontend-common/sharedSelectors';
 import PublicationButton from '../publish/PublicationButton';
 import ValidationButton from '../publish/ValidationButton';
+import { MissingResourceTitleButton } from '../publish/MissingResourceTitleButton';
 import { fromPublication } from '../selectors';
 import { MobileNavigation } from '../Sidebar/Sidebar';
 import GoToPublicationButton, { getTenantName } from './GoToPublicationButton';
@@ -93,7 +94,8 @@ const TenantName = () => (
 interface AppBarProps {
     // points at the site just generated
     isPublishedSiteHighlighted?: boolean;
-    // only the logo: the site wizard page is a focused flow
+    // the site wizard page is a focused flow: the logo and the link to the
+    // published site
     minimal?: boolean;
 }
 
@@ -120,7 +122,7 @@ const AppBar = ({
         <GoToPublicationButton isHighlighted={isPublishedSiteHighlighted} />
     );
 
-    // the site wizard page only shows the logo
+    // the site wizard page only shows the logo and the link to the site
     const showControls = isAdmin && !minimal;
 
     return (
@@ -175,10 +177,13 @@ const AppBar = ({
                         aria-label={translate('loading')}
                     />
                 )}
+                {/* the site wizard keeps the link to the published site */}
+                {isAdmin && minimal && goToSite}
                 {showControls && (
                     <>
                         <JobProgress />
                         {hasInvalidFields && <ValidationButton />}
+                        <MissingResourceTitleButton />
                         {!isMobile && (
                             <>
                                 {goToSite}

@@ -57,6 +57,12 @@ describe('Subresource Page', () => {
         subresourcePage.createSubresource();
         subresourcePage.addField('name', 'myField');
 
+        // a publication needs a resource title (syndication level 1)
+        cy.get('.sidebar').contains('a', 'Main resource').click();
+        cy.url().should('contain', '/display/document/main');
+        cy.wait(200); // fix unexpected refresh after page change
+        datasetImportPage.addColumn('name', { syndication: 1 });
+
         navigationPage.publishAndGoToPublishedData();
     });
 

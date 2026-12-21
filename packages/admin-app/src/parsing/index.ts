@@ -91,7 +91,10 @@ export const getExcerptLines = ({ excerptLines }: ParsingState) =>
 
 export const getParsedExcerptColumns = createSelector(
     getExcerptLines,
-    (lines) => Object.keys(lines[0] || {}).filter((key) => key !== '_id'),
+    (lines) =>
+        [...new Set(lines.flatMap((line) => Object.keys(line)))].filter(
+            (key) => key !== '_id',
+        ),
 );
 
 export const hasUploadedFile = ({ totalLoadedLines }: ParsingState) =>

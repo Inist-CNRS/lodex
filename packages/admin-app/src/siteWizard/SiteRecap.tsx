@@ -10,9 +10,11 @@ export type SiteRecapChoices = {
     // the display name of the theme
     theme: string;
     autoPublish: boolean;
+    // absent when the model does not offer the AI search
+    aiSearch?: boolean;
 };
 
-type EditableStep = 'model' | 'data' | 'personalization';
+export type EditableStep = 'model' | 'data' | 'personalization' | 'aiSearch';
 
 type SiteRecapProps = {
     choices: SiteRecapChoices;
@@ -31,6 +33,16 @@ export const SiteRecap = ({
     isGenerated,
 }: SiteRecapProps) => {
     const { translate } = useTranslate();
+    const aiSearchRows =
+        choices.aiSearch === undefined
+            ? []
+            : [
+                  {
+                      label: translate('site_recap_ai_search'),
+                      value: translate(choices.aiSearch ? 'yes' : 'no'),
+                      step: 'aiSearch' as const,
+                  },
+              ];
     const rows: { label: string; value: string; step?: EditableStep }[] = [
         {
             label: translate('site_wizard_step_model'),
@@ -40,7 +52,7 @@ export const SiteRecap = ({
             step: 'model',
         },
         {
-            label: translate('site_wizard_step_data'),
+            label: translate('site_wizard_import_mode', { smart_count: 1 }),
             value: choices.dataSummary || '—',
             step: 'data',
         },
@@ -54,6 +66,7 @@ export const SiteRecap = ({
             value: choices.theme || '—',
             step: 'personalization',
         },
+        ...aiSearchRows,
         {
             label: translate('site_wizard_publish_title'),
             value: translate(
@@ -97,7 +110,25 @@ export const SiteRecap = ({
                             fontSize={16}
                             sx={{ m: 0, wordBreak: 'break-word' }}
                         >
-                            {value}
+                            {/* a long value (a query URL) stops at 5 lines
+                                and "…", the whole value on hover. Inline: the
+                                edit link stays next to it */}
+                            <Box
+                                component="span"
+                                title={value}
+                                sx={{
+                                    display: '-webkit-inline-box',
+                                    WebkitBoxOrient: 'vertical',
+                                    WebkitLineClamp: 5,
+                                    overflow: 'hidden',
+                                    // hidden overflow moves its baseline to
+                                    // its bottom edge: the link would sit
+                                    // lower than the text
+                                    verticalAlign: 'top',
+                                }}
+                            >
+                                {value}
+                            </Box>
                             {onEdit && step && (
                                 <>
                                     {' · '}

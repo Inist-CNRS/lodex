@@ -339,18 +339,35 @@ export default handleActions(
                 state.byName,
             ),
         }),
-        CHANGE_OVERVIEW: ((state, { payload: { _id, overview } }) => ({
+        CHANGE_OVERVIEW: ((
+            state,
+            { payload: { _id, overview, overviewLines } },
+        ) => ({
             ...state,
             byName: Object.fromEntries(
                 Object.entries(state.byName).map(
                     ([fieldName, field]: [string, Field]) => {
                         if (field._id === _id) {
-                            return [fieldName, { ...field, overview }];
+                            const {
+                                overviewLines: _overviewLines,
+                                ...fieldWithoutLines
+                            } = field;
+                            return [
+                                fieldName,
+                                {
+                                    ...fieldWithoutLines,
+                                    overview,
+                                    ...(overviewLines === undefined
+                                        ? {}
+                                        : { overviewLines }),
+                                },
+                            ];
                         }
 
                         if (field.overview === overview) {
                             const {
                                 overview: _overview,
+                                overviewLines: _overviewLines,
                                 isDefaultSortField: _isDefaultSortField,
                                 sortOrder: _sortOrder,
                                 ...fieldWithoutOverview
@@ -364,7 +381,7 @@ export default handleActions(
             ),
         })) satisfies ReducerMapValue<
             typeof defaultState,
-            { _id: string; overview: number }
+            { _id: string; overview: number; overviewLines?: number }
         >,
         CHANGE_SORT_FIELD: ((state, { payload: { _id, sortOrder } }) => ({
             ...state,

@@ -15,26 +15,40 @@ import { FormatDefaultParamsFieldSet } from '../../utils/components/field-set/Fo
 import FormatGroupedFieldSet from '../../utils/components/field-set/FormatGroupedFieldSet';
 import { DEFAULT_PAGE_SIZE, toPageSize } from '../resources-common/pageSize';
 import MaxResourcesField from '../resources-common/MaxResourcesField';
-import { appliesMaxResources } from '../resources-common/resourcesLimit';
+import {
+    appliesMaxResources,
+    toLoadMoreMode,
+} from '../resources-common/resourcesLimit';
 import SimilarityFieldSet from '../resources-common/SimilarityFieldSet';
-import type { ResourcesListArgs } from '../resources-common/types';
+import type {
+    LoadMoreMode,
+    ResourcesListArgs,
+} from '../resources-common/types';
 import { useResourcesListHandlers } from '../resources-common/useResourcesListHandlers';
 import withSimilarSource from '../resources-common/withSimilarSource';
 import { DisplayedInfoSettingsFromStore } from '../resources-common/DisplayedInfoSettings';
 import { LoadMoreModeSelect } from '../resources-common/LoadMoreModeSelect';
+import { LinesSettings } from '../resources-common/LinesSettings';
 
 export const defaultArgs = {
     allowToLoadMore: true,
     pageSize: DEFAULT_PAGE_SIZE,
     itemsPerRow: 3,
     spaceWidth: '30%',
-    titleSize: 100,
-    summarySize: 400,
     openInNewTab: false,
     params: {
         maxSize: DEFAULT_PAGE_SIZE,
         orderBy: 'value/asc',
     },
+};
+
+// A grid card is narrower than a search result: a longer title and summary,
+// about the 100 and 400 characters it was cut to before the lines setting.
+export const GRID_DEFAULT_LINES = {
+    title: 3,
+    subtitle: 0,
+    summary: 6,
+    details: 0,
 };
 
 export const ITEMS_PER_ROW_CHOICES = [1, 2, 3, 5, 10];
@@ -83,11 +97,17 @@ const withPageSize = <A extends ResourcesListArgs>(
     params: { ...args.params, maxSize: pageSize },
 });
 
+// The sentence under the rows, after how the next resources show
+const PAGE_SUMMARY_KEYS: Record<LoadMoreMode, string> = {
+    button: 'resources_grid_page_summary',
+    infiniteScroll: 'resources_grid_page_summary_infiniteScroll',
+    pagination: 'resources_grid_page_summary_pagination',
+    sidePanel: 'resources_grid_page_summary_sidePanel',
+};
+
 type ResourcesGridArgs = ResourcesListArgs & {
     itemsPerRow?: number;
     spaceWidth?: string;
-    titleSize?: number;
-    summarySize?: number;
 };
 
 type ResourcesGridAdminProps = {
@@ -161,32 +181,27 @@ const ResourcesGridAdminContent = ({
         [onChange, args, itemsPerRow],
     );
 
-    const handleSummarySize = useCallback(
-        (event: ChangeEvent<HTMLInputElement>) => {
-            onChange({
-                ...args,
-                summarySize: parseInt(event.target.value, 10),
-            });
-        },
-        [onChange, args],
-    );
-
-    const handleTitleSize = useCallback(
-        (event: ChangeEvent<HTMLInputElement>) => {
-            onChange({
-                ...args,
-                titleSize: parseInt(event.target.value, 10),
-            });
-        },
-        [onChange, args],
-    );
-
-    const { allowToLoadMore, titleSize, summarySize, openInNewTab } = args;
+    const { allowToLoadMore, openInNewTab } = args;
     // similar resources always paginate, the checkbox is hidden for them
     const canLoadMore = appliesMaxResources(
         isSimilar,
         allowToLoadMore ?? defaultArgs.allowToLoadMore,
     );
+    const mode = toLoadMoreMode(canLoadMore, args.loadMoreMode);
+    // infinite scroll has no pages: the rows are loaded with each scroll
+    const [rowsLabel, rowsHelp] =
+        mode === 'infiniteScroll'
+            ? [
+                  'resources_grid_rows_per_scroll',
+                  'resources_grid_rows_per_scroll_help',
+              ]
+            : [
+                  'resources_grid_rows_per_page',
+                  'resources_grid_rows_per_page_help',
+              ];
+    const summaryKey = canLoadMore
+        ? PAGE_SUMMARY_KEYS[mode]
+        : 'resources_grid_page_summary_no_more';
 
     return (
         <FormatGroupedFieldSet>
@@ -197,6 +212,11 @@ const ResourcesGridAdminContent = ({
                         onChange={onChange}
                     />
                 )}
+                <LinesSettings
+                    args={args}
+                    onChange={onChange}
+                    defaults={GRID_DEFAULT_LINES}
+                />
                 <TextField
                     fullWidth
                     select
@@ -217,34 +237,6 @@ const ResourcesGridAdminContent = ({
                         </MenuItem>
                     ))}
                 </TextField>
-                <TextField
-                    label={
-                        <LabelWithHelp
-                            label={translate('resources_grid_rows_per_page')}
-                            help={translate(
-                                'resources_grid_rows_per_page_help',
-                            )}
-                        />
-                    }
-                    onChange={handleRowsPerPage}
-                    value={rowsPerPage}
-                    type="number"
-                    inputProps={{ min: 1 }}
-                    fullWidth
-                />
-                {/* the result of the settings above, as the sentence under
-                    the access settings of the configuration page */}
-                <Typography width="100%" fontStyle="italic">
-                    {translate(
-                        // no "More results" button without load more
-                        canLoadMore
-                            ? 'resources_grid_page_summary'
-                            : 'resources_grid_page_summary_no_more',
-                        // the saved page size, as the site shows it: a field
-                        // saved before the rows may not fill its last row
-                        { count: toPageSize(args.pageSize) },
-                    )}
-                </Typography>
                 {!isSimilar && (
                     <FormControlLabel
                         control={
@@ -260,16 +252,39 @@ const ResourcesGridAdminContent = ({
                     />
                 )}
                 {canLoadMore && (
+                    <LoadMoreModeSelect
+                        value={args.loadMoreMode}
+                        onChange={handleLoadMoreMode}
+                    />
+                )}
+                <TextField
+                    label={
+                        <LabelWithHelp
+                            label={translate(rowsLabel)}
+                            help={translate(rowsHelp)}
+                        />
+                    }
+                    onChange={handleRowsPerPage}
+                    value={rowsPerPage}
+                    type="number"
+                    inputProps={{ min: 1 }}
+                    fullWidth
+                />
+                {/* the result of the settings above, as the sentence under
+                    the access settings of the configuration page */}
+                <Typography width="100%" fontStyle="italic">
+                    {translate(
+                        summaryKey,
+                        // the saved page size, as the site shows it: a field
+                        // saved before the rows may not fill its last row
+                        { count: toPageSize(args.pageSize) },
+                    )}
+                </Typography>
+                {canLoadMore && (
                     <MaxResourcesField
                         args={args}
                         onChange={onChange}
                         isSimilar={isSimilar}
-                    />
-                )}
-                {canLoadMore && (
-                    <LoadMoreModeSelect
-                        value={args.loadMoreMode}
-                        onChange={handleLoadMoreMode}
                     />
                 )}
                 <FormControlLabel
@@ -280,20 +295,6 @@ const ResourcesGridAdminContent = ({
                         />
                     }
                     label={translate('open_in_new_tab')}
-                />
-                <TextField
-                    label={translate('number_of_char_title')}
-                    onChange={handleTitleSize}
-                    value={titleSize || defaultArgs.titleSize}
-                    type="number"
-                    fullWidth
-                />
-                <TextField
-                    label={translate('number_of_char_summary')}
-                    onChange={handleSummarySize}
-                    value={summarySize || defaultArgs.summarySize}
-                    type="number"
-                    fullWidth
                 />
             </FormatDefaultParamsFieldSet>
             {isSimilar && (

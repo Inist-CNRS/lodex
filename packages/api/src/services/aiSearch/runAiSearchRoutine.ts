@@ -5,6 +5,7 @@ import ezs from '@ezs/core';
 import { cleanHost, type AiSearchDocument } from '@lodex/common';
 import { mongoConnectionString } from '../mongoClient';
 import type { RagTurn } from './ragHistory';
+import type { AiSearchTextField } from './aiSearchTextFields';
 
 export type AiSearchRoutineInput = {
     tenant: string;
@@ -12,11 +13,16 @@ export type AiSearchRoutineInput = {
     question: string;
     // the earlier turns of the discussion, sent to the RAG services
     history: RagTurn[];
+    // the fields whose values make the text of each document sent to the
+    // rerank and rag services, with their headings
+    textFields: AiSearchTextField[];
 };
 
 export type AiSearchRoutineResult = {
     answer: string;
     documents: AiSearchDocument[];
+    // false when the rag could not answer from the documents
+    answered: boolean;
 };
 
 const ROUTINE_NAME = 'ai-search';
@@ -25,7 +31,7 @@ const MAX_DOCUMENTS = 10;
 // calls each may take (ai-search.ini: every service but rag is retried once)
 const SERVICES: [string, number][] = [
     ['aiSearch.reformulate', 2],
-    ['embedding', 2],
+    ['aiSearch.embedding', 2],
     ['aiSearch.rerank', 2],
     ['aiSearch.rag', 1],
 ];
@@ -55,7 +61,8 @@ const PENDING_MARGIN = 60000;
 export const getAiSearchPendingTimeout = () =>
     getAiSearchRoutineTimeout() + PENDING_MARGIN;
 
-const toTitle = (title: unknown): string | null => {
+// a title of a document: the first value of a list, null when empty
+export const toTitle = (title: unknown): string | null => {
     const value = Array.isArray(title) ? title[0] : title;
     return typeof value === 'string' && value.trim() !== '' ? value : null;
 };
@@ -69,19 +76,41 @@ const toDocuments = (documents: unknown): AiSearchDocument[] =>
             ...(typeof ref === 'string' ? { ref } : {}),
         }));
 
-type RoutineItem = { answer?: unknown; documents?: unknown };
+type RoutineItem = {
+    answer?: unknown;
+    answered?: unknown;
+    documents?: unknown;
+    followup?: unknown;
+};
+
+// what the rag answers when its call to the LLM failed (with answered: false)
+const LLM_ERROR = 'Error';
 
 const toResult = (item: unknown): AiSearchRoutineResult => {
-    const { answer, documents } = (item || {}) as RoutineItem;
+    const { answer, answered, documents, followup } = (item ||
+        {}) as RoutineItem;
+    // only an explicit false: a rag without the flag answers as before
+    const isAnswered = answered !== false;
     if (
         item instanceof Error ||
         typeof answer !== 'string' ||
-        answer.trim() === ''
+        answer.trim() === LLM_ERROR ||
+        // the out-of-scope answer replaces an empty one: the rag strips its
+        // "no answer" tag, which may be all the LLM wrote
+        (isAnswered && answer.trim() === '')
     ) {
         throw new Error(`The ${ROUTINE_NAME} routine returned no answer`);
     }
+    // the sentence inviting the visitor to go on, written by the rag in the
+    // language of the question: part of the answer, so that the history sent
+    // with the next question holds it and a "yes" answers it. Without an
+    // answer, it asks to rephrase: the out-of-scope answer replacing this one
+    // asks its own question
+    const followupText =
+        isAnswered && typeof followup === 'string' ? followup.trim() : '';
     return {
-        answer,
+        answer: followupText ? `${answer}\n\n${followupText}` : answer,
+        answered: isAnswered,
         documents: toDocuments(documents),
     };
 };
@@ -95,6 +124,7 @@ export const runAiSearchRoutine = ({
     precomputedName,
     question,
     history,
+    textFields,
 }: AiSearchRoutineInput): Promise<AiSearchRoutineResult> =>
     new Promise((resolve, reject) => {
         const timeout = getAiSearchRoutineTimeout();
@@ -143,6 +173,7 @@ export const runAiSearchRoutine = ({
                 precomputedName,
                 question,
                 history,
+                textFields,
                 maxSize: MAX_DOCUMENTS,
             });
             input.end();

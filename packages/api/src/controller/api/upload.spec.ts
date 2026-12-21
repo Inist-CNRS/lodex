@@ -1244,6 +1244,20 @@ describe('upload with site generation', () => {
             );
         });
 
+        it('the last chunk keeps the AI search choice, as a boolean', async () => {
+            jest.mocked(startWizardGeneration).mockResolvedValue({
+                runId: 'run-1',
+            } as any);
+            const ctx = makeCtx(2, 10);
+            ctx.resumable.choice = { modelId: 'm', aiSearch: 'true' };
+            await uploadChunkMiddleware(ctx, 'csv');
+            expect(startWizardGeneration).toHaveBeenCalledWith(
+                ctx,
+                { modelId: 'm', aiSearch: true },
+                'uuid',
+            );
+        });
+
         it('the last chunk refuses a model id that is not a text', async () => {
             const ctx = makeCtx(2, 10);
             ctx.resumable.choice = { modelId: ['a', 'b'] };

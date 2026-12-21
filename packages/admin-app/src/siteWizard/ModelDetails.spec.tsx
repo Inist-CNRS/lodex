@@ -17,7 +17,9 @@ describe('ModelDetails', () => {
         expect(screen.getByText('mc_a_description')).toHaveStyle(
             'white-space: pre-line',
         );
-        expect(screen.getByText('site_wizard_expected_data')).toBeVisible();
+        expect(
+            screen.getByText('site_wizard_import_mode+{"smart_count":2}'),
+        ).toBeVisible();
         expect(
             screen.getByText('upload_by_url, upload_by_file'),
         ).toBeInTheDocument();

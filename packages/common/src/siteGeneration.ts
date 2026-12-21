@@ -39,11 +39,17 @@ export type SiteGenerationCounter = {
 
 export type SiteGenerationStepState = 'waiting' | 'running' | 'done' | 'error';
 
+// aiSearch: the precomputed of the AI search, enabled once the steps are done
+export type LaunchStepRole = 'aiSearch';
+
+export type PlannedLaunchStep = ModelLaunchStep & { role?: LaunchStepRole };
+
 export type SiteGenerationStepView = {
     name: string;
     type: ModelLaunchStepType;
     position: number;
     state: SiteGenerationStepState;
+    role?: LaunchStepRole;
     message?: string;
     // the automatic relaunch running now (attempt out of max), and why the
     // previous run failed
@@ -70,6 +76,8 @@ export type SiteGenerationView = {
     // the technical error behind the message, shown on demand
     detail?: string;
     themeNotFound?: string;
+    // the AI search step failed: the site is still generated without it
+    aiSearchFailure?: { precomputedName: string; message?: string };
     // only when the site is published at the end of the generation
     publication?: Pick<SiteGenerationStepView, 'state' | 'message'>;
 };
@@ -83,16 +91,31 @@ export type SiteModelView = {
 export type SiteModelLaunchView = {
     enrichment: number;
     precomputed: number;
-    steps: ModelLaunchStep[];
+    steps: PlannedLaunchStep[];
 };
+
+// The launch steps of the model to run: with the AI search, its step gets its
+// role; without, it is left out. Undefined stays undefined: the steps are
+// unknown until the launch
+export const planLaunchOrder = (
+    launchOrder: ModelLaunchStep[] | undefined,
+    aiSearch: boolean,
+): PlannedLaunchStep[] | undefined =>
+    launchOrder?.flatMap(({ aiSearch: isAiSearch, ...step }) => {
+        if (!isAiSearch) {
+            return [step];
+        }
+        return aiSearch ? [{ ...step, role: 'aiSearch' as const }] : [];
+    });
 
 // The launch steps to come, before they run: waiting (the admin sorts them)
 export const toWaitingLaunchSteps = (
-    steps: ModelLaunchStep[],
+    steps: PlannedLaunchStep[],
 ): SiteGenerationStepView[] =>
-    steps.map(({ name, type, position }) => ({
+    steps.map(({ name, type, position, role }) => ({
         name,
         type,
         position,
+        ...(role ? { role } : {}),
         state: 'waiting',
     }));

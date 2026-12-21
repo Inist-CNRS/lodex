@@ -30,7 +30,7 @@ describe('<Publish />', () => {
             allValid: true,
             list: [{ name: 'uri' }, { name: 'label' }, { name: 'test' }],
         };
-        const isCanPublish = canPublish(state.allValid, state.list);
+        const isCanPublish = canPublish(state.allValid, state.list, true);
         expect(isCanPublish).toBeTruthy();
     });
 
@@ -39,7 +39,13 @@ describe('<Publish />', () => {
             allValid: true,
             list: [{ name: 'uri' }],
         };
-        const isCanPublish = canPublish(state.allValid, state.list);
+        const isCanPublish = canPublish(state.allValid, state.list, true);
         expect(isCanPublish).not.toBeTruthy();
+    });
+
+    it('should return false without a resource title field', () => {
+        expect(
+            canPublish(true, [{ name: 'uri' }, { name: 'label' }], false),
+        ).toBe(false);
     });
 });

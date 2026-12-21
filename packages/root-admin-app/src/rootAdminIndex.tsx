@@ -13,7 +13,9 @@ import {
     ThemeProvider,
 } from '@mui/material/styles';
 
-import { ROOT_ROLE, rootAdminTheme } from '@lodex/common';
+import { getLocale, ROOT_ROLE, rootAdminTheme } from '@lodex/common';
+import { I18NComponent } from '@lodex/frontend-common/i18n/I18NContext';
+import phrasesFor from '@lodex/frontend-common/i18n/translations';
 import { frFR as frFRDatagrid } from '@mui/x-data-grid';
 import { frFR } from '@mui/material/locale';
 import {
@@ -28,6 +30,7 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import Tenants from './Tenants';
 import LoginForm from './LoginForm';
 import SystemLoad from './SystemLoad';
+import StartInstance from './StartInstance';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 // the base styles of the admin page
 // @ts-expect-error TS2307: stylesheet bundled by Vite
@@ -37,6 +40,9 @@ import '../../admin-app/src/theme/admin.css';
 const theme = createThemeMui(rootAdminTheme, frFR, frFRDatagrid);
 
 const client = new QueryClient();
+
+// the page to create an instance follows the browser language
+const locale = getLocale();
 
 // as the admin's top bar (admin-app/src/Appbar/AppBar.tsx)
 const APPBAR_HEIGHT = 56;
@@ -158,51 +164,68 @@ function RootAdmin() {
         <QueryClientProvider client={client}>
             <ThemeProvider theme={theme}>
                 <Router basename="/instances">
-                    <Box
-                        sx={{
-                            minHeight: '100vh',
-                            display: 'flex',
-                            flexDirection: 'column',
-                        }}
-                    >
-                        <TopBar
-                            isLoggedIn={isLoggedIn}
-                            onLogout={handleLogout}
-                        />
-                        <Box
-                            component="main"
-                            sx={{
-                                flex: 1,
-                                minWidth: 0,
-                                display: 'flex',
-                                flexDirection: 'column',
-                            }}
-                        >
-                            <Switch>
-                                <Route exact path="/">
-                                    {isLoggedIn ? (
-                                        <Redirect to="/admin" />
-                                    ) : (
-                                        <Redirect to="/login" />
-                                    )}
-                                </Route>
-                                <Route exact path="/login">
-                                    {isLoggedIn ? (
-                                        <Redirect to="/admin" />
-                                    ) : (
-                                        <LoginForm />
-                                    )}
-                                </Route>
-                                <Route path="/admin">
-                                    {isLoggedIn && role === ROOT_ROLE ? (
-                                        <Tenants handleLogout={handleLogout} />
-                                    ) : (
-                                        <Redirect to="/login" />
-                                    )}
-                                </Route>
-                            </Switch>
-                        </Box>
-                    </Box>
+                    <Switch>
+                        {/* public page, without the administration bar */}
+                        <Route exact path="/start">
+                            <I18NComponent
+                                locale={locale === 'fr' ? 'fr' : 'en'}
+                                phrases={phrasesFor(locale)}
+                                setLanguage={() => {}}
+                            >
+                                <StartInstance />
+                            </I18NComponent>
+                        </Route>
+                        <Route>
+                            <Box
+                                sx={{
+                                    minHeight: '100vh',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                }}
+                            >
+                                <TopBar
+                                    isLoggedIn={isLoggedIn}
+                                    onLogout={handleLogout}
+                                />
+                                <Box
+                                    component="main"
+                                    sx={{
+                                        flex: 1,
+                                        minWidth: 0,
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                    }}
+                                >
+                                    <Switch>
+                                        <Route exact path="/">
+                                            {isLoggedIn ? (
+                                                <Redirect to="/admin" />
+                                            ) : (
+                                                <Redirect to="/login" />
+                                            )}
+                                        </Route>
+                                        <Route exact path="/login">
+                                            {isLoggedIn ? (
+                                                <Redirect to="/admin" />
+                                            ) : (
+                                                <LoginForm />
+                                            )}
+                                        </Route>
+                                        <Route path="/admin">
+                                            {isLoggedIn &&
+                                            role === ROOT_ROLE ? (
+                                                <Tenants
+                                                    handleLogout={handleLogout}
+                                                />
+                                            ) : (
+                                                <Redirect to="/login" />
+                                            )}
+                                        </Route>
+                                    </Switch>
+                                </Box>
+                            </Box>
+                        </Route>
+                    </Switch>
                 </Router>
             </ThemeProvider>
         </QueryClientProvider>

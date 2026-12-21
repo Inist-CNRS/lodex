@@ -100,7 +100,11 @@ export const getLaunchGroups = (
     const groups: { type: ModelLaunchStepType; steps: RankedLaunchStep[] }[] =
         [];
     for (const step of [...steps].sort(compareLaunchSteps)) {
-        const ranked = { ...step, rank: ++ranks[step.type] };
+        // the AI search step has its own label: it takes no rank
+        const ranked = {
+            ...step,
+            rank: step.role === 'aiSearch' ? 0 : ++ranks[step.type],
+        };
         const last = groups[groups.length - 1];
         if (last?.type === step.type) {
             last.steps.push(ranked);

@@ -47,10 +47,11 @@ export const ImportHelp = ({
     </Box>
 );
 
-// the aside of the data step: how to import the model's data
+// the aside of the data step: where to read more about the model's data
+export const hasDataHelp = (model: CatalogModel) => !!(model.doc || model.demo);
+
 export const DataHelp = ({ model }: { model: CatalogModel }) => {
     const { translate } = useTranslate();
-    const importHelpKey = getModelImportHelpKey(model.id);
     return (
         <Box sx={asideCardSx}>
             <Typography variant="h2" fontSize={18} fontWeight={600}>
@@ -58,15 +59,6 @@ export const DataHelp = ({ model }: { model: CatalogModel }) => {
                     name: translate(getModelTitleKey(model.id)),
                 })}
             </Typography>
-            {hasTranslation(importHelpKey) && (
-                <ImportHelp
-                    fontSize={16}
-                    lineHeight={1.6}
-                    color="text.secondary"
-                >
-                    {translate(importHelpKey)}
-                </ImportHelp>
-            )}
             <Box display="flex" flexDirection="column" gap={0.5} fontSize={16}>
                 {model.doc && (
                     <Link
@@ -105,13 +97,18 @@ type DataStepProps = {
     tabs?: DatasetSourceTab[];
     // the files of a failed generation, lost with a reload
     lostFileNames?: string[];
+    // its import help is shown above the input, where it is used
+    model?: CatalogModel;
+    acceptedFiles?: string[];
 };
 
 export const DataStep = ({
     lostFileNames = [],
+    model,
     ...inputProps
 }: DataStepProps) => {
     const { translate } = useTranslate();
+    const importHelpKey = model && getModelImportHelpKey(model.id);
     return (
         <Box
             display="flex"
@@ -131,6 +128,11 @@ export const DataStep = ({
             >
                 {translate('site_wizard_data_intro')}
             </Typography>
+            {importHelpKey && hasTranslation(importHelpKey) && (
+                <ImportHelp fontSize={16} lineHeight={1.6} frameSx={{ mb: 3 }}>
+                    {translate(importHelpKey)}
+                </ImportHelp>
+            )}
             {inputProps.tab === 'file' &&
                 inputProps.files.length === 0 &&
                 lostFileNames.length > 0 && (

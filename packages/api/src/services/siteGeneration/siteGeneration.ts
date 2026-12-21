@@ -31,7 +31,16 @@ import {
     queuePrecomputed,
     type LaunchContext,
 } from '../launchTasks';
+import {
+    enableAiSearch,
+    updateAiSearchConfig,
+} from '../aiSearch/generationAiSearch';
 import getLogger from '../logger';
+import {
+    hasResourceTitle,
+    RESOURCE_TITLE_REQUIRED,
+    type ResourceTitleContext,
+} from '../resourceTitle';
 import { invalidateRepositories } from '../repositoryMiddleware';
 import { failWizardGeneration, queueModelImport } from './wizardJobs';
 
@@ -54,6 +63,12 @@ export type SiteGenerationContext = LaunchContext & {
     siteGeneration: SiteGenerationCollection;
     // dropped when « Réessayer » ends a generation failed in its data phase
     dataset: LaunchContext['dataset'] & { drop(): Promise<unknown> };
+    // the AI search is turned on (or off) at the end of the launch
+    configTenantCollection: {
+        findLast(): Promise<unknown>;
+        update(id: unknown, data: unknown): Promise<unknown>;
+    };
+    field: ResourceTitleContext['field'];
 };
 
 // The owner of an active generation shows it still runs on each tick of the
@@ -287,6 +302,9 @@ const startPublication = async (
         return false;
     }
     try {
+        if (!(await hasResourceTitle(ctx))) {
+            throw new Error(RESOURCE_TITLE_REQUIRED);
+        }
         await queuePublisher(ctx.tenant, publishJobId);
     } catch (error) {
         await ctx.siteGeneration.transition(publishing, {
@@ -353,12 +371,72 @@ const advancePublication = async (
     });
 };
 
+const findAiSearchStep = (generation: SiteGeneration) =>
+    generation.steps.find((step) => step.role === 'aiSearch');
+
+// « Arrêter » may have won since the generation was read
+const isStillLaunching = async (
+    ctx: SiteGenerationContext,
+    generation: SiteGeneration,
+) => {
+    const current = await ctx.siteGeneration.findCurrent();
+    return (
+        current?.runId === generation.runId &&
+        current.status === 'running' &&
+        current.phase === 'launch'
+    );
+};
+
+// The AI search is turned on only once its precomputed is done, before the
+// publication: a wizard turns it on, under the current name of its
+// precomputed; a data add whose AI search failed turns it off (a wizard never
+// turned it on). A failure is logged: the site is generated all the same.
+// Once on, it stays on even if the publication is then stopped: its index is
+// complete.
+const settleAiSearch = async (
+    ctx: SiteGenerationContext,
+    generation: SiteGeneration,
+) => {
+    const step = findAiSearchStep(generation);
+    if (!step) {
+        return;
+    }
+    const isDataAdd = generation.kind === 'addData';
+    try {
+        if (generation.aiSearchError != null) {
+            if (isDataAdd) {
+                await updateAiSearchConfig(ctx, { enabled: false });
+            }
+            return;
+        }
+        if (isDataAdd) {
+            return;
+        }
+        const precomputed = await ctx.precomputed.findOneById(step.targetId);
+        if (!precomputed) {
+            getLogger(ctx.tenant).warn(
+                'Site generation: the precomputed of the AI search is gone, the AI search stays off',
+            );
+            return;
+        }
+        if (!(await isStillLaunching(ctx, generation))) {
+            return;
+        }
+        await enableAiSearch(ctx, precomputed.name);
+    } catch (error) {
+        getLogger(ctx.tenant).error(
+            `Site generation: unable to set up the AI search: ${(error as Error).message}`,
+        );
+    }
+};
+
 // Every step is done (or the model launches nothing): the generation ends, or
 // publishes the site first
 const endLaunch = async (
     ctx: SiteGenerationContext,
     generation: SiteGeneration,
 ) => {
+    await settleAiSearch(ctx, generation);
     if (generation.autoPublish) {
         await startPublication(ctx, generation);
         return;
@@ -422,13 +500,32 @@ export const advanceSiteGeneration = async (
     }
 
     const failed = current.filter(isInError);
-    const errors = failed.map(({ step }) => step);
-    if (
-        errors.some((step) => step.attempts >= SITE_GENERATION_MAX_RELAUNCHES)
-    ) {
+    const failedForGood = failed.filter(
+        ({ step }) => step.attempts >= SITE_GENERATION_MAX_RELAUNCHES,
+    );
+    // the AI search failing for good does not stop the generation: the site
+    // is generated without it, its step counts as over
+    const aiSearchGivenUp = failedForGood.filter(
+        ({ step }) => step.role === 'aiSearch',
+    );
+    if (failedForGood.length > aiSearchGivenUp.length) {
         await ctx.siteGeneration.transition(generation, { status: 'error' });
         return;
     }
+    if (aiSearchGivenUp.length && generation.aiSearchError == null) {
+        const withoutAiSearch = await ctx.siteGeneration.transition(
+            generation,
+            { aiSearchError: aiSearchGivenUp[0].target?.message ?? '' },
+        );
+        if (withoutAiSearch) {
+            // the other steps of the position go on
+            await advanceSiteGeneration(ctx, now);
+        }
+        return;
+    }
+    const errors = failed
+        .filter((failure) => !aiSearchGivenUp.includes(failure))
+        .map(({ step }) => step);
 
     if (errors.length) {
         // the relaunch clears the target: its error is kept on the step, for
@@ -451,7 +548,13 @@ export const advanceSiteGeneration = async (
         return;
     }
 
-    if (current.every(isFinished)) {
+    if (
+        current.every(
+            (stepWithTarget) =>
+                isFinished(stepWithTarget) ||
+                aiSearchGivenUp.includes(stepWithTarget),
+        )
+    ) {
         const position = nextPosition(generation);
         if (position !== null) {
             // launch the next steps now rather than on the next pass
@@ -615,10 +718,18 @@ export const relaunchSiteGeneration = async (
         attempts: 0,
         jobId: randomUUID(),
     }));
+    // an AI search given up runs again: its earlier failure no longer counts
+    const retriesAiSearch = errors.some((step) => step.role === 'aiSearch');
     const relaunched = await ctx.siteGeneration.transition(
         generation,
         { status: 'running', steps },
-        { unset: ['message', 'detail'] },
+        {
+            unset: [
+                'message',
+                'detail',
+                ...(retriesAiSearch ? (['aiSearchError'] as const) : []),
+            ],
+        },
     );
     if (!relaunched) {
         return false;
@@ -826,6 +937,20 @@ export const stopSiteGeneration = async (
     const unfinished = launched.filter(
         (stepWithTarget) => !isFinished(stepWithTarget),
     );
+    // a data add stopped while indexing: its AI search would answer from a
+    // partial index
+    if (
+        stopped.kind === 'addData' &&
+        unfinished.some(({ step }) => step.role === 'aiSearch')
+    ) {
+        try {
+            await updateAiSearchConfig(ctx, { enabled: false });
+        } catch (error) {
+            getLogger(ctx.tenant).error(
+                `Site generation: unable to turn off the AI search of a stopped data add: ${(error as Error).message}`,
+            );
+        }
+    }
     const toCancel = unfinished.map(({ step }) => step);
     if (!toCancel.length) {
         return true;
@@ -944,6 +1069,24 @@ const launchCounters = (
     };
 };
 
+// Named after its precomputed, which the admin may have renamed since
+const readAiSearchFailure = async (
+    ctx: ReadContext,
+    generation: SiteGeneration,
+): Promise<SiteGenerationView['aiSearchFailure']> => {
+    const step = findAiSearchStep(generation);
+    if (generation.aiSearchError == null || !step) {
+        return undefined;
+    }
+    const precomputed = await ctx.precomputed.findOneById(step.targetId);
+    return {
+        precomputedName: precomputed?.name ?? step.name,
+        ...(generation.aiSearchError && {
+            message: generation.aiSearchError,
+        }),
+    };
+};
+
 export const getSiteGenerationView = async (
     ctx: ReadContext,
 ): Promise<SiteGenerationView | null> => {
@@ -951,7 +1094,10 @@ export const getSiteGenerationView = async (
     if (!generation) {
         return null;
     }
-    const targets = await readTargets(ctx, generation.steps);
+    const [targets, aiSearchFailure] = await Promise.all([
+        readTargets(ctx, generation.steps),
+        readAiSearchFailure(ctx, generation),
+    ]);
     // before the launch, the steps of the site are unknown: those planned
     // by the model wait
     const steps =
@@ -961,6 +1107,7 @@ export const getSiteGenerationView = async (
                   name: step.name,
                   type: step.type,
                   position: step.position,
+                  ...(step.role && { role: step.role }),
                   ...toState(step, target),
               }));
     const { choice, importedLines, message, detail, themeNotFound } =
@@ -983,6 +1130,7 @@ export const getSiteGenerationView = async (
         ...(message && { message }),
         ...(detail && { detail }),
         ...(themeNotFound && { themeNotFound }),
+        ...(aiSearchFailure && { aiSearchFailure }),
         launch: launchCounters(generation, steps),
         steps,
         ...(generation.autoPublish && {

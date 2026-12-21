@@ -72,6 +72,30 @@ describe('buildLaunchSteps', () => {
         expect(steps).toEqual([]);
     });
 
+    it('keeps the AI search role of a planned step', () => {
+        const ai = precomputed('ai');
+        const steps = buildLaunchSteps({
+            launchOrder: [
+                {
+                    name: 'ai',
+                    type: 'precomputed',
+                    position: 1,
+                    role: 'aiSearch',
+                },
+                { name: 'xml', type: 'enrichment', position: 2 },
+            ],
+            enrichments: [enrichment('xml')],
+            precomputeds: [ai],
+            columnsByDataSource: {},
+        });
+        expect(steps[0]).toMatchObject({
+            name: 'ai',
+            targetId: ai._id.toString(),
+            role: 'aiSearch',
+        });
+        expect(steps[1]).not.toHaveProperty('role');
+    });
+
     it('prefers the enrichment of the main dataset and warns on duplicates', () => {
         const other = enrichment('teeft', { dataSource: 'other' });
         const main = enrichment('teeft', { dataSource: DATASET_ID });

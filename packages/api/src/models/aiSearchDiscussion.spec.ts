@@ -37,6 +37,17 @@ describe('aiSearchDiscussion', () => {
         expect(await repository.findById('unknown')).toBeNull();
     });
 
+    it('delete removes the discussion and returns true', async () => {
+        const { _id } = await repository.create();
+
+        expect(await repository.delete(_id)).toBe(true);
+        expect(await repository.findById(_id)).toBeNull();
+    });
+
+    it('delete returns false for an unknown id', async () => {
+        expect(await repository.delete('unknown')).toBe(false);
+    });
+
     it('addQuestion appends a user message and a pending assistant message', async () => {
         const { _id } = await repository.create();
 
@@ -225,5 +236,20 @@ describe('aiSearchDiscussion', () => {
             content: 'Answer',
         });
         expect(discussion?.messages[1]).not.toHaveProperty('error');
+    });
+
+    it('findByIds returns the discussions of the ids that exist', async () => {
+        const a = await repository.create();
+        const b = await repository.create();
+        await repository.create();
+        const found = await repository.findByIds([a._id, b._id, 'unknown']);
+        expect(found.map(({ _id }) => _id).sort()).toEqual(
+            [a._id, b._id].sort(),
+        );
+    });
+
+    it('findByIds returns nothing for no id', async () => {
+        await repository.create();
+        expect(await repository.findByIds([])).toEqual([]);
     });
 });

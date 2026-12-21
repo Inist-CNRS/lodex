@@ -58,6 +58,13 @@ export class Progress {
         this[tenant].status = ProgressStatus.ERROR;
         // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
         this[tenant].error = error;
+        // closes the admin dialog; not via getProgress, which would consume the error
+        this.listeners.forEach((listener: any) =>
+            listener({
+                room: `${tenant}-progress`,
+                data: { status: ProgressStatus.PENDING },
+            }),
+        );
     }
 
     incrementProgress(tenant: any, progress = 1) {
@@ -131,6 +138,7 @@ export class Progress {
                 ProgressStatus.PUBLISH_DOCUMENT,
                 ProgressStatus.UNPUBLISH_DOCUMENT,
                 ProgressStatus.ENRICHING,
+                ProgressStatus.PRECOMPUTING,
                 ProgressStatus.PUBLISH_FACET,
                 ProgressStatus.CREATE_INDEX,
                 ProgressStatus.SAVING_DATASET,

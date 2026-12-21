@@ -127,6 +127,27 @@ describe('LodexResource', () => {
         expect(screen.queryByTitle('new_tab_label')).not.toBeInTheDocument();
     });
 
+    // jsdom drops -webkit-line-clamp: the count is tested in lines.spec.ts
+    it('cuts nothing without lines, as the "Lodex resource" format', () => {
+        renderResource({});
+        expect(screen.getByText('title')).not.toHaveStyle({
+            display: '-webkit-box',
+        });
+        expect(screen.getByText('summary')).not.toHaveStyle({
+            display: '-webkit-box',
+        });
+    });
+
+    it('cuts the information given lines', () => {
+        renderResource({ lines: { title: 1, summary: 0 } });
+        expect(screen.getByText('title')).toHaveStyle({
+            display: '-webkit-box',
+        });
+        expect(screen.getByText('summary')).not.toHaveStyle({
+            display: '-webkit-box',
+        });
+    });
+
     it('wraps the footer to pin it at the bottom', () => {
         renderResource({ footer: <span>degree</span> });
         expect(screen.getByText('degree').parentElement).toHaveAttribute(

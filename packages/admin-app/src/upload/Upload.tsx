@@ -24,9 +24,14 @@ import type { State } from '../reducers';
 import type { Loader } from './ListDialog';
 import {
     DatasetSourceInput,
+    ZIP_LOADERS,
     type DatasetSourceTab,
 } from './DatasetSourceInput';
-import { importPageStyles as styles, OpenWizardCard } from './importPage';
+import {
+    ImportOrDivider,
+    importPageStyles as styles,
+    OpenWizardCard,
+} from './importPage';
 
 export type UploadComponentProps = {
     history: {
@@ -90,8 +95,14 @@ export const UploadComponent = ({
                 (!hasMixedFormats &&
                     hasLoaderForExtension(files[0].file.name)))) ||
         (tab === 'url' && hasLoaderForExtension(url));
+    const refuseZip =
+        tab === 'file' &&
+        files.some(({ file }) => getExtension(file.name) !== 'zip');
     const loader =
-        loaderName === 'automatic' && !allowAutomatic ? null : loaderName;
+        (loaderName === 'automatic' && !allowAutomatic) ||
+        (ZIP_LOADERS.includes(loaderName) && refuseZip)
+            ? null
+            : loaderName;
     // the source of the current tab only, as handleConfirm sends it
     const hasSource = {
         file: files.length > 0,
@@ -136,7 +147,12 @@ export const UploadComponent = ({
         <Box sx={styles.container}>
             {/* the models first: they build the whole site. The title below
                 the "or" introduces the import only */}
-            {onOpenWizard && <OpenWizardCard above onOpen={onOpenWizard} />}
+            {onOpenWizard && (
+                <>
+                    <OpenWizardCard onOpen={onOpenWizard} />
+                    <ImportOrDivider />
+                </>
+            )}
             <Box>
                 <Typography variant="h5" component="h1">
                     {translate('upload_title')}
@@ -173,23 +189,32 @@ export const UploadComponent = ({
 
             <Box sx={styles.actions}>
                 <LoaderSelect
-                    loaders={loaders}
+                    loaders={
+                        refuseZip
+                            ? loaders.filter(
+                                  ({ name }) => !ZIP_LOADERS.includes(name),
+                              )
+                            : loaders
+                    }
                     setLoader={onChangeLoaderName}
                     value={loader}
                     allowAutomatic={allowAutomatic}
-                    // the automatic loader was refused for the format of a
-                    // file or a URL: say why it is gone (a text has none)
+                    // a zip loader was refused for a file that is not a zip,
+                    // or the automatic one for the format of a file or a URL:
+                    // say why it is gone (a text has no format)
                     helperText={
-                        tab !== 'text' &&
-                        hasSource &&
-                        loaderName === 'automatic' &&
-                        !loader
-                            ? translate(
-                                  tab === 'file' && hasMixedFormats
-                                      ? 'loader_mixed_formats'
-                                      : 'loader_unknown_format',
-                              )
-                            : undefined
+                        ZIP_LOADERS.includes(loaderName) && !loader
+                            ? translate('loader_zip_only')
+                            : tab !== 'text' &&
+                                hasSource &&
+                                loaderName === 'automatic' &&
+                                !loader
+                              ? translate(
+                                    tab === 'file' && hasMixedFormats
+                                        ? 'loader_mixed_formats'
+                                        : 'loader_unknown_format',
+                                )
+                              : undefined
                     }
                 />
                 <Button

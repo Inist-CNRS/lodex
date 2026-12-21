@@ -1,13 +1,12 @@
 import React, { useEffect, useId } from 'react';
 import { connect } from 'react-redux';
 import { useQueryClient } from '@tanstack/react-query';
-import DownloadIcon from '@mui/icons-material/Download';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import {
     Alert,
     Box,
-    Button,
     CircularProgress,
+    Link,
     TextField,
     Typography,
 } from '@mui/material';
@@ -17,10 +16,13 @@ import {
     clearPublished as clearPublishedAction,
 } from '../clear';
 import { forgetSiteReadyNotice } from '../siteGeneration/SiteReadyAlert';
+import { dumpDataset as dumpDatasetAction } from '../dump';
 
 import {
     fromClear,
+    fromDump,
     fromEnrichments,
+    fromParsing,
     fromPrecomputed,
     fromPublication,
     fromSubresources,
@@ -44,6 +46,8 @@ const TRANSLATION_KEY = new Map([
     ['model', 'clear_model'],
 ]);
 
+const exportLinkSx = { fontSize: 'inherit', verticalAlign: 'baseline' };
+
 interface ClearDialogComponentProps {
     type: string;
     succeeded: boolean;
@@ -58,8 +62,11 @@ interface ClearDialogComponentProps {
     loadPublication(...args: unknown[]): unknown;
     hasPublishedDataset: boolean;
     hasModel: boolean;
+    hasLoadedDataset: boolean;
+    isDumpLoading: boolean;
     loadSubResources(...args: unknown[]): unknown;
     exportFields(): unknown;
+    dumpDataset(fields: string[]): unknown;
 }
 
 export const ClearDialogComponent = (props: ClearDialogComponentProps) => {
@@ -78,7 +85,10 @@ export const ClearDialogComponent = (props: ClearDialogComponentProps) => {
         loadSubResources,
         hasPublishedDataset,
         hasModel,
+        hasLoadedDataset,
+        isDumpLoading,
         exportFields,
+        dumpDataset,
     } = props;
 
     const instanceName = extractTenantFromUrl(window.location.href);
@@ -90,8 +100,10 @@ export const ClearDialogComponent = (props: ClearDialogComponentProps) => {
     const { data: availableThemes } = useGetAvailableThemes({
         enabled: isDatasetClear,
     });
-    const showExport =
+    // the model export also saves the theme
+    const canExportModel =
         hasModel || isThemeCustomized(configTenant, availableThemes);
+    const showExport = hasLoadedDataset || canExportModel;
 
     useEffect(() => {
         if (succeeded) {
@@ -147,7 +159,8 @@ export const ClearDialogComponent = (props: ClearDialogComponentProps) => {
         (type === 'dataset' && handleClearDataset) ||
         (type === 'published' && handleClearPublished) ||
         handleClearModel;
-    const canClear = validName && !isLoading;
+    // the clear would cut the dataset download short
+    const canClear = validName && !isLoading && !isDumpLoading;
     const title = TRANSLATION_KEY.get(type)
         ? translate(TRANSLATION_KEY.get(type)!)
         : '';
@@ -198,16 +211,38 @@ export const ClearDialogComponent = (props: ClearDialogComponentProps) => {
                         borderRadius: 2,
                     }}
                 >
-                    <Typography fontSize={14} sx={{ flex: '1 1 220px' }}>
-                        {translate('listen_up_dataset_export')}
+                    <Typography fontSize={14}>
+                        {translate('listen_up_dataset_export')}{' '}
+                        {translate('export')}{' '}
+                        {hasLoadedDataset && (
+                            <Link
+                                component="button"
+                                type="button"
+                                // no fields: the whole dataset
+                                onClick={() => dumpDataset([])}
+                                disabled={isDumpLoading}
+                                sx={exportLinkSx}
+                            >
+                                {translate(
+                                    isDumpLoading
+                                        ? 'export_dataset_link_loading'
+                                        : 'export_dataset_link',
+                                )}
+                            </Link>
+                        )}
+                        {hasLoadedDataset && canExportModel && ', '}
+                        {canExportModel && (
+                            <Link
+                                component="button"
+                                type="button"
+                                onClick={() => exportFields()}
+                                sx={exportLinkSx}
+                            >
+                                {translate('export_model_and_theme_link')}
+                            </Link>
+                        )}
+                        .
                     </Typography>
-                    <Button
-                        variant="outlined"
-                        startIcon={<DownloadIcon />}
-                        onClick={() => exportFields()}
-                    >
-                        {translate('export_fields')}
-                    </Button>
                 </Box>
             )}
             <Box display="flex" flexDirection="column" gap={0.75}>
@@ -252,6 +287,8 @@ const mapStateToProps = (state) => ({
     clearError: fromClear.getClearError(state),
     isLoading: fromClear.getIsLoading(state),
     hasPublishedDataset: fromPublication.hasPublishedDataset(state),
+    hasLoadedDataset: fromParsing.hasUploadedFile(state),
+    isDumpLoading: fromDump.isDumpLoading(state),
     // what the model export saves; a new model only holds the uri field
     hasModel:
         fromFields.getFields(state).some((f) => f.name !== 'uri') ||
@@ -267,6 +304,7 @@ const mapDispatchToProps = {
     loadPublication: loadPublication,
     loadSubResources: loadSubresources,
     exportFields: exportFieldsAction,
+    dumpDataset: dumpDatasetAction,
 };
 
 export default connect(

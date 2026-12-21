@@ -1,0 +1,131 @@
+{
+    "$schema": "https://vega.github.io/schema/vega/v5.json",
+    "width": "{|__LODEX_WIDTH__|}",
+    "height": 430,
+    "padding": 0,
+    "autosize": "none",
+    "signals": [
+        { "name": "excluded", "value": [] },
+        { "name": "minLength", "value": 1 },
+        { "name": "minCount", "value": 1 },
+        { "name": "limitTerms", "value": 80 },
+        { "name": "angle", "value": 0 },
+        { "name": "emptyText", "value": "No terms" },
+        { "name": "minFont", "value": 12 },
+        { "name": "maxFont", "value": 58 }
+    ],
+    "data": [
+        { "name": "table", "values": [] },
+        {
+            "name": "words",
+            "source": "table",
+            "transform": [
+                {
+                    "type": "formula",
+                    "as": "raw",
+                    "expr": "isValid(datum._id) ? datum._id : datum.id"
+                },
+                {
+                    "type": "formula",
+                    "as": "amount",
+                    "expr": "toNumber(datum.value)"
+                },
+                {
+                    "type": "filter",
+                    "expr": "isValid(datum.raw) && isFinite(datum.amount) && datum.amount > 0"
+                },
+                {
+                    "type": "formula",
+                    "as": "term",
+                    "expr": "trim(toString(datum.raw))"
+                },
+                {
+                    "type": "filter",
+                    "expr": "length(datum.term) >= minLength && indexof(excluded, datum.term) < 0"
+                },
+                {
+                    "type": "aggregate",
+                    "groupby": ["term"],
+                    "ops": ["sum"],
+                    "fields": ["amount"],
+                    "as": ["count"]
+                },
+                { "type": "filter", "expr": "datum.count >= minCount" },
+                {
+                    "type": "window",
+                    "sort": {
+                        "field": ["count", "term"],
+                        "order": ["descending", "ascending"]
+                    },
+                    "ops": ["row_number"],
+                    "as": ["rank"]
+                },
+                { "type": "filter", "expr": "datum.rank <= limitTerms" },
+                { "type": "collect", "sort": { "field": "rank" } },
+                {
+                    "type": "formula",
+                    "as": "rotation",
+                    "expr": "datum.rank <= 2 || datum.rank % 2 ? 0 : (datum.rank % 4 ? angle : -angle)"
+                }
+            ]
+        }
+    ],
+    "scales": [
+        {
+            "name": "palette",
+            "type": "ordinal",
+            "domain": { "data": "words", "field": "term" },
+            "range": ["#15607b", "#c75525", "#6047a6", "#008371", "#3258af"]
+        }
+    ],
+    "marks": [
+        {
+            "type": "text",
+            "from": { "data": "words" },
+            "encode": {
+                "enter": {
+                    "text": { "field": "term" },
+                    "align": { "value": "center" },
+                    "baseline": { "value": "alphabetic" }
+                },
+                "update": {
+                    "fill": { "scale": "palette", "field": "term" },
+                    "fillOpacity": { "value": 1 },
+                    "tooltip": {
+                        "signal": "{'Term': datum.term, 'Occurrences': datum.count}"
+                    }
+                },
+                "hover": { "fillOpacity": { "value": 0.65 } }
+            },
+            "transform": [
+                {
+                    "type": "wordcloud",
+                    "size": [{ "signal": "width" }, { "signal": "height" }],
+                    "text": { "field": "text" },
+                    "rotate": { "field": "datum.rotation" },
+                    "font": "Arial, sans-serif",
+                    "fontSize": { "field": "datum.count" },
+                    "fontSizeRange": [
+                        { "signal": "minFont" },
+                        { "signal": "max(minFont, min(maxFont, width / 12))" }
+                    ],
+                    "padding": 2
+                }
+            ]
+        },
+        {
+            "type": "text",
+            "interactive": false,
+            "encode": {
+                "update": {
+                    "x": { "signal": "width / 2" },
+                    "y": { "signal": "height / 2" },
+                    "align": { "value": "center" },
+                    "text": {
+                        "signal": "length(data('words')) ? '' : emptyText"
+                    }
+                }
+            }
+        }
+    ]
+}

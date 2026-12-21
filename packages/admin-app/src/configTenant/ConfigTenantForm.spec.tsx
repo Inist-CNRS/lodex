@@ -207,7 +207,104 @@ describe('ConfigTenantForm', () => {
         expect(handleSave).toHaveBeenCalledTimes(1);
         expect(screen.getByText('save')).toBeInTheDocument();
     });
+    it('should offer to save again only after a new change', async () => {
+        const handleSave = jest.fn();
+        const screen = render(
+            <TestConfigTenantFormView
+                initialConfig={configTenant}
+                availableThemes={availableThemes}
+                handleCancel={() => {}}
+                handleSave={handleSave}
+            />,
+        );
 
+        await userEvent.click(
+            screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
+        );
+        expect(screen.getByRole('button', { name: 'save' })).toBeEnabled();
+
+        await userEvent.click(screen.getByRole('button', { name: 'save' }));
+
+        expect(handleSave).toHaveBeenCalledTimes(1);
+        await waitFor(() => {
+            expect(
+                screen.queryByRole('button', { name: 'save' }),
+            ).not.toBeInTheDocument();
+        });
+
+        // the page then receives the saved config
+        screen.rerender(
+            <TestConfigTenantFormView
+                initialConfig={handleSave.mock.calls[0][0]}
+                availableThemes={availableThemes}
+                handleCancel={() => {}}
+                handleSave={handleSave}
+            />,
+        );
+        expect(
+            screen.queryByRole('button', { name: 'save' }),
+        ).not.toBeInTheDocument();
+        expect(
+            screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
+        ).not.toBeChecked();
+    });
+    it('should keep save enabled when saving fails', async () => {
+        const handleSave = jest.fn().mockRejectedValue(new Error('boom'));
+        const screen = render(
+            <TestConfigTenantFormView
+                initialConfig={configTenant}
+                availableThemes={availableThemes}
+                handleCancel={() => {}}
+                handleSave={handleSave}
+            />,
+        );
+
+        await userEvent.click(
+            screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'save' }));
+
+        expect(handleSave).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('button', { name: 'save' })).toBeEnabled();
+    });
+    it('should save a config created before the antispam filter and the theme existed', async () => {
+        const handleSave = jest.fn();
+        const {
+            antispamFilter: _antispamFilter,
+            theme: _theme,
+            ...oldConfigTenant
+        } = configTenant;
+        const screen = render(
+            <TestConfigTenantFormView
+                initialConfig={oldConfigTenant}
+                availableThemes={availableThemes}
+                handleCancel={() => {}}
+                handleSave={handleSave}
+            />,
+        );
+
+        expect(screen.getByRole('radio', { name: /^System/ })).toBeChecked();
+        expect(
+            screen.getByRole('checkbox', { name: 'antispam_filter' }),
+        ).not.toBeChecked();
+
+        await userEvent.click(
+            screen.getByRole('checkbox', { name: 'enableAutoPublication' }),
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'save' }));
+
+        expect(handleSave).toHaveBeenCalledTimes(1);
+        expect(handleSave).toHaveBeenCalledWith({
+            ...oldConfigTenant,
+            enableAutoPublication: false,
+            theme: 'default',
+            antispamFilter: {
+                active: false,
+                recaptchaClientKey: null,
+                recaptchaSecretKey: null,
+            },
+        });
+    });
     it('should update front theme when changing theme', async () => {
         const handleSave = jest.fn();
         const screen = render(

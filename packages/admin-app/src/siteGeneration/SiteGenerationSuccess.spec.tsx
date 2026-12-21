@@ -41,4 +41,49 @@ describe('SiteGenerationSuccess', () => {
             screen.getByText('site_wizard_success_publish'),
         ).toBeInTheDocument();
     });
+
+    describe('AI search failure', () => {
+        const failure = {
+            precomputedName: 'Recherche IA',
+            message: 'index failed',
+        };
+
+        it('warns that the site was generated without the AI search', async () => {
+            render(
+                <SiteGenerationSuccess
+                    isPublished
+                    kind="wizard"
+                    aiSearchFailure={failure}
+                    onClose={jest.fn()}
+                />,
+            );
+            expect(screen.getByRole('alert')).toHaveTextContent(
+                'site_generation_ai_search_failed',
+            );
+            expect(screen.queryByText('index failed')).not.toBeVisible();
+            await userEvent.click(
+                screen.getByRole('button', { name: 'error_detail' }),
+            );
+            expect(screen.getByText('index failed')).toBeVisible();
+        });
+
+        it('warns that the AI search was turned off for a data add', () => {
+            render(
+                <SiteGenerationSuccess
+                    isPublished
+                    kind="addData"
+                    aiSearchFailure={{ precomputedName: 'Recherche IA' }}
+                    onClose={jest.fn()}
+                />,
+            );
+            expect(screen.getByRole('alert')).toHaveTextContent(
+                'site_generation_ai_search_disabled',
+            );
+        });
+
+        it('has no warning without failure', () => {
+            render(<SiteGenerationSuccess isPublished onClose={jest.fn()} />);
+            expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        });
+    });
 });

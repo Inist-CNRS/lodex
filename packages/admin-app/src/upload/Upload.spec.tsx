@@ -203,6 +203,43 @@ describe('<Upload />', () => {
             );
         });
 
+        it('should refuse the zip loaders for a file that is not a zip', () => {
+            const wrapper = shallow(
+                <Upload
+                    {...baseProps}
+                    loaders={[
+                        { name: 'zip' },
+                        { name: 'zip-raw' },
+                        { name: 'json-lines' },
+                    ]}
+                    loaderName="zip"
+                />,
+            );
+            const chooseFile = (name: string) =>
+                wrapper.find(DatasetSourceInput).prop('onFilesChange')([
+                    { file: new File(['{}'], name), data: '' },
+                ]);
+
+            chooseFile('data.jsonl');
+            expect(wrapper.find(LoaderSelect).prop('value')).toBeNull();
+            expect(wrapper.find(LoaderSelect).prop('helperText')).toBe(
+                'translated:loader_zip_only',
+            );
+            expect(wrapper.find(LoaderSelect).prop('loaders')).toEqual([
+                { name: 'json-lines' },
+            ]);
+            expect(wrapper.find('.btn-upload-dataset').prop('disabled')).toBe(
+                true,
+            );
+
+            chooseFile('corpus.ZIP');
+            expect(wrapper.find(LoaderSelect).prop('value')).toBe('zip');
+            expect(
+                wrapper.find(LoaderSelect).prop('helperText'),
+            ).toBeUndefined();
+            expect(wrapper.find(LoaderSelect).prop('loaders')).toHaveLength(3);
+        });
+
         it('should only consider the source of the current tab', () => {
             const wrapper = shallow(
                 <Upload

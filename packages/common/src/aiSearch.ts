@@ -1,7 +1,22 @@
+// what the assistant can answer on this instance, per language: shown under
+// the greeting of the AI search
+export const AI_SEARCH_DESCRIPTION_LANGUAGES = ['fr', 'en'] as const;
+
+export type AiSearchDescription = Partial<
+    Record<(typeof AI_SEARCH_DESCRIPTION_LANGUAGES)[number], string>
+>;
+
 export type AiSearchConfig = {
     enabled: boolean;
     precomputedName: string | null;
+    description?: AiSearchDescription;
 };
+
+export const AI_SEARCH_DESCRIPTION_MAX_LENGTH = 500;
+
+// the most discussion ids one search request takes: the browser splits its
+// list in batches of this size
+export const AI_SEARCH_MAX_DISCUSSION_IDS = 200;
 
 export const AI_SEARCH_MENU_ROLE = 'ai-search';
 
@@ -23,6 +38,29 @@ export const isAiSearchAvailable = (
     aiSearch: Partial<AiSearchConfig> | null | undefined,
 ): boolean => getAiSearchPrecomputedName(aiSearch) !== null;
 
+/**
+ * The scope texts worth showing, trimmed and cut to their maximum length, or
+ * null when none is: the config may have been edited by hand.
+ */
+export const getAiSearchDescription = (
+    aiSearch: Partial<AiSearchConfig> | null | undefined,
+): AiSearchDescription | null => {
+    const description: unknown = aiSearch?.description;
+    if (!description || typeof description !== 'object') {
+        return null;
+    }
+    const texts: AiSearchDescription = {};
+    for (const language of AI_SEARCH_DESCRIPTION_LANGUAGES) {
+        const text = (description as Record<string, unknown>)[language];
+        if (typeof text === 'string' && text.trim()) {
+            texts[language] = text
+                .trim()
+                .slice(0, AI_SEARCH_DESCRIPTION_MAX_LENGTH);
+        }
+    }
+    return Object.keys(texts).length > 0 ? texts : null;
+};
+
 // The vectors script of the workers (precomputed/vectors.ini), stored as
 // ezs:/precomputed/vectors from the catalog or with the workers URL: the only
 // precomputed whose result the ai-search routine can search
@@ -41,6 +79,25 @@ export const AI_SEARCH_MENU_ITEM = {
     icon: 'AutoAwesome',
     position: 'right',
     role: AI_SEARCH_MENU_ROLE,
+};
+
+/**
+ * The menu with the AI search item added before the advanced one (at the end
+ * without one), unless it is already there.
+ */
+export const addAiSearchMenuItem = <
+    T extends { role?: string; position?: string },
+>(
+    menu: T[] = [],
+): (T | typeof AI_SEARCH_MENU_ITEM)[] => {
+    if (menu.some((item) => item.role === AI_SEARCH_MENU_ROLE)) {
+        return menu;
+    }
+    const advancedIndex = menu.findIndex(
+        (item) => item.position === 'advanced' || item.role === 'advanced',
+    );
+    const index = advancedIndex === -1 ? menu.length : advancedIndex;
+    return [...menu.slice(0, index), AI_SEARCH_MENU_ITEM, ...menu.slice(index)];
 };
 
 export type AiSearchDocument = {

@@ -6,6 +6,7 @@ import ArticleIcon from '@mui/icons-material/Article';
 import DocumentScannerIcon from '@mui/icons-material/DocumentScanner';
 import EqualizerIcon from '@mui/icons-material/Equalizer';
 import HomeIcon from '@mui/icons-material/Home';
+import SearchIcon from '@mui/icons-material/Search';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { ToggleChip, ToggleChips } from '../ui';
 
@@ -18,6 +19,7 @@ const SCOPES = [
         label: 'subRessource_tooltip',
         Icon: DocumentScannerIcon,
     },
+    { value: 'search', label: 'search_tooltip', Icon: SearchIcon },
     { value: 'facet', label: 'facet_tooltip', Icon: FilterAlt },
     { value: 'chart', label: 'chart_tooltip', Icon: EqualizerIcon },
 ];

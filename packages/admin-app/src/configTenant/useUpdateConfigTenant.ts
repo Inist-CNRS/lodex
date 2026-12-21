@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { useHistory } from 'react-router-dom';
-import { toast } from 'react-toastify';
+import { toast } from '@lodex/common';
 
 import { updateConfigTenant } from '../api/configTenant';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';

@@ -1,5 +1,5 @@
 import { deleteEnrichment } from '../api/enrichment';
-import { toast } from 'react-toastify';
+import { toast } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { DeleteButton } from '../ui';
 

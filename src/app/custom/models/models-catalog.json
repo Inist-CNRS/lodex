@@ -106,6 +106,12 @@
                 "name": "hasDOI",
                 "type": "enrichment",
                 "position": 11
+            },
+            {
+                "name": "thesesVectors",
+                "type": "precomputed",
+                "position": 12,
+                "aiSearch": true
             }
         ]
     }

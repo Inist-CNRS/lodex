@@ -14,6 +14,10 @@ import {
     jobIdMatches,
     type TaskState,
 } from './utils';
+import {
+    ensureVectorIndex,
+    vectorIndex,
+} from '@ezs/lodex/lib/ensureVectorIndex.js';
 import getLogger from '../services/logger';
 
 const logger = getLogger();
@@ -138,6 +142,7 @@ export type PrecomputedCollection = Collection<PreComputation> & {
     deleteManyResults: (params: {
         precomputedId: string;
     }) => Promise<{ deletedCount?: number }>;
+    createVectorIndex: (precomputedId: string) => Promise<boolean>;
 };
 
 export default async (db: Db): Promise<PrecomputedCollection> => {
@@ -615,6 +620,25 @@ export default async (db: Db): Promise<PrecomputedCollection> => {
         return db.collection(`pc_${precomputedId}`).deleteMany({});
     };
 
+    // Asks mongot to index the results when they are vectors (embeddings):
+    // built in the background, it is ready by the first AI search question
+    // or similar resources (#4141). Kept when the precomputed is run again:
+    // its results are deleted, not its collection. True when it was asked.
+    const createVectorIndex = async (precomputedId: string) => {
+        const results = db.collection(`pc_${precomputedId}`);
+        const vector = await results.findOne(
+            { 'value.0': { $type: 'number' } },
+            { projection: { value: 1 } },
+        );
+        if (!vector) {
+            return false;
+        }
+        await ensureVectorIndex(results, vectorIndex(vector.value.length), {
+            timeoutMs: 0,
+        });
+        return true;
+    };
+
     return Object.assign(collection, {
         findOneById,
         findStatesByIds: (ids: string[]) =>
@@ -640,5 +664,6 @@ export default async (db: Db): Promise<PrecomputedCollection> => {
         removeResultColumn,
         insertManyResults,
         deleteManyResults,
+        createVectorIndex,
     });
 };

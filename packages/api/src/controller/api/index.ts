@@ -12,7 +12,7 @@ import {
     isFromAnotherTenant,
 } from '../../services/authSecrets';
 import aiSearch from './aiSearch';
-import annotation from './annotation';
+import annotation, { frontAnnotationRoutes } from './annotation';
 import breadcrumbs from './breadcrumb';
 import characteristic from './characteristic';
 import clientError, { rateLimitClientErrors } from './clientError';
@@ -121,7 +121,7 @@ app.use(async (ctx: any, next: any) => {
 
 app.use(bumpAfterAdminWrite);
 
-app.use(mount('/annotation', annotation));
+app.use(mount('/annotation', frontAnnotationRoutes));
 app.use(mount('/ai-search', aiSearch));
 app.use(mount('/export', exportPublishedDataset));
 app.use(mount('/pdf', exportPDFPublishedDataset));
@@ -168,6 +168,7 @@ app.use(async (ctx: any, next: any) => {
 
     await next();
 });
+app.use(mount('/annotation', annotation));
 app.use(mount('/characteristic', characteristic));
 app.use(mount('/field', fieldRoutes));
 app.use(mount('/subresource', subresource));

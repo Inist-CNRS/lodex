@@ -25,6 +25,8 @@ export type TaskStatusType =
     | typeof TaskStatus.ERROR
     | typeof TaskStatus.CANCELED;
 
+// the labels of the enrichment statuses: the precomputed ones are in
+// admin-app precomputed/precomputedStatusConfig.ts
 export const labelByStatus: Record<TaskStatusType | '', string> = {
     IN_PROGRESS: 'enrichment_status_running',
     PENDING: 'enrichment_status_pending',

@@ -15,6 +15,8 @@ export type RememberedWizardChoices = {
     siteDescription: string;
     theme: string;
     autoPublish: boolean;
+    // absent from the choices remembered before the AI search was offered
+    aiSearch?: boolean;
 };
 
 const getKey = () => getTenantKey('lodex-site-wizard-choices');

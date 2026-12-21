@@ -1,22 +1,39 @@
 import { MongoClient } from 'mongodb';
+import { AI_SEARCH_MAX_DISCUSSION_IDS, Overview } from '@lodex/common';
 import createAiSearchDiscussionModel, {
     type AiSearchDiscussionRepository,
 } from '../../models/aiSearchDiscussion';
 import { checkAiSearchRateLimit } from '../../services/aiSearch/rateLimit';
-import { runAiSearchRoutine } from '../../services/aiSearch/runAiSearchRoutine';
+import {
+    getAiSearchPendingTimeout,
+    runAiSearchRoutine,
+} from '../../services/aiSearch/runAiSearchRoutine';
 import getLogger from '../../services/logger';
 import {
+    deleteDiscussion,
     getConfig,
     getDiscussion,
+    postDiscussions,
     postMessage,
     processQuestion,
 } from './aiSearch';
+import { getOutOfScopeAnswer } from '../../services/aiSearch/outOfScopeAnswer';
 import { verifyReCaptchaToken } from './recaptcha';
 
 jest.mock('../../services/aiSearch/runAiSearchRoutine', () => ({
     ...jest.requireActual('../../services/aiSearch/runAiSearchRoutine'),
     runAiSearchRoutine: jest.fn(),
 }));
+
+jest.mock('../../services/aiSearch/outOfScopeAnswer', () => {
+    const actual = jest.requireActual(
+        '../../services/aiSearch/outOfScopeAnswer',
+    );
+    return {
+        ...actual,
+        getOutOfScopeAnswer: jest.fn(actual.getOutOfScopeAnswer),
+    };
+});
 
 jest.mock('../../services/aiSearch/rateLimit', () => ({
     checkAiSearchRateLimit: jest.fn(),
@@ -42,22 +59,56 @@ describe('aiSearch controller', () => {
     let db: any;
     let repository: AiSearchDiscussionRepository;
 
+    const RESUME_FIELD = {
+        name: 'B2m1',
+        label: 'Résumé',
+        display: true,
+        scope: 'document',
+        transformers: [{ operation: 'COLUMN' }],
+    };
+    const TEXT_FIELDS = [{ name: 'B2m1', label: 'Résumé' }];
+    const DATASET_TITLE_FIELD = {
+        name: 'title',
+        label: 'Titre',
+        scope: 'dataset',
+        overview: Overview.DATASET_TITLE,
+    };
+
     const createContext = ({
         body = {},
         aiSearch = { enabled: true, precomputedName: 'vectors' },
         antispamFilter = { active: false },
+        findFields = async () => [RESUME_FIELD, DATASET_TITLE_FIELD],
+        publishedResources = [],
+        acceptsLanguages = () => 'fr',
+        datasetTitle = 'Mon corpus',
     }: {
         body?: any;
         aiSearch?: any;
         antispamFilter?: any;
+        findFields?: () => Promise<object[]>;
+        publishedResources?: any[];
+        acceptsLanguages?: () => string | false;
+        datasetTitle?: unknown;
     } = {}) => {
         const headers: Record<string, string> = {};
         return {
             tenant: 'test',
             ip: '1.2.3.4',
             request: { body },
-            configTenant: { aiSearch, antispamFilter },
+            configTenant: { aiSearch, antispamFilter, front: { theme: {} } },
+            acceptsLanguages,
             aiSearchDiscussion: repository,
+            field: {
+                findAll: findFields,
+            },
+            publishedCharacteristic: {
+                findLastVersion: async () => ({ title: datasetTitle }),
+            },
+            publishedDataset: {
+                findManyByUris: async (uris: string[]) =>
+                    publishedResources.filter(({ uri }) => uris.includes(uri)),
+            },
             headers,
             set(name: string, value: string) {
                 headers[name] = value;
@@ -168,8 +219,53 @@ describe('aiSearch controller', () => {
                 precomputedName: 'vectors',
                 question: 'Hello?',
                 history: [],
+                textFields: TEXT_FIELDS,
             });
         });
+
+        // the exact sentences are checked in outOfScopeAnswer.spec.ts
+        it.each<[string, unknown, string | false, RegExp]>([
+            ['the browser', undefined, 'fr', /^Je n'ai trouvé/],
+            ['the site, over the browser', 'en', 'fr', /^I found/],
+            [
+                'the browser, for a site language "de"',
+                'de',
+                'fr',
+                /^Je n'ai trouvé/,
+            ],
+            [
+                'the browser, for a site language 42',
+                42,
+                'fr',
+                /^Je n'ai trouvé/,
+            ],
+            [
+                'English, for another browser language',
+                undefined,
+                false,
+                /^I found/,
+            ],
+        ])(
+            'answers an out-of-scope question in the language of %s, with the site name',
+            async (_, locale, browserLanguage, sentence) => {
+                jest.mocked(runAiSearchRoutine).mockResolvedValue({
+                    answer: 'Non',
+                    answered: false,
+                    documents: [],
+                });
+                const ctx = createContext({
+                    body: { question: 'Recette de tarte ?', locale },
+                    acceptsLanguages: () => browserLanguage,
+                });
+
+                await postMessage(ctx);
+
+                const discussion = await waitForAnswer(ctx.body.discussionId);
+                const content = discussion?.messages[1].content;
+                expect(content).toMatch(sentence);
+                expect(content).toContain('**Mon corpus**');
+            },
+        );
 
         it('creates a new discussion when the discussion id is unknown', async () => {
             const ctx = createContext({
@@ -244,6 +340,40 @@ describe('aiSearch controller', () => {
             expect(ctx.body).toEqual({ error: 'ai_search_discussion_full' });
             expect(runAiSearchRoutine).not.toHaveBeenCalled();
             expect(checkAiSearchRateLimit).not.toHaveBeenCalled();
+        });
+
+        it('stores no question when the fields cannot be read', async () => {
+            const discussion = await repository.create();
+            const ctx = createContext({
+                body: { discussionId: discussion._id, question: 'Hello?' },
+                findFields: async () => {
+                    throw new Error('MongoDB is down');
+                },
+            });
+
+            await expect(postMessage(ctx)).rejects.toThrow('MongoDB is down');
+
+            expect(
+                (await repository.findById(discussion._id))?.messages,
+            ).toEqual([]);
+            expect(runAiSearchRoutine).not.toHaveBeenCalled();
+        });
+
+        it('stores no question when the out-of-scope answer cannot be written', async () => {
+            jest.mocked(getOutOfScopeAnswer).mockImplementationOnce(() => {
+                throw new Error('No translations');
+            });
+            const discussion = await repository.create();
+            const ctx = createContext({
+                body: { discussionId: discussion._id, question: 'Hello?' },
+            });
+
+            await expect(postMessage(ctx)).rejects.toThrow('No translations');
+
+            expect(
+                (await repository.findById(discussion._id))?.messages,
+            ).toEqual([]);
+            expect(runAiSearchRoutine).not.toHaveBeenCalled();
         });
 
         it('accepts a question after a stale pending answer, which expires', async () => {
@@ -368,22 +498,34 @@ describe('aiSearch controller', () => {
             };
         };
 
+        // a question of `ask`, processed with no earlier answer by default
+        const process = (
+            ids: { discussionId: string; messageId: string },
+            overrides: Partial<Parameters<typeof processQuestion>[0]> = {},
+        ) =>
+            processQuestion({
+                repository,
+                tenant: 'test',
+                precomputedName: 'vectors',
+                question: 'Hello?',
+                history: [],
+                textFields: TEXT_FIELDS,
+                previousDocuments: [],
+                findPublished: async () => [],
+                outOfScopeAnswer: 'Hors sujet',
+                ...ids,
+                ...overrides,
+            });
+
         it('processQuestion stores the answer and its documents', async () => {
             jest.mocked(runAiSearchRoutine).mockResolvedValue({
                 answer: 'The answer [1]',
+                answered: true,
                 documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
             });
             const { discussionId, messageId } = await ask();
 
-            await processQuestion({
-                repository,
-                tenant: 'test',
-                precomputedName: 'vectors',
-                discussionId,
-                messageId,
-                question: 'Hello?',
-                history: [],
-            });
+            await process({ discussionId, messageId });
 
             const discussion = await repository.findById(discussionId);
             expect(discussion?.messages[1]).toEqual(
@@ -395,9 +537,108 @@ describe('aiSearch controller', () => {
             );
         });
 
+        it('stores the out-of-scope answer, without documents, when the rag did not answer', async () => {
+            jest.mocked(runAiSearchRoutine).mockResolvedValue({
+                answer: 'Les documents ne permettent pas de répondre [uid:/1].',
+                answered: false,
+                documents: [{ uri: 'uid:/1', title: 'One', ref: 'uid:/1' }],
+            });
+            const findPublished = jest.fn(async () => []);
+            const { discussionId, messageId } = await ask();
+
+            await process({ discussionId, messageId }, { findPublished });
+
+            const discussion = await repository.findById(discussionId);
+            expect(discussion?.messages[1]).toEqual(
+                expect.objectContaining({
+                    status: 'done',
+                    content: 'Hors sujet',
+                    documents: [],
+                }),
+            );
+            expect(findPublished).not.toHaveBeenCalled();
+        });
+
+        it('gives an answer the documents of the earlier answers it cites', async () => {
+            jest.mocked(runAiSearchRoutine).mockResolvedValueOnce({
+                answer: 'First [uid:/old]',
+                answered: true,
+                documents: [{ uri: 'uid:/old', title: 'Old', ref: '7' }],
+            });
+            const first = createContext({ body: { question: 'First?' } });
+            await postMessage(first);
+            const { discussionId } = first.body;
+            await waitForAnswer(discussionId);
+
+            jest.mocked(runAiSearchRoutine).mockResolvedValueOnce({
+                answer: 'Second [uid:/old]',
+                answered: true,
+                documents: [],
+            });
+            const second = createContext({
+                body: { discussionId, question: 'Second?' },
+            });
+            await postMessage(second);
+            const discussion = await waitForAnswer(discussionId);
+
+            expect(discussion?.messages[3]).toEqual(
+                expect.objectContaining({
+                    content: 'Second [uid:/old]',
+                    documents: [{ uri: 'uid:/old', title: 'Old', ref: '7' }],
+                }),
+            );
+        });
+
+        it('gives an answer the title of the published resources it cites, not of the removed ones', async () => {
+            jest.mocked(runAiSearchRoutine).mockResolvedValueOnce({
+                answer: 'See [uid:/1], [uid:/pub], [uid:/sub] and [uid:/gone]',
+                answered: true,
+                documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
+            });
+            const context = createContext({
+                body: { question: 'First?' },
+                findFields: async () => [
+                    RESUME_FIELD,
+                    { name: 'title', overview: 1 },
+                    { name: 'subTitle', overview: 5, subresourceId: 'sr' },
+                ],
+                publishedResources: [
+                    {
+                        uri: 'uid:/pub',
+                        versions: [{ title: 'Old title' }, { title: 'Pub' }],
+                    },
+                    {
+                        uri: 'uid:/sub',
+                        subresourceId: 'sr',
+                        versions: [{ subTitle: 'Sub' }],
+                    },
+                    {
+                        uri: 'uid:/gone',
+                        removedAt: new Date(),
+                        versions: [{ title: 'Removed' }],
+                    },
+                ],
+            });
+            await postMessage(context);
+            const discussion = await waitForAnswer(context.body.discussionId);
+
+            // a removed resource is no chip: its marker is removed
+            expect(discussion?.messages[1]).toEqual(
+                expect.objectContaining({
+                    content: 'See [uid:/1], [uid:/pub], [uid:/sub] and',
+                    documents: [
+                        { uri: 'uid:/1', title: 'One', ref: '1' },
+                        { uri: 'uid:/pub', title: 'Pub' },
+                        { uri: 'uid:/sub', title: 'Sub' },
+                    ],
+                }),
+            );
+        });
+
         it('sends the answered turns of the discussion as the history', async () => {
             jest.mocked(runAiSearchRoutine).mockResolvedValueOnce({
                 answer: 'First answer',
+                answered: true,
                 documents: [],
             });
             const first = createContext({ body: { question: 'First?' } });
@@ -419,7 +660,66 @@ describe('aiSearch controller', () => {
                     { role: 'user', content: 'First?' },
                     { role: 'assistant', content: 'First answer' },
                 ],
+                textFields: TEXT_FIELDS,
             });
+        });
+
+        it('processQuestion stores the cited resources and removes the unknown citations', async () => {
+            jest.mocked(runAiSearchRoutine).mockResolvedValue({
+                answer: 'A [uid:/1] B [uid:/old] C [uid:/x].',
+                answered: true,
+                documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
+            });
+            const { discussionId, messageId } = await ask();
+
+            await process(
+                { discussionId, messageId },
+                {
+                    previousDocuments: [
+                        { uri: 'uid:/old', title: 'Old', ref: '7' },
+                    ],
+                },
+            );
+
+            const discussion = await repository.findById(discussionId);
+            expect(discussion?.messages[1]).toEqual(
+                expect.objectContaining({
+                    status: 'done',
+                    content: 'A [uid:/1] B [uid:/old] C.',
+                    documents: [
+                        { uri: 'uid:/1', title: 'One', ref: '1' },
+                        { uri: 'uid:/old', title: 'Old', ref: '7' },
+                    ],
+                }),
+            );
+        });
+
+        it("processQuestion stores the routine's answer when the lookup of the citations fails", async () => {
+            jest.mocked(runAiSearchRoutine).mockResolvedValue({
+                answer: 'A [uid:/x].',
+                answered: true,
+                documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
+            });
+            const { discussionId, messageId } = await ask();
+
+            await process(
+                { discussionId, messageId },
+                {
+                    findPublished: async () => {
+                        throw new Error('db');
+                    },
+                },
+            );
+
+            const discussion = await repository.findById(discussionId);
+            expect(discussion?.messages[1]).toEqual(
+                expect.objectContaining({
+                    status: 'done',
+                    content: 'A [uid:/x].',
+                    documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
+                }),
+            );
+            expect(getLogger('test').error).toHaveBeenCalled();
         });
 
         it('processQuestion stores an error when the routine fails', async () => {
@@ -429,15 +729,7 @@ describe('aiSearch controller', () => {
             const { discussionId, messageId } = await ask();
 
             await expect(
-                processQuestion({
-                    repository,
-                    tenant: 'test',
-                    precomputedName: 'vectors',
-                    discussionId,
-                    messageId,
-                    question: 'Hello?',
-                    history: [],
-                }),
+                process({ discussionId, messageId }),
             ).resolves.toBeUndefined();
 
             const discussion = await repository.findById(discussionId);
@@ -461,15 +753,10 @@ describe('aiSearch controller', () => {
             };
 
             await expect(
-                processQuestion({
-                    repository: failing,
-                    tenant: 'test',
-                    precomputedName: 'vectors',
-                    discussionId: 'd',
-                    messageId: 'm',
-                    question: 'Hello?',
-                    history: [],
-                }),
+                process(
+                    { discussionId: 'd', messageId: 'm' },
+                    { repository: failing },
+                ),
             ).resolves.toBeUndefined();
             expect(getLogger('test').error).toHaveBeenCalledTimes(2);
         });
@@ -498,9 +785,8 @@ describe('aiSearch controller', () => {
                 { _id: discussionId },
                 {
                     $set: {
-                        // older than getAiSearchPendingTimeout (~5.5 minutes)
                         'messages.$[].createdAt': new Date(
-                            Date.now() - 6 * 60 * 1000,
+                            Date.now() - getAiSearchPendingTimeout() - 1000,
                         ),
                     },
                 },
@@ -536,6 +822,38 @@ describe('aiSearch controller', () => {
         });
     });
 
+    describe('deleteDiscussion', () => {
+        it('deletes the discussion', async () => {
+            const { _id } = await repository.create();
+
+            const ctx = createContext();
+            await deleteDiscussion(ctx, _id);
+
+            expect(ctx.status).toBe(204);
+            expect(await repository.findById(_id)).toBeNull();
+        });
+
+        it('returns 404 for an unknown discussion', async () => {
+            const ctx = createContext();
+            await deleteDiscussion(ctx, 'unknown');
+
+            expect(ctx.status).toBe(404);
+        });
+
+        it('drops an answer that arrives after the deletion', async () => {
+            const { _id } = await repository.create();
+            const added = await repository.addQuestion(_id, 'Hello?', 100);
+
+            await deleteDiscussion(createContext(), _id);
+            await repository.completeAnswer(_id, added!.assistant.id, {
+                content: 'Too late',
+                documents: [],
+            });
+
+            expect(await repository.findById(_id)).toBeNull();
+        });
+    });
+
     describe('getConfig', () => {
         it('returns the public config', async () => {
             const ctx = createContext();
@@ -546,7 +864,22 @@ describe('aiSearch controller', () => {
                 documentationUrl: null,
                 pollIntervalMs: 2000,
                 maxQuestionLength: 2000,
+                maxMessages: 100,
+                description: null,
             });
+        });
+
+        it('returns the scope texts of the instance', async () => {
+            const ctx = createContext({
+                aiSearch: {
+                    enabled: true,
+                    precomputedName: 'vectors',
+                    description: { fr: ' Périmètre ', en: '' },
+                },
+            });
+            await getConfig(ctx);
+
+            expect(ctx.body.description).toEqual({ fr: 'Périmètre' });
         });
 
         it('is disabled without a precomputed', async () => {
@@ -556,6 +889,96 @@ describe('aiSearch controller', () => {
             await getConfig(ctx);
 
             expect(ctx.body.enabled).toBe(false);
+        });
+    });
+
+    describe('postDiscussions', () => {
+        const bySearchId = (a: any, b: any) =>
+            a.discussionId.localeCompare(b.discussionId);
+
+        it('returns the messages of the discussions whose ids are sent', async () => {
+            const a = await repository.create();
+            const b = await repository.create();
+            const added = await repository.addQuestion(a._id, 'Question', 10);
+            const ctx = createContext({ body: { ids: [a._id, b._id] } });
+            await postDiscussions(ctx);
+
+            expect(ctx.status).toBe(200);
+            expect([...ctx.body.discussions].sort(bySearchId)).toEqual(
+                [
+                    {
+                        discussionId: a._id,
+                        messages: [
+                            expect.objectContaining({ id: added!.user.id }),
+                            expect.objectContaining({
+                                id: added!.assistant.id,
+                            }),
+                        ],
+                    },
+                    { discussionId: b._id, messages: [] },
+                ].sort(bySearchId),
+            );
+        });
+
+        it('skips the ids of discussions that do not exist', async () => {
+            const a = await repository.create();
+            const ctx = createContext({ body: { ids: [a._id, 'gone'] } });
+            await postDiscussions(ctx);
+
+            expect(ctx.status).toBe(200);
+            expect(ctx.body).toEqual({
+                discussions: [{ discussionId: a._id, messages: [] }],
+            });
+        });
+
+        it('returns no discussion for an empty list', async () => {
+            const ctx = createContext({ body: { ids: [] } });
+            await postDiscussions(ctx);
+
+            expect(ctx.status).toBe(200);
+            expect(ctx.body).toEqual({ discussions: [] });
+        });
+
+        it.each([
+            {},
+            { ids: 'a' },
+            { ids: [{ $ne: null }] },
+            { ids: [''] },
+            { ids: [42] },
+        ])('refuses ids that are not a list of strings: %j', async (body) => {
+            const ctx = createContext({ body });
+            await postDiscussions(ctx);
+
+            expect(ctx.status).toBe(400);
+            expect(ctx.body).toEqual({ error: 'ai_search_invalid_ids' });
+        });
+
+        it('refuses more ids than the bound', async () => {
+            const ids = (count: number) =>
+                Array.from({ length: count }, (_, i) => `id-${i}`);
+            const tooMany = createContext({
+                body: { ids: ids(AI_SEARCH_MAX_DISCUSSION_IDS + 1) },
+            });
+            await postDiscussions(tooMany);
+            expect(tooMany.status).toBe(400);
+            expect(tooMany.body).toEqual({ error: 'ai_search_invalid_ids' });
+
+            const allowed = createContext({
+                body: { ids: ids(AI_SEARCH_MAX_DISCUSSION_IDS) },
+            });
+            await postDiscussions(allowed);
+            expect(allowed.status).toBe(200);
+        });
+
+        it('refuses when the AI search is disabled', async () => {
+            const ctx = createContext({
+                body: { ids: [] },
+                aiSearch: { enabled: false },
+            });
+            await postDiscussions(ctx);
+
+            expect(ctx.status).toBe(400);
+            expect(ctx.body).toEqual({ error: 'ai_search_disabled' });
         });
     });
 });

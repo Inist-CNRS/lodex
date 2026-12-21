@@ -48,6 +48,7 @@ const input = {
         { role: 'user' as const, content: 'Et Saturne ?' },
         { role: 'assistant' as const, content: 'Une géante gazeuse.' },
     ],
+    textFields: [{ name: 'B2m1', label: 'Résumé' }],
 };
 
 describe('runAiSearchRoutine', () => {
@@ -76,6 +77,7 @@ describe('runAiSearchRoutine', () => {
 
         expect(result).toEqual({
             answer: 'Jupiter est une géante gazeuse [uid:/aaa].',
+            answered: true,
             documents: [
                 {
                     uri: 'uid:/aaa',
@@ -100,6 +102,7 @@ describe('runAiSearchRoutine', () => {
                 precomputedName: 'vectors',
                 question: 'Quelles sont les caractéristiques de Jupiter ?',
                 history: input.history,
+                textFields: input.textFields,
                 maxSize: 10,
                 connectionStringURI: mongoConnectionString('test'),
             }),
@@ -114,6 +117,146 @@ describe('runAiSearchRoutine', () => {
         await runAiSearchRoutine({ ...input, history: [] });
 
         expect(written).toEqual([expect.objectContaining({ history: [] })]);
+    });
+
+    it('appends the follow-up of the rag to the answer, after a blank line', async () => {
+        mockWorkers({
+            items: [
+                {
+                    answer: 'Jupiter est une géante gazeuse [uid:/aaa].',
+                    followup:
+                        '  Souhaitez-vous en savoir plus sur son atmosphère ?\n',
+                    documents: [],
+                },
+            ],
+        });
+
+        await expect(runAiSearchRoutine(input)).resolves.toEqual({
+            answer: 'Jupiter est une géante gazeuse [uid:/aaa].\n\nSouhaitez-vous en savoir plus sur son atmosphère ?',
+            answered: true,
+            documents: [],
+        });
+    });
+
+    it.each([
+        ['missing', undefined],
+        ['empty', ' \n '],
+        ['not a string', { text: 'Et ensuite ?' }],
+    ])(
+        'keeps the answer alone when the follow-up is %s',
+        async (_, followup) => {
+            mockWorkers({
+                items: [{ answer: 'Bonjour', followup, documents: [] }],
+            });
+
+            await expect(runAiSearchRoutine(input)).resolves.toEqual({
+                answer: 'Bonjour',
+                answered: true,
+                documents: [],
+            });
+        },
+    );
+
+    it('says the rag did not answer, without its follow-up', async () => {
+        mockWorkers({
+            items: [
+                {
+                    answer: 'Les documents fournis ne permettent pas de répondre.',
+                    answered: false,
+                    followup: 'Pouvez-vous reformuler votre question ?',
+                    documents: [
+                        { uri: 'uid:/aaa', title: 'A', ref: 'uid:/aaa#0' },
+                    ],
+                },
+            ],
+        });
+
+        await expect(runAiSearchRoutine(input)).resolves.toEqual({
+            answer: 'Les documents fournis ne permettent pas de répondre.',
+            answered: false,
+            documents: [{ uri: 'uid:/aaa', title: 'A', ref: 'uid:/aaa#0' }],
+        });
+    });
+
+    it.each([
+        ['missing', undefined],
+        ['true', true],
+        ['not a boolean', 'false'],
+    ])(
+        'counts the answer as answered when the flag is %s',
+        async (_, answered) => {
+            mockWorkers({
+                items: [
+                    {
+                        answer: 'Bonjour',
+                        answered,
+                        followup: 'Et ensuite ?',
+                        documents: [],
+                    },
+                ],
+            });
+
+            await expect(runAiSearchRoutine(input)).resolves.toEqual({
+                answer: 'Bonjour\n\nEt ensuite ?',
+                answered: true,
+                documents: [],
+            });
+        },
+    );
+
+    // the rag strips its "no answer" tag: an LLM that only wrote the tag
+    // leaves an empty answer, which the out-of-scope answer replaces
+    it('accepts an empty answer when the rag did not answer', async () => {
+        mockWorkers({
+            items: [
+                {
+                    answer: '',
+                    answered: false,
+                    followup: 'Pouvez-vous reformuler votre question ?',
+                    documents: [],
+                },
+            ],
+        });
+
+        await expect(runAiSearchRoutine(input)).resolves.toEqual({
+            answer: '',
+            answered: false,
+            documents: [],
+        });
+    });
+
+    it('rejects an empty answer without the flag of the rag', async () => {
+        mockWorkers({ items: [{ answer: ' ', documents: [] }] });
+
+        await expect(runAiSearchRoutine(input)).rejects.toThrow(
+            'The ai-search routine returned no answer',
+        );
+    });
+
+    it('rejects the answer "Error" of a failed LLM call', async () => {
+        mockWorkers({
+            items: [{ answer: 'Error', answered: false, documents: [] }],
+        });
+
+        await expect(runAiSearchRoutine(input)).rejects.toThrow(
+            'The ai-search routine returned no answer',
+        );
+    });
+
+    it('rejects an empty answer, even with a follow-up', async () => {
+        mockWorkers({
+            items: [
+                {
+                    answer: ' ',
+                    followup: 'Pouvez-vous préciser votre question ?',
+                    documents: [],
+                },
+            ],
+        });
+
+        await expect(runAiSearchRoutine(input)).rejects.toThrow(
+            'The ai-search routine returned no answer',
+        );
     });
 
     it('rejects when the routine returns nothing', async () => {
@@ -145,7 +288,7 @@ describe('runAiSearchRoutine', () => {
             Number(config.get(`tdmservices.${service}.timeout`));
         const services =
             2 * timeout('aiSearch.reformulate') +
-            2 * timeout('embedding') +
+            2 * timeout('aiSearch.embedding') +
             2 * timeout('aiSearch.rerank') +
             timeout('aiSearch.rag');
 

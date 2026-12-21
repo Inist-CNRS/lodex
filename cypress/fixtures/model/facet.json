@@ -20,6 +20,27 @@
     },
     {
         "scope": "collection",
+        "label": "Titre",
+        "display": true,
+        "transformers": [
+            {
+                "operation": "COLUMN",
+                "args": [
+                    {
+                        "name": "column",
+                        "type": "column",
+                        "value": "Titre"
+                    }
+                ]
+            }
+        ],
+        "position": 1,
+        "count": 0,
+        "overview": 1,
+        "name": "tItr"
+    },
+    {
+        "scope": "collection",
         "label": "Affiliation(s)",
         "display": true,
         "searchable": true,

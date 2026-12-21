@@ -13,6 +13,11 @@ export type AiSearchDiscussion = {
 export type AiSearchDiscussionRepository = {
     create(): Promise<AiSearchDiscussion>;
     findById(id: string): Promise<AiSearchDiscussion | null>;
+    // does not expire pending answers: a pending message is not searched
+    findByIds(ids: string[]): Promise<AiSearchDiscussion[]>;
+    // true when a discussion was removed; an answer computed for it afterwards
+    // updates nothing
+    delete(id: string): Promise<boolean>;
     // Appends the user message and a pending assistant message, only if the
     // last message is not pending and the discussion has room for 2 more.
     // Returns null when refused (pending or full): the caller tells which.
@@ -60,6 +65,15 @@ export default async (db: Db): Promise<AiSearchDiscussionRepository> => {
 
         async findById(id) {
             return collection.findOne({ _id: id });
+        },
+
+        async findByIds(ids) {
+            return collection.find({ _id: { $in: ids } }).toArray();
+        },
+
+        async delete(id) {
+            const { deletedCount } = await collection.deleteOne({ _id: id });
+            return deletedCount === 1;
         },
 
         async addQuestion(id, question, maxMessages) {

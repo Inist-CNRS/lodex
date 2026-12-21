@@ -250,6 +250,13 @@ const DroppingLoader = ({ text }: DroppingLoaderProps) => {
 
 export type DatasetSourceTab = 'file' | 'url' | 'text';
 
+// the loaders of ISTEX zip archives (ISTEXUnzip): another file hangs them
+export const ZIP_LOADERS = ['zip', 'zip-raw'];
+
+// the files offered for a model, which sets the loader
+export const getModelAcceptedFiles = (loader?: string) =>
+    loader && ZIP_LOADERS.includes(loader) ? ['.zip'] : undefined;
+
 export type DatasetSourceInputProps = {
     tab: DatasetSourceTab;
     onTabChange: (tab: DatasetSourceTab) => void;
@@ -273,6 +280,8 @@ export type DatasetSourceInputProps = {
     compact?: boolean;
     // for a narrow column: small tabs, and the input takes the column width
     narrow?: boolean;
+    // the file extensions the loader can read (any file by default)
+    acceptedFiles?: string[];
 };
 
 export const getDatasetSource = ({
@@ -324,6 +333,7 @@ export const DatasetSourceInput = ({
     children,
     compact = false,
     narrow = false,
+    acceptedFiles,
 }: DatasetSourceInputProps) => {
     const smallTabs = compact || narrow;
     const { translate } = useTranslate();
@@ -355,6 +365,23 @@ export const DatasetSourceInput = ({
         const added = (await fromEvent(event as Event)) as File[];
         if (event.type !== 'drop' && event.type !== 'change') {
             return added;
+        }
+        const refused = added.filter(
+            ({ name }) =>
+                acceptedFiles &&
+                !acceptedFiles.some((extension) =>
+                    name.toLowerCase().endsWith(extension),
+                ),
+        );
+        if (refused.length > 0) {
+            toast(
+                translate('upload_file_not_accepted', {
+                    files: refused.map(({ name }) => name).join(', '),
+                    formats: acceptedFiles!.join(', '),
+                }),
+                { type: 'error' },
+            );
+            return [];
         }
         const size = [...files.map(({ file }) => file), ...added].reduce(
             (total, file) => total + file.size,
@@ -476,6 +503,9 @@ export const DatasetSourceInput = ({
                                     textContainer: 'dropzoneTextContainer',
                                     text: 'dropzoneText',
                                     icon: 'dropzoneIcon',
+                                }}
+                                inputProps={{
+                                    accept: acceptedFiles?.join(','),
                                 }}
                                 showAlerts={['error']}
                                 showPreviewsInDropzone

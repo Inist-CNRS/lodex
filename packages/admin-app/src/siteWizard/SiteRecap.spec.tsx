@@ -1,5 +1,5 @@
 import { render } from '../test-utils';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { CatalogModel } from '@lodex/common';
 import { SiteRecap, type SiteRecapChoices } from './SiteRecap';
@@ -19,6 +19,9 @@ describe('SiteRecap', () => {
     it('should list the choices', () => {
         render(<SiteRecap choices={choices} models={models} />);
         expect(screen.getByText('mc_a_name')).toBeInTheDocument();
+        expect(
+            screen.getByText('site_wizard_import_mode+{"smart_count":1}'),
+        ).toBeInTheDocument();
         expect(screen.getByText('data.csv')).toBeInTheDocument();
         expect(screen.getByText('My site')).toBeInTheDocument();
         expect(screen.getByText('Nougat')).toBeInTheDocument();
@@ -35,6 +38,14 @@ describe('SiteRecap', () => {
         expect(
             screen.queryByText('site_wizard_generation_time'),
         ).not.toBeInTheDocument();
+    });
+
+    it('should give the whole value on hover', () => {
+        render(<SiteRecap choices={choices} models={models} />);
+        expect(screen.getByText('data.csv')).toHaveAttribute(
+            'title',
+            'data.csv',
+        );
     });
 
     it('should display a dash for an empty site name and the review publication', () => {
@@ -74,4 +85,34 @@ describe('SiteRecap', () => {
             'personalization',
         ]);
     });
+
+    it('should not show the AI search when it is not offered', () => {
+        render(<SiteRecap choices={choices} models={models} />);
+        expect(
+            screen.queryByText('site_recap_ai_search'),
+        ).not.toBeInTheDocument();
+    });
+
+    it.each([
+        [true, 'yes'],
+        [false, 'no'],
+    ])(
+        'should show whether the AI search is added (%s), with a link to its step',
+        async (aiSearch, value) => {
+            const onEdit = jest.fn();
+            render(
+                <SiteRecap
+                    choices={{ ...choices, aiSearch }}
+                    models={models}
+                    onEdit={onEdit}
+                />,
+            );
+            const row = screen.getByText('site_recap_ai_search').parentElement!;
+            expect(within(row).getByText(value)).toBeInTheDocument();
+            await userEvent.click(
+                within(row).getByRole('button', { name: 'site_wizard_edit' }),
+            );
+            expect(onEdit).toHaveBeenCalledWith('aiSearch');
+        },
+    );
 });

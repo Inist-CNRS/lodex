@@ -2295,6 +2295,13 @@ Voir l'annotation : http://localhost:3000/instance/instance-name/admin#/annotati
     });
 
     describe('GET /annotations/field-annotations', () => {
+        // The public route hides the private fields and the name the contributor chose to hide
+        const toPublicAnnotation = ({
+            authorEmail,
+            internalComment,
+            administrator,
+            ...annotation
+        }: any) => ({ ...annotation, authorName: null });
         let field: any;
         let otherField;
         let fieldAnnotations: any;
@@ -2384,7 +2391,13 @@ Voir l'annotation : http://localhost:3000/instance/instance-name/admin#/annotati
 
             expect(ctx.response).toStrictEqual({
                 status: 200,
-                body: [{ ...fieldAnnotations[2], field, resource: null }],
+                body: [
+                    {
+                        ...toPublicAnnotation(fieldAnnotations[2]),
+                        field,
+                        resource: null,
+                    },
+                ],
             });
         });
 
@@ -2408,7 +2421,7 @@ Voir l'annotation : http://localhost:3000/instance/instance-name/admin#/annotati
                 status: 200,
                 body: [
                     {
-                        ...fieldAnnotations[0],
+                        ...toPublicAnnotation(fieldAnnotations[0]),
                         field,
                         resource: {
                             title: 'Resource 1',

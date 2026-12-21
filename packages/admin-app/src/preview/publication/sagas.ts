@@ -10,6 +10,7 @@ import {
 import { LOAD_PARSING_RESULT_SUCCESS } from '../../parsing';
 import { COMPUTE_PUBLICATION } from '../../publication';
 import { publish } from '../../publish';
+import { selectHasResourceTitle } from '../../publish/resourceTitle';
 
 import {
     computePublicationPreviewSuccess,
@@ -64,6 +65,13 @@ export function* handleRecomputePublication() {
     );
 
     if (!isPublished || !isEnableAutoPublication) {
+        return;
+    }
+    // the API refuses to publish without a resource title: the publication
+    // button says why
+    // @ts-expect-error TS7057
+    const hasResourceTitle = yield select(selectHasResourceTitle);
+    if (!hasResourceTitle) {
         return;
     }
 

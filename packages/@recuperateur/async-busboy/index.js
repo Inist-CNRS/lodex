@@ -10,6 +10,9 @@ const getDescriptor = Object.getOwnPropertyDescriptor;
 module.exports = function (request, options) {
   options = options || {};
   options.headers = options.headers || request.headers;
+  // busboy has no limit by default, and every field is kept in memory until
+  // the request ends: a request with millions of fields fills the heap
+  options.limits = { fields: 100, files: 10, ...options.limits };
   const customOnFile =
     typeof options.onFile === 'function' ? options.onFile : false;
   delete options.onFile;

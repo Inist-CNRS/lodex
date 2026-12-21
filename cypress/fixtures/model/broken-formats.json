@@ -15,7 +15,8 @@
                 ]
             }
         ],
-        "position": 0
+        "position": 0,
+        "overview": 1
     },
     {
         "scope": "collection",
