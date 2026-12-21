@@ -729,7 +729,6 @@ const Step = ({
                               ? 400
                               : 500
                     }
-                    fontSize={cards ? 14 : undefined}
                 >
                     {title}
                 </Typography>
