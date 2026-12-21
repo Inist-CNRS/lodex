@@ -83,8 +83,7 @@ const SourceValueRoutine = ({
     // @ts-expect-error TS7006
     const handleRoutineChange = (event) => {
         setRoutine(event.target.value);
-        setRoutineFields([null]);
-        setRoutineArgs([]);
+        // Conserver les champs sélectionnés et les arguments lors d'un changement de routine
     };
 
     // @ts-expect-error TS7006
