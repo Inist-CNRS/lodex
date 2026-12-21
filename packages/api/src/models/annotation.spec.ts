@@ -446,6 +446,13 @@ describe('annotation', () => {
         });
     });
 
+    const withoutPrivateFields = ({
+        authorEmail,
+        internalComment,
+        administrator,
+        ...annotation
+    }: any) => annotation;
+
     describe('findManyByFieldAndResource', () => {
         let annotationList: any;
         beforeEach(async () => {
@@ -457,6 +464,7 @@ describe('annotation', () => {
                         fieldId: 'GvaF',
                         kind: 'comment',
                         authorName: 'Developer',
+                        isContributorNamePublic: true,
                         authorEmail: 'developer@marmelab.com',
                         comment: 'This is a comment',
                         status: 'in_progress',
@@ -469,6 +477,7 @@ describe('annotation', () => {
                         fieldId: 'GvaF',
                         kind: 'correct',
                         authorName: 'Developer',
+                        isContributorNamePublic: true,
                         authorEmail: 'developer@marmelab.com',
                         comment: 'This is a correction',
                         status: 'to_review',
@@ -480,6 +489,7 @@ describe('annotation', () => {
                         fieldId: 'GvaF',
                         kind: 'comment',
                         authorName: 'John DOE',
+                        isContributorNamePublic: true,
                         authorEmail: 'john.doe@marmelab.com',
                         comment: 'This is another comment',
                         status: 'to_review',
@@ -524,13 +534,16 @@ describe('annotation', () => {
                     'GvaF',
                     'uid:/2a8d429f-8134-4502-b9d3-d20c571592fa',
                 ),
-            ).toEqual([annotationList[1], annotationList[0]]);
+            ).toEqual([
+                withoutPrivateFields(annotationList[1]),
+                withoutPrivateFields(annotationList[0]),
+            ]);
         });
 
         it('should return an array of annotations for given fieldName and no resourceUri when resourceUri is /', async () => {
             expect(
                 await annotationModel.findManyByFieldAndResource('GvaF', '/'),
-            ).toEqual([annotationList[2]]);
+            ).toEqual([withoutPrivateFields(annotationList[2])]);
         });
 
         it('should return an empty array when no annotations matches query', async () => {
@@ -540,6 +553,38 @@ describe('annotation', () => {
                     'uid:/7a8d429f-8134-4502-b9d3-d20c571592fa',
                 ),
             ).toEqual([]);
+        });
+
+        it('should not return the private fields of the annotations', async () => {
+            await annotationModel.create({
+                resourceUri: 'uid:/private',
+                fieldId: 'GvaF',
+                kind: 'comment',
+                authorName: 'Secret Author',
+                authorEmail: 'secret@example.com',
+                isContributorNamePublic: false,
+                comment: 'A comment',
+                status: 'rejected',
+                internalComment: 'Only for the admins',
+                adminComment: 'Shown to everyone',
+                administrator: 'Admin Name',
+            });
+
+            const [annotation] =
+                await annotationModel.findManyByFieldAndResource(
+                    'GvaF',
+                    'uid:/private',
+                );
+
+            expect(annotation).not.toHaveProperty('authorEmail');
+            expect(annotation).not.toHaveProperty('internalComment');
+            expect(annotation).not.toHaveProperty('administrator');
+            expect(annotation.authorName).toBeNull();
+            expect(annotation).toMatchObject({
+                comment: 'A comment',
+                adminComment: 'Shown to everyone',
+                isContributorNamePublic: false,
+            });
         });
     });
 });
