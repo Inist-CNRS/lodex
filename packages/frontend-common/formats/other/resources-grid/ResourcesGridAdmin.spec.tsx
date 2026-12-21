@@ -118,11 +118,6 @@ describe('ResourcesGridAdmin', () => {
             }),
         );
 
-        // A new grid starts at the default minimum
-        expect(screen.getByLabelText('similar_min_similarity')).toHaveValue(
-            '0.6',
-        );
-        await user.clear(screen.getByLabelText('similar_min_similarity'));
         await user.type(screen.getByLabelText('similar_min_similarity'), '0,5');
         expect(onChange).toHaveBeenLastCalledWith(
             expect.objectContaining({
@@ -145,15 +140,18 @@ describe('ResourcesGridAdmin', () => {
         );
     });
 
-    it('disables showMinSimilarity without a minimum', () => {
-        setup(similar, {
-            ...defaultArgs,
-            params: { ...defaultArgs.params, minSimilarity: undefined },
-        });
-        expect(
-            screen.getByLabelText('similar_show_min_similarity'),
-        ).toBeDisabled();
-    });
+    it.each([undefined, null])(
+        'disables showMinSimilarity when the minimum is %p',
+        (minSimilarity) => {
+            setup(similar, {
+                ...defaultArgs,
+                params: { ...defaultArgs.params, minSimilarity },
+            });
+            expect(
+                screen.getByLabelText('similar_show_min_similarity'),
+            ).toBeDisabled();
+        },
+    );
 
     it('caps maxResources at 100', () => {
         const onChange = setup(similar);
@@ -164,7 +162,7 @@ describe('ResourcesGridAdmin', () => {
     });
 
     it.each(['', '1.5', 'abc'])(
-        'removes the minimum when the input is %p',
+        'clears the minimum (null) when the input is %p',
         (text) => {
             const onChange = setup(similar, {
                 ...defaultArgs,
@@ -175,7 +173,7 @@ describe('ResourcesGridAdmin', () => {
             fireEvent.change(input, { target: { value: text } });
 
             const { params } = onChange.mock.calls.at(-1)[0];
-            expect(params).not.toHaveProperty('minSimilarity');
+            expect(params.minSimilarity).toBeNull();
             expect(params).toHaveProperty(
                 'maxSize',
                 defaultArgs.params.maxSize,
@@ -203,7 +201,7 @@ describe('ResourcesGridAdmin', () => {
         rerender(
             similarAdmin({
                 ...args,
-                params: { ...defaultArgs.params, minSimilarity: undefined },
+                params: { ...defaultArgs.params, minSimilarity: null },
             }),
         );
         expect(input).toHaveValue('');
@@ -222,6 +220,24 @@ describe('ResourcesGridAdmin', () => {
         fireEvent.change(input, { target: { value: '0,' } });
         rerender(similarAdmin(args));
         expect(input).toHaveValue('0,');
+    });
+
+    it('keeps an invalid text when it clears the minimum', () => {
+        const args = {
+            ...defaultArgs,
+            params: { ...defaultArgs.params, minSimilarity: 0.5 },
+        };
+        const { rerender } = render(similarAdmin(args));
+        const input = screen.getByLabelText('similar_min_similarity');
+
+        fireEvent.change(input, { target: { value: '1.5' } });
+        rerender(
+            similarAdmin({
+                ...args,
+                params: { ...args.params, minSimilarity: null },
+            }),
+        );
+        expect(input).toHaveValue('1.5');
     });
 
     it('does not store a maxResources below 1', () => {
