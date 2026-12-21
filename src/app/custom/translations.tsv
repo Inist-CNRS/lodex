@@ -1247,6 +1247,8 @@
 "r-distribute-by-interval-v2_description"	"Counts occurrences in intervals of one unit, including intervals without occurrences."	"Compte le nombre d’occurrences par intervalle d’une unité en conservant les intervalles sans occurrence."
 "r-get-fields_title"	"get-fields"	"get-fields"
 "r-get-fields_description"	"get-fields description"	"get-fields description"
+"r-get-fields-v2_title"	"get-fields-v2"	"get-fields-v2"
+"r-get-fields-v2_description"	"Associates a label with a value for each document in the corpus, with options to filter and sort the results."	"Associe un libellé à une valeur pour chaque document du corpus, avec possibilité de filtrer et de trier les résultats."
 "r-graph-by_title"	"graph-by"	"graph-by"
 "r-graph-by_description"	"Builds a co-occurrence graph from one or more fields and counts the number of occurrences of each relationship."	"Construit un graphe de cooccurrences à partir d’un ou plusieurs champs et compte le nombre d’occurrences de chaque relation."
 "r-graph-by-v2_title"	"graph-by-v2"	"graph-by-v2"
