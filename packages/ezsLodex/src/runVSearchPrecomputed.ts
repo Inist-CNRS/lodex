@@ -3,9 +3,9 @@ import zipObject from 'lodash/zipObject.js';
 import unset from 'lodash/unset.js';
 import mongoDatabase from './mongoDatabase.js';
 import { buildVectorSearchPipeline } from './buildVectorSearchPipeline.js';
+import { ensureVectorIndex, vectorIndex } from './ensureVectorIndex.js';
 import { parseMaxResources, parseMinSimilarity } from './similarity.js';
 
-const isIndexExist = false;
 /**
  * Take `Object` containing a MongoDB query and throw the result
  *
@@ -104,27 +104,7 @@ export default async function LodexRunVSearchPrecomputed(
         }
     }
 
-    // define your MongoDB Vector Search index
-    // https://www.mongodb.com/docs/atlas/atlas-vector-search/vector-search-type/?deployment-type=self&interface=driver&language=nodejs
-    const index = {
-        name: 'vector_index',
-        type: 'vectorSearch',
-        definition: {
-            fields: [
-                {
-                    type: 'vector',
-                    numDimensions,
-                    path: 'value',
-                    similarity: 'cosine',
-                    quantization: 'scalar',
-                },
-            ],
-        },
-    };
-
-    if (!isIndexExist) {
-        await collection.createSearchIndex(index);
-    }
+    await ensureVectorIndex(collection, vectorIndex(numDimensions));
 
     const withSimilarityParam = this.getParam('withSimilarity', false);
     const withSimilarity =

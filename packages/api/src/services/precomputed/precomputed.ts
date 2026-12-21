@@ -295,6 +295,14 @@ export const getComputedFromWebservice = async (ctx: any) => {
 
     const insertReport = await streamToPromise(streamRetreiveWorflow);
     const insertCount = insertReport.reduce((a: any, b: any) => a + b, 0);
+    // the search creates the index when this fails
+    try {
+        await ctx.precomputed.createVectorIndex(precomputedId);
+    } catch (error) {
+        getLogger(tenant).warn(
+            `Vector index of pc_${precomputedId} not created: ${error instanceof Error ? error.message : error}`,
+        );
+    }
     await ctx.precomputed.updateStartedAt(precomputedId, null);
 
     askForPrecomputedJob.progress(100);
