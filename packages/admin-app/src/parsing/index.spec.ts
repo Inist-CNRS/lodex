@@ -120,6 +120,18 @@ describe('parsing reducer', () => {
                 }),
             ).toEqual(['key1', 'key2', 'key3']);
         });
+
+        it('should include columns missing from the first line', () => {
+            expect(
+                getParsedExcerptColumns({
+                    ...defaultState,
+                    excerptLines: [
+                        { _id: '1', key1: 'a', key2: 'b' },
+                        { _id: '2', key1: 'c', key3: 'd' },
+                    ],
+                }),
+            ).toEqual(['key1', 'key2', 'key3']);
+        });
     });
 
     describe('hasUploadedFile', () => {
