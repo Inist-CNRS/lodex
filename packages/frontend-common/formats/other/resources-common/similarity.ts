@@ -1,5 +1,8 @@
 export const SIMILAR_RESOURCES_ROUTINE = 'vsimilar-precomputed';
 
+// Minimum similarity of a new grid or accordion, which the admin can change.
+export const DEFAULT_MIN_SIMILARITY = 0.6;
+
 // The Lodex routines that return resources for the grid and the accordion,
 // and accept the fields to display (titleField…).
 const RESOURCE_ROUTINES = [

@@ -10,6 +10,7 @@ import {
     toLoadMoreMode,
 } from '../resources-common/resourcesLimit';
 import SimilarityFieldSet from '../resources-common/SimilarityFieldSet';
+import { DEFAULT_MIN_SIMILARITY } from '../resources-common/similarity';
 import type { ResourcesListArgs } from '../resources-common/types';
 import { useResourcesListHandlers } from '../resources-common/useResourcesListHandlers';
 import withSimilarSource from '../resources-common/withSimilarSource';
@@ -24,6 +25,7 @@ export const defaultArgs = {
     params: {
         maxSize: DEFAULT_PAGE_SIZE,
         orderBy: 'value/asc',
+        minSimilarity: DEFAULT_MIN_SIMILARITY,
     },
 };
 

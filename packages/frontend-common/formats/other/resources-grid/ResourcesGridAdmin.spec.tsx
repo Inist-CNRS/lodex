@@ -118,6 +118,11 @@ describe('ResourcesGridAdmin', () => {
             }),
         );
 
+        // A new grid starts at the default minimum
+        expect(screen.getByLabelText('similar_min_similarity')).toHaveValue(
+            '0.6',
+        );
+        await user.clear(screen.getByLabelText('similar_min_similarity'));
         await user.type(screen.getByLabelText('similar_min_similarity'), '0,5');
         expect(onChange).toHaveBeenLastCalledWith(
             expect.objectContaining({
@@ -141,7 +146,10 @@ describe('ResourcesGridAdmin', () => {
     });
 
     it('disables showMinSimilarity without a minimum', () => {
-        setup(similar);
+        setup(similar, {
+            ...defaultArgs,
+            params: { ...defaultArgs.params, minSimilarity: undefined },
+        });
         expect(
             screen.getByLabelText('similar_show_min_similarity'),
         ).toBeDisabled();
@@ -192,7 +200,12 @@ describe('ResourcesGridAdmin', () => {
         );
         expect(input).toHaveValue('0.3');
 
-        rerender(similarAdmin({ ...args, params: defaultArgs.params }));
+        rerender(
+            similarAdmin({
+                ...args,
+                params: { ...defaultArgs.params, minSimilarity: undefined },
+            }),
+        );
         expect(input).toHaveValue('');
     });
 
