@@ -139,12 +139,6 @@ header a:focus.logo,
 header a:active.logo {
     text-decoration: none;
 }
-header div.container .description {
-    font-size: 1.2rem;
-    font-weight: 700;
-    color: var(--primary-secondary);
-}
-
 /*footer theme cp*/
 footer {
     flex-grow: 0;
