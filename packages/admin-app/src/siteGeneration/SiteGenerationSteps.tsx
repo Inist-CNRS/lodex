@@ -294,7 +294,7 @@ const JobProgressBar = ({ job }: { job: JobProgress }) => {
             {job.target ? (
                 <Typography
                     component="span"
-                    fontSize={12}
+                    fontSize={14}
                     color="text.secondary"
                     sx={{ fontVariantNumeric: 'tabular-nums' }}
                 >

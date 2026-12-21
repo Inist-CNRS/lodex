@@ -1,5 +1,6 @@
 import { Box, FormControlLabel, Switch, Typography } from '@mui/material';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { choiceLabelSx } from './ModelStep';
 
 type AiSearchStepProps = {
     aiSearch: boolean;
@@ -21,9 +22,7 @@ export const AiSearchStep = ({
                     />
                 }
                 label={translate('site_wizard_ai_search_switch')}
-                slotProps={{
-                    typography: { fontSize: 16, fontWeight: 700 },
-                }}
+                sx={choiceLabelSx}
             />
             <Typography
                 color="text.secondary"
