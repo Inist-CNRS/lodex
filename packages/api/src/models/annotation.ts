@@ -105,13 +105,29 @@ export default async (db: any) => {
         return +deletedCount;
     }
 
+    // Public: served to any visitor of the site, so the private fields stay out
     async function findManyByFieldAndResource(fieldId: any, resourceUri: any) {
-        return await annotationCollection
-            .find({ fieldId, resourceUri })
+        const annotations = await annotationCollection
+            .find(
+                { fieldId, resourceUri },
+                {
+                    projection: {
+                        authorEmail: 0,
+                        internalComment: 0,
+                        administrator: 0,
+                    },
+                },
+            )
             .sort({
                 createdAt: -1,
             })
             .toArray();
+
+        return annotations.map((annotation: any) =>
+            annotation.isContributorNamePublic
+                ? annotation
+                : { ...annotation, authorName: null },
+        );
     }
 
     async function getAnnotatedResourceUris() {
