@@ -1506,6 +1506,8 @@
 "ws_post-v1-classif_description"	"Applies a supervised learning approach that predicts domains based on a corpus of English documents containing the domains to be predicted."	"Applique une démarche d’apprentissage supervisé qui prédit des domaines en s’appuyant sur un corpus de documents en anglais contenant les domaines à prédire."
 "r-filter_title"	"filter"	"filter"
 "r-filter_description"	"Identifies, for a given sub-resource, all the resources in which this sub-resource is present"	"Identifie, pour une sous-ressource donnée, toutes les ressources dans lesquelles cette sous-ressource est présente."
+"r-filter-v2_title"	"filter-v2"	"filter-v2"
+"r-filter-v2_description"	"Retrieves resources containing a specified value in a selected field. Supports textual, numeric and boolean values, sorting and pagination."	"Récupère les ressources contenant une valeur donnée dans un champ sélectionné. Prend en charge les valeurs textuelles, numériques et booléennes, le tri et la pagination."
 "r-sub-resources-asterplot_title"	"sub-resources-asterplot"	"sub-resources-asterplot"
 "r-sub-resources-asterplot_description"	"Displays in an Aster-Plot graph the most frequently co-occurring sub-resources with a given sub-resource (adapted from the sub-resources-co-occurrences routine)."	"Affiche dans un graphique Aster-Plot les sous-ressources les plus fréquemment co-occurrentes avec une sous-ressource donnée (adaptation de la routine sub-resources-co-occurrences)."
 "r-sub-resources-co-occurrences_title"	"sub-resources-co-occurrences"	"sub-resources-co-occurrences"

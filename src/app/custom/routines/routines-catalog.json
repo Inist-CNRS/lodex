@@ -339,6 +339,16 @@
 		]
 	},
 	{
+		"id": "r-filter-v2",
+		"url": "/api/run/filter-v2/",
+		"doc": "https://github.com/Inist-CNRS/lodex-extended/tree/sub-resources-routine/public/routines",
+		"recommendedWith": [
+			"RessourcesGrid",
+			"PaginatedTable",
+			"UnpaginatedTable"
+		]
+	},
+	{
 		"id": "r-get-fields",
 		"url": "/api/run/get-fields/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#get-fields",
