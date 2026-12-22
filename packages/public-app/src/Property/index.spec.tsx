@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 import { ADMIN_ROLE, PropositionStatus, USER_ROLE } from '@lodex/common';
 import { getPredicate } from '@lodex/frontend-common/formats/getFormat';
 import { render } from '../test-utils';
@@ -115,6 +116,34 @@ describe('Property', () => {
             );
         });
     });
+
+    it.each([
+        ['dataset', true],
+        ['page', false],
+    ])(
+        'should link a cloned chart of the scope %s to its graph: %s',
+        (scope, linked) => {
+            jest.mocked(useCanAnnotate).mockReturnValue(false);
+            const { container } = render(
+                <MemoryRouter>
+                    <PropertyComponent
+                        {...defaultProps}
+                        field={{
+                            ...defaultProps.field,
+                            scope,
+                            format: {
+                                name: 'fieldClone',
+                                args: { value: 'field' },
+                            },
+                        }}
+                    />
+                </MemoryRouter>,
+            );
+            expect(!!container.querySelector('a[href="/graph/field"]')).toBe(
+                linked,
+            );
+        },
+    );
 
     describe('is not admin', () => {
         beforeEach(() => {

@@ -24,7 +24,7 @@ const notLogin = new RegExp('^(?!.*(/login)).*$');
 
 interface RoutesProps {
     customRoutes?: string[];
-    pages?: { _id: string; slug: string }[];
+    pages?: { _id: string; name: string; slug: string }[];
     loadMenu(...args: unknown[]): unknown;
     loadDisplayConfig(...args: unknown[]): unknown;
     initializeLanguage(...args: unknown[]): unknown;
@@ -89,14 +89,18 @@ const Routes = (props: RoutesProps) => {
 
                     <Route path="/login" component={Login} />
 
-                    {pages?.map(({ _id, slug }) => (
+                    {pages?.map(({ _id, name, slug }) => (
                         <Route
                             key={_id}
                             exact
                             path={getPageRoute(slug)}
                             render={() => (
-                                // @ts-expect-error TS2322
-                                <Home tenant={tenant} pageId={_id} />
+                                <Home
+                                    // @ts-expect-error TS2322
+                                    tenant={tenant}
+                                    pageId={_id}
+                                    pageName={name}
+                                />
                             )}
                         />
                     ))}

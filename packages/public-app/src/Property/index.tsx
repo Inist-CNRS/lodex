@@ -11,7 +11,6 @@ import {
     PropositionStatus,
     SCOPE_DATASET,
     SCOPE_GRAPHIC,
-    SCOPE_PAGE,
 } from '@lodex/common';
 import Link from '@lodex/frontend-common/components/Link';
 import type { Field } from '@lodex/frontend-common/fields/types';
@@ -211,7 +210,7 @@ export const PropertyComponent = ({
     const formatName = get(field, 'format.name', 'none');
     const format =
         (field.scope === SCOPE_GRAPHIC && !field.completes) ||
-        ((field.scope === SCOPE_DATASET || field.scope === SCOPE_PAGE) &&
+        (field.scope === SCOPE_DATASET &&
             !field.completes &&
             field.format &&
             field.format.name === 'fieldClone') ? (

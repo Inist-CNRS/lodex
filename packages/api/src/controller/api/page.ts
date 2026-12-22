@@ -1,4 +1,4 @@
-import { getSlugError } from '@lodex/common';
+import { getSlugError, type Page } from '@lodex/common';
 import Koa from 'koa';
 import koaBodyParser from 'koa-bodyparser';
 import route from 'koa-route';
@@ -52,7 +52,18 @@ export const postPage = (ctx: any) =>
     savePage(ctx, (data) => ctx.page.create(data));
 
 export const putPage = (ctx: any, id: string) =>
-    savePage(ctx, (data) => ctx.page.update(id, data));
+    savePage(ctx, async (data) => {
+        const pages: Page[] = await ctx.page.findAll();
+        const previous = pages.find(({ _id }) => _id.toString() === id);
+        const page = await ctx.page.update(id, data);
+        if (page && previous && previous.slug !== page.slug) {
+            await ctx.annotation.moveToResource(
+                `/${previous.slug}`,
+                `/${page.slug}`,
+            );
+        }
+        return page;
+    });
 
 export const deletePage = async (ctx: any, id: string) => {
     // the fields first: a failure in between leaves a page to delete again,

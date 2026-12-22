@@ -1,4 +1,5 @@
 import { MongoClient, ObjectId, type Db } from 'mongodb';
+import createAnnotationModel from '../../models/annotation';
 import createFieldModel from '../../models/field';
 import createPageModel from '../../models/page';
 import { deletePage, getPages, postPage, putPage } from './page';
@@ -16,6 +17,7 @@ describe('page routes', () => {
         repositories = {
             page: await createPageModel(db),
             field: await createFieldModel(db),
+            annotation: await createAnnotationModel(db),
         };
     });
 
@@ -26,6 +28,7 @@ describe('page routes', () => {
     beforeEach(async () => {
         await db.collection('page').deleteMany({});
         await db.collection('field').deleteMany({});
+        await db.collection('annotation').deleteMany({});
     });
 
     const createCtx = (body?: unknown): any => ({
@@ -94,6 +97,38 @@ describe('page routes', () => {
             slug: 'a',
             visible: true,
         });
+    });
+
+    it('should move the annotations of a page to its new slug', async () => {
+        const { body } = await post({ name: 'A', slug: 'a' });
+        await db
+            .collection('annotation')
+            .insertMany([
+                { resourceUri: '/a' },
+                { resourceUri: '/ab' },
+                { resourceUri: '/' },
+            ]);
+
+        await putPage(
+            createCtx({ name: 'A', slug: 'new-a' }),
+            body._id.toString(),
+        );
+
+        expect(
+            (await repositories.annotation.getAnnotatedResourceUris()).sort(),
+        ).toEqual(['/', '/ab', '/new-a']);
+    });
+
+    it('should leave the annotations in place when the new slug is refused', async () => {
+        const { body } = await post({ name: 'A', slug: 'a' });
+        await post({ name: 'B', slug: 'b' });
+        await db.collection('annotation').insertOne({ resourceUri: '/a' });
+
+        await putPage(createCtx({ name: 'A', slug: 'b' }), body._id.toString());
+
+        expect(
+            await repositories.annotation.getAnnotatedResourceUris(),
+        ).toEqual(['/a']);
     });
 
     it.each(['0123456789abcdef01234567', 'not-an-id'])(

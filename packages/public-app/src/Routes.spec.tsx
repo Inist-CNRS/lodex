@@ -1,4 +1,5 @@
 import { MemoryRouter } from 'react-router-dom';
+import { Helmet } from 'react-helmet';
 import Routes from './Routes';
 import { render } from './test-utils';
 // @ts-expect-error TS7016
@@ -86,6 +87,11 @@ describe('Routes', () => {
         ['/unknown', []],
     ])('should show at %s the fields %j', (path, expected) => {
         expect(shown(setup(path))).toEqual(expected);
+    });
+
+    it('should show the page name in the browser tab', () => {
+        setup('/animaux-marins');
+        expect(String(Helmet.peek().title)).toContain('Marine');
     });
 
     it('should keep the custom pages', () => {

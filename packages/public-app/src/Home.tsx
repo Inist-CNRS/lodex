@@ -33,6 +33,7 @@ interface HomeComponentProps {
     tenant?: string;
     /** The page to show, none for the home */
     pageId?: string;
+    pageName?: string;
 }
 
 export const HomeComponent = ({
@@ -46,6 +47,7 @@ export const HomeComponent = ({
     description,
     tenant,
     pageId,
+    pageName,
 }: HomeComponentProps) => {
     const { translate } = useTranslate();
     useEffect(() => {
@@ -70,7 +72,9 @@ export const HomeComponent = ({
         return (
             <div id="home-page">
                 <Helmet>
-                    <title>{getTitle(tenant, title || 'LODEX')}</title>
+                    <title>
+                        {getTitle(tenant, pageName || title || 'LODEX')}
+                    </title>
                     <meta name="description" content={description || ''} />
                 </Helmet>
                 <div className="header-dataset-section">
