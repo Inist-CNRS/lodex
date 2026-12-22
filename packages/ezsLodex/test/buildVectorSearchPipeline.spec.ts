@@ -23,7 +23,7 @@ describe('buildVectorSearchPipeline', () => {
         expect($vectorSearch).not.toHaveProperty('numCandidates');
     });
 
-    it.each([[], undefined])(
+    it.each([[], undefined, new Error('The value has not been processed')])(
         'refuses an empty query vector (%j)',
         (queryVector) => {
             expect(() =>

@@ -43,11 +43,17 @@ export const buildVectorSearchPipeline = ({
     minSimilarity,
     withSimilarity = false,
 }: BuildVectorSearchPipelineParams): object[] => {
-    // The embedding web service answers an empty text with no vector: say so,
-    // rather than Mongo's "indexed with N dimensions but queried with 0"
+    // The embedding web service answers an empty text with no vector, and
+    // embedding-api leaves out a text it failed to embed (expand then sets an
+    // error): say so, rather than Mongo's "indexed with N dimensions but
+    // queried with 0"
     if (!Array.isArray(queryVector) || queryVector.length === 0) {
+        const cause =
+            (queryVector as unknown) instanceof Error
+                ? ` (${(queryVector as unknown as Error).message})`
+                : '';
         throw new Error(
-            'No query vector: the embedding web service returned no vector (empty text?)',
+            `No query vector: the embedding web service returned no vector${cause}`,
         );
     }
     const hasDocumentFilter = Object.keys(filterDocuments).length > 0;
