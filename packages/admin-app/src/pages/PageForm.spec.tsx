@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 import type { Page } from '@lodex/common';
 import { render, userEvent } from '../test-utils';
 import { PageForm } from './PageForm';
@@ -12,14 +13,16 @@ const marine: Page = {
 const setup = (props: Partial<Parameters<typeof PageForm>[0]> = {}) => {
     const onSubmit = jest.fn();
     const screen = render(
-        <PageForm
-            pages={[marine]}
-            isSaving={false}
-            isPublished
-            onSubmit={onSubmit}
-            onDelete={jest.fn()}
-            {...props}
-        />,
+        <MemoryRouter>
+            <PageForm
+                pages={[marine]}
+                isSaving={false}
+                isPublished
+                onSubmit={onSubmit}
+                onDelete={jest.fn()}
+                {...props}
+            />
+        </MemoryRouter>,
     );
     return {
         onSubmit,

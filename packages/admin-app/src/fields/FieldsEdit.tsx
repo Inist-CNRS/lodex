@@ -68,13 +68,45 @@ export const FieldsEditComponent = ({
         );
     };
 
+    const actions = (
+        <Box sx={{ display: 'flex', gap: 2 }}>
+            <DeleteFieldsButton
+                // @ts-expect-error TS2322
+                selectedFields={selectedFields}
+                filter={filter}
+                subresourceId={subresourceId}
+                pageId={pageId}
+            />
+
+            {filter === SCOPE_DOCUMENT && (
+                <FieldAddDropdownButtonConnected
+                    subresourceId={subresourceId}
+                />
+            )}
+
+            {filter !== SCOPE_DOCUMENT && !subresourceId && (
+                <AddFieldButton filter={filter} pageId={pageId} />
+            )}
+
+            {showAddFromColumnDialog && (
+                <AddFromColumnDialog onClose={handleCloseAddFromColumnDialog} />
+            )}
+        </Box>
+    );
+
     return (
         <div>
             <Box
                 sx={{
+                    // the actions of a page share the line of the tabs
+                    ...(pageId && {
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                    }),
                     borderBottom: 1,
                     borderColor: 'divider',
-                    marginBottom: 4,
+                    marginBottom: pageId ? 2 : 4,
                 }}
             >
                 <Tabs
@@ -82,7 +114,7 @@ export const FieldsEditComponent = ({
                     onChange={handleChangeTab}
                     indicatorColor="primary"
                     textColor="primary"
-                    variant="fullWidth"
+                    variant={pageId ? 'standard' : 'fullWidth'}
                     sx={{
                         '& button:hover': {
                             color: 'primary.main',
@@ -95,58 +127,36 @@ export const FieldsEditComponent = ({
                         label={translate('published_data')}
                     />
                 </Tabs>
+                {pageId && tab === 'page' && actions}
             </Box>
 
             {tab === 'page' && (
                 <Box mb={2}>
-                    <Box
-                        mb={4}
-                        display="flex"
-                        justifyContent={
-                            filter === SCOPE_DATASET ||
-                            (filter === SCOPE_DOCUMENT && subresourceId)
-                                ? 'space-between'
-                                : 'flex-end'
-                        }
-                        alignItems="center"
-                    >
-                        {filter === SCOPE_DATASET && <DatasetOverviewSelect />}
-                        {filter === SCOPE_DOCUMENT && subresourceId && (
-                            <SubresourceOverviewSelect
-                                // @ts-expect-error TS2322
-                                subresourceId={subresourceId}
-                            />
-                        )}
-
-                        <Box sx={{ display: 'flex', gap: 2 }}>
-                            <DeleteFieldsButton
-                                // @ts-expect-error TS2322
-                                selectedFields={selectedFields}
-                                filter={filter}
-                                subresourceId={subresourceId}
-                                pageId={pageId}
-                            />
-
-                            {filter === SCOPE_DOCUMENT && (
-                                <FieldAddDropdownButtonConnected
+                    {!pageId && (
+                        <Box
+                            mb={4}
+                            display="flex"
+                            justifyContent={
+                                filter === SCOPE_DATASET ||
+                                (filter === SCOPE_DOCUMENT && subresourceId)
+                                    ? 'space-between'
+                                    : 'flex-end'
+                            }
+                            alignItems="center"
+                        >
+                            {filter === SCOPE_DATASET && (
+                                <DatasetOverviewSelect />
+                            )}
+                            {filter === SCOPE_DOCUMENT && subresourceId && (
+                                <SubresourceOverviewSelect
+                                    // @ts-expect-error TS2322
                                     subresourceId={subresourceId}
                                 />
                             )}
 
-                            {filter !== SCOPE_DOCUMENT && !subresourceId && (
-                                <AddFieldButton
-                                    filter={filter}
-                                    pageId={pageId}
-                                />
-                            )}
-
-                            {showAddFromColumnDialog && (
-                                <AddFromColumnDialog
-                                    onClose={handleCloseAddFromColumnDialog}
-                                />
-                            )}
+                            {actions}
                         </Box>
-                    </Box>
+                    )}
                     <FieldGrid
                         filter={filter}
                         subresourceId={subresourceId}
@@ -154,11 +164,13 @@ export const FieldsEditComponent = ({
                         selectedFields={selectedFields}
                         toggleSelectedField={handleToggleSelectedField}
                     />
-                    <Statistics
-                        filter={filter}
-                        subresourceId={subresourceId}
-                        pageId={pageId}
-                    />
+                    {!pageId && (
+                        <Statistics
+                            filter={filter}
+                            subresourceId={subresourceId}
+                            pageId={pageId}
+                        />
+                    )}
                 </Box>
             )}
             {tab === 'published' && (

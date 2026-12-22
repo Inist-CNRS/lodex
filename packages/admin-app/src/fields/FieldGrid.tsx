@@ -337,6 +337,7 @@ const DraggableItemGrid = compose(
     filter,
     isFieldsLoading,
     subresourceId,
+    pageId,
     selectedFields,
     toggleSelectedField,
 }: DraggableItemGridProps) => {
@@ -424,7 +425,8 @@ const DraggableItemGrid = compose(
                 key={JSON.stringify(items)}
                 cols={10}
                 rowHeight={120}
-                width={width - ROOT_PADDING}
+                width={pageId ? width : width - ROOT_PADDING}
+                containerPadding={pageId ? [0, 0] : undefined}
                 onDragStop={handleLayoutChange}
                 onResizeStop={handleResize}
                 isResizable={allowResize}
@@ -476,6 +478,7 @@ interface FieldGridComponentProps {
     saveFieldFromData(...args: unknown[]): unknown;
     isFieldsLoading?: boolean;
     subresourceId?: string;
+    pageId?: string;
     selectedFields: string[];
     toggleSelectedField(...args: unknown[]): unknown;
 }
@@ -487,6 +490,7 @@ const FieldGridComponent = ({
     saveFieldFromData,
     isFieldsLoading,
     subresourceId,
+    pageId,
     selectedFields,
     toggleSelectedField,
 }: FieldGridComponentProps) => {
@@ -532,7 +536,13 @@ const FieldGridComponent = ({
     };
 
     return (
-        <Box sx={styles.root} className="field-grid">
+        <Box
+            // the grid of a page is aligned with its form
+            sx={
+                pageId ? { ...styles.root, padding: 0, border: 0 } : styles.root
+            }
+            className="field-grid"
+        >
             {fields.length === 0 ? (
                 <NoField
                     label={translate(
@@ -551,6 +561,7 @@ const FieldGridComponent = ({
                     filter={filter}
                     isFieldsLoading={isFieldsLoading}
                     subresourceId={subresourceId}
+                    pageId={pageId}
                     selectedFields={selectedFields}
                     toggleSelectedField={toggleSelectedField}
                 />

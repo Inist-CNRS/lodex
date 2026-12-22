@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
 import { Alert, Box, Button, InputAdornment } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { FormProvider, useForm } from 'react-hook-form';
-import { useHistory } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { getSlugError, slugify, type Page } from '@lodex/common';
 import { ButtonWithConfirm } from '@lodex/frontend-common/components/ButtonWithConfirm';
-import CancelButton from '@lodex/frontend-common/components/CancelButton';
 import { SaveButton } from '@lodex/frontend-common/components/SaveButton';
 import { SwitchField } from '@lodex/frontend-common/form-fields/SwitchField';
 import { TextField } from '@lodex/frontend-common/form-fields/TextField';
@@ -40,7 +40,6 @@ export const PageForm = ({
     onDelete,
 }: PageFormProps) => {
     const { translate } = useTranslate();
-    const history = useHistory();
     const formMethods = useForm<PageData>({
         mode: 'onChange',
         values: toFormValues(page ?? NEW_PAGE),
@@ -75,7 +74,43 @@ export const PageForm = ({
                 onSubmit={handleSubmit((values) => onSubmit(values))}
                 sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
             >
-                <Box sx={{ display: 'flex', gap: 4 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <Button
+                        component={Link}
+                        to="/display/pages"
+                        startIcon={<ArrowBackIcon />}
+                        sx={{ marginRight: 'auto' }}
+                    >
+                        {translate('pages')}
+                    </Button>
+                    {page?.visible && isPublished && (
+                        <Button
+                            href={`${getPublishedSiteUrl()}/${page.slug}`}
+                            target="_blank"
+                            rel="noopener"
+                            startIcon={<OpenInNewIcon />}
+                        >
+                            {translate('page_open')}
+                        </Button>
+                    )}
+                    {page && onDelete && (
+                        <ButtonWithConfirm
+                            buttonLabel={translate('delete')}
+                            buttonVariant="text"
+                            dialogTitle={translate('page_delete_confirm')}
+                            dialogContent={translate(
+                                'page_delete_confirm_details',
+                            )}
+                            onConfirm={onDelete}
+                        />
+                    )}
+                    <SaveButton
+                        type="submit"
+                        isFormModified={isDirty}
+                        disabled={!isValid || isSaving}
+                    />
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
                     <TextField
                         id="page-name"
                         name="name"
@@ -85,6 +120,7 @@ export const PageForm = ({
                                 ? undefined
                                 : translate('page_name_required')
                         }
+                        size="small"
                         autoFocus={!page}
                         fullWidth
                         required
@@ -93,6 +129,7 @@ export const PageForm = ({
                         id="page-slug"
                         name="slug"
                         label={translate('page_slug')}
+                        size="small"
                         validate={validateSlug}
                         InputProps={{
                             startAdornment: (
@@ -103,60 +140,16 @@ export const PageForm = ({
                         }}
                         fullWidth
                     />
+                    <SwitchField
+                        name="visible"
+                        label={translate('page_visible')}
+                    />
                 </Box>
                 {page?.visible && slug !== page.slug && (
                     <Alert severity="warning">
                         {translate('page_slug_change_warning')}
                     </Alert>
                 )}
-                <Box
-                    sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 2,
-                    }}
-                >
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <SwitchField
-                            name="visible"
-                            label={translate('page_visible')}
-                        />
-                        {page?.visible && isPublished && (
-                            <Button
-                                href={`${getPublishedSiteUrl()}/${page.slug}`}
-                                target="_blank"
-                                rel="noopener"
-                                startIcon={<OpenInNewIcon />}
-                            >
-                                {translate('page_open')}
-                            </Button>
-                        )}
-                    </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        {page && onDelete && (
-                            <ButtonWithConfirm
-                                buttonLabel={translate('delete')}
-                                buttonVariant="text"
-                                dialogTitle={translate('page_delete_confirm')}
-                                dialogContent={translate(
-                                    'page_delete_confirm_details',
-                                )}
-                                onConfirm={onDelete}
-                            />
-                        )}
-                        <CancelButton
-                            onClick={() => history.push('/display/pages')}
-                        >
-                            {translate('cancel')}
-                        </CancelButton>
-                        <SaveButton
-                            type="submit"
-                            isFormModified={isDirty}
-                            disabled={!isValid || isSaving}
-                        />
-                    </Box>
-                </Box>
             </Box>
         </FormProvider>
     );

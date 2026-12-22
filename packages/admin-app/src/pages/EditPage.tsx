@@ -28,7 +28,7 @@ export const EditPage = () => {
     }
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <PageForm
                 page={page}
                 pages={pages ?? []}
