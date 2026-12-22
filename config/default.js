@@ -224,6 +224,7 @@ module.exports = {
             'distribute-by-interval',
             'distribute-by-interval-v2',
             'filter',
+            'filter-v2',
             'join-by',
             'get-fields',
             'get-fields-v2',
