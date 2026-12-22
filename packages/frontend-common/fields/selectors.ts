@@ -77,7 +77,7 @@ const getFieldNames = ({ list = [] }: { list?: string[] }): string[] => list;
 const getParams = (_, params) => params;
 
 // @ts-expect-error TS7006
-const getEditingFields = (state, { filter, subresourceId, pageId }) => {
+const getEditingFields = (state, { filter, subresourceId, pageId }: any) => {
     return (
         !subresourceId
             ? getFromFilterFields(state, filter)

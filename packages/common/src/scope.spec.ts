@@ -43,11 +43,7 @@ describe('scope', () => {
         ['dataset', {}, '/display/dataset'],
         ['graphic', {}, '/display/graphic'],
         ['document', {}, '/display/document/main'],
-        [
-            'document',
-            { subresourceId: 's' },
-            '/display/document/subresource/s',
-        ],
+        ['document', { subresourceId: 's' }, '/display/document/subresource/s'],
         ['page', { pageId: 'p' }, '/display/pages/p'],
         ['page', {}, '/display/pages'],
     ])('should give the admin path of %s %p', (scope, ids, path) => {
