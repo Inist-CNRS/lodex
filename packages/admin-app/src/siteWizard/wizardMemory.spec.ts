@@ -52,4 +52,9 @@ describe('wizardMemory', () => {
 
         expect(recallWizardChoices()).toBeNull();
     });
+
+    it('remembers whether the AI search is added', () => {
+        rememberWizardChoices({ ...choices, aiSearch: false });
+        expect(recallWizardChoices()).toEqual({ ...choices, aiSearch: false });
+    });
 });

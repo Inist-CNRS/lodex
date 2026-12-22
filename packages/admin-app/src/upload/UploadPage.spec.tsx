@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { render } from '../test-utils';
 import { useSiteModel } from './useSiteModel';
 import { UploadPage } from './UploadPage';
@@ -9,8 +9,16 @@ jest.mock('./Upload', () => ({
     default: () => <div>full upload</div>,
 }));
 jest.mock('./SimplifiedUpload', () => ({
-    SimplifiedUpload: ({ hasData }: { hasData: boolean }) => (
-        <div>{`simplified upload ${hasData}`}</div>
+    SimplifiedUpload: ({
+        hasData,
+        onOpenClassicImport,
+    }: {
+        hasData: boolean;
+        onOpenClassicImport: () => void;
+    }) => (
+        <button onClick={onOpenClassicImport}>
+            {`simplified upload ${hasData}`}
+        </button>
     ),
 }));
 
@@ -54,5 +62,15 @@ describe('UploadPage', () => {
         });
         render(<UploadPage isFirstFile />);
         expect(screen.getByText('simplified upload false')).toBeInTheDocument();
+    });
+
+    it('shows the full upload once the user leaves the model import', () => {
+        (useSiteModel as jest.Mock).mockReturnValue({
+            isLoading: false,
+            siteModel,
+        });
+        render(<UploadPage isFirstFile={false} />);
+        fireEvent.click(screen.getByText('simplified upload true'));
+        expect(screen.getByText('full upload')).toBeInTheDocument();
     });
 });

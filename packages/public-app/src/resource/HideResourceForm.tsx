@@ -16,7 +16,7 @@ import { hideResource } from '../api/hideResource';
 import { hideResourceSuccess } from './index';
 import Alert from '@lodex/frontend-common/components/Alert';
 import { useMutation } from '@tanstack/react-query';
-import { toast } from 'react-toastify';
+import { toast } from '@lodex/common';
 
 type HideResourceFormComponentProps = {
     isOpen: boolean;

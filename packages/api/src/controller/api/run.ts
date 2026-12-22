@@ -4,8 +4,10 @@ import route from 'koa-route';
 import ezs from '@ezs/core';
 import { PassThrough } from 'stream';
 import config from 'config';
+import { getBaseUrl } from '../../services/baseUrl';
 import {
     doNotKeep,
+    getDataVersion,
     revalidateUntilDataChanges,
 } from '../../services/dataVersion';
 
@@ -17,10 +19,6 @@ import {
     closeIfHeadersSent,
     withEmptyFallback,
 } from '../../services/streamHelper';
-
-const baseURL: string = config.has('baseURL')
-    ? config.get('baseURL')
-    : `http://localhost:${config.get('port')}`;
 
 const scripts = new Script('routines');
 
@@ -61,7 +59,7 @@ const middlewareScript = async (
             await ctx.publishedDataset.getLastPublicationDate();
         const field = parseFieldsParams(fieldsParams);
         const environment = {};
-        const host = cleanHost(baseURL);
+        const host = cleanHost(getBaseUrl());
         const query = {
             orderBy,
             field,
@@ -96,9 +94,6 @@ const middlewareScript = async (
         [use]
         plugin = basics
 
-        ; decode dat from the parent process
-        [unpack]
-
         ; connect to the ezs server
         [URLConnect]
         url = ${workers_url}
@@ -110,12 +105,16 @@ const middlewareScript = async (
 
         `;
         ctx.body = input
-            .pipe(ezs('pack')) // encode to transfert to the thread
             .pipe(
                 ezs(
                     config.get('ezs.mainStatement.run'),
                     {
                         script,
+                        key: JSON.stringify({
+                            routineName,
+                            query,
+                            dataVersion: getDataVersion(ctx.tenant),
+                        }),
                         encoder: 'transit',
                         decoder: 'transit',
                     },

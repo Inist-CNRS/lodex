@@ -192,6 +192,10 @@ const FormatFullScreenMode = memo(
                 portalContainer: open
                     ? graphActionRef
                     : externalContext.portalContainer,
+                // while open, the title actions stay in the dialog
+                titleActionContainer: open
+                    ? undefined
+                    : externalContext.titleActionContainer,
             };
         }, [externalContext, open]);
 
@@ -202,6 +206,7 @@ const FormatFullScreenMode = memo(
         return (
             <GraphContextProvider
                 portalContainer={graphContextValue?.portalContainer}
+                titleActionContainer={graphContextValue?.titleActionContainer}
                 field={graphContextValue?.field}
             >
                 <Stack

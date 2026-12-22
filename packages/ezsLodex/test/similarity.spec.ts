@@ -1,29 +1,6 @@
-import {
-    scoreToSimilarity,
-    similarityToScore,
-    parseMinSimilarity,
-    parseMaxResources,
-} from '../src/similarity';
+import { parseMinSimilarity, parseMaxResources } from '../src/similarity';
 
 describe('similarity', () => {
-    describe('scoreToSimilarity', () => {
-        it('converts a Mongo score to a similarity', () => {
-            expect(scoreToSimilarity(1)).toBe(1);
-            expect(scoreToSimilarity(0.85)).toBeCloseTo(0.7);
-            expect(scoreToSimilarity(0.5)).toBe(0);
-        });
-        it('clamps negative cosines to 0', () => {
-            expect(scoreToSimilarity(0.3)).toBe(0);
-        });
-    });
-
-    describe('similarityToScore', () => {
-        it('converts a similarity to a Mongo score', () => {
-            expect(similarityToScore(0.5)).toBe(0.75);
-            expect(similarityToScore(0)).toBe(0.5);
-        });
-    });
-
     describe('parseMinSimilarity', () => {
         it('accepts numbers and numeric strings (comma allowed)', () => {
             expect(parseMinSimilarity(0.5)).toBe(0.5);

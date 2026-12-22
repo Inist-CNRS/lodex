@@ -1,6 +1,7 @@
 import { ProgressStatus, sanitizeUris, TaskStatus } from '@lodex/common';
 import streamToPromise from 'stream-to-promise';
 import config from 'config';
+import { getBaseUrl } from '../baseUrl';
 import { unlinkFile } from '../fsHelpers';
 import progress from '../progress';
 // @ts-expect-error TS(2792): Cannot find module 'fetch-with-proxy'. Did you mea... Remove this comment to see the full error message
@@ -20,13 +21,9 @@ import { addSidToUrl, ezsProtocolUrl } from '../enrichment/enrichment';
 
 const RETRIEVE_ENTRY_POINT = 'retrieve-json'; // The path must be identical to the Web service entry point.
 const tmpDirectory = path.resolve(tmpdir(), 'precomputed');
-const baseURL: string = config.has('baseURL')
-    ? config.get('baseURL')
-    : `http://localhost:${config.get('port')}`;
-
 const webhookBaseUrl: string = config.has('alternativePrecomputedBaseUrl')
     ? config.get('alternativePrecomputedBaseUrl')
-    : baseURL;
+    : getBaseUrl();
 export const getPrecomputedDataPreview = async (ctx: any) => {
     const { enrichmentBatchSize: BATCH_SIZE = 10 } = ctx.configTenant;
     const { sourceColumns } = ctx.request.body;
@@ -298,6 +295,14 @@ export const getComputedFromWebservice = async (ctx: any) => {
 
     const insertReport = await streamToPromise(streamRetreiveWorflow);
     const insertCount = insertReport.reduce((a: any, b: any) => a + b, 0);
+    // the search creates the index when this fails
+    try {
+        await ctx.precomputed.createVectorIndex(precomputedId);
+    } catch (error) {
+        getLogger(tenant).warn(
+            `Vector index of pc_${precomputedId} not created: ${error instanceof Error ? error.message : error}`,
+        );
+    }
     await ctx.precomputed.updateStartedAt(precomputedId, null);
 
     askForPrecomputedJob.progress(100);

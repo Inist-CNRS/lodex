@@ -175,6 +175,19 @@ describe('getLaunchGroups', () => {
         expect(getLaunchGroups([])).toEqual([]);
     });
 
+    it('ranks the other precomputations as if the AI search step was not there', () => {
+        const groups = getLaunchGroups([
+            step('a', 'precomputed', 1),
+            { ...step('Recherche IA', 'precomputed', 2), role: 'aiSearch' },
+            step('b', 'precomputed', 3),
+        ]);
+        expect(groups[0].steps.map(({ name, rank }) => [name, rank])).toEqual([
+            ['a', 1],
+            ['Recherche IA', 0],
+            ['b', 2],
+        ]);
+    });
+
     it('puts the precomputation of theses-fr before its enrichments', () => {
         const groups = getLaunchGroups([
             step('xml', 'enrichment', 2),

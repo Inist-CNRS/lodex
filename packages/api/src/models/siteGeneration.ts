@@ -1,5 +1,6 @@
 import {
     ACTIVE_SITE_GENERATION_STATUSES,
+    type LaunchStepRole,
     type ModelLaunchStep,
     type ModelLaunchStepType,
     type SiteGenerationKind,
@@ -65,6 +66,8 @@ export type SiteGenerationStep = {
     // The jobId of the job queued for this step: the target's status belongs
     // to the step only when the target carries the same jobId
     jobId?: string;
+    // the step the wizard adds for the AI search
+    role?: LaunchStepRole;
 };
 
 export type SiteGeneration = {
@@ -96,6 +99,8 @@ export type SiteGeneration = {
     publishJobId?: string;
     // why that publication failed
     publishError?: string;
+    // why the AI search could not be set up: the generation goes on without it
+    aiSearchError?: string;
     // SITE_GENERATION_OWNER of the instance that last wrote it, and when it
     // last showed it still runs: neither moves updatedAt
     owner?: string;

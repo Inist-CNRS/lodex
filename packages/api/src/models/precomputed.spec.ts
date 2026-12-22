@@ -1,8 +1,15 @@
 import { MongoClient, ObjectId } from 'mongodb';
+import { ensureVectorIndex } from '@ezs/lodex/lib/ensureVectorIndex.js';
 import createPrecomputedModel, {
     PRECOMPUTED_NO_RESPONSE,
     type PrecomputedCollection,
 } from './precomputed';
+
+// the in-memory MongoDB has no mongot
+jest.mock('@ezs/lodex/lib/ensureVectorIndex.js', () => ({
+    ...jest.requireActual('@ezs/lodex/lib/ensureVectorIndex.js'),
+    ensureVectorIndex: jest.fn(),
+}));
 
 describe('PrecomputedModel', () => {
     const connectionStringURI = process.env.MONGODB_URI_FOR_TESTS as string;
@@ -403,6 +410,57 @@ describe('PrecomputedModel', () => {
             await expect(
                 precomputedCollection.deleteManyResults({ precomputedId }),
             ).resolves.not.toThrow();
+        });
+    });
+
+    describe('createVectorIndex', () => {
+        beforeEach(() => jest.mocked(ensureVectorIndex).mockClear());
+
+        it('asks for the vector index of results that are vectors', async () => {
+            const precomputedId = new ObjectId().toString();
+            await db.collection(`pc_${precomputedId}`).insertMany([
+                { id: 'uid:/a', value: [0.1, 0.2, 0.3] },
+                { id: 'uid:/b', value: [0.4, 0.5, 0.6] },
+            ]);
+
+            await expect(
+                precomputedCollection.createVectorIndex(precomputedId),
+            ).resolves.toBe(true);
+
+            expect(ensureVectorIndex).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    collectionName: `pc_${precomputedId}`,
+                }),
+                expect.objectContaining({
+                    name: 'vector_index',
+                    definition: {
+                        fields: [
+                            expect.objectContaining({
+                                path: 'value',
+                                numDimensions: 3,
+                            }),
+                        ],
+                    },
+                }),
+                { timeoutMs: 0 },
+            );
+        });
+
+        it.each([
+            ['texts', [{ id: 'uid:/a', value: 'A' }]],
+            ['lists of texts', [{ id: 'uid:/a', value: ['A', 'B'] }]],
+            ['no result', []],
+        ])('does not index %s', async (_name, docs) => {
+            const precomputedId = new ObjectId().toString();
+            if (docs.length) {
+                await db.collection(`pc_${precomputedId}`).insertMany(docs);
+            }
+
+            await expect(
+                precomputedCollection.createVectorIndex(precomputedId),
+            ).resolves.toBe(false);
+
+            expect(ensureVectorIndex).not.toHaveBeenCalled();
         });
     });
 

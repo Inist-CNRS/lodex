@@ -71,6 +71,16 @@ describe('AppBar', () => {
         }
     });
 
+    it('minimal keeps the link to the published site', () => {
+        render(<AppBar minimal />, {
+            initialState: { ...admin, publication: { published: true } },
+        });
+        expect(
+            screen.getByRole('button', { name: 'view_site' }),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'publish' })).toBeNull();
+    });
+
     it('shows the instance, without controls, when signed out', () => {
         // the store restores the user of the earlier tests from the storage
         localStorage.clear();

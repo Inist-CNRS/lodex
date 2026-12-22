@@ -3,14 +3,9 @@ import zipObject from 'lodash/zipObject.js';
 import unset from 'lodash/unset.js';
 import mongoDatabase from './mongoDatabase.js';
 import { buildVectorSearchPipeline } from './buildVectorSearchPipeline.js';
-import {
-    parseMaxResources,
-    parseMinSimilarity,
-    scoreToSimilarity,
-    similarityToScore,
-} from './similarity.js';
+import { ensureVectorIndex, vectorIndex } from './ensureVectorIndex.js';
+import { parseMaxResources, parseMinSimilarity } from './similarity.js';
 
-const isIndexExist = false;
 /**
  * Take `Object` containing a MongoDB query and throw the result
  *
@@ -23,9 +18,10 @@ const isIndexExist = false;
  * @param {Object}  [labelFieldName=id] field to use as label
  * @param {Number}  [limit=10] maximum number of results of the vector search (capped at 10000)
  * @param {Number}  [minSimilarity] minimum similarity in [0, 1], replaces `threshold` when valid.
+ *                  It is compared with the similarity rounded to 2 decimals, the displayed value.
  *                  Like `threshold`, it only applies when the data carries a non-empty `filter`
  *                  (always the case for vsimilar-precomputed, which filters out the current resource).
- * @param {Boolean} [withSimilarity=false] add a `similarity` field (in [0, 1]) to each result
+ * @param {Boolean} [withSimilarity=false] add a `similarity` field (in [0, 1], rounded to 2 decimals) to each result
  * @returns {Object}
  */
 export default async function LodexRunVSearchPrecomputed(
@@ -108,27 +104,7 @@ export default async function LodexRunVSearchPrecomputed(
         }
     }
 
-    // define your MongoDB Vector Search index
-    // https://www.mongodb.com/docs/atlas/atlas-vector-search/vector-search-type/?deployment-type=self&interface=driver&language=nodejs
-    const index = {
-        name: 'vector_index',
-        type: 'vectorSearch',
-        definition: {
-            fields: [
-                {
-                    type: 'vector',
-                    numDimensions,
-                    path: 'value',
-                    similarity: 'cosine',
-                    quantization: 'scalar',
-                },
-            ],
-        },
-    };
-
-    if (!isIndexExist) {
-        await collection.createSearchIndex(index);
-    }
+    await ensureVectorIndex(collection, vectorIndex(numDimensions));
 
     const withSimilarityParam = this.getParam('withSimilarity', false);
     const withSimilarity =
@@ -139,10 +115,9 @@ export default async function LodexRunVSearchPrecomputed(
         filter,
         filterDocuments,
         limit: parseMaxResources(this.getParam('limit')),
-        minScore:
-            minSimilarity === undefined
-                ? threshold
-                : similarityToScore(minSimilarity),
+        minScore: threshold,
+        minSimilarity,
+        withSimilarity,
     });
     debug('ezs:debug')(
         `collection.aggregate(${JSON.stringify(aggregatePipeline)})`,
@@ -172,14 +147,7 @@ export default async function LodexRunVSearchPrecomputed(
     const paged = cursor
         .skip(Number(skip || 0))
         .limit(Number(maxSize || 1000000));
-    const stream = (
-        withSimilarity
-            ? paged.map((item: any) => ({
-                  ...item,
-                  similarity: scoreToSimilarity(item.value),
-              }))
-            : paged
-    )
+    const stream = paged
         .stream()
         .on('error', (e: any) => feed.stop(e))
         .pipe(ezs('assign', { path, value }));

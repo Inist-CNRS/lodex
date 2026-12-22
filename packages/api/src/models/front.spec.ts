@@ -1,5 +1,6 @@
 import path from 'path';
-import { getSiteTitle, injectSiteTitle, renderPublic } from './front';
+import { injectSiteTitle, renderPublic } from './front';
+import { getSiteTitle } from './siteTitle';
 import { getTheme } from './themes';
 import istexTheme from '../../../../src/app/custom/themes/istex/lodex-theme.json';
 

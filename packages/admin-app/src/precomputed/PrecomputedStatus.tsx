@@ -84,7 +84,8 @@ export const PrecomputedStatus = ({
     return (
         <StatusChip
             status={status}
-            label={translate(labelByStatus[status ?? ''])}
+            // an unknown status reads as not started
+            label={translate(labelByStatus[status ?? ''] ?? labelByStatus[''])}
             detail={elapsed}
         />
     );

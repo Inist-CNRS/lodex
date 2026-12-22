@@ -51,6 +51,18 @@ describe('Progress', () => {
         jest.useRealTimers();
     });
 
+    // a precomputation waits for the web service, maybe for hours: like an
+    // enrichment, it must not block the admin when the page is reloaded
+    it('should run a precomputation in the background', () => {
+        const other = new Progress();
+        other.start('lodex_test', {
+            status: ProgressStatus.PRECOMPUTING,
+            target: 100,
+            type: 'precomputer',
+        });
+        expect(other.getProgress('lodex_test').isBackground).toBe(true);
+    });
+
     it('should get default Progress', () => {
         expect(progress.getProgress('lodex_test')).toEqual({
             target: undefined,
@@ -168,6 +180,26 @@ describe('Progress', () => {
                 isBackground: false,
                 label: undefined,
             });
+        });
+
+        // a failed upload must close the dialog the admin sees, without
+        // consuming the error kept for the next getProgress
+        it('should tell the listeners the task stopped and keep the error', () => {
+            const other = new Progress();
+            const listener = jest.fn();
+            other.start('lodex_test', {
+                status: ProgressStatus.UPLOADING_DATASET,
+                target: 100,
+            });
+            other.addProgressListener(listener);
+            const error = new Error('Boom');
+            other.throw('lodex_test', error);
+
+            expect(listener).toHaveBeenCalledWith({
+                room: 'lodex_test-progress',
+                data: { status: ProgressStatus.PENDING },
+            });
+            expect(() => other.getProgress('lodex_test')).toThrow(error);
         });
     });
 });

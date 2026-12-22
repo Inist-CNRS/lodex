@@ -1,5 +1,16 @@
 export const SIMILAR_RESOURCES_ROUTINE = 'vsimilar-precomputed';
 
+// Minimum similarity of a new grid or accordion, which the admin can change.
+export const DEFAULT_MIN_SIMILARITY = 0.6;
+
+// In initialArgs, not defaultArgs: only a newly chosen format gets it, and a
+// format saved before it keeps no minimum until an admin saves it again (see
+// displayedInfoFormatOptions). A cleared minimum is saved as null so that
+// reopening the format does not bring 0.6 back.
+export const similarityInitialArgs = {
+    params: { minSimilarity: DEFAULT_MIN_SIMILARITY },
+};
+
 // The Lodex routines that return resources for the grid and the accordion,
 // and accept the fields to display (titleField…).
 const RESOURCE_ROUTINES = [

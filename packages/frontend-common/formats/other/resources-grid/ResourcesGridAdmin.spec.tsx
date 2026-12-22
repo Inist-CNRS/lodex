@@ -8,7 +8,11 @@ import ResourcesGridAdmin, {
     toRowsPerPage,
     toSpaceWidth,
 } from './ResourcesGridAdmin';
-import { precomputed, routine } from '../resources-common/testFixtures';
+import {
+    expectLabelsInOrder,
+    precomputed,
+    routine,
+} from '../resources-common/testFixtures';
 
 jest.mock('../resources-common/useCollectionFields', () => ({
     useCollectionFields: () => [{ _id: '1', name: 'aaaa', label: 'Field A' }],
@@ -52,6 +56,23 @@ const similarAdmin = (args: Args) => (
 );
 
 describe('ResourcesGridAdmin', () => {
+    it('stores the lines of an information, the others at their default', () => {
+        const onChange = setup(other);
+        // the grid defaults: 3 lines of title
+        expect(
+            screen.getByRole('combobox', { name: 'slot_title' }),
+        ).toHaveTextContent('lines_count');
+        fireEvent.mouseDown(
+            screen.getByRole('combobox', { name: 'slot_description' }),
+        );
+        fireEvent.click(screen.getByRole('option', { name: 'lines_no_limit' }));
+        expect(onChange).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                lines: { title: 3, subtitle: 0, summary: 0, details: 0 },
+            }),
+        );
+    });
+
     it('shows the similarity section for vsimilar-precomputed', () => {
         setup(similar);
         expect(screen.getByLabelText('max_resources')).toBeInTheDocument();
@@ -86,6 +107,7 @@ describe('ResourcesGridAdmin', () => {
         const user = userEvent.setup();
         const onChange = setup(similar);
 
+        await user.clear(screen.getByLabelText('max_resources'));
         await user.type(screen.getByLabelText('max_resources'), '7');
         expect(onChange).toHaveBeenLastCalledWith(
             expect.objectContaining({
@@ -118,12 +140,18 @@ describe('ResourcesGridAdmin', () => {
         );
     });
 
-    it('disables showMinSimilarity without a minimum', () => {
-        setup(similar);
-        expect(
-            screen.getByLabelText('similar_show_min_similarity'),
-        ).toBeDisabled();
-    });
+    it.each([undefined, null])(
+        'disables showMinSimilarity when the minimum is %p',
+        (minSimilarity) => {
+            setup(similar, {
+                ...defaultArgs,
+                params: { ...defaultArgs.params, minSimilarity },
+            });
+            expect(
+                screen.getByLabelText('similar_show_min_similarity'),
+            ).toBeDisabled();
+        },
+    );
 
     it('caps maxResources at 100', () => {
         const onChange = setup(similar);
@@ -134,7 +162,7 @@ describe('ResourcesGridAdmin', () => {
     });
 
     it.each(['', '1.5', 'abc'])(
-        'removes the minimum when the input is %p',
+        'clears the minimum (null) when the input is %p',
         (text) => {
             const onChange = setup(similar, {
                 ...defaultArgs,
@@ -145,7 +173,7 @@ describe('ResourcesGridAdmin', () => {
             fireEvent.change(input, { target: { value: text } });
 
             const { params } = onChange.mock.calls.at(-1)[0];
-            expect(params).not.toHaveProperty('minSimilarity');
+            expect(params.minSimilarity).toBeNull();
             expect(params).toHaveProperty(
                 'maxSize',
                 defaultArgs.params.maxSize,
@@ -170,7 +198,12 @@ describe('ResourcesGridAdmin', () => {
         );
         expect(input).toHaveValue('0.3');
 
-        rerender(similarAdmin({ ...args, params: defaultArgs.params }));
+        rerender(
+            similarAdmin({
+                ...args,
+                params: { ...defaultArgs.params, minSimilarity: null },
+            }),
+        );
         expect(input).toHaveValue('');
     });
 
@@ -187,6 +220,24 @@ describe('ResourcesGridAdmin', () => {
         fireEvent.change(input, { target: { value: '0,' } });
         rerender(similarAdmin(args));
         expect(input).toHaveValue('0,');
+    });
+
+    it('keeps an invalid text when it clears the minimum', () => {
+        const args = {
+            ...defaultArgs,
+            params: { ...defaultArgs.params, minSimilarity: 0.5 },
+        };
+        const { rerender } = render(similarAdmin(args));
+        const input = screen.getByLabelText('similar_min_similarity');
+
+        fireEvent.change(input, { target: { value: '1.5' } });
+        rerender(
+            similarAdmin({
+                ...args,
+                params: { ...args.params, minSimilarity: null },
+            }),
+        );
+        expect(input).toHaveValue('1.5');
     });
 
     it('does not store a maxResources below 1', () => {
@@ -458,5 +509,76 @@ describe('ResourcesGridAdmin displayed information', () => {
         expect(
             screen.getByLabelText('use_search_syndication_info'),
         ).toBeChecked();
+    });
+});
+
+describe('ResourcesGridAdmin settings order and wording', () => {
+    const syndication = routine('/api/run/syndication');
+    it('orders the settings', () => {
+        setup(syndication, { ...defaultArgs, loadMoreMode: 'button' });
+        expectLabelsInOrder([
+            'use_search_syndication_info',
+            'slot_title',
+            'resources_grid_items_per_row',
+            'allow_to_load_more',
+            'load_more_mode',
+            'resources_grid_rows_per_page',
+            'max_resources',
+            'open_in_new_tab',
+        ]);
+    });
+
+    it('shows the sentence under the rows, before the maximum', () => {
+        setup(other);
+        const sentence = screen.getByText(/^resources_grid_page_summary/);
+        const rows = screen.getByLabelText('resources_grid_rows_per_page');
+        const max = screen.getByLabelText('max_resources');
+        expect(
+            rows.compareDocumentPosition(sentence) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+            sentence.compareDocumentPosition(max) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it.each([
+        ['button', 'resources_grid_page_summary+{"count":6}'],
+        [
+            'infiniteScroll',
+            'resources_grid_page_summary_infiniteScroll+{"count":6}',
+        ],
+        ['pagination', 'resources_grid_page_summary_pagination+{"count":6}'],
+        ['sidePanel', 'resources_grid_page_summary_sidePanel+{"count":6}'],
+        // a field saved before the modes
+        [undefined, 'resources_grid_page_summary+{"count":6}'],
+    ] as const)('shows the sentence of the %s mode', (loadMoreMode, text) => {
+        setup(other, { ...defaultArgs, loadMoreMode });
+        expect(screen.getByText(text)).toBeInTheDocument();
+    });
+
+    it('names the rows loaded with each scroll in infinite scroll', () => {
+        setup(other, { ...defaultArgs, loadMoreMode: 'infiniteScroll' });
+        expect(
+            screen.getByLabelText('resources_grid_rows_per_scroll'),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByLabelText('resources_grid_rows_per_page'),
+        ).not.toBeInTheDocument();
+    });
+
+    it('ignores the mode when loading more is not allowed', () => {
+        setup(other, {
+            ...defaultArgs,
+            allowToLoadMore: false,
+            loadMoreMode: 'infiniteScroll',
+        });
+        expect(
+            screen.getByText('resources_grid_page_summary_no_more+{"count":6}'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByLabelText('resources_grid_rows_per_page'),
+        ).toBeInTheDocument();
     });
 });

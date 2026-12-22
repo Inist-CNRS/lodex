@@ -215,8 +215,15 @@ export const ConfigTenantFormView = ({
             enableAutoPublication,
             userAuth,
             contributorAuth,
-            theme,
-            antispamFilter,
+            // configs created before the theme or the antispam filter existed
+            // lack them, and the schema then refuses to submit without any
+            // visible error
+            theme: theme ?? 'default',
+            antispamFilter: antispamFilter ?? {
+                active: false,
+                recaptchaClientKey: null,
+                recaptchaSecretKey: null,
+            },
             enrichmentBatchSize,
             notificationEmail,
             config,

@@ -27,6 +27,7 @@ import { transformField } from './field.transformer';
 import { getOrCreateWorkerQueue } from '../../workers';
 import { PUBLISHER } from '../../workers/publisher';
 import getLogger from '../../services/logger';
+import { hasResourceTitle } from '../../services/resourceTitle';
 
 export const setup = async (ctx: any, next: any) => {
     ctx.validateField = validateField;
@@ -98,7 +99,7 @@ const SORTABLE_FIELDS = [
 ];
 
 export const patchOverview = async (ctx: any) => {
-    const { _id, overview, subresourceId } = ctx.request.body;
+    const { _id, overview, subresourceId, overviewLines } = ctx.request.body;
 
     try {
         if (_id && !SORTABLE_FIELDS.includes(overview)) {
@@ -108,7 +109,7 @@ export const patchOverview = async (ctx: any) => {
             );
         } else {
             await ctx.field.updateOne(
-                { overview, subresourceId, _id: { $ne: _id } },
+                { overview, subresourceId, _id: { $ne: new ObjectId(_id) } },
                 { $unset: { isDefaultSortField: '', sortOrder: '' } },
             );
         }
@@ -118,10 +119,17 @@ export const patchOverview = async (ctx: any) => {
                 overview,
                 subresourceId,
             },
-            { $unset: { overview: '' } },
+            // the lines go with the slot: the field leaving it loses them
+            { $unset: { overview: '', overviewLines: '' } },
         );
         if (_id) {
-            ctx.body = await ctx.field.updateOneById(_id, { overview });
+            ctx.body = await ctx.field.updateOneById(_id, {
+                overview,
+                // the most lines the search result shows, 0: no limit
+                ...(Number.isInteger(overviewLines) && overviewLines >= 0
+                    ? { overviewLines }
+                    : {}),
+            });
         } else {
             ctx.body = { status: 'success' };
         }
@@ -384,12 +392,16 @@ export const duplicateField = async (ctx: any) => {
             await indexSearchableFields(ctx);
         }
 
-        const workerQueue = getOrCreateWorkerQueue(ctx.tenant, 1);
-        await workerQueue.add(
-            PUBLISHER, // Name of the job
-            { jobType: PUBLISHER, tenant: ctx.tenant },
-            { jobId: randomUUID() },
-        );
+        // a publication without resource title is refused: the field is
+        // duplicated all the same
+        if (await hasResourceTitle(ctx)) {
+            const workerQueue = getOrCreateWorkerQueue(ctx.tenant, 1);
+            await workerQueue.add(
+                PUBLISHER, // Name of the job
+                { jobType: PUBLISHER, tenant: ctx.tenant },
+                { jobId: randomUUID() },
+            );
+        }
         ctx.status = 200;
         ctx.body = newField;
     } catch (error) {

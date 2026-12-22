@@ -26,8 +26,15 @@ import { getDisplayedSteps, getStepsProgress } from './displayedSteps';
 import { Fireworks } from './Fireworks';
 import { SiteGenerationHeader } from './SiteGenerationHeader';
 import { SiteGenerationSteps } from './SiteGenerationSteps';
-import { SiteGenerationSuccess } from './SiteGenerationSuccess';
-import { useImportProgress, useSiteGeneration } from './useSiteGeneration';
+import {
+    AiSearchFailureAlert,
+    SiteGenerationSuccess,
+} from './SiteGenerationSuccess';
+import {
+    useImportProgress,
+    useJobProgress,
+    useSiteGeneration,
+} from './useSiteGeneration';
 
 const SUPPORT_EMAIL = 'support-lodex@listes.istex.fr';
 
@@ -77,6 +84,7 @@ export const SiteGenerationContent = ({
     const history = useHistory();
     const { relaunch, stop, isActing, isStopping } = useSiteGeneration();
     const importProgress = useImportProgress();
+    const jobProgress = useJobProgress();
     const [isStopConfirmOpen, setIsStopConfirmOpen] = useState(false);
     const status = generation.status;
     const isOpen = isSiteGenerationActive(status);
@@ -148,6 +156,7 @@ export const SiteGenerationContent = ({
     };
 
     const isPublished = generation.publication?.state === 'done';
+    const isDataAdd = generation.kind === 'addData';
 
     const handleStop = async () => {
         if (await run(stop)) {
@@ -160,6 +169,8 @@ export const SiteGenerationContent = ({
         return (
             <SiteGenerationSuccess
                 isPublished={isPublished}
+                kind={generation.kind}
+                aiSearchFailure={generation.aiSearchFailure}
                 onClose={onSuccessClose}
             />
         );
@@ -170,14 +181,18 @@ export const SiteGenerationContent = ({
             {isSuccess ? (
                 <SiteGenerationHeader
                     title={
-                        isPublished
-                            ? 'site_generation_done_title'
-                            : 'site_generation_configured_title'
+                        isDataAdd
+                            ? 'site_generation_data_added_title'
+                            : isPublished
+                              ? 'site_generation_done_title'
+                              : 'site_generation_configured_title'
                     }
                     subtitle={
-                        isPublished
-                            ? 'site_generation_done_subtitle'
-                            : 'site_generation_configured_subtitle'
+                        isDataAdd
+                            ? 'site_generation_data_added_subtitle'
+                            : isPublished
+                              ? 'site_generation_done_subtitle'
+                              : 'site_generation_configured_subtitle'
                     }
                     progress={progress}
                 />
@@ -190,6 +205,7 @@ export const SiteGenerationContent = ({
                     steps={steps}
                     view={generation}
                     importProgress={importProgress}
+                    jobProgress={jobProgress}
                     onRetry={handleRetry}
                     retryLabel={
                         isDataError
@@ -199,7 +215,7 @@ export const SiteGenerationContent = ({
                     retryDisabled={isActing || isGenerationStopping}
                     cards={isPage}
                 />
-                {isSuccess && (
+                {isSuccess && !isDataAdd && (
                     <Alert severity="success" sx={{ mt: 3 }}>
                         {translate(
                             isPublished
@@ -207,6 +223,13 @@ export const SiteGenerationContent = ({
                                 : 'site_generation_configured_hint',
                         )}
                     </Alert>
+                )}
+                {isSuccess && generation.aiSearchFailure && (
+                    <AiSearchFailureAlert
+                        kind={generation.kind}
+                        failure={generation.aiSearchFailure}
+                        sx={{ mt: 2 }}
+                    />
                 )}
                 {isGenerationStopping && (
                     <Box
@@ -266,7 +289,7 @@ export const SiteGenerationContent = ({
                     </Button>
                 )}
             </DialogActions>
-            {isSuccess && <Fireworks />}
+            {isSuccess && !isDataAdd && <Fireworks />}
             <ConfirmPopup
                 isOpen={isStopConfirmOpen}
                 title={translate('site_generation_stop_title')}

@@ -3,6 +3,8 @@ import { createContext, useMemo } from 'react';
 
 export type GraphContextType = {
     portalContainer: React.RefObject<Element | null>;
+    // Next to the field title, for the actions that belong to the field
+    titleActionContainer?: React.RefObject<Element | null>;
     field?: Field;
 };
 
@@ -14,10 +16,11 @@ export function GraphContextProvider({
     children,
     field,
     portalContainer,
+    titleActionContainer,
 }: GraphPortalContextProviderProps) {
     const value = useMemo(
-        () => ({ portalContainer, field }),
-        [portalContainer, field],
+        () => ({ portalContainer, titleActionContainer, field }),
+        [portalContainer, titleActionContainer, field],
     );
 
     return (

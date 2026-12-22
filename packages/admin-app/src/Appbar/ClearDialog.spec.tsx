@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { DEFAULT_TENANT } from '@lodex/common';
 import { getStore, userEvent, Wrapper } from '../test-utils';
@@ -18,22 +18,31 @@ const themes = [
 
 const renderDialog = ({
     hasModel = false,
+    hasLoadedDataset = false,
+    isDumpLoading = false,
     config = { theme: 'default', front: { theme: {} } },
     clearError,
     type = 'dataset',
     isLoading = false,
+    exportFields = () => {},
+    dumpDataset = () => {},
+    clearDataset = jest.fn(),
 }: {
     hasModel?: boolean;
+    hasLoadedDataset?: boolean;
+    isDumpLoading?: boolean;
     config?: object;
     clearError?: string;
     type?: string;
     isLoading?: boolean;
+    exportFields?: () => void;
+    dumpDataset?: (fields: string[]) => void;
+    clearDataset?: () => void;
 } = {}) => {
     const client = new QueryClient();
     client.setQueryData(['get-config-tenant'], config);
     client.setQueryData(['get-available-themes'], themes);
     const noop = () => {};
-    const clearDataset = jest.fn();
     const clearPublished = jest.fn();
     render(
         <Wrapper store={getStore()} client={client}>
@@ -45,13 +54,16 @@ const renderDialog = ({
                 clearError={clearError}
                 hasPublishedDataset={false}
                 hasModel={hasModel}
+                hasLoadedDataset={hasLoadedDataset}
+                isDumpLoading={isDumpLoading}
                 onClose={noop}
                 clearDataset={clearDataset}
                 clearPublished={clearPublished}
                 loadField={noop}
                 loadPublication={noop}
                 loadSubResources={noop}
-                exportFields={noop}
+                exportFields={exportFields}
+                dumpDataset={dumpDataset}
             />
         </Wrapper>,
     );
@@ -113,23 +125,61 @@ describe('ClearDialog (dataset)', () => {
 
     it('hides the export prompt when there is nothing to keep', () => {
         renderDialog();
-        expect(screen.queryByText('export_fields')).toBeNull();
-        expect(screen.queryByText('listen_up_dataset_export')).toBeNull();
+        expect(screen.queryByText(/listen_up_dataset_export/)).toBeNull();
+        expect(screen.queryByText('export_dataset_link')).toBeNull();
+        expect(screen.queryByText('export_model_and_theme_link')).toBeNull();
     });
 
-    it('shows the export prompt when the theme is customized', () => {
+    it('offers the model and theme export when the theme is customized', () => {
+        const exportFields = jest.fn();
         renderDialog({
             config: {
                 theme: 'default',
                 front: { theme: { customCss: 'body {}' } },
             },
+            exportFields,
         });
-        expect(screen.getByText('export_fields')).toBeTruthy();
-        expect(screen.getByText('listen_up_dataset_export')).toBeTruthy();
+        expect(screen.getByText(/listen_up_dataset_export/)).toBeTruthy();
+        expect(screen.queryByText('export_dataset_link')).toBeNull();
+        fireEvent.click(screen.getByText('export_model_and_theme_link'));
+        expect(exportFields).toHaveBeenCalled();
     });
 
-    it('shows the export prompt when the model has fields', () => {
+    it('offers the model and theme export when the model has fields', () => {
         renderDialog({ hasModel: true });
-        expect(screen.getByText('export_fields')).toBeTruthy();
+        expect(screen.getByText('export_model_and_theme_link')).toBeTruthy();
+    });
+
+    it('offers the whole dataset export when a dataset is loaded', () => {
+        const dumpDataset = jest.fn();
+        renderDialog({ hasLoadedDataset: true, dumpDataset });
+        expect(screen.queryByText('export_model_and_theme_link')).toBeNull();
+        fireEvent.click(screen.getByText('export_dataset_link'));
+        expect(dumpDataset).toHaveBeenCalledWith([]);
+    });
+
+    it('confirms with the instance name', async () => {
+        const clearDataset = jest.fn();
+        renderDialog({ hasLoadedDataset: true, clearDataset });
+        await userEvent.type(nameInput(), `${DEFAULT_TENANT}{Enter}`);
+        expect(clearDataset).toHaveBeenCalled();
+    });
+
+    // the clear would cut the download short
+    it('cannot confirm while the dataset download runs', async () => {
+        const clearDataset = jest.fn();
+        renderDialog({
+            hasLoadedDataset: true,
+            isDumpLoading: true,
+            clearDataset,
+        });
+        await userEvent.type(nameInput(), `${DEFAULT_TENANT}{Enter}`);
+        expect(clearDataset).not.toHaveBeenCalled();
+        expect(
+            screen.getByRole('button', { name: 'clear_dataset' }),
+        ).toBeDisabled();
+        expect(
+            screen.getByText('export_dataset_link_loading').closest('button'),
+        ).toBeDisabled();
     });
 });

@@ -1,4 +1,5 @@
 import { toPositiveInteger } from './pageSize';
+import type { LoadMoreMode } from './types';
 
 // A stored "Maximum number of resources": a positive integer, or undefined
 // when it is not set or not valid (no limit).
@@ -15,6 +16,14 @@ export const appliesMaxResources = (
     isSimilar: boolean,
     allowToLoadMore: boolean,
 ): boolean => isSimilar || allowToLoadMore;
+
+// The mode the next resources show in: the saved one, or the "More results"
+// button for a format saved before the modes. With nothing more to load, no
+// pagination nor side panel promising the other results.
+export const toLoadMoreMode = (
+    canLoadMore: boolean,
+    saved?: LoadMoreMode,
+): LoadMoreMode => (canLoadMore ? saved ?? 'button' : 'button');
 
 // How many resources a field lists: the "More results" pagination and the
 // export both stop there. In similarity mode, or when the routine sends no

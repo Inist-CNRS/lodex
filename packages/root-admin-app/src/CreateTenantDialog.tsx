@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { deburr } from 'lodash';
 
 import {
     checkForbiddenNames,
+    cleanUpTenantName,
     forbiddenNamesMessage,
     getTenantMaxSize,
 } from '@lodex/common';
@@ -13,13 +13,8 @@ import { Field, RootDialog } from './RootDialog';
 const getMaxSize = (): number => getTenantMaxSize(window.__DBNAME__);
 
 const cleanUpName = (name: string) =>
-    // We replace any accented and special char with the base letter or a dash
-    // https://stackoverflow.com/questions/36557202/replacing-special-characters-with-dashes
-    deburr(name)
-        .replace(/[\s_\W]+/g, '-')
-        .replace(/^-/, '')
-        .substring(0, getMaxSize())
-        .toLowerCase();
+    // @ts-expect-error TS2339
+    cleanUpTenantName(name, window.__DBNAME__);
 
 type CreateTenantDialogProps = {
     isOpen: boolean;

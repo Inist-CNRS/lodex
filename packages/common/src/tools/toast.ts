@@ -11,7 +11,9 @@ export const toast = (
     if (options?.type === 'error') {
         options = {
             ...options,
-            autoClose: false,
+            // three times the 5 s of the other notifications: errors are
+            // longer. Hovering pauses the countdown
+            autoClose: 15000,
             style: {
                 display: 'inline-flex',
                 minWidth: 'calc(var(--toastify-toast-width) - 8px)',

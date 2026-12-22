@@ -3,6 +3,7 @@ import ArticleIcon from '@mui/icons-material/Article';
 import DocumentScannerIcon from '@mui/icons-material/DocumentScanner';
 import EqualizerIcon from '@mui/icons-material/Equalizer';
 import HomeIcon from '@mui/icons-material/Home';
+import SearchIcon from '@mui/icons-material/Search';
 import { Tooltip } from '@mui/material';
 import React from 'react';
 import { useTranslate } from '../i18n/I18NContext';
@@ -25,6 +26,9 @@ const Icon = React.forwardRef<HTMLElement, IconProps>(function Icon(
         case 'subRessource':
             // @ts-expect-error TS2769
             return <DocumentScannerIcon {...rest} ref={ref} />;
+        case 'search':
+            // @ts-expect-error TS2769
+            return <SearchIcon {...rest} ref={ref} />;
         case 'facet':
             // @ts-expect-error TS2769
             return <FilterAlt {...rest} ref={ref} />;

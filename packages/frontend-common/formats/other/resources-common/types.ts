@@ -1,3 +1,5 @@
+import type { Lines } from '../../utils/lines';
+
 export type DisplayedFieldKey =
     | 'title'
     | 'subtitle'
@@ -39,7 +41,8 @@ export type ResourcesListArgs = {
         minValue?: number;
         orderBy?: string;
         maxResources?: number;
-        minSimilarity?: number;
+        // null: cleared by the admin (see similarityInitialArgs)
+        minSimilarity?: number | null;
         // Fields sent to the routine when useSearchSyndication is false
         // ('' displays nothing). See displayedInfo.ts.
         titleField?: string;
@@ -59,4 +62,6 @@ export type ResourcesListArgs = {
     useSearchSyndication?: boolean;
     // Names of the fields chosen in the format, kept when the toggle is on.
     displayedFields?: Partial<Record<DisplayedFieldKey, string>>;
+    // The most lines of each information of a card. Absent: the defaults.
+    lines?: Lines;
 };

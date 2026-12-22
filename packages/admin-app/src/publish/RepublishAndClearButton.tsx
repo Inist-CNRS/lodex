@@ -20,6 +20,7 @@ import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import ClearDialog from '../Appbar/ClearDialog';
 import { publish } from './index';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { selectHasResourceTitle } from './resourceTitle';
 
 const options = [
     { label: 'republish', icon: <PublishedWithChangesIcon /> },
@@ -28,10 +29,12 @@ const options = [
 
 interface RepublishAndClearButtonComponentProps {
     onPublish(...args: unknown[]): unknown;
+    hasResourceTitle?: boolean;
 }
 
 export const RepublishAndClearButtonComponent = ({
     onPublish,
+    hasResourceTitle = true,
 }: RepublishAndClearButtonComponentProps) => {
     const { translate } = useTranslate();
     const [open, setOpen] = React.useState(false);
@@ -79,6 +82,7 @@ export const RepublishAndClearButtonComponent = ({
             >
                 <Button
                     onClick={() => handleClick(0)}
+                    disabled={!hasResourceTitle}
                     startIcon={options[0].icon}
                     sx={{ whiteSpace: 'nowrap' }}
                 >
@@ -157,7 +161,10 @@ export const RepublishAndClearButtonComponent = ({
     );
 };
 
-const mapStateToProps = () => ({});
+// @ts-expect-error TS7006
+const mapStateToProps = (state) => ({
+    hasResourceTitle: selectHasResourceTitle(state),
+});
 
 const mapDispatchToProps = {
     onPublish: publish,

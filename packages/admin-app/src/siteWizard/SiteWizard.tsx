@@ -9,19 +9,29 @@ import { Box, Button, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import type { FileObject } from 'mui-file-dropzone';
-import { getModelNameKey, type CatalogModel } from '@lodex/common';
+import {
+    getModelNameKey,
+    offersAiSearch,
+    type CatalogModel,
+} from '@lodex/common';
 import { ConfirmPopup } from '@lodex/frontend-common/components/ConfirmPopup';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import {
     getDatasetSource,
+    getModelAcceptedFiles,
     type DatasetSourceTab,
 } from '../upload/DatasetSourceInput';
-import { DataHelp, DataStep } from './DataStep';
+import { DataHelp, DataStep, hasDataHelp } from './DataStep';
+import { AiSearchStep } from './AiSearchStep';
 import { GenerationError } from './GenerationError';
 import { ModelDetails } from './ModelDetails';
 import { ModelStep } from './ModelStep';
 import { PublishStep } from './PublishStep';
-import { SiteRecap, type SiteRecapChoices } from './SiteRecap';
+import {
+    SiteRecap,
+    type EditableStep,
+    type SiteRecapChoices,
+} from './SiteRecap';
 import { PersonalizationStep } from './PersonalizationStep';
 import { getPreselectedTheme } from './ThemeStep';
 import { useGetAvailableThemes } from '../configTenant/useGetAvailableThemes';
@@ -62,6 +72,8 @@ type WizardState = {
     // the theme picked by the user, empty until then
     theme: string;
     autoPublish: boolean;
+    // asked only when the model offers it
+    aiSearch: boolean;
     // the files of a generation that failed before a reload: to select again
     lostFileNames: string[];
 };
@@ -79,7 +91,7 @@ type StepProps = {
     onManual: () => void;
     // what the recap of the last step shows, and where it sends back
     recap: SiteRecapChoices;
-    onEdit: (step: 'model' | 'data' | 'personalization') => void;
+    onEdit: (step: EditableStep) => void;
 };
 
 type WizardStep = {
@@ -101,6 +113,7 @@ const KEYS_KEEPING_ERROR: (keyof WizardState)[] = [
     'siteDescription',
     'theme',
     'autoPublish',
+    'aiSearch',
 ];
 
 const INITIAL_STATE: WizardState = {
@@ -113,6 +126,7 @@ const INITIAL_STATE: WizardState = {
     siteDescription: '',
     theme: '',
     autoPublish: true,
+    aiSearch: true,
     lostFileNames: [],
 };
 
@@ -151,6 +165,7 @@ const chooseModel = (
     text: INITIAL_STATE.text,
     // forgets the theme picked for the previous model
     theme: INITIAL_STATE.theme,
+    aiSearch: INITIAL_STATE.aiSearch,
 });
 
 const ModelStepContent = ({ state, onChange, models, onManual }: StepProps) => (
@@ -176,6 +191,7 @@ const modelStep: WizardStep = {
 
 const DataStepContent = ({ state, onChange, model }: StepProps) => (
     <DataStep
+        model={model}
         tabs={model?.importTypes}
         tab={state.tab}
         onTabChange={(tab) => onChange({ tab })}
@@ -186,6 +202,7 @@ const DataStepContent = ({ state, onChange, model }: StepProps) => (
         onUrlChange={(url) => onChange({ url })}
         text={state.text}
         onTextChange={(text) => onChange({ text })}
+        acceptedFiles={getModelAcceptedFiles(model?.loader)}
     />
 );
 
@@ -197,7 +214,7 @@ const dataStep: WizardStep = {
     titleKey: 'site_wizard_data_title',
     Component: DataStepContent,
     Aside: DataStepAside,
-    hasAside: ({ model }) => !!model,
+    hasAside: ({ model }) => !!model && hasDataHelp(model),
     canContinue: (state) => getDatasetSource(state) !== null,
 };
 
@@ -235,6 +252,20 @@ const personalizationStep: WizardStep = {
     canContinue: (state) => !!state.theme,
 };
 
+const AiSearchStepContent = ({ state, onChange }: StepProps) => (
+    <AiSearchStep
+        aiSearch={state.aiSearch}
+        onAiSearchChange={(aiSearch) => onChange({ aiSearch })}
+    />
+);
+
+const aiSearchStep: WizardStep = {
+    labelKey: 'site_wizard_ai_search_title',
+    titleKey: 'site_wizard_ai_search_title',
+    Component: AiSearchStepContent,
+    canContinue: () => true,
+};
+
 const PublishStepContent = ({ state, onChange }: StepProps) => (
     <PublishStep
         autoPublish={state.autoPublish}
@@ -254,31 +285,38 @@ const publishStep: WizardStep = {
     canContinue: () => true,
 };
 
-const STEPS: WizardStep[] = [
+// the AI search is asked only when the model offers it
+const getSteps = (model?: CatalogModel): WizardStep[] => [
     modelStep,
     dataStep,
     personalizationStep,
+    ...(offersAiSearch(model) ? [aiSearchStep] : []),
     publishStep,
 ];
-// a reload loses the files: back to the data step to select them again
+
+// the steps before the AI search are the same for every model
+const DATA_STEP_INDEX = getSteps().indexOf(dataStep);
+
+// a reload loses the files: back to the data step to select them again. The
+// models may still be loading, so the steps of the model are not known yet:
+// the wizard brings the index within them on render (stepIndex)
 const restoreDraft = (): { index: number; state: WizardState } | null => {
     const draft = recallWizardDraft();
     if (!draft) {
         return null;
     }
     const state = fromRemembered(draft.choices);
-    const dataIndex = STEPS.indexOf(dataStep);
     return {
         state,
         index:
-            draft.index > dataIndex && !getDatasetSource(state)
-                ? dataIndex
-                : Math.min(Math.max(draft.index, 0), STEPS.length - 1),
+            draft.index > DATA_STEP_INDEX && !getDatasetSource(state)
+                ? DATA_STEP_INDEX
+                : Math.max(draft.index, 0),
     };
 };
 
 // a generation error is mostly about the data: show it from the data step on
-const FIRST_STEP_WITH_ERROR = STEPS.indexOf(dataStep);
+const FIRST_STEP_WITH_ERROR = DATA_STEP_INDEX;
 
 // dismissed: the user took the link to the manual mode of the first step (the
 // dismissal is remembered); cancelled: the user left with "Quitter
@@ -334,6 +372,7 @@ export const SiteWizard = ({
         return restoreDraft();
     });
     const [hasStarted, setHasStarted] = useState(!!draft || startsOnFirstStep);
+    // may be past the last step, for a draft: see stepIndex
     const [index, setIndex] = useState(draft?.index ?? 0);
     const [userState, setState] = useState<WizardState>(() =>
         draft
@@ -354,10 +393,14 @@ export const SiteWizard = ({
     // the choices of the generation running before a reload, for its recap
     const [recalledAtMount] = useState(recallWizardChoices);
 
-    const step = STEPS[index];
-    const isLastStep = index === STEPS.length - 1;
-    const { Component, Aside } = step;
     const model = models.find(({ id }) => id === userState.modelId);
+    const steps = getSteps(model);
+    // a draft left on a step the model no longer has (its AI search): its
+    // last step
+    const stepIndex = Math.min(index, steps.length - 1);
+    const step = steps[stepIndex];
+    const isLastStep = stepIndex === steps.length - 1;
+    const { Component, Aside } = step;
     const state = {
         ...userState,
         theme:
@@ -367,7 +410,12 @@ export const SiteWizard = ({
                 : getPreselectedTheme(model, themesQuery.data)),
     };
 
-    const uploadView = model ? getUploadView(model, state) : undefined;
+    const uploadView = model
+        ? getUploadView(model, {
+              ...state,
+              aiSearch: offersAiSearch(model) && state.aiSearch,
+          })
+        : undefined;
     const uploadSteps = uploadView ? getDisplayedSteps(uploadView) : [];
     const { generation } = useSiteGeneration();
     const generationDisplay = useGenerationDisplay('wizard');
@@ -424,6 +472,7 @@ export const SiteWizard = ({
                 siteDescription: fromState.siteDescription,
                 theme: fromState.theme,
                 autoPublish: fromState.autoPublish,
+                aiSearch: offersAiSearch(fromModel) && fromState.aiSearch,
             });
             rememberWizardChoices(toRemembered(fromState, runId));
             // the generation takes over: a reload shows it, not the steps
@@ -457,7 +506,7 @@ export const SiteWizard = ({
             setState(fromState);
         }
         // also under a retry: a failed one shows its error and the data there
-        setIndex(STEPS.indexOf(dataStep));
+        setIndex(DATA_STEP_INDEX);
         // the files are lost with the reload: they must be selected again
         if (action === 'retryImport' && getDatasetSource(fromState)) {
             handleGenerate(fromState);
@@ -504,13 +553,13 @@ export const SiteWizard = ({
             handleGenerate();
             return;
         }
-        setIndex(index + 1);
+        setIndex(stepIndex + 1);
     };
 
     // nothing chosen yet: nothing to lose
     const handleLeave = (reason: SiteWizardLeaveReason) => {
         // on the first step, the model is chosen by default: nothing to lose
-        if (index === 0 || !userState.modelId) {
+        if (stepIndex === 0 || !userState.modelId) {
             close(reason);
             return;
         }
@@ -525,6 +574,7 @@ export const SiteWizard = ({
         const theme = themesQuery.data?.find(
             ({ value }) => value === from.theme,
         );
+        const fromModel = models.find(({ id }) => id === from.modelId);
         return {
             modelId: from.modelId,
             dataSummary: getDataSummary(
@@ -534,6 +584,7 @@ export const SiteWizard = ({
             siteName: from.siteName,
             theme: theme ? theme.name[locale] : '',
             autoPublish: from.autoPublish,
+            ...(offersAiSearch(fromModel) ? { aiSearch: from.aiSearch } : {}),
         };
     };
     const recap = getRecap(
@@ -550,20 +601,23 @@ export const SiteWizard = ({
         themesQuery,
         onManual: () => handleLeave('dismissed'),
         recap,
-        onEdit: (target) =>
-            setIndex(
-                STEPS.indexOf(
-                    {
-                        model: modelStep,
-                        data: dataStep,
-                        personalization: personalizationStep,
-                    }[target],
-                ),
-            ),
+        onEdit: (target) => {
+            const edited = steps.indexOf(
+                {
+                    model: modelStep,
+                    data: dataStep,
+                    personalization: personalizationStep,
+                    aiSearch: aiSearchStep,
+                }[target],
+            );
+            // a step the wizard does not show (no AI search offered)
+            if (edited !== -1) {
+                setIndex(edited);
+            }
+        },
     };
 
-    const getSummary = (stepIndex: number) => {
-        const summarized = STEPS[stepIndex];
+    const getSummary = (summarized: WizardStep) => {
         if (summarized === modelStep && model) {
             return translate(getModelNameKey(model.id));
         }
@@ -702,14 +756,12 @@ export const SiteWizard = ({
             <WizardLayout
                 stepper={
                     <WizardStepper
-                        steps={STEPS.map(
-                            ({ labelKey, optional }, stepIndex) => ({
-                                label: translate(labelKey),
-                                optional,
-                                summary: getSummary(stepIndex),
-                            }),
-                        )}
-                        current={index}
+                        steps={steps.map((wizardStep) => ({
+                            label: translate(wizardStep.labelKey),
+                            optional: wizardStep.optional,
+                            summary: getSummary(wizardStep),
+                        }))}
+                        current={stepIndex}
                         onLeave={() => handleLeave('cancelled')}
                         // as the previous button
                         onStepClick={isGenerating ? undefined : setIndex}
@@ -733,8 +785,8 @@ export const SiteWizard = ({
                         textTransform="uppercase"
                     >
                         {translate('site_wizard_step_of', {
-                            index: index + 1,
-                            total: STEPS.length,
+                            index: stepIndex + 1,
+                            total: steps.length,
                         })}
                     </Typography>
                     <Typography
@@ -747,7 +799,7 @@ export const SiteWizard = ({
                         {translate(step.titleKey)}
                     </Typography>
                 </Box>
-                {error && index >= FIRST_STEP_WITH_ERROR && (
+                {error && stepIndex >= FIRST_STEP_WITH_ERROR && (
                     <GenerationError error={error} />
                 )}
                 <Component {...stepProps} />
@@ -758,12 +810,12 @@ export const SiteWizard = ({
                     mt={4}
                 >
                     <Box>
-                        {index > 0 && (
+                        {stepIndex > 0 && (
                             <Button
                                 variant="outlined"
                                 color="inherit"
                                 startIcon={<ArrowBackIcon />}
-                                onClick={() => setIndex(index - 1)}
+                                onClick={() => setIndex(stepIndex - 1)}
                                 disabled={isGenerating}
                             >
                                 {translate('site_wizard_previous')}

@@ -194,4 +194,32 @@ describe('SearchForm with the store', () => {
         );
         expect(checkbox(container, 'test2', 'toggle-facet').checked).toBe(true);
     });
+
+    it('saves every facet of the column header box one by one, then warns once on failure', async () => {
+        jest.mocked(fieldApi.patchField)
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce({ ok: true });
+        jest.mocked(toast).mockClear();
+        const container = renderPage();
+
+        fireEvent.click(
+            within(within(container).getByTestId('check-all-facet')).getByRole(
+                'checkbox',
+            ),
+        );
+        await flush();
+        await flush();
+
+        expect(
+            jest.mocked(fieldApi.patchField).mock.calls.map(([sent]) => sent),
+        ).toEqual([
+            { _id: '1', isFacet: true },
+            { _id: '2', isFacet: true },
+        ]);
+        expect(checkbox(container, 'abstract', 'toggle-facet').checked).toBe(
+            false,
+        );
+        expect(checkbox(container, 'test2', 'toggle-facet').checked).toBe(true);
+        expect(toast).toHaveBeenCalledTimes(1);
+    });
 });

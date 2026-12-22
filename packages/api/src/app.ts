@@ -36,6 +36,7 @@ import tracer, { eventTrace, eventError } from '@uswitch/koa-tracer';
 // @ts-expect-error TS(2792): Cannot find module '@uswitch/koa-access'. Did you ... Remove this comment to see the full error message
 import access, { eventAccess } from '@uswitch/koa-access';
 import getLogger, { getHttpLogger } from './services/logger';
+import { MASK, sanitizeUrlForLog } from './services/sanitizeUrlForLog';
 import tenant from './models/tenant';
 import {
     isSweepingProcess,
@@ -266,16 +267,24 @@ app.use(async (ctx: any, next: any) => {
     const requestReceived = moment();
     await next();
 
+    // Never log credentials: the authorization header holds a token (only its
+    // scheme is kept), and the url/referer can carry one in the query string
+    // (the Shibboleth callback arrives as /auth/callback?cookie=_shibsession_...=...)
+    const authorization = ctx.get('authorization');
+    const authorizationScheme = authorization.includes(' ')
+        ? authorization.slice(0, authorization.indexOf(' '))
+        : MASK;
+
     getHttpLogger().info('http_request', {
         ip: ctx.request.ip,
-        user: ctx.get('authorization') || '-',
+        user: authorization ? authorizationScheme : '-',
         date: requestReceived.toISOString(),
         method: ctx.request.method,
-        url: ctx.url,
+        url: sanitizeUrlForLog(ctx.url),
         httpVersion: ctx.req.httpVersion,
         status: ctx.status,
         size: ctx.response.length || 0,
-        referer: ctx.get('referer') || '-',
+        referer: sanitizeUrlForLog(ctx.get('referer')) || '-',
         ua: ctx.get('user-agent') || '-',
     });
 });

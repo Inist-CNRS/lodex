@@ -5,13 +5,17 @@ import { FormatDefaultParamsFieldSet } from '../../utils/components/field-set/Fo
 import FormatGroupedFieldSet from '../../utils/components/field-set/FormatGroupedFieldSet';
 import { DEFAULT_PAGE_SIZE } from '../resources-common/pageSize';
 import MaxResourcesField from '../resources-common/MaxResourcesField';
-import { appliesMaxResources } from '../resources-common/resourcesLimit';
+import {
+    appliesMaxResources,
+    toLoadMoreMode,
+} from '../resources-common/resourcesLimit';
 import SimilarityFieldSet from '../resources-common/SimilarityFieldSet';
 import type { ResourcesListArgs } from '../resources-common/types';
 import { useResourcesListHandlers } from '../resources-common/useResourcesListHandlers';
 import withSimilarSource from '../resources-common/withSimilarSource';
 import { DisplayedInfoSettingsFromStore } from '../resources-common/DisplayedInfoSettings';
 import { LoadMoreModeSelect } from '../resources-common/LoadMoreModeSelect';
+import { LinesSettings } from '../resources-common/LinesSettings';
 
 export const defaultArgs = {
     allowToLoadMore: true,
@@ -48,6 +52,12 @@ const ResourcesAccordionAdminContent = ({
     } = useResourcesListHandlers(args, onChange);
 
     const { allowToLoadMore, pageSize, openInNewTab } = args;
+    // similar resources always paginate, the checkbox is hidden for them
+    const canLoadMore = appliesMaxResources(
+        isSimilar,
+        allowToLoadMore ?? defaultArgs.allowToLoadMore,
+    );
+    const mode = toLoadMoreMode(canLoadMore, args.loadMoreMode);
 
     return (
         <FormatGroupedFieldSet>
@@ -58,6 +68,7 @@ const ResourcesAccordionAdminContent = ({
                         onChange={onChange}
                     />
                 )}
+                <LinesSettings args={args} onChange={onChange} />
                 {!isSimilar && (
                     <FormControlLabel
                         control={
@@ -72,11 +83,29 @@ const ResourcesAccordionAdminContent = ({
                         label={translate('allow_to_load_more')}
                     />
                 )}
-                {(isSimilar ||
-                    (allowToLoadMore ?? defaultArgs.allowToLoadMore)) && (
+                {canLoadMore && (
                     <LoadMoreModeSelect
                         value={args.loadMoreMode}
                         onChange={handleLoadMoreMode}
+                    />
+                )}
+                <TextField
+                    label={translate(
+                        // infinite scroll has no pages
+                        mode === 'infiniteScroll'
+                            ? 'items_per_scroll'
+                            : 'items_per_page',
+                    )}
+                    onChange={handlePageSize}
+                    value={pageSize || defaultArgs.pageSize}
+                    type="number"
+                    fullWidth
+                />
+                {canLoadMore && (
+                    <MaxResourcesField
+                        args={args}
+                        onChange={onChange}
+                        isSimilar={isSimilar}
                     />
                 )}
                 <FormControlLabel
@@ -88,23 +117,6 @@ const ResourcesAccordionAdminContent = ({
                     }
                     label={translate('open_in_new_tab')}
                 />
-                <TextField
-                    label={translate('items_per_page')}
-                    onChange={handlePageSize}
-                    value={pageSize || defaultArgs.pageSize}
-                    type="number"
-                    fullWidth
-                />
-                {appliesMaxResources(
-                    isSimilar,
-                    allowToLoadMore ?? defaultArgs.allowToLoadMore,
-                ) && (
-                    <MaxResourcesField
-                        args={args}
-                        onChange={onChange}
-                        isSimilar={isSimilar}
-                    />
-                )}
             </FormatDefaultParamsFieldSet>
             {isSimilar && (
                 <SimilarityFieldSet args={args} onChange={onChange} />
