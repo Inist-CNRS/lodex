@@ -22,6 +22,7 @@ const duplicateField = async ({ fieldId }) => {
         if (error) {
             return null;
         }
+        store.dispatch(saveFieldSuccess());
         return response;
     });
 };

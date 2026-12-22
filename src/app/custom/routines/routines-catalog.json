@@ -17,6 +17,15 @@
 		]
 	},
 	{
+		"id": "r-classif-by-v2",
+		"url": "/api/run/classif-by-v2/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#classif-by",
+		"recommendedWith": [
+			"StreamGraph",
+			"AreaGraph"
+		]
+	},
+	{
 		"id": "r-close-by",
 		"url": "/api/run/close-by/",
 		"doc": "https://lodex.inist.fr/docs/partie-2-2/les-routines-et-graphes/les-routines/",
@@ -94,16 +103,6 @@
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#cross-by",
 		"recommendedWith": [
 			"MultiBarChart"
-		]
-	},
-	{
-		"id": "r-join-by",
-		"url": "/api/run/join-by/",
-		"doc": "https://github.com/Inist-CNRS/lodex-extended/tree/sub-resources-routine/public/routines",
-		"recommendedWith": [
-			"RessourcesGrid",
-			"PaginatedTable",
-			"UnpaginatedTable"
 		]
 	},
 	{
@@ -424,14 +423,6 @@
 		]
 	},
 	{
-		"id": "r-labeled-ressources",
-		"url": "/api/run/labeled-ressources/",
-		"doc": "https://github.com/Inist-CNRS/lodex-extended/tree/sub-resources-routine/public/routines",
-		"recommendedWith": [
-			"All"
-		]
-	},
-	{
 		"id": "r-sparql-query",
 		"url": "/api/run/sparql-query/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#sparql-query",
@@ -521,6 +512,15 @@
 	{
 		"id": "r-ventilate-by",
 		"url": "/api/run/ventilate-by/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#ventilate-by",
+		"recommendedWith": [
+			"Network",
+			"HeatMap"
+		]
+	},
+	{
+		"id": "r-ventilate-by-v2",
+		"url": "/api/run/ventilate-by-v2/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#ventilate-by",
 		"recommendedWith": [
 			"Network",

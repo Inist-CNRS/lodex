@@ -21,7 +21,7 @@ export type ImportError = {
     apiMessage?: string;
 };
 
-type ErrorLike = {
+export type ErrorLike = {
     message?: string;
     stack?: string;
     status?: number;
@@ -67,7 +67,7 @@ const parseSerializedError = (text: unknown): ErrorLike | null => {
 };
 
 // goes down from the import error to the error of the source, the last one
-const getErrorChain = (error: ErrorLike): ErrorLike[] => {
+export const getErrorChain = (error: ErrorLike): ErrorLike[] => {
     // ezs keeps the error of a statement as sourceError
     const inner = error.cause ?? error.sourceError;
     if (inner && typeof inner === 'object') {

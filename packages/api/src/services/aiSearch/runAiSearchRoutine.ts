@@ -28,10 +28,12 @@ export type AiSearchRoutineResult = {
 const ROUTINE_NAME = 'ai-search';
 const MAX_DOCUMENTS = 10;
 // the services called one after the other by the routine, with the number of
-// calls each may take (ai-search.ini: every service but rag is retried once)
+// calls each may take (ai-search.ini: every service but rag is retried once,
+// embedding is the fallback of aiSearch.embedding)
 const SERVICES: [string, number][] = [
     ['aiSearch.reformulate', 2],
     ['aiSearch.embedding', 2],
+    ['embedding', 2],
     ['aiSearch.rerank', 2],
     ['aiSearch.rag', 1],
 ];

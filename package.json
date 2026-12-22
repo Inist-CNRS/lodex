@@ -3,7 +3,7 @@
         "node": ">= 16"
     },
     "name": "lodex",
-    "version": "16.29.0",
+    "version": "16.30.0",
     "description": "",
     "main": "packages/api/src/index.ts",
     "browser": {
@@ -136,7 +136,6 @@
         "expect": "^26.4.2",
         "fetch-with-proxy": "^1.1.0",
         "file-loader": "6.2.0",
-        "file-saver": "^2.0.5",
         "fmin": "0.0.4",
         "from": "0.1.7",
         "history": "^4.7.2",

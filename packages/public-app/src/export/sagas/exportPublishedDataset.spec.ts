@@ -91,9 +91,11 @@ describe('export saga', () => {
         });
 
         it('should call downloadFile with response', () => {
+            const response = new Blob(['response']);
+            const filename = 'export.csv';
             // @ts-expect-error TS2345
-            expect(saga.next({ response: 'response' }).value).toEqual(
-                call(downloadFile, 'response', undefined),
+            expect(saga.next({ response, filename }).value).toEqual(
+                call(downloadFile, response, filename),
             );
         });
     });

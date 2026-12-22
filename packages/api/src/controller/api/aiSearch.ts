@@ -37,6 +37,7 @@ import {
     getAiSearchSiteName,
     getOutOfScopeAnswer,
 } from '../../services/aiSearch/outOfScopeAnswer';
+import { getErrorChain } from '../../services/importError';
 import getLogger from '../../services/logger';
 import { getTheme } from '../../models/themes';
 import { getResourceTitle } from '../../services/resourceTitle';
@@ -55,8 +56,17 @@ const RECAPTCHA_MIN_SCORE = 0.5;
 
 const getSettings = () => config.get<AiSearchSettings>('aiSearch');
 
-const errorMessage = (error: unknown) =>
-    error instanceof Error ? error.message : String(error);
+// the routine fails as "[URLConnect] Bad Request": the cause is the error
+// of the workers, at the end of the chain (their answer)
+const errorMessage = (error: unknown) => {
+    if (!(error instanceof Error)) {
+        return String(error);
+    }
+    const cause = getErrorChain(error).at(-1)?.message;
+    return cause && cause !== error.message
+        ? `${error.message} (cause: ${cause})`
+        : error.message;
+};
 
 const getPrecomputedName = (ctx: any): string | null =>
     getAiSearchPrecomputedName(ctx.configTenant?.aiSearch);

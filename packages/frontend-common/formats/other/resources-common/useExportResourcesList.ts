@@ -145,7 +145,7 @@ const postExport = async ({
         throw new NothingToExportError();
     }
 
-    await downloadFile(response, String(filename));
+    downloadFile(response, String(filename));
 };
 
 // Nothing of the list can be exported, e.g. a list of subresources: they are

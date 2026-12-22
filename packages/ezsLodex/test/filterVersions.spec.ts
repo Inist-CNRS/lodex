@@ -79,4 +79,19 @@ describe('filterVersions', () => {
             done(e);
         });
     });
+
+    it('should drop the lastVersion copy stored by the publication', () => {
+        const send = jest.fn();
+
+        filterVersions(
+            {
+                uri: 'uid:/1',
+                lastVersion: { v: 2 },
+                versions: [{ v: 2 }, { v: 3 }],
+            },
+            { send },
+        );
+
+        expect(send).toHaveBeenCalledWith({ uri: 'uid:/1', v: 3 });
+    });
 });
