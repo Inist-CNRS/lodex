@@ -5,7 +5,7 @@ import { useWatch } from 'react-hook-form';
 import { Box, Typography } from '@mui/material';
 import { useSelector } from 'react-redux';
 import { fromFieldPreview } from '../../selectors';
-import { SCOPE_DATASET, type ScopeType } from '@lodex/common';
+import { SCOPE_DATASET, SCOPE_PAGE, type ScopeType } from '@lodex/common';
 import type { State } from '../../reducers.ts';
 import type { PreviewLine } from '@lodex/frontend-common/fields/types.ts';
 import { prepareFieldFormData } from '@lodex/frontend-common/fields/sagas/saveField.ts';
@@ -16,7 +16,9 @@ const ValuePreview = ({ scope }: { scope?: ScopeType }) => {
     const lines: PreviewLine[] = useSelector((state: State) => {
         const lines = fromFieldPreview.getFieldPreview(state);
         if (lines.length > 0) {
-            return scope === SCOPE_DATASET ? [lines[0]] : lines;
+            return scope === SCOPE_DATASET || scope === SCOPE_PAGE
+                ? [lines[0]]
+                : lines;
         }
         return lines;
     });

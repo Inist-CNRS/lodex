@@ -1,3 +1,4 @@
+import { push } from 'redux-first-history';
 import { call, put, select } from 'redux-saga/effects';
 
 import fetchSaga from '../../fetch/fetchSaga';
@@ -253,6 +254,19 @@ describe('fields saga', () => {
             expect(failedSaga.next({ error: 'foo' }).value).toEqual(
                 put(saveFieldError('foo')),
             );
+        });
+
+        it('should go back to the page of the field', () => {
+            const saga = handleSaveField({
+                payload: { field: { pageId: 'p1' }, filter: 'page' },
+            });
+            saga.next();
+            saga.next();
+            saga.next();
+            saga.next();
+            // @ts-expect-error TS2345
+            saga.next({});
+            expect(saga.next().value).toEqual(put(push('/display/pages/p1')));
         });
     });
 });

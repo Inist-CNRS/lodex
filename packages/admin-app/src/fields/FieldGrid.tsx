@@ -26,7 +26,7 @@ import {
 } from '@lodex/frontend-common/fields/reducer';
 
 import { useHistory, useLocation } from 'react-router';
-import { SCOPE_DOCUMENT, toast } from '@lodex/common';
+import { getDisplayPath, toast } from '@lodex/common';
 import fieldApi from '../api/field';
 import FieldRepresentation from '@lodex/frontend-common/fields/FieldRepresentation';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
@@ -76,18 +76,11 @@ const styles = {
     },
 };
 
-// @ts-expect-error TS7006
-export const getEditFieldRedirectUrl = (fieldName, scope, subresourceId) => {
-    if (scope === SCOPE_DOCUMENT) {
-        if (subresourceId) {
-            return `/display/${SCOPE_DOCUMENT}/subresource/${subresourceId}/edit/${fieldName}`;
-        } else {
-            return `/display/${SCOPE_DOCUMENT}/main/edit/${fieldName}`;
-        }
-    } else {
-        return `/display/${scope}/edit/${fieldName}`;
-    }
-};
+export const getEditFieldRedirectUrl = (
+    fieldName: string | undefined,
+    scope: string,
+    owner: { subresourceId?: string; pageId?: string } = {},
+) => `${getDisplayPath(scope, owner)}/edit/${fieldName}`;
 
 // @ts-expect-error TS7006
 const scrollToField = (fieldLabel) => {
@@ -326,6 +319,7 @@ interface DraggableItemGridProps {
     filter: string;
     isFieldsLoading?: boolean;
     subresourceId?: string;
+    pageId?: string;
     selectedFields: string[];
     toggleSelectedField(...args: unknown[]): unknown;
 }
@@ -391,13 +385,12 @@ const DraggableItemGrid = compose(
     };
 
     // @ts-expect-error TS7006
-    const handleEditField = (fieldName, filter, subresourceId) => {
+    const handleEditField = (field) => {
         if (isEditable && !isFieldsLoading) {
-            const redirectUrl = getEditFieldRedirectUrl(
-                fieldName,
-                filter,
+            const redirectUrl = getEditFieldRedirectUrl(field.name, filter, {
                 subresourceId,
-            );
+                pageId: field.pageId,
+            });
             history.push(redirectUrl);
         }
     };
@@ -450,9 +443,7 @@ const DraggableItemGrid = compose(
                                 : '#ccc',
                             opacity: field.display ? 1 : 0.7,
                         }}
-                        onClick={() =>
-                            handleEditField(field.name, filter, subresourceId)
-                        }
+                        onClick={() => handleEditField(field)}
                     >
                         <FieldGridItem
                             // @ts-expect-error TS2322
@@ -569,8 +560,12 @@ const FieldGridComponent = ({
 };
 
 // @ts-expect-error TS7006
-const mapStateToProps = (state, { subresourceId, filter }) => ({
-    fields: fromFields.getEditingFields(state, { filter, subresourceId }),
+const mapStateToProps = (state, { subresourceId, pageId, filter }) => ({
+    fields: fromFields.getEditingFields(state, {
+        filter,
+        subresourceId,
+        pageId,
+    }),
     isFieldsLoading: fromFields.isLoading(state),
 });
 

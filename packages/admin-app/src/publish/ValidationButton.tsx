@@ -34,6 +34,7 @@ interface ValidationButtonComponentProps {
         name: string;
         scope: string;
         subresourceId?: string;
+        pageId?: string;
     }[];
     handleHideErrors(...args: unknown[]): unknown;
     handleShowErrorsClick(...args: unknown[]): unknown;
@@ -56,7 +57,7 @@ const ValidationButtonComponent = ({
         const redirectUrl = getEditFieldRedirectUrl(
             field?.name,
             field?.scope || SCOPE_DOCUMENT,
-            field?.subresourceId,
+            field,
         );
         history.push(redirectUrl);
     };

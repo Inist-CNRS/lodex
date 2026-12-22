@@ -5,10 +5,10 @@ import { useParams } from 'react-router';
 import { MenuItem, TextField } from '@mui/material';
 import { fromFields } from '../../../sharedSelectors';
 import {
-    SCOPE_DATASET,
-    SCOPE_GRAPHIC,
+    isSiteScope,
     SCOPE_DOCUMENT,
     SCOPE_COLLECTION,
+    SCOPE_PAGE,
 } from '@lodex/common';
 import { FormatDefaultParamsFieldSet } from '../../utils/components/field-set/FormatFieldSets';
 import FormatGroupedFieldSet from '../../utils/components/field-set/FormatGroupedFieldSet';
@@ -24,11 +24,7 @@ export const isValidClonableField = (field, filter) => {
         return false;
     }
 
-    if (
-        (filter === SCOPE_DATASET || filter === SCOPE_GRAPHIC) &&
-        field.scope !== SCOPE_DATASET &&
-        field.scope !== SCOPE_GRAPHIC
-    ) {
+    if (isSiteScope(filter) && !isSiteScope(field.scope)) {
         return false;
     }
 
@@ -60,7 +56,8 @@ const FieldCloneAdmin = ({
 }: FieldCloneAdminProps) => {
     const { translate } = useTranslate();
     // @ts-expect-error TS2339
-    const { filter } = useParams();
+    // the route of a page has no filter
+    const { filter = SCOPE_PAGE } = useParams();
     // @ts-expect-error TS7006
     const handleValue = (e) => {
         const newArgs = { value: e.target.value };

@@ -65,6 +65,14 @@ describe('field reducer', () => {
             });
         });
 
+        it('should keep the page of a new field', () => {
+            const { byName } = reducer(
+                undefined,
+                addField({ scope: 'page', pageId: 'p1' }),
+            );
+            expect(byName.new).toMatchObject({ scope: 'page', pageId: 'p1' });
+        });
+
         it('should handle the ADD_FIELD action with name', () => {
             const state = reducer(
                 {

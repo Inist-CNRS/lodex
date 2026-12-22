@@ -10,6 +10,7 @@ import {
     SCOPE_DATASET,
     SCOPE_DOCUMENT,
     SCOPE_GRAPHIC,
+    SCOPE_PAGE,
     URI_FIELD_NAME,
 } from '@lodex/common';
 import { getProps } from '../utils/selectors';
@@ -76,7 +77,7 @@ const getFieldNames = ({ list = [] }: { list?: string[] }): string[] => list;
 const getParams = (_, params) => params;
 
 // @ts-expect-error TS7006
-const getEditingFields = (state, { filter, subresourceId }) => {
+const getEditingFields = (state, { filter, subresourceId, pageId }) => {
     return (
         !subresourceId
             ? getFromFilterFields(state, filter)
@@ -84,7 +85,12 @@ const getEditingFields = (state, { filter, subresourceId }) => {
                   // Remove subresource field uri from editable columns
                   return !field.name.endsWith('_uri');
               })
-    ).filter((field) => field.name !== URI_FIELD_NAME && field.name !== 'new');
+    ).filter(
+        (field) =>
+            field.name !== URI_FIELD_NAME &&
+            field.name !== 'new' &&
+            (filter !== SCOPE_PAGE || field.pageId === pageId),
+    );
 };
 
 export const getCollectionFields = createSelector(getFields, (fields) =>

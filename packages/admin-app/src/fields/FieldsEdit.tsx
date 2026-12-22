@@ -23,6 +23,7 @@ interface FieldsEditComponentProps {
     hideAddColumns(...args: unknown[]): unknown;
     showAddFromColumn: boolean;
     subresourceId?: string;
+    pageId?: string;
 }
 
 export const FieldsEditComponent = ({
@@ -35,6 +36,8 @@ export const FieldsEditComponent = ({
     showAddFromColumn,
 
     subresourceId,
+
+    pageId,
 }: FieldsEditComponentProps) => {
     const { translate } = useTranslate();
     const [tab, setTab] = useState(defaultTab);
@@ -121,6 +124,7 @@ export const FieldsEditComponent = ({
                                 selectedFields={selectedFields}
                                 filter={filter}
                                 subresourceId={subresourceId}
+                                pageId={pageId}
                             />
 
                             {filter === SCOPE_DOCUMENT && (
@@ -130,7 +134,10 @@ export const FieldsEditComponent = ({
                             )}
 
                             {filter !== SCOPE_DOCUMENT && !subresourceId && (
-                                <AddFieldButton />
+                                <AddFieldButton
+                                    filter={filter}
+                                    pageId={pageId}
+                                />
                             )}
 
                             {showAddFromColumnDialog && (
@@ -143,10 +150,15 @@ export const FieldsEditComponent = ({
                     <FieldGrid
                         filter={filter}
                         subresourceId={subresourceId}
+                        pageId={pageId}
                         selectedFields={selectedFields}
                         toggleSelectedField={handleToggleSelectedField}
                     />
-                    <Statistics filter={filter} subresourceId={subresourceId} />
+                    <Statistics
+                        filter={filter}
+                        subresourceId={subresourceId}
+                        pageId={pageId}
+                    />
                 </Box>
             )}
             {tab === 'published' && (
@@ -155,8 +167,13 @@ export const FieldsEditComponent = ({
                         // @ts-expect-error TS2322
                         filter={filter}
                         subresourceId={subresourceId}
+                        pageId={pageId}
                     />
-                    <Statistics filter={filter} subresourceId={subresourceId} />
+                    <Statistics
+                        filter={filter}
+                        subresourceId={subresourceId}
+                        pageId={pageId}
+                    />
                 </>
             )}
         </div>

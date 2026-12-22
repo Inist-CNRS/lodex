@@ -163,10 +163,12 @@ const FieldComposedOf = ({
     fields,
     scope,
     subresourceId,
+    pageId,
 }: {
     fields: Field[];
     scope: string;
     subresourceId?: string;
+    pageId?: string;
 }) => {
     const { translate } = useTranslate();
 
@@ -182,7 +184,12 @@ const FieldComposedOf = ({
     const columns = field.value.fields;
 
     const options = useMemo(() => {
-        const toReturn = getFieldForSpecificScope(fields, scope, subresourceId);
+        const toReturn = getFieldForSpecificScope(
+            fields,
+            scope,
+            subresourceId,
+            pageId,
+        );
         toReturn.filter(Boolean);
         for (const column of columns) {
             if (
@@ -196,7 +203,7 @@ const FieldComposedOf = ({
             }
         }
         return toReturn;
-    }, [fields, scope, subresourceId, columns]);
+    }, [fields, scope, subresourceId, pageId, columns]);
 
     const autocompleteValue = useMemo(() => {
         // @ts-expect-error TS7006

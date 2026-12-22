@@ -10,12 +10,7 @@ import {
 } from '@lodex/frontend-common/fields/reducer';
 
 import { withRouter } from 'react-router';
-import {
-    SCOPE_DATASET,
-    SCOPE_DOCUMENT,
-    SCOPE_GRAPHIC,
-    toast,
-} from '@lodex/common';
+import { getDisplayPath, isSiteScope, toast } from '@lodex/common';
 import { hideAddColumns } from '../../parsing';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 import Actions from './Actions';
@@ -43,6 +38,7 @@ interface FieldEditionWizardComponentProps {
     history?: {
         push(...args: unknown[]): unknown;
     };
+    match?: { params: { subresourceId?: string; pageId?: string } };
     isFieldsLoading: boolean;
 }
 
@@ -63,10 +59,17 @@ const FieldEditionWizardComponent = ({
 
     history,
 
+    match,
+
     isFieldsLoading,
 }: FieldEditionWizardComponentProps) => {
     const { translate } = useTranslate();
     const [tabValue, setTabValue] = useState(0);
+    const displayPath = getDisplayPath(
+        filter ?? '',
+        // without the field, the address tells the list it was opened from
+        currentEditedField ?? match?.params,
+    );
 
     // handle page loading before the field has started loading
     const [isInitialized, setIsInitialized] = useState(false);
@@ -82,7 +85,7 @@ const FieldEditionWizardComponent = ({
     useEffect(() => {
         if (!fieldName) {
             // @ts-expect-error TS18048
-            history.push(`/display/${filter}`);
+            history.push(displayPath);
             return;
         }
 
@@ -91,7 +94,7 @@ const FieldEditionWizardComponent = ({
                 type: 'error',
             });
             // @ts-expect-error TS18048
-            history.push(`/display/${filter}`);
+            history.push(displayPath);
         }
         if (
             currentEditedField &&
@@ -102,12 +105,13 @@ const FieldEditionWizardComponent = ({
                 type: 'error',
             });
             // @ts-expect-error TS18048
-            history.push(`/display/${filter}`);
+            history.push(displayPath);
         }
     }, [
         fieldName,
         currentEditedField,
         filter,
+        displayPath,
         isInitialized,
         isFieldsLoading,
         fieldsFromFilter,
@@ -141,15 +145,7 @@ const FieldEditionWizardComponent = ({
     const handleCancel = () => {
         handleHideExistingColumns();
         // @ts-expect-error TS18048
-        history.push(
-            `/display/${filter}${
-                // @ts-expect-error TS18046
-                filter === SCOPE_DOCUMENT && currentEditedField.subresourceId
-                    ? // @ts-expect-error TS18046
-                      `/subresource/${currentEditedField.subresourceId}`
-                    : ''
-            }`,
-        );
+        history.push(displayPath);
     };
 
     const handleSave = () => {
@@ -169,10 +165,7 @@ const FieldEditionWizardComponent = ({
             component: (
                 <TabGeneral
                     subresourceUri={currentEditedField.subresourceId}
-                    arbitraryMode={[SCOPE_DATASET, SCOPE_GRAPHIC].includes(
-                        // @ts-expect-error TS2345
-                        filter,
-                    )}
+                    arbitraryMode={isSiteScope(filter)}
                 />
             ),
         },
@@ -186,6 +179,7 @@ const FieldEditionWizardComponent = ({
                     // @ts-expect-error TS2322
                     fields={fields}
                     subresourceId={currentEditedField.subresourceId}
+                    pageId={currentEditedField.pageId}
                 />
             ),
         },
@@ -311,6 +305,7 @@ const FieldEditionWizardComponent = ({
                         <Box className="container">
                             <Actions
                                 currentEditedField={currentEditedField}
+                                filter={filter}
                                 onCancel={handleCancel}
                                 onSave={handleSave}
                             />

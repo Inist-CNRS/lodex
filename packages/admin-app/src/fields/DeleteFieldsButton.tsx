@@ -27,6 +27,7 @@ interface DeleteFieldsButtonComponentProps {
     isFieldsLoading: boolean;
     filter?: string;
     subresourceId?: string;
+    pageId?: string;
     removeFieldList(...args: unknown[]): unknown;
     dispatch(...args: unknown[]): unknown;
     isRemoveFieldListPending?: boolean;
@@ -140,9 +141,13 @@ const DeleteFieldsButtonComponent = ({
 };
 
 // @ts-expect-error TS7006
-const mapStateToProps = (state, { subresourceId, filter }) => ({
+const mapStateToProps = (state, { subresourceId, pageId, filter }) => ({
     isRemoveFieldListPending: fromFields.isRemoveFieldListPending(state),
-    fields: fromFields.getEditingFields(state, { filter, subresourceId }),
+    fields: fromFields.getEditingFields(state, {
+        filter,
+        subresourceId,
+        pageId,
+    }),
     isFieldsLoading: fromFields.isLoading(state),
 });
 

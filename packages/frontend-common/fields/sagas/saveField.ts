@@ -13,7 +13,7 @@ import {
 import { fromFields, fromUser } from '../../sharedSelectors.ts';
 
 import { push } from 'redux-first-history';
-import { SCOPE_DOCUMENT } from '@lodex/common';
+import { getDisplayPath } from '@lodex/common';
 import fetchSaga from '../../fetch/fetchSaga';
 import { splitAnnotationFormatListOptions } from '../splitAnnotationFormatListOptions.ts';
 import {
@@ -77,16 +77,15 @@ export const sanitizeField = (fieldData) => {
 // @ts-expect-error TS7031
 export function* handleSaveField({ payload }) {
     const {
-        field: { subresourceId },
+        field: { subresourceId, pageId },
         filter,
         values,
     } = payload;
 
-    const redirectingPath = `/display/${filter}${
-        filter === SCOPE_DOCUMENT && subresourceId
-            ? `/subresource/${subresourceId}`
-            : ''
-    }`;
+    const redirectingPath = getDisplayPath(filter, {
+        subresourceId,
+        pageId,
+    });
 
     // @ts-expect-error TS7057
     const fieldData = yield call(prepareFieldFormData, values);

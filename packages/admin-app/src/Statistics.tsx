@@ -54,11 +54,12 @@ export const StatisticsComponent = ({
 };
 
 // @ts-expect-error TS7006
-const mapStateToProps = (state, { filter, subresourceId }) => ({
+const mapStateToProps = (state, { filter, subresourceId, pageId }) => ({
     isComputing: fromPublicationPreview.isComputing(state),
     totalPublishedFields: fromFields.getEditingFields(state, {
         filter,
         subresourceId,
+        pageId,
     }).length,
 });
 

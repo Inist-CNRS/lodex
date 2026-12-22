@@ -5,6 +5,7 @@ import {
     SCOPE_GRAPHIC,
     SCOPE_DOCUMENT,
     SCOPE_COLLECTION,
+    SCOPE_PAGE,
 } from '@lodex/common';
 
 describe('isValidClonableField', () => {
@@ -126,5 +127,24 @@ describe('isValidClonableField', () => {
         };
 
         expect(isValidClonableField(field, SCOPE_GRAPHIC)).toBe(true);
+    });
+
+    it.each([SCOPE_DATASET, SCOPE_GRAPHIC, SCOPE_PAGE])(
+        'a field of a page and one of the scope %s should clone each other',
+        (scope) => {
+            expect(isValidClonableField({ scope: SCOPE_PAGE }, scope)).toBe(
+                true,
+            );
+            expect(isValidClonableField({ scope }, SCOPE_PAGE)).toBe(true);
+        },
+    );
+
+    it('a field from a resource page should not be clonable on a page', () => {
+        expect(
+            isValidClonableField({ scope: SCOPE_DOCUMENT }, SCOPE_PAGE),
+        ).toBe(false);
+        expect(
+            isValidClonableField({ scope: SCOPE_PAGE }, SCOPE_DOCUMENT),
+        ).toBe(false);
     });
 });

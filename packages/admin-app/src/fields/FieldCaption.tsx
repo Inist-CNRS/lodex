@@ -10,10 +10,12 @@ const FieldCaption = ({
     fields,
     scope,
     subresourceId,
+    pageId,
 }: {
     fields: Field[];
     scope: string;
     subresourceId?: string;
+    pageId?: string;
 }) => {
     const { translate } = useTranslate();
 
@@ -45,6 +47,7 @@ const FieldCaption = ({
                     fields,
                     scope,
                     subresourceId,
+                    pageId,
                     // @ts-expect-error TS7006
                 ).map((f) => (
                     <MenuItem

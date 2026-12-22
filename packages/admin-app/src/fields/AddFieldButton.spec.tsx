@@ -3,12 +3,6 @@ import { Button } from '@mui/material';
 
 import { AddFieldButtonComponent as AddFieldButton } from './AddFieldButton';
 
-jest.mock('react-router', () => ({
-    useParams: () => ({
-        filter: 'bar',
-    }),
-}));
-
 describe('<AddFieldButton />', () => {
     it('should call onAddNewField with name prop as arg on click', () => {
         const onAddNewField = jest.fn();
@@ -16,6 +10,8 @@ describe('<AddFieldButton />', () => {
         const wrapper = shallow(
             <AddFieldButton
                 onAddNewField={onAddNewField}
+                filter="page"
+                pageId="p1"
                 // @ts-expect-error TS2322
                 name="foo"
                 // @ts-expect-error TS7006
@@ -27,7 +23,8 @@ describe('<AddFieldButton />', () => {
         wrapper.find(Button).simulate('click');
 
         expect(onAddNewField).toHaveBeenCalledWith({
-            scope: 'bar',
+            scope: 'page',
+            pageId: 'p1',
         });
     });
 });
