@@ -34,6 +34,7 @@ import { toast, extractTenantFromUrl } from '@lodex/common';
 import { loadField } from '@lodex/frontend-common/fields/reducer';
 import { loadPublication } from '../publication';
 import CancelButton from '@lodex/frontend-common/components/CancelButton';
+import { PAGES_KEY } from '../pages/usePages';
 import { loadSubresources } from '../subresource';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { exportFields as exportFieldsAction } from '@lodex/frontend-common/export-fields';
@@ -136,6 +137,7 @@ export const ClearDialogComponent = (props: ClearDialogComponentProps) => {
             // the model clear also resets the theme: back to loading, so an
             // open settings form starts over from the reset config
             queryClient.resetQueries({ queryKey: ['get-config-tenant'] });
+            queryClient.invalidateQueries({ queryKey: PAGES_KEY });
             if (hasPublishedDataset) {
                 props.clearPublished();
                 props.loadPublication();

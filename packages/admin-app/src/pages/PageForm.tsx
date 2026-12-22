@@ -1,0 +1,163 @@
+import { useEffect } from 'react';
+import { Alert, Box, Button, InputAdornment } from '@mui/material';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import { FormProvider, useForm } from 'react-hook-form';
+import { useHistory } from 'react-router-dom';
+import { getSlugError, slugify, type Page } from '@lodex/common';
+import { ButtonWithConfirm } from '@lodex/frontend-common/components/ButtonWithConfirm';
+import CancelButton from '@lodex/frontend-common/components/CancelButton';
+import { SaveButton } from '@lodex/frontend-common/components/SaveButton';
+import { SwitchField } from '@lodex/frontend-common/form-fields/SwitchField';
+import { TextField } from '@lodex/frontend-common/form-fields/TextField';
+import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { getPublishedSiteUrl } from '../Appbar/GoToPublicationButton';
+import type { PageData } from './usePages';
+
+const NEW_PAGE: PageData = { name: '', slug: '', visible: false };
+
+const toFormValues = ({ name, slug, visible }: PageData): PageData => ({
+    name,
+    slug,
+    visible,
+});
+
+export type PageFormProps = {
+    /** The page to edit, none to create one */
+    page?: Page;
+    pages: Page[];
+    isSaving: boolean;
+    isPublished: boolean;
+    onSubmit: (page: PageData) => void;
+    onDelete?: () => void;
+};
+
+export const PageForm = ({
+    page,
+    pages,
+    isSaving,
+    isPublished,
+    onSubmit,
+    onDelete,
+}: PageFormProps) => {
+    const { translate } = useTranslate();
+    const history = useHistory();
+    const formMethods = useForm<PageData>({
+        mode: 'onChange',
+        values: toFormValues(page ?? NEW_PAGE),
+    });
+    const { handleSubmit, watch, setValue, formState } = formMethods;
+    const { isDirty, isValid, dirtyFields } = formState;
+    const [name, slug] = watch(['name', 'slug']);
+
+    // a saved slug is a public link: a renaming must not change it
+    const isSlugAutomatic = !page && !dirtyFields.slug;
+    useEffect(() => {
+        if (isSlugAutomatic) {
+            setValue('slug', slugify(name), { shouldValidate: !!name });
+        }
+    }, [isSlugAutomatic, name, setValue]);
+
+    const validateSlug = (value: unknown) => {
+        const isUsed = pages.some(
+            (other) => other._id !== page?._id && other.slug === value,
+        );
+        const error =
+            getSlugError(value as string) ??
+            (isUsed ? 'page_slug_already_used' : undefined);
+        return error && translate(error);
+    };
+
+    return (
+        <FormProvider {...formMethods}>
+            <Box
+                component="form"
+                className="page-form"
+                onSubmit={handleSubmit((values) => onSubmit(values))}
+                sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+            >
+                <Box sx={{ display: 'flex', gap: 4 }}>
+                    <TextField
+                        id="page-name"
+                        name="name"
+                        label={translate('page_name')}
+                        validate={(value) =>
+                            (value as string).trim()
+                                ? undefined
+                                : translate('page_name_required')
+                        }
+                        autoFocus={!page}
+                        fullWidth
+                        required
+                    />
+                    <TextField
+                        id="page-slug"
+                        name="slug"
+                        label={translate('page_slug')}
+                        validate={validateSlug}
+                        InputProps={{
+                            startAdornment: (
+                                <InputAdornment position="start">
+                                    /
+                                </InputAdornment>
+                            ),
+                        }}
+                        fullWidth
+                    />
+                </Box>
+                {page?.visible && slug !== page.slug && (
+                    <Alert severity="warning">
+                        {translate('page_slug_change_warning')}
+                    </Alert>
+                )}
+                <Box
+                    sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 2,
+                    }}
+                >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <SwitchField
+                            name="visible"
+                            label={translate('page_visible')}
+                        />
+                        {page?.visible && isPublished && (
+                            <Button
+                                href={`${getPublishedSiteUrl()}/${page.slug}`}
+                                target="_blank"
+                                rel="noopener"
+                                startIcon={<OpenInNewIcon />}
+                            >
+                                {translate('page_open')}
+                            </Button>
+                        )}
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        {page && onDelete && (
+                            <ButtonWithConfirm
+                                buttonLabel={translate('delete')}
+                                buttonVariant="text"
+                                dialogTitle={translate('page_delete_confirm')}
+                                dialogContent={translate(
+                                    'page_delete_confirm_details',
+                                )}
+                                onConfirm={onDelete}
+                            />
+                        )}
+                        <CancelButton
+                            onClick={() => history.push('/display/pages')}
+                        >
+                            {translate('cancel')}
+                        </CancelButton>
+                        <SaveButton
+                            type="submit"
+                            isFormModified={isDirty}
+                            disabled={!isValid || isSaving}
+                        />
+                    </Box>
+                </Box>
+            </Box>
+        </FormProvider>
+    );
+};
