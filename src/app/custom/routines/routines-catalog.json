@@ -17,6 +17,15 @@
 		]
 	},
 	{
+		"id": "r-classif-by-v2",
+		"url": "/api/run/classif-by-v2/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#classif-by",
+		"recommendedWith": [
+			"StreamGraph",
+			"AreaGraph"
+		]
+	},
+	{
 		"id": "r-close-by",
 		"url": "/api/run/close-by/",
 		"doc": "https://lodex.inist.fr/docs/partie-2-2/les-routines-et-graphes/les-routines/",

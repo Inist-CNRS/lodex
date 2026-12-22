@@ -1165,6 +1165,8 @@
 "r-all-documents_description"	"Gives, for the whole corpus, the content of all documents in JSON."	"Donne, pour tout le corpus, le contenu de tous les documents en JSON."
 "r-classif-by_title"	"classif-by"	"classif-by"
 "r-classif-by_description"	"Is intended for a type of graph allowing to visualize the diachronic evolutions of the weight of themes contained in the documents of a corpus."	"Est destinée à un type de graphique permettant de visualiser les évolutions diachroniques du poids de thématiques contenues dans les documents d’un corpus."
+"r-classif-by-v2_title"	"classif-by-v2"	"classif-by-v2"
+"r-classif-by-v2_description"	"Displays the evolution of thematic weights over time. Supports decimal weights, filtering by weight, sorting and pagination."	"Permet de visualiser l’évolution du poids des thématiques dans le temps. Prend en charge les poids décimaux, le filtrage par poids, le tri et la pagination."
 "r-count-all_title"	"count-all"	"count-all"
 "r-count-all_description"	"Counts the number of documents in the corpus."	"Compte le nombre de documents du corpus."
 "r-count-all-v2_title"	"count-all-v2"	"count-all-v2"
