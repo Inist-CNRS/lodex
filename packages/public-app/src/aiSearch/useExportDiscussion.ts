@@ -40,8 +40,7 @@ export const useExportDiscussion = () => {
                     translate,
                     locale,
                 });
-                // file-saver frees the file only once the browser has it
-                await downloadFile(
+                downloadFile(
                     new Blob([text], { type: 'text/plain;charset=utf-8' }),
                     exportFileName(title, now),
                 );

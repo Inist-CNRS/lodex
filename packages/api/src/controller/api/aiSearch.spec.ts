@@ -742,6 +742,35 @@ describe('aiSearch controller', () => {
             expect(getLogger('test').error).toHaveBeenCalled();
         });
 
+        it('processQuestion logs the cause the workers answered', async () => {
+            const badRequest = Object.assign(new Error('Bad Request'), {
+                status: 400,
+                responseText: JSON.stringify({
+                    message: 'item #1 [delegate] <Error: …>',
+                    stack: 'Error: …',
+                    sourceError: {
+                        message: 'No query vector',
+                        stack: 'Error: No query vector',
+                    },
+                }),
+            });
+            jest.mocked(runAiSearchRoutine).mockRejectedValue(
+                Object.assign(
+                    new Error('item #1 [URLConnect] <Error: Bad Request>'),
+                    { sourceError: badRequest },
+                ),
+            );
+            const { discussionId, messageId } = await ask();
+
+            await process({ discussionId, messageId });
+
+            expect(getLogger('test').error).toHaveBeenCalledWith(
+                expect.stringContaining(
+                    '[URLConnect] <Error: Bad Request> (cause: No query vector)',
+                ),
+            );
+        });
+
         it('processQuestion never rejects, even when the database fails', async () => {
             jest.mocked(runAiSearchRoutine).mockRejectedValue(
                 new Error('RAG down'),

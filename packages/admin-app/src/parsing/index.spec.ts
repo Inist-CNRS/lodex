@@ -63,6 +63,19 @@ describe('parsing reducer', () => {
         });
     });
 
+    it('should keep the data screen when a reload fails on a dataset with data', () => {
+        const loaded = reducer(
+            defaultState,
+            loadParsingResultSuccess({ totalLoadedLines: 10 }),
+        );
+        const state = reducer(
+            reducer(loaded, loadParsingResult()),
+            loadParsingResultError('foo'),
+        );
+        expect(state.allowUpload).toBe(false);
+        expect(state.error).toBe('foo');
+    });
+
     it('should handle the LOAD_PARSING_RESULT_SUCCESS action', () => {
         const state = reducer(
             { ...defaultState, loading: true },
