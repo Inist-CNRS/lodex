@@ -52,7 +52,8 @@ export default handleActions(
             ...state,
             loading: false,
             initialized: true,
-            allowUpload: true,
+            // a failed reload says nothing about the data: keep the screen
+            allowUpload: !state.initialized || state.allowUpload,
             error: payload,
         }),
         LOAD_PARSING_RESULT_SUCCESS: (state, { payload }) => ({
