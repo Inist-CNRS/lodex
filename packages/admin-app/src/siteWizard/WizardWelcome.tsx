@@ -129,6 +129,11 @@ export const WizardWelcome = ({
                     )}
                 </Card>
                 <Card flex="2 1 300px">
+                    <Chip
+                        size="small"
+                        label={translate('advanced')}
+                        sx={{ fontWeight: 600 }}
+                    />
                     <Typography
                         variant="h2"
                         fontSize={24}
