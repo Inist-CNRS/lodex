@@ -423,14 +423,6 @@
 		]
 	},
 	{
-		"id": "r-labeled-ressources",
-		"url": "/api/run/labeled-ressources/",
-		"doc": "https://github.com/Inist-CNRS/lodex-extended/tree/sub-resources-routine/public/routines",
-		"recommendedWith": [
-			"All"
-		]
-	},
-	{
 		"id": "r-sparql-query",
 		"url": "/api/run/sparql-query/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#sparql-query",
