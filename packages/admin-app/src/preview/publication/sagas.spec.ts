@@ -22,17 +22,24 @@ import {
 
 describe('publication saga', () => {
     describe('handleRecomputePublication', () => {
-        it('should return if not published', () => {
-            const saga = handleRecomputePublication();
-            expect(saga.next().value).toEqual(
-                select(fromPublication.hasPublishedDataset),
-            );
-            expect(saga.next().value).toEqual(
-                select(fromConfigTenant.isEnableAutoPublication),
-            );
+        it.each([
+            [false, false],
+            [false, true],
+            [true, false],
+        ])(
+            'should not publish when published is %s and automatic publication is %s',
+            (isPublished, isEnableAutoPublication) => {
+                const saga = handleRecomputePublication();
+                expect(saga.next().value).toEqual(
+                    select(fromPublication.hasPublishedDataset),
+                );
+                expect(saga.next(isPublished).value).toEqual(
+                    select(fromConfigTenant.isEnableAutoPublication),
+                );
 
-            expect(saga.next(false).done).toBe(true);
-        });
+                expect(saga.next(isEnableAutoPublication).done).toBe(true);
+            },
+        );
 
         describe('if published', () => {
             it('should put publish with a resource title', () => {
