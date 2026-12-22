@@ -182,6 +182,7 @@ module.exports = {
         routines: [
             'all-documents',
             'classif-by',
+            'classif-by-v2',
             'close-by',
             'count-all',
             'count-all-v2',
