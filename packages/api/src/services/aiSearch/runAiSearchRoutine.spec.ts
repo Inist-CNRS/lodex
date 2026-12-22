@@ -289,7 +289,6 @@ describe('runAiSearchRoutine', () => {
         const services =
             2 * timeout('aiSearch.reformulate') +
             2 * timeout('aiSearch.embedding') +
-            2 * timeout('embedding') +
             2 * timeout('aiSearch.rerank') +
             timeout('aiSearch.rag');
 
