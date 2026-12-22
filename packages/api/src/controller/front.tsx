@@ -24,6 +24,7 @@ import { mongoDatabasePrefix } from '../services/mongoClient';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Router } from 'react-router-dom';
 import { renderAdmin, renderPublic, renderRootAdmin } from '../models/front';
+import { getSiteRoutes } from './api/menu';
 import { getPublication } from './api/publication';
 import {
     cookieSecret,
@@ -45,7 +46,7 @@ const publicJsHost = config.has('jsHosts.public')
     : jsHost;
 
 // @ts-expect-error: TS7006
-const getDefaultInitialState = (ctx, token, cookie, locale) => ({
+const getDefaultInitialState = async (ctx, token, cookie, locale) => ({
     enableAutoPublication: ctx.configTenant.enableAutoPublication,
     fields: {
         loading: false,
@@ -72,7 +73,7 @@ const getDefaultInitialState = (ctx, token, cookie, locale) => ({
         rightMenu: ctx.configTenant.rightMenu,
         advancedMenu: ctx.configTenant.advancedMenu,
         advancedMenuButton: ctx.configTenant.advancedMenuButton,
-        customRoutes: ctx.configTenant.customRoutes,
+        ...(await getSiteRoutes(ctx)),
         error: null,
     },
     displayConfig: {
@@ -90,7 +91,12 @@ const getInitialState = async (
     locale: any,
     ctx: any,
 ) => {
-    const initialState = getDefaultInitialState(ctx, token, cookie, locale);
+    const initialState = await getDefaultInitialState(
+        ctx,
+        token,
+        cookie,
+        locale,
+    );
 
     if (!cookie) {
         return initialState;
