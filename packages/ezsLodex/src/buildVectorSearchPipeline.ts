@@ -43,6 +43,13 @@ export const buildVectorSearchPipeline = ({
     minSimilarity,
     withSimilarity = false,
 }: BuildVectorSearchPipelineParams): object[] => {
+    // The embedding web service answers an empty text with no vector: say so,
+    // rather than Mongo's "indexed with N dimensions but queried with 0"
+    if (!Array.isArray(queryVector) || queryVector.length === 0) {
+        throw new Error(
+            'No query vector: the embedding web service returned no vector (empty text?)',
+        );
+    }
     const hasDocumentFilter = Object.keys(filterDocuments).length > 0;
     const clampedLimit = Math.min(MAX_VECTOR_SEARCH_LIMIT, limit);
     // No threshold applies without a document filter: this keeps the

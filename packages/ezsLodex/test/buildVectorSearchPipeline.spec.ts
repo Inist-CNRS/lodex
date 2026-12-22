@@ -23,6 +23,19 @@ describe('buildVectorSearchPipeline', () => {
         expect($vectorSearch).not.toHaveProperty('numCandidates');
     });
 
+    it.each([[], undefined])(
+        'refuses an empty query vector (%j)',
+        (queryVector) => {
+            expect(() =>
+                buildVectorSearchPipeline({
+                    ...base,
+                    queryVector: queryVector as any,
+                    limit: 10,
+                }),
+            ).toThrow('No query vector');
+        },
+    );
+
     it('clamps the limit to 10000', () => {
         const [{ $vectorSearch }] = buildVectorSearchPipeline({
             ...base,
