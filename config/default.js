@@ -308,7 +308,7 @@ module.exports = {
     forwardAuth: {
         // false : Si active la création publique d'instance est accessible sans authentification
         enabled: false,
-        url: 'https://api.istex.fr/authFede/',
+        url: 'https://api.istex.fr/authFede',
         // seuls les cookies dont le nom commence ainsi sont acceptés et transmis à authFede
         cookiePrefix: '_shibsession_',
         // taille maximale du paramètre cookie reçu dans l'URL du callback :
