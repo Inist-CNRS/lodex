@@ -1,5 +1,12 @@
 import { useEffect } from 'react';
-import { Alert, Box, Button, InputAdornment } from '@mui/material';
+import {
+    Alert,
+    Box,
+    Button,
+    IconButton,
+    InputAdornment,
+    Typography,
+} from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -75,14 +82,24 @@ export const PageForm = ({
                 sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
             >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <Button
+                    <IconButton
                         component={Link}
                         to="/display/pages"
-                        startIcon={<ArrowBackIcon />}
-                        sx={{ marginRight: 'auto' }}
+                        aria-label={translate('pages')}
+                        color="primary"
+                        edge="start"
                     >
-                        {translate('pages')}
-                    </Button>
+                        <ArrowBackIcon />
+                    </IconButton>
+                    <Typography
+                        variant="h1"
+                        fontSize={20}
+                        fontWeight={700}
+                        noWrap
+                        sx={{ flex: 1 }}
+                    >
+                        {page?.name ?? translate('new_page')}
+                    </Typography>
                     {page?.visible && isPublished && (
                         <Button
                             href={`${getPublishedSiteUrl()}/${page.slug}`}
@@ -110,7 +127,19 @@ export const PageForm = ({
                         disabled={!isValid || isSaving}
                     />
                 </Box>
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
+                <Box
+                    sx={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 2,
+                        padding: 2,
+                        borderRadius: 1,
+                        backgroundColor: 'var(--neutral-dark-very-light)',
+                        '& .MuiInputBase-root': {
+                            backgroundColor: 'background.paper',
+                        },
+                    }}
+                >
                     <TextField
                         id="page-name"
                         name="name"
