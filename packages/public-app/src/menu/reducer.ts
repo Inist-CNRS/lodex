@@ -17,14 +17,22 @@ export default handleActions(
     {
         [LOAD_MENU_SUCCESS]: (
             state,
-            // @ts-expect-error TS7031
-            { payload: { leftMenu, rightMenu, advancedMenu, customRoutes } },
+            {
+                payload: {
+                    leftMenu,
+                    rightMenu,
+                    advancedMenu,
+                    customRoutes,
+                    pages,
+                },
+            }: any,
         ) => ({
             ...state,
             leftMenu,
             rightMenu,
             advancedMenu,
             customRoutes,
+            pages,
             error: null,
         }),
         [LOAD_MENU_ERROR]: (state, { payload: { error } }) => ({
@@ -47,6 +55,8 @@ const getAdvancedMenu = (state) => state.advancedMenu;
 // @ts-expect-error TS7006
 const getCustomRoutes = (state) => state.customRoutes;
 // @ts-expect-error TS7006
+const getPages = (state) => state.pages;
+// @ts-expect-error TS7006
 const getAdvancedMenuButton = (state) => state.advancedMenuButton;
 
 export const fromMenu = {
@@ -55,5 +65,6 @@ export const fromMenu = {
     getRightMenu,
     getAdvancedMenu,
     getCustomRoutes,
+    getPages,
     getAdvancedMenuButton,
 };

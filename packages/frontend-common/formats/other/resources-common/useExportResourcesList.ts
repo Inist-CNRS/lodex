@@ -1,12 +1,7 @@
 import { useStore } from 'react-redux';
 import { useLocation } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
-import {
-    MAX_EXPORTED_RESOURCES,
-    SCOPE_DATASET,
-    SCOPE_GRAPHIC,
-    toast,
-} from '@lodex/common';
+import { MAX_EXPORTED_RESOURCES, isSiteScope, toast } from '@lodex/common';
 
 import fetch from '../../../fetch/fetch';
 import downloadFile from '../../../utils/downloadFile';
@@ -163,8 +158,7 @@ export const useExportResourcesList = ({
     const { translate } = useTranslate();
     const store = useStore<State>();
     const location = useLocation();
-    const isDatasetField =
-        field.scope === SCOPE_DATASET || field.scope === SCOPE_GRAPHIC;
+    const isDatasetField = isSiteScope(field.scope);
 
     const mutation = useMutation({
         mutationFn: async (exportID: string) => {

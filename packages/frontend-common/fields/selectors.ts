@@ -117,6 +117,14 @@ const getDatasetFields = createSelector(getFields, (fields) =>
     fields.filter((f) => f.scope === SCOPE_DATASET),
 );
 
+const getPageFields = createSelector(
+    getFields,
+    // @ts-expect-error TS7006
+    (_, pageId) => pageId,
+    (fields, pageId) =>
+        fields.filter((f) => f.scope === SCOPE_PAGE && f.pageId === pageId),
+);
+
 const getGraphicFields = createSelector(getFields, (fields) =>
     fields.filter((f) => f.scope === SCOPE_GRAPHIC && !f.completes),
 );
@@ -539,6 +547,7 @@ export default {
     getDocumentFields,
     getLinkedFields,
     getDatasetFields,
+    getPageFields,
     getDatasetTitleFieldName,
     getDatasetDescriptionFieldName,
     getResourceTitleFieldName,

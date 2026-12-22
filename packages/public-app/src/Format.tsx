@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
 import { connect, useSelector } from 'react-redux';
 
+import { SCOPE_PAGE } from '@lodex/common';
 import { fromUser, fromFields } from '@lodex/frontend-common/sharedSelectors';
 import { getViewComponent } from '@lodex/frontend-common/formats/getFormat';
 import getColorSetFromField from '@lodex/frontend-common/utils/getColorSetFromField';
@@ -91,6 +92,9 @@ const mapStateToProps = (state, { field }) => ({
         ...fromFields.getCollectionFields(state),
         ...fromFields.getDatasetFields(state),
         ...fromFields.getGraphicFields(state),
+        ...fromFields
+            .getFields(state)
+            .filter(({ scope }) => scope === SCOPE_PAGE),
     ],
     token: fromUser.getToken(state),
     colorSet: getColorSetFromField(field),

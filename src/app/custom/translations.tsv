@@ -1784,6 +1784,7 @@
 "annotation_summary_value"	"Annotation summary"	"Résumé de l'annotation"
 "annotation_see_resource"	"See the resource"	"Voir la ressource"
 "annotation_see_graph"	"See the graph"	"Voir le graphique"
+"annotation_see_page"	"See the page"	"Voir la page"
 "annotation_see_home"	"See home page"	"Voir l'accueil"
 "annotation_update_resource"	"Update data"	"Modifier les données"
 "field_annotation_format_list_display"	"Display"	"Affichage"

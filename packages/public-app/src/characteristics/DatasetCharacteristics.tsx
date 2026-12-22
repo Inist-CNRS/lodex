@@ -23,8 +23,12 @@ const styles: Record<string, CSSProperties> = {
     },
 };
 
-const DatasetCharacteristicsView = () => {
-    const fields = useSelector(fromFields.getDatasetFields);
+const DatasetCharacteristicsView = ({ pageId }: { pageId?: string }) => {
+    const fields = useSelector((state: State) =>
+        pageId
+            ? fromFields.getPageFields(state, pageId)
+            : fromFields.getDatasetFields(state),
+    );
     const characteristics =
         useSelector((state: State) =>
             fromCharacteristic.getRootCharacteristics(state, fields),

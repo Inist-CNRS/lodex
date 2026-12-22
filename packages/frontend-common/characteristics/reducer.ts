@@ -1,6 +1,6 @@
 import { createAction, handleActions } from 'redux-actions';
 import { createSelector } from 'reselect';
-import { SCOPE_DATASET } from '@lodex/common';
+import { SCOPE_DATASET, SCOPE_PAGE } from '@lodex/common';
 
 export const SET_CHARACTERISTIC_VALUE = 'SET_CHARACTERISTIC_VALUE';
 
@@ -133,7 +133,8 @@ const getRootCharacteristics = createSelector(
             .filter(
                 (field) =>
                     !field.completes &&
-                    field.scope === SCOPE_DATASET &&
+                    (field.scope === SCOPE_DATASET ||
+                        field.scope === SCOPE_PAGE) &&
                     !!field.display,
             ),
 );

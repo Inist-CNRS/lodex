@@ -103,4 +103,23 @@ describe('ResourceUriCell', () => {
             screen.queryByTitle('annotation_resource_link'),
         ).not.toBeInTheDocument();
     });
+
+    it('should link to the field on its page', () => {
+        const screen = render(
+            <TestI18N>
+                <ResourceUriCell
+                    row={{
+                        resourceUri: '/animaux-marins',
+                        resource: null,
+                        field: { name: 'abcd', scope: 'page' },
+                    }}
+                />
+            </TestI18N>,
+        );
+
+        expect(screen.getByRole('link')).toHaveAttribute(
+            'href',
+            '/instance/default/animaux-marins#field-abcd',
+        );
+    });
 });

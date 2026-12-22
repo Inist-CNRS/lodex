@@ -13,6 +13,7 @@ import Version from './Version';
 import { default as Breadcrumb } from './breadcrumb/Breadcrumb';
 import { loadDisplayConfig } from './displayConfig/reducer';
 import { AiSearchPage } from './aiSearch/AiSearchPage';
+import { getPageRoute } from './annotation/useResourceUri';
 import GraphPage from './graph/GraphPage';
 import { default as NavBar } from './menu/NavBar';
 import { loadMenu } from './menu/reducer';
@@ -23,6 +24,7 @@ const notLogin = new RegExp('^(?!.*(/login)).*$');
 
 interface RoutesProps {
     customRoutes?: string[];
+    pages?: { _id: string; slug: string }[];
     loadMenu(...args: unknown[]): unknown;
     loadDisplayConfig(...args: unknown[]): unknown;
     initializeLanguage(...args: unknown[]): unknown;
@@ -37,7 +39,7 @@ const Routes = (props: RoutesProps) => {
         props.initializeLanguage();
     }, []);
 
-    const { customRoutes, tenant } = props;
+    const { customRoutes, pages, tenant } = props;
     if (!customRoutes) {
         return null;
     }
@@ -87,6 +89,18 @@ const Routes = (props: RoutesProps) => {
 
                     <Route path="/login" component={Login} />
 
+                    {pages?.map(({ _id, slug }) => (
+                        <Route
+                            key={_id}
+                            exact
+                            path={getPageRoute(slug)}
+                            render={() => (
+                                // @ts-expect-error TS2322
+                                <Home tenant={tenant} pageId={_id} />
+                            )}
+                        />
+                    ))}
+
                     {customRoutes.map((link) => (
                         <Route
                             key={link}
@@ -127,6 +141,7 @@ const Routes = (props: RoutesProps) => {
 // @ts-expect-error TS7006
 const mapStateToProps = (state) => ({
     customRoutes: fromMenu.getCustomRoutes(state),
+    pages: fromMenu.getPages(state),
 });
 
 const mapDispatchToProps = {

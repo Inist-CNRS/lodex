@@ -288,4 +288,33 @@ describe('AnnotationForm', () => {
             },
         );
     });
+
+    it('should link to the page of the annotated field', () => {
+        const screen = render(
+            <QueryClientProvider client={queryClient}>
+                <TestI18N>
+                    <MemoryRouter>
+                        <AnnotationForm
+                            annotation={{
+                                kind: 'comment',
+                                resourceUri: '/animaux-marins',
+                                resource: null,
+                                field: { name: 'abcd', scope: 'page' },
+                            }}
+                        />
+                    </MemoryRouter>
+                </TestI18N>
+            </QueryClientProvider>,
+        );
+
+        expect(
+            screen.getByRole('link', { name: 'annotation_see_page' }),
+        ).toHaveAttribute(
+            'href',
+            '/instance/default/animaux-marins#field-abcd',
+        );
+        expect(
+            screen.queryByText('annotation_resource_not_found'),
+        ).not.toBeInTheDocument();
+    });
 });

@@ -54,6 +54,19 @@ describe('format sagas', () => {
     });
 
     describe('loadFormatDataForName', () => {
+        it.each([
+            ['page', false],
+            ['graphic', false],
+            ['document', true],
+        ])(
+            'should stop (or not) for a field of the scope %s: %s',
+            (scope, done) => {
+                const it = loadFormatDataForName('name', {});
+                it.next();
+                expect(it.next({ scope }).done).toBe(done);
+            },
+        );
+
         it('should call loadFormatData with request for given field name', () => {
             const it = loadFormatDataForName('name', { filter: 'data' });
             expect(it.next()).toEqual({

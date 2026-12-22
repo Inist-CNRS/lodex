@@ -101,6 +101,15 @@ export function ResourceUriCell({ row }: ResourceUriCellProps) {
         );
     }
 
+    if (resourceType === 'page') {
+        return (
+            <ResourceUriCellInternal
+                label={row.resourceUri ?? ''}
+                linkUrl={`/instance/${tenant}${row.resourceUri ?? ''}${redirectFieldHash}`}
+            />
+        );
+    }
+
     return (
         <ResourceUriCellInternal
             label={row.resourceUri!}

@@ -38,7 +38,7 @@ export function AnnotationHeader({ annotation }: AnnotationHeaderProps) {
             return annotation.field.label;
         }
 
-        if (resourceType === 'home') {
+        if (resourceType === 'home' || resourceType === 'page') {
             return '';
         }
 
