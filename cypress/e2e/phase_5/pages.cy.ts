@@ -51,6 +51,13 @@ describe('Pages', () => {
 
         pages.visitSite('animaux-marins');
         cy.get('#content').contains('FIELD').should('not.exist');
+        // a short page keeps the version at the bottom of the window
+        cy.get('#version').should(([version]) => {
+            expect(version.getBoundingClientRect().bottom).to.be.closeTo(
+                version.ownerDocument.documentElement.clientHeight,
+                1,
+            );
+        });
         cy.get('.graph-summary')
             .contains('a', /newField/)
             .click();
