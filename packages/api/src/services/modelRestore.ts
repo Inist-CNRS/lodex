@@ -9,7 +9,7 @@ import { dropJobs } from '../workers/tools';
 import { restoreEnrichments } from './enrichment/enrichment';
 import { mongoConnectionString } from './mongoClient';
 import { restorePrecomputed } from './precomputed/precomputed';
-import { restoreModel } from './restoreModel';
+import { MODEL_COLLECTIONS, restoreModel } from './restoreModel';
 
 // Restoration of a model archive (or of a legacy fields JSON), shared by the
 // model import of the admin and the model job of the site wizard
@@ -256,12 +256,11 @@ export const restoreFields = (fileStream: any, ctx: any) => {
         dropJobs(ctx.tenant, ENRICHER);
         dropJobs(ctx.tenant, PRECOMPUTER);
 
-        return restoreModel(mongoConnectionString(ctx.tenant), fileStream, [
-            'field',
-            'subresource',
-            'enrichment',
-            'precomputed',
-        ]);
+        return restoreModel(
+            mongoConnectionString(ctx.tenant),
+            fileStream,
+            MODEL_COLLECTIONS,
+        );
     };
 
     return ctx.field
@@ -271,6 +270,7 @@ export const restoreFields = (fileStream: any, ctx: any) => {
             await Promise.all([
                 ctx.field.castIds(),
                 ctx.subresource.castIds(),
+                ctx.page.castIds(),
                 restoreEnrichments(ctx),
                 restorePrecomputed(ctx),
             ]);

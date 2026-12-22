@@ -5,6 +5,15 @@ import * as tar from 'tar-stream';
 
 export const CONFIG_TENANT_ENTRY = 'config/configTenant.json';
 
+// What a model archive holds. Restoring one empties them all first.
+export const MODEL_COLLECTIONS = [
+    'field',
+    'subresource',
+    'enrichment',
+    'precomputed',
+    'page',
+];
+
 async function extractModelFromArchive(
     fileStream: any,
     authorizedCollections: any,

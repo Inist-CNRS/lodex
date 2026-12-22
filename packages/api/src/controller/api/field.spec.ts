@@ -574,6 +574,23 @@ describe('field routes', () => {
             });
         });
 
+        it('should drop the pages with the model', async () => {
+            const ctx: any = {
+                ...makeCtx(),
+                db: {
+                    listCollections: () => ({
+                        toArray: async () => [{ name: 'page' }],
+                    }),
+                },
+                page: { drop: jest.fn() },
+            };
+
+            await dropFieldCollection(ctx);
+
+            expect(ctx.status).toBe(200);
+            expect(ctx.page.drop).toHaveBeenCalledTimes(1);
+        });
+
         it('should not clear the model when the theme reset fails', async () => {
             const ctx: any = makeCtx();
             ctx.configTenantCollection = {
@@ -1560,6 +1577,50 @@ describe('field routes', () => {
                     position: 2,
                 },
             ]);
+        });
+
+        describe('of a page', () => {
+            const reorder = async (fields: object[]) => {
+                await db.collection('field').insertMany(fields);
+                const ctx: any = {
+                    request: {
+                        body: { fields: fields.map(({ name }: any) => name) },
+                    },
+                    field: fieldModel,
+                };
+                await reorderField(ctx);
+                return ctx;
+            };
+            const first = { name: 'p1a', scope: 'page', pageId: 'p1' };
+
+            it('should reorder the fields of one page', async () => {
+                const ctx = await reorder([
+                    first,
+                    { name: 'p1b', scope: 'page', pageId: 'p1' },
+                ]);
+                expect(ctx.status).toBe(200);
+                expect(ctx.body).toMatchObject([
+                    { name: 'p1a', position: 1 },
+                    { name: 'p1b', position: 2 },
+                ]);
+            });
+
+            it.each([
+                { name: 'other', scope: 'page', pageId: 'p2' },
+                { name: 'other', scope: 'dataset' },
+                { name: 'other', scope: 'document' },
+            ])('should refuse to mix them with %j', async (other) => {
+                const ctx = await reorder([first, other]);
+                expect(ctx.status).toBe(400);
+            });
+
+            it('should refuse them after a field of the home', async () => {
+                const ctx = await reorder([
+                    { name: 'other', scope: 'dataset' },
+                    first,
+                ]);
+                expect(ctx.status).toBe(400);
+            });
         });
 
         it('should update field position based on index in array when all scope are collection or document and first one is uri', async () => {
