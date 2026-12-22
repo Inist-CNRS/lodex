@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { connect } from 'react-redux';
 import { Route } from 'react-router-dom';
 
+import type { Page } from '@lodex/common';
 import Container from '@mui/material/Container';
 import { ToastContainer } from 'react-toastify';
 import { initializeLanguage } from '@lodex/frontend-common/i18n';
@@ -24,7 +25,7 @@ const notLogin = new RegExp('^(?!.*(/login)).*$');
 
 interface RoutesProps {
     customRoutes?: string[];
-    pages?: { _id: string; name: string; slug: string }[];
+    pages?: Page[];
     loadMenu(...args: unknown[]): unknown;
     loadDisplayConfig(...args: unknown[]): unknown;
     initializeLanguage(...args: unknown[]): unknown;
@@ -89,17 +90,21 @@ const Routes = (props: RoutesProps) => {
 
                     <Route path="/login" component={Login} />
 
-                    {pages?.map(({ _id, name, slug }) => (
+                    {pages?.map((page) => (
                         <Route
-                            key={_id}
+                            key={page._id}
                             exact
-                            path={getPageRoute(slug)}
-                            render={() => (
+                            path={
+                                page.layout === 'summary'
+                                    ? `${getPageRoute(page.slug)}/:fieldName?`
+                                    : getPageRoute(page.slug)
+                            }
+                            render={({ match }) => (
                                 <Home
                                     // @ts-expect-error TS2322
                                     tenant={tenant}
-                                    pageId={_id}
-                                    pageName={name}
+                                    page={page}
+                                    fieldName={match.params.fieldName}
                                 />
                             )}
                         />

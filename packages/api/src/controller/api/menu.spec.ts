@@ -18,11 +18,17 @@ describe('menu', () => {
                 name: 'Animaux',
                 slug: 'animaux-marins',
                 visible: true,
+                layout: 'summary',
             },
         ]);
         await menu(ctx);
         expect(ctx.body.pages).toEqual([
-            { _id: 'p1', name: 'Animaux', slug: 'animaux-marins' },
+            {
+                _id: 'p1',
+                name: 'Animaux',
+                slug: 'animaux-marins',
+                layout: 'summary',
+            },
         ]);
         expect(ctx.body.customRoutes).toEqual(['/about.html']);
     });

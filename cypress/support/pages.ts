@@ -32,6 +32,12 @@ export const toggleVisible = () => {
     savePage();
 };
 
+export const chooseLayout = (layout: 'Classic' | 'Summary') => {
+    cy.findByLabelText('Layout').click();
+    cy.findByRole('option', { name: new RegExp(`^${layout}`) }).click();
+    savePage();
+};
+
 export const visitSite = (path = '') => {
     cy.visit(`/instance/${DEFAULT_TENANT}/${path}`);
     cy.get('nav').contains('Home').should('be.visible');

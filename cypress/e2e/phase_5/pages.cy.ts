@@ -40,4 +40,29 @@ describe('Pages', () => {
         pages.visitSite('animaux-marins');
         cy.get('#content').contains('FIELD').should('not.exist');
     });
+
+    it('should show a page as a summary, then the field that is clicked', () => {
+        pages.goToPages();
+        pages.createPage('Animaux marins');
+        fields.createNewField();
+        pages.chooseLayout('Summary');
+        pages.toggleVisible();
+        datasetImportPage.publish();
+
+        pages.visitSite('animaux-marins');
+        cy.get('#content').contains('FIELD').should('not.exist');
+        cy.get('.graph-summary')
+            .contains('a', /newField/)
+            .click();
+        cy.location('pathname').should('match', /\/animaux-marins\/[^/]+$/);
+        cy.get('#content').contains('.property', 'FIELD').should('be.visible');
+
+        // the link of a field can be shared
+        cy.reload();
+        cy.get('#content').contains('.property', 'FIELD').should('be.visible');
+        cy.findByRole('link', { name: 'Back to the summary' }).click();
+        cy.get('.graph-summary')
+            .contains('a', /newField/)
+            .should('be.visible');
+    });
 });

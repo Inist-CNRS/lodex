@@ -55,6 +55,7 @@ describe('page routes', () => {
             name: 'Animaux marins',
             slug: 'animaux-marins',
             visible: false,
+            layout: 'classic',
         });
         const listCtx = createCtx();
         await getPages(listCtx);
@@ -96,7 +97,16 @@ describe('page routes', () => {
             name: 'B',
             slug: 'a',
             visible: true,
+            layout: 'classic',
         });
+    });
+
+    it.each([
+        ['summary', 'summary'],
+        ['other', 'classic'],
+    ])('should save the layout %s as %s', async (layout, expected) => {
+        const { body } = await post({ name: 'A', slug: 'a', layout });
+        expect(body.layout).toBe(expected);
     });
 
     it('should move the annotations of a page to its new slug', async () => {

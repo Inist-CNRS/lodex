@@ -45,6 +45,7 @@ describe('PageForm', () => {
             name: 'Chiffres clés',
             slug: 'chiffres-cles',
             visible: false,
+            layout: 'classic',
         });
     });
 
@@ -83,7 +84,20 @@ describe('PageForm', () => {
             name: 'Animaux marins',
             slug: 'animaux-marins',
             visible: false,
+            layout: 'classic',
         });
+    });
+
+    it('should save the layout of the page', async () => {
+        const { user, save, screen, onSubmit } = setup({ page: marine });
+        await user.click(screen.getByLabelText('page_layout'));
+        await user.click(
+            screen.getByRole('option', { name: 'page_layout_summary' }),
+        );
+        await user.click(save());
+        expect(onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({ layout: 'summary' }),
+        );
     });
 
     it.each([

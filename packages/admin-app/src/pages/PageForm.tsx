@@ -5,6 +5,7 @@ import {
     Button,
     IconButton,
     InputAdornment,
+    MenuItem,
     Typography,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -20,12 +21,23 @@ import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { getPublishedSiteUrl } from '../Appbar/GoToPublicationButton';
 import type { PageData } from './usePages';
 
-const NEW_PAGE: PageData = { name: '', slug: '', visible: false };
+const NEW_PAGE: PageData = {
+    name: '',
+    slug: '',
+    visible: false,
+    layout: 'classic',
+};
 
-const toFormValues = ({ name, slug, visible }: PageData): PageData => ({
+const toFormValues = ({
     name,
     slug,
     visible,
+    layout = 'classic',
+}: PageData): PageData => ({
+    name,
+    slug,
+    visible,
+    layout,
 });
 
 export type PageFormProps = {
@@ -169,6 +181,20 @@ export const PageForm = ({
                         }}
                         fullWidth
                     />
+                    <TextField
+                        id="page-layout"
+                        name="layout"
+                        label={translate('page_layout')}
+                        size="small"
+                        select
+                        fullWidth
+                    >
+                        {(['classic', 'summary'] as const).map((layout) => (
+                            <MenuItem key={layout} value={layout}>
+                                {translate(`page_layout_${layout}`)}
+                            </MenuItem>
+                        ))}
+                    </TextField>
                     <SwitchField
                         name="visible"
                         label={translate('page_visible')}

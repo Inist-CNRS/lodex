@@ -1,10 +1,15 @@
 import deburr from 'lodash/deburr';
 
+/** classic: the values of the fields, summary: one tile per field */
+export type PageLayout = 'classic' | 'summary';
+
 export type Page = {
     _id: string;
     name: string;
     slug: string;
     visible: boolean;
+    /** none on the pages created before this choice: classic */
+    layout?: PageLayout;
 };
 
 const SLUG_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/;

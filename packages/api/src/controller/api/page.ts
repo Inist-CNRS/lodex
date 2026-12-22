@@ -11,11 +11,8 @@ const fail = (ctx: any, status: number, error: string) => {
 };
 
 // Reads the page of the request, checks it, then saves it
-const savePage = async (
-    ctx: any,
-    save: (data: { name: string; slug: string; visible: boolean }) => any,
-) => {
-    const { name, slug, visible } = ctx.request.body ?? {};
+const savePage = async (ctx: any, save: (data: Omit<Page, '_id'>) => any) => {
+    const { name, slug, visible, layout } = ctx.request.body ?? {};
     if (typeof name !== 'string' || !name.trim()) {
         return fail(ctx, 400, 'page_name_required');
     }
@@ -30,6 +27,7 @@ const savePage = async (
             name: name.trim(),
             slug,
             visible: visible === true,
+            layout: layout === 'summary' ? 'summary' : 'classic',
         });
         if (!page) {
             return fail(ctx, 404, 'page_not_found');
