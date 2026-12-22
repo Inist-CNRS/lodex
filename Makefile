@@ -52,8 +52,8 @@ start-dist: run ## alias of make run-dist
 ## Deploy =================================================================
 
 publish: build-prod  ## publish version to docker hub
-	docker build -t cnrsinist/lodex:16.30.0 --build-arg http_proxy --build-arg https_proxy .
-	docker push cnrsinist/lodex:16.30.0
+	docker build -t cnrsinist/lodex:17.0.0-rc.4 --build-arg http_proxy --build-arg https_proxy .
+	docker push cnrsinist/lodex:17.0.0-rc.4
 
 ## Local Production Mode =================================================================
 
