@@ -2,6 +2,7 @@ import {
     postDuplicateField,
     clearModelRequest,
     getUpdateFieldRequest,
+    getPatchFieldVisibilityRequest,
     getPatchSearchableFieldsRequest,
     getPatchOverviewRequest,
     getPatchSortFieldRequest,
@@ -50,6 +51,16 @@ const patchField = async (field) => {
         }
         return response;
     });
+};
+
+const patchFieldVisibility = async (fieldIds: string[], display: boolean) => {
+    const { token } = getUserSessionStorageInfo();
+    const request = getPatchFieldVisibilityRequest(
+        { token },
+        { fieldIds, display },
+    );
+    const { response, error } = await fetch(request);
+    return !error && response?.ok === true;
 };
 
 // @ts-expect-error TS7006
@@ -112,6 +123,7 @@ export default {
     duplicateField,
     clearModel,
     patchField,
+    patchFieldVisibility,
     patchOverview,
     patchSortField,
     patchSortOrder,
