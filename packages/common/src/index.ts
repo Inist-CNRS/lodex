@@ -21,6 +21,7 @@ export * from './getLocale';
 export * from './languages';
 export * from './loaderForExtension';
 export * from './overview';
+export * from './page';
 export * from './prefixes';
 export * from './progressStatus';
 export * from './propositionStatus';
