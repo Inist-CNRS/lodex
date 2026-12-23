@@ -67,15 +67,37 @@ const FormatFieldSetPreview = ({
     };
 
     return (
-        <Accordion defaultExpanded={defaultExpanded}>
+        // no frame: a title that opens, like the other groups of settings
+        <Accordion
+            defaultExpanded={defaultExpanded}
+            disableGutters
+            elevation={0}
+            sx={{
+                backgroundColor: 'transparent',
+                '&::before': { display: 'none' },
+            }}
+        >
             <AccordionSummary
                 expandIcon={<ExpandMoreIcon />}
                 aria-controls="format-field-set-preview"
                 id="format-field-set-preview"
+                sx={{
+                    p: 0,
+                    minHeight: 0,
+                    '& .MuiAccordionSummary-content': { m: 0 },
+                }}
             >
-                <Typography>{translate('format_preview')}</Typography>
+                <Typography
+                    sx={{
+                        fontSize: 16,
+                        fontWeight: 600,
+                        color: 'text.primary',
+                    }}
+                >
+                    {translate('format_preview')}
+                </Typography>
             </AccordionSummary>
-            <AccordionDetails>
+            <AccordionDetails sx={{ px: 0, pt: 1.5 }}>
                 {showDatasetsSelector ? (
                     <Select
                         style={{
