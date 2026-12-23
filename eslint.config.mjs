@@ -192,4 +192,21 @@ export default defineConfig([
             ],
         },
     },
+    {
+        // the api loads these packages for SSR without bundling their dependencies
+        files: [
+            'packages/public-app/src/**/*.{ts,tsx}',
+            'packages/frontend-common/**/*.{ts,tsx}',
+        ],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    name: '@mui/icons-material',
+                    message:
+                        "Import each icon from its own path (import SearchIcon from '@mui/icons-material/Search'): the index loads every icon, seconds at API startup.",
+                },
+            ],
+        },
+    },
 ]);

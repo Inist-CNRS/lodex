@@ -1,4 +1,4 @@
-import { FilterAlt } from '@mui/icons-material';
+import FilterAlt from '@mui/icons-material/FilterAlt';
 import ArticleIcon from '@mui/icons-material/Article';
 import DocumentScannerIcon from '@mui/icons-material/DocumentScanner';
 import EqualizerIcon from '@mui/icons-material/Equalizer';

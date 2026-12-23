@@ -45,6 +45,8 @@ const requireAtRuntime = (file) => ({
 // like tsx does, since some packages only exist in a nested node_modules (e.g. frontend-common).
 // @lodex/* packages are TypeScript sources: they are bundled. Ezs plugins (@ezs/lodex,
 // @ezs/transformers...) stay external, so ezs loading them by name gets the same instance.
+// @mui/* is bundled too: requiring its ~1,900 files one by one slowed the startup by a second.
+// No external dependency loaded by the api requires @mui, so there is a single copy of it.
 const requireFromImporter = {
     name: 'require-from-importer',
     setup(builder) {
@@ -69,7 +71,8 @@ const requireFromImporter = {
             if (
                 args.pluginData === SKIP ||
                 args.kind === 'entry-point' ||
-                args.path.startsWith('@lodex/')
+                args.path.startsWith('@lodex/') ||
+                args.path.startsWith('@mui/')
             ) {
                 return undefined;
             }

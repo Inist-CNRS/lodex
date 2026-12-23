@@ -1,11 +1,9 @@
 import React from 'react';
 import { FORMATS } from './getFormat';
 import { Box, Button, Typography } from '@mui/material';
-import {
-    Delete as DeleteIcon,
-    Edit as EditIcon,
-    ListAlt as ListAltIcon,
-} from '@mui/icons-material';
+import DeleteIcon from '@mui/icons-material/Delete';
+import EditIcon from '@mui/icons-material/Edit';
+import ListAltIcon from '@mui/icons-material/ListAlt';
 import FormatCatalogDialog from './FormatCatalog';
 import FormatEditionDialog from './FormatEditionDialog';
 import { useTranslate } from '../i18n/I18NContext';

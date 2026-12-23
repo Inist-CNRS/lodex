@@ -93,8 +93,11 @@ startCpuLagProfiler({
     enabled: config.get('cpuLagProfiler.enabled'),
     dumpDir: tmpdir(),
 });
-process.on('SIGTERM', () => {
+// A SIGTERM listener cancels the default exit: once removed (once), the signal
+// sent again stops the process as usual (tsx watch, docker stop wait for it)
+process.once('SIGTERM', () => {
     stopCpuLagProfiler();
+    process.kill(process.pid, 'SIGTERM');
 });
 
 // KoaQs use qs to parse query string. There is an default limit of 20 items in an array. Above this limit, qs will transform the array into an key/value object.
