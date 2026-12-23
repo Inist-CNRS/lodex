@@ -41,7 +41,8 @@ export const AutoComplete = ({
     InputProps,
     label,
     variant,
-    allowNewItem = false,
+    // kept out of the props given to MUI; no use here anymore
+    allowNewItem: _allowNewItem,
     options,
     hint,
     renderOption,
