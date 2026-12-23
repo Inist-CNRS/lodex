@@ -168,7 +168,7 @@ export const ActionDock = ({
                     bottom: 0,
                     zIndex: 3,
                     // as wide as the main column, whose padding it cancels
-                    mx: { xs: -1.5, md: -2.5 },
+                    mx: { xs: -1.5, md: -3 },
                     // white over the grey page, raised further when open
                     backgroundColor: 'common.white',
                     borderTop: 1,
