@@ -2203,7 +2203,6 @@ https://api.openalex.org/works?filter=authorships.institutions.id:I1295345811,pu
 "field_scheme_label"	"Scheme (URI of the property)"	"Schéma (URI de la propriété)"
 "suggestions"	"Suggestions"	"Suggestions"
 "precomputations_load_error"	"Could not load the precomputations"	"Impossible de charger les précalculs"
-"precomputed_result_of"	"Results of the precomputation “%{name}”."	"Résultat du précalcul « %{name} »."
 "dataset_size"	"%{smart_count} line · %{columns} columns |||| %{smart_count} lines · %{columns} columns"	"%{smart_count} ligne · %{columns} colonnes |||| %{smart_count} lignes · %{columns} colonnes"
 "general"	"General"	"Général"
 "catalog"	"Catalog"	"Catalogue"

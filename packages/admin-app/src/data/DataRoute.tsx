@@ -6,7 +6,7 @@ import { fromParsing, fromPublication, fromUpload } from '../selectors';
 import { UploadPage } from '../upload/UploadPage';
 import { preLoadLoaders } from '../loader';
 import withInitialData from '../withInitialData';
-import { Alert, Box, Button } from '@mui/material';
+import { Box, Button } from '@mui/material';
 import { useContext, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -17,7 +17,7 @@ import {
     useLocation,
     useRouteMatch,
 } from 'react-router';
-import TuneIcon from '@mui/icons-material/Tune';
+import MemoryIcon from '@mui/icons-material/Memory';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { useFetchPrecomputations } from './useFetchPrecomputations';
 import { SiteWizardContext } from '../siteWizard/SiteWizardContext';
@@ -136,40 +136,22 @@ export const DataRouteComponent = ({
                                 title={selectedName}
                                 notice={
                                     selectedName && (
-                                        <Alert
-                                            severity="info"
-                                            // neutral: the theme's info is magenta
+                                        // under the title: back to what
+                                        // produced these results, not to
+                                        // another dataset
+                                        <Button
+                                            component={Link}
+                                            to={`/data/precomputed/${selectedPrecomputation}`}
+                                            size="small"
+                                            startIcon={<MemoryIcon />}
                                             sx={{
-                                                py: 0,
+                                                alignSelf: 'flex-start',
+                                                mt: -1,
                                                 mb: 1.25,
-                                                bgcolor: 'action.hover',
-                                                color: 'text.primary',
-                                                '& .MuiAlert-icon': {
-                                                    color: 'text.secondary',
-                                                },
                                             }}
-                                            action={
-                                                // back to what produced these
-                                                // results, not to another dataset
-                                                <Button
-                                                    component={Link}
-                                                    to={`/data/precomputed/${selectedPrecomputation}`}
-                                                    size="small"
-                                                    startIcon={<TuneIcon />}
-                                                >
-                                                    {translate(
-                                                        'precomputed_settings',
-                                                    )}
-                                                </Button>
-                                            }
                                         >
-                                            {translate(
-                                                'precomputed_result_of',
-                                                {
-                                                    name: selectedName,
-                                                },
-                                            )}
-                                        </Alert>
+                                            {translate('precomputed_settings')}
+                                        </Button>
                                     )
                                 }
                             />
