@@ -2234,8 +2234,6 @@ https://api.openalex.org/works?filter=authorships.institutions.id:I1295345811,pu
 "see_results"	"See"	"Voir"
 "precomputed_settings"	"Precomputation settings"	"Paramètres du précalcul"
 "precomputed_new_dataset"	"New precomputed dataset"	"Nouveau jeu de données précalculées"
-"precomputed_no_result"	"No result yet: run the precomputation."	"Pas encore de résultat : lancez le précalcul."
-"precomputed_import_hint"	"Or import results computed elsewhere (JSON file)."	"Ou importez des résultats calculés ailleurs (fichier JSON)."
 "confirm_precomputed_deletion_title"	"Are you sure you want to delete this precomputation?"	"Êtes-vous sûr de vouloir supprimer ce précalcul ?"
 "confirm_precomputed_deletion_description"	"By deleting this precomputation, you also delete its results."	"En supprimant ce précalcul, vous supprimerez également ses résultats."
 "create_precomputed"	"Create a precomputation"	"Créer un précalcul"

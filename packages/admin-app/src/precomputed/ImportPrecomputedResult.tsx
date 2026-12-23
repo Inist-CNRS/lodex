@@ -67,8 +67,11 @@ export const ImportPrecomputedResult = ({
         <Button
             component="label"
             variant="outlined"
+            color="inherit"
             size="small"
             className="import"
+            // neutral, as the other actions of the header
+            sx={{ borderColor: 'divider', color: 'text.primary' }}
             startIcon={
                 uploading ? (
                     <CircularProgress size="1em" />
@@ -97,8 +100,10 @@ export const ImportPrecomputedResult = ({
                 openButton={
                     <Button
                         variant="outlined"
+                        color="inherit"
                         size="small"
                         className="import"
+                        sx={{ borderColor: 'divider', color: 'text.primary' }}
                         startIcon={
                             uploading ? (
                                 <CircularProgress size="1em" />

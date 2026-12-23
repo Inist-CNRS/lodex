@@ -11,7 +11,6 @@ import { compose } from 'recompose';
 import { fromPrecomputed, fromParsing } from '../selectors';
 import { withRouter } from 'react-router';
 import DescriptionIcon from '@mui/icons-material/Description';
-import InventoryIcon from '@mui/icons-material/Inventory2';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import { Breadcrumbs, Button, Link, Stack, Typography } from '@mui/material';
@@ -50,12 +49,6 @@ import {
     useServiceCatalog,
     ValuePreview,
 } from '../ui';
-
-const Hint = ({ children }: { children: React.ReactNode }) => (
-    <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
-        {children}
-    </Typography>
-);
 
 const SourceColumnsField = ({ options }: { options: string[] }) => {
     const { translate } = useTranslate();
@@ -438,6 +431,15 @@ export const PrecomputedForm = ({
                                 }
                                 precomputedStatus={precomputedStatus}
                             />
+                            {/* the result: download it, or import one computed elsewhere */}
+                            {precomputedStatus === TaskStatus.FINISHED && (
+                                <DownloadPrecomputedResultButton
+                                    precomputedId={initialValues._id}
+                                />
+                            )}
+                            <ImportPrecomputedResult
+                                precomputed={initialValues}
+                            />
                             <DeleteButton
                                 onConfirm={handleDeletePrecomputed}
                                 disabled={isRunning || isLoading}
@@ -468,7 +470,9 @@ export const PrecomputedForm = ({
                                     ? translate('precomputed_preview_title', {
                                           columns: sourceColumns.join(', '),
                                       })
-                                    : translate('precomputed_preview_empty_title')
+                                    : translate(
+                                          'precomputed_preview_empty_title',
+                                      )
                             }
                             lines={previewLines}
                         />
@@ -509,38 +513,6 @@ export const PrecomputedForm = ({
                             catalog={catalog}
                         />
                     </FormSection>
-
-                    {isEditMode && (
-                        <FormSection
-                            title={translate('precomputed_results')}
-                            icon={<InventoryIcon />}
-                        >
-                            {precomputedStatus === TaskStatus.FINISHED ? (
-                                <Stack direction="row" flexWrap="wrap" gap={1}>
-                                    <DownloadPrecomputedResultButton
-                                        precomputedId={initialValues._id}
-                                    />
-                                </Stack>
-                            ) : (
-                                <Hint>
-                                    {translate('precomputed_no_result')}
-                                </Hint>
-                            )}
-                            <Stack
-                                direction="row"
-                                alignItems="center"
-                                flexWrap="wrap"
-                                gap={1}
-                            >
-                                <Hint>
-                                    {translate('precomputed_import_hint')}
-                                </Hint>
-                                <ImportPrecomputedResult
-                                    precomputed={initialValues}
-                                />
-                            </Stack>
-                        </FormSection>
-                    )}
                 </FormSections>
             </FormPage>
         </FormProvider>
