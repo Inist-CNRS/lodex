@@ -17,7 +17,7 @@ import type { Field } from '@lodex/frontend-common/fields/types';
 import { getPredicate } from '@lodex/frontend-common/formats/getFormat';
 import { fromUser } from '@lodex/frontend-common/sharedSelectors';
 import getFieldClassName from '@lodex/frontend-common/utils/getFieldClassName';
-import { Settings } from '@mui/icons-material';
+import Settings from '@mui/icons-material/Settings';
 import { Box, IconButton, Stack } from '@mui/material';
 import { useMemo, useRef } from 'react';
 import { CreateAnnotationButton } from '../annotation/CreateAnnotationButton';

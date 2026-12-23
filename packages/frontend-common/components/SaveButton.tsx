@@ -1,6 +1,6 @@
 import { Button, keyframes, Tooltip } from '@mui/material';
 import { useTranslate } from '../i18n/I18NContext';
-import { SaveAs } from '@mui/icons-material';
+import SaveAs from '@mui/icons-material/SaveAs';
 
 const shake = keyframes`
 10%, 90% {

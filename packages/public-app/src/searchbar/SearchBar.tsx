@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react';
 import compose from 'recompose/compose';
 import { translate } from '@lodex/frontend-common/i18n/I18NContext';
 
-import { Clear as ClearIcon, Search as SearchIcon } from '@mui/icons-material';
+import ClearIcon from '@mui/icons-material/Clear';
+import SearchIcon from '@mui/icons-material/Search';
 
 interface SearchBarProps {
     className: string;

@@ -16,7 +16,7 @@ import {
     fromUser,
 } from '@lodex/frontend-common/sharedSelectors';
 import stylesToClassname from '@lodex/frontend-common/utils/stylesToClassName';
-import { Settings } from '@mui/icons-material';
+import Settings from '@mui/icons-material/Settings';
 import { CreateAnnotationButton } from '../annotation/CreateAnnotationButton';
 import { preLoadDatasetPage as preLoadDatasetPageAction } from '../dataset';
 import Drawer, { DRAWER_CLOSED, DRAWER_CLOSING, DRAWER_OPEN } from '../Drawer';
