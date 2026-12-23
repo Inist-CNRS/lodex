@@ -446,7 +446,6 @@ export const SearchForm = ({
             id: 'search-fields',
             label: translate('search_fields_section'),
             summary: translate('search_menu_fields_summary', {
-                count: fieldsResource.length,
                 search: searchableNames.length,
                 facets: facetNames.length,
             }),
@@ -456,7 +455,6 @@ export const SearchForm = ({
             label: translate('result_display_section'),
             summary: translate('search_menu_result_summary', {
                 count: sortableFields.length,
-                sort: resourceSortField?.label ?? translate('sort_relevance'),
             }),
         },
     ];
