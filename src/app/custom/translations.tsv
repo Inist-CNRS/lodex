@@ -1,6 +1,6 @@
 "Identifier"	"English Label"	"French label"
 "Admin"	"Admin"	"Admin"
-"Sign in"	"Sign in"	"Connexion"
+"Sign in"	"Sign in"	"Se connecter"
 "parsing"	"Imported"	"Importé"
 "parsing_summary_lines"	"%{smart_count} line loaded |||| %{smart_count} lines loaded"	"%{smart_count} ligne chargée |||| %{smart_count} lignes chargées"
 "parsing_summary_columns"	"%{smart_count} column loaded |||| %{smart_count} columns loaded"	"%{smart_count} colonne chargée |||| %{smart_count} colonnes chargées"

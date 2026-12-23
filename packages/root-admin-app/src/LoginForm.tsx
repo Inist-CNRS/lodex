@@ -125,7 +125,7 @@ const LoginForm = () => {
                         ) : undefined
                     }
                 >
-                    Connexion
+                    Se connecter
                 </Button>
             </Paper>
         </Box>

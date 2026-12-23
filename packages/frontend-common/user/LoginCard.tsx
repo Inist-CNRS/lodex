@@ -3,7 +3,6 @@ import {
     Box,
     Button,
     CircularProgress,
-    Divider,
     Link,
     Paper,
     TextField,
@@ -138,7 +137,6 @@ export const LoginCard = ({
                 >
                     {translate('Sign in')}
                 </Button>
-                <Divider />
                 <Link
                     href={linkHref}
                     underline="hover"
