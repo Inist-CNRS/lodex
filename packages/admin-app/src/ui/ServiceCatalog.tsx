@@ -145,83 +145,101 @@ export const ServiceCard = ({
 
     // a service of the catalog: what it is, its URL read-only
     return (
-        <Stack
-            direction="row"
-            alignItems="flex-start"
-            gap={1.5}
-            sx={{
-                p: 1.5,
-                border: 1,
-                borderColor: 'divider',
-                borderRadius: 2,
-                backgroundColor: 'common.white',
-            }}
-        >
-            <ServiceIcon isMuted={false} />
-            <Stack gap={0.75} sx={{ flex: 1, minWidth: 0 }}>
-                <Stack gap={0.25}>
-                    <Typography sx={{ fontWeight: 600, fontSize: 16 }}>
-                        {service.title}
-                    </Typography>
-                    <Typography
+        <Box>
+            {/* the label of the URL input, kept once a service is chosen */}
+            <Typography
+                component="span"
+                sx={{
+                    display: 'block',
+                    mb: '5px',
+                    fontSize: 14,
+                    lineHeight: 1.4,
+                    color: 'text.secondary',
+                }}
+            >
+                {translate('webServiceUrl')}
+            </Typography>
+            <Stack
+                direction="row"
+                alignItems="flex-start"
+                gap={1.5}
+                sx={{
+                    p: 1.5,
+                    border: 1,
+                    borderColor: 'divider',
+                    borderRadius: 2,
+                    backgroundColor: 'common.white',
+                }}
+            >
+                <ServiceIcon isMuted={false} />
+                <Stack gap={0.75} sx={{ flex: 1, minWidth: 0 }}>
+                    <Stack gap={0.25}>
+                        <Typography sx={{ fontWeight: 600, fontSize: 16 }}>
+                            {service.title}
+                        </Typography>
+                        <Typography
+                            sx={{
+                                fontSize: 14,
+                                color: 'text.secondary',
+                                display: '-webkit-box',
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: 'vertical',
+                                overflow: 'hidden',
+                            }}
+                        >
+                            {service.description}
+                        </Typography>
+                        <Typography
+                            sx={{ fontSize: 13, color: 'text.secondary' }}
+                        >
+                            {
+                                categories.find(
+                                    ({ id }) => id === service.category,
+                                )?.label
+                            }
+                        </Typography>
+                    </Stack>
+                    <Box
+                        component="code"
                         sx={{
-                            fontSize: 14,
-                            color: 'text.secondary',
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden',
+                            alignSelf: 'flex-start',
+                            maxWidth: '100%',
+                            fontFamily:
+                                'ui-monospace, SFMono-Regular, Menlo, monospace',
+                            fontSize: 13,
+                            px: 1,
+                            py: 0.5,
+                            borderRadius: 1,
+                            backgroundColor: 'action.hover',
+                            overflowWrap: 'anywhere',
                         }}
                     >
-                        {service.description}
-                    </Typography>
-                    <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-                        {
-                            categories.find(({ id }) => id === service.category)
-                                ?.label
-                        }
-                    </Typography>
+                        {url}
+                    </Box>
                 </Stack>
-                <Box
-                    component="code"
-                    sx={{
-                        alignSelf: 'flex-start',
-                        maxWidth: '100%',
-                        fontFamily:
-                            'ui-monospace, SFMono-Regular, Menlo, monospace',
-                        fontSize: 13,
-                        px: 1,
-                        py: 0.5,
-                        borderRadius: 1,
-                        backgroundColor: 'action.hover',
-                        overflowWrap: 'anywhere',
-                    }}
-                >
-                    {url}
-                </Box>
-            </Stack>
-            <Stack direction="row" alignItems="center" gap={0.5}>
-                <Tooltip title={translate('delete')}>
-                    <IconButton
+                <Stack direction="row" alignItems="center" gap={0.5}>
+                    <Tooltip title={translate('delete')}>
+                        <IconButton
+                            size="small"
+                            aria-label={translate('delete')}
+                            onClick={() => field.onChange('')}
+                        >
+                            <DeleteIcon fontSize="small" />
+                        </IconButton>
+                    </Tooltip>
+                    <Button
+                        color="inherit"
+                        variant="outlined"
                         size="small"
-                        aria-label={translate('delete')}
-                        onClick={() => field.onChange('')}
+                        startIcon={<SwapHorizIcon />}
+                        onClick={onBrowse}
+                        sx={{ borderColor: 'divider' }}
                     >
-                        <DeleteIcon fontSize="small" />
-                    </IconButton>
-                </Tooltip>
-                <Button
-                    color="inherit"
-                    variant="outlined"
-                    size="small"
-                    startIcon={<SwapHorizIcon />}
-                    onClick={onBrowse}
-                    sx={{ borderColor: 'divider' }}
-                >
-                    {translate('change')}
-                </Button>
+                        {translate('change')}
+                    </Button>
+                </Stack>
             </Stack>
-        </Stack>
+        </Box>
     );
 };
 
