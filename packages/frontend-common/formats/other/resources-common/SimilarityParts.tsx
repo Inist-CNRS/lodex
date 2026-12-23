@@ -4,7 +4,8 @@ import memoize from 'lodash/memoize';
 
 import stylesToClassname from '../../../utils/stylesToClassName';
 import { useTranslate } from '../../../i18n/I18NContext';
-import { formatSimilarity } from './similarity';
+import { formatSimilarity, isSimilarResourcesSource } from './similarity';
+import type { ResourcesField } from './types';
 
 const createStyles = memoize((classPrefix: string) =>
     stylesToClassname(
@@ -55,6 +56,40 @@ export const MinSimilaritySentence = ({
         <p className={styles.minSimilarity}>
             {translate('min_similarity_sentence')}{' '}
             <strong>{formatSimilarity(minSimilarity, locale)}</strong>
+        </p>
+    );
+};
+
+interface NoSimilarResourcesProps {
+    classPrefix: string;
+    field?: ResourcesField;
+    isEmpty: boolean;
+    minSimilarity?: unknown;
+}
+
+// Without it, a minimum that no resource reaches leaves an empty format,
+// which reads as a broken field. Shown whatever showMinSimilarity says.
+export const NoSimilarResources = ({
+    classPrefix,
+    field,
+    isEmpty,
+    minSimilarity,
+}: NoSimilarResourcesProps) => {
+    const { translate, locale } = useTranslate();
+    if (
+        !isEmpty ||
+        typeof minSimilarity !== 'number' ||
+        !isSimilarResourcesSource(field?.transformers)
+    ) {
+        return null;
+    }
+    const styles = createStyles(classPrefix);
+    return (
+        // @ts-expect-error TS2339
+        <p className={styles.minSimilarity}>
+            {translate('no_similar_resources', {
+                minSimilarity: formatSimilarity(minSimilarity, locale),
+            })}
         </p>
     );
 };

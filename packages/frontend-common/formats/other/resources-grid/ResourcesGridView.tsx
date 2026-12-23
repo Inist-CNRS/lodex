@@ -7,6 +7,7 @@ import injectData from '../../injectData';
 import stylesToClassname from '../../../utils/stylesToClassName';
 import {
     MinSimilaritySentence,
+    NoSimilarResources,
     SimilarityDegree,
 } from '../resources-common/SimilarityParts';
 import { ResourcesLoadMore } from '../resources-common/ResourcesLoadMore';
@@ -187,6 +188,12 @@ export const ResourcesGridView = ({
                 classPrefix="resources-grid"
                 isSimilarityMode={list.isSimilarityMode}
                 show={showMinSimilarity}
+                minSimilarity={params?.minSimilarity}
+            />
+            <NoSimilarResources
+                classPrefix="resources-grid"
+                field={field}
+                isEmpty={!list.isLoading && list.data.length === 0}
                 minSimilarity={params?.minSimilarity}
             />
             <ResourcesLoadMore
