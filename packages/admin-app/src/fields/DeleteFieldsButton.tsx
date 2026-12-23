@@ -70,8 +70,9 @@ const DeleteFieldsButtonComponent = ({
         <>
             {fieldsToDelete.length > 0 && (
                 <Button
+                    // secondary, as the other actions of the page
                     variant="outlined"
-                    color="error"
+                    color="inherit"
                     disabled={isLoading}
                     startIcon={
                         isLoading ? (
@@ -82,6 +83,7 @@ const DeleteFieldsButtonComponent = ({
                     }
                     onClick={handleOpenModal}
                     aria-label={translate('delete_selected_fields')}
+                    sx={{ borderColor: 'divider' }}
                 >
                     {translate('delete_selected_fields')}
                 </Button>
