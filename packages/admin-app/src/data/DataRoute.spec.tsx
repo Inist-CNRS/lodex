@@ -156,9 +156,9 @@ describe('DataRouteComponent', () => {
         renderPrecomputationTab();
 
         expect(screen.getByRole('heading')).toHaveTextContent('Statistics');
-        expect(screen.getByRole('alert')).toHaveTextContent(
-            /precomputed_result_of/,
-        );
+        expect(
+            screen.getByRole('link', { name: 'precomputed_settings' }),
+        ).toHaveAttribute('href', '/data/precomputed/pc1');
         expect(
             screen.getByRole('link', { name: 'back_to_dataset' }),
         ).toHaveAttribute('href', '/data/dataset');

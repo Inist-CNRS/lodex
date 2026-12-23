@@ -2,11 +2,11 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { connect, useDispatch } from 'react-redux';
 import { compose, withProps } from 'recompose';
 
-import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
+import ChatBubbleIcon from '@mui/icons-material/ChatBubble';
 import HubIcon from '@mui/icons-material/Hub';
 import FileCopyOutlinedIcon from '@mui/icons-material/FileCopyOutlined';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
-import TextFieldsIcon from '@mui/icons-material/TextFields';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import TuneIcon from '@mui/icons-material/Tune';
 import ViewQuiltIcon from '@mui/icons-material/ViewQuilt';
 import {
@@ -15,10 +15,10 @@ import {
     Breadcrumbs,
     Button,
     ButtonBase,
-    InputBase,
     Link,
     Paper,
     Stack,
+    Tooltip,
     Typography,
 } from '@mui/material';
 import isEqual from 'lodash/isEqual';
@@ -45,13 +45,9 @@ import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 import TabAnnotations from './TabAnnotations';
 import TabDisplay from './TabDisplay';
 import TabGeneral from './TabGeneral';
+import { ValuePreviewToggleContext } from '../sourceValue/ValuePreviewToggle';
 import TabSemantics from './TabSemantics';
-import {
-    FormProvider,
-    useController,
-    useForm,
-    useWatch,
-} from 'react-hook-form';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import fieldApi from '../../api/field';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import type {
@@ -66,9 +62,10 @@ import {
     ActionDock,
     DeleteButton,
     FormPage,
-    PreviewSummary,
     stackedFieldsSx,
     ValuePreview,
+    WithAside,
+    topBarActionsSx,
 } from '../../ui';
 import { GET_SOURCE_VALUE_FROM_TRANSFORMERS } from '../sourceValue/SourceValueToggle';
 
@@ -460,9 +457,21 @@ const FieldForm = ({
     const { translate } = useTranslate();
     const [currentSection, setCurrentSection] =
         useState<Section['key']>('general');
+    // closed at first: the settings get the whole width
+    const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const values = useWatch() as FieldValues;
     const summaries = getSectionSummaries(values, translate);
     const previewLines = useFieldPreviewLines(field.name, filter);
+    // the preview only makes sense for values taken from columns
+    const { source, value: sourceValue } = GET_SOURCE_VALUE_FROM_TRANSFORMERS(
+        values.transformers ?? null,
+        !!field.subresourceId,
+    );
+    const isFromColumns =
+        source === 'fromColumns' || source === 'fromColumnsForSubRessource';
+    const sourceColumns = isFromColumns
+        ? (sourceValue as string[] | null)?.filter(Boolean) ?? []
+        : [];
     // a new field can be saved as it is
     const isDirty = field.name === 'new' || !isEqual(field, values);
 
@@ -474,7 +483,6 @@ const FieldForm = ({
             icon: <TuneIcon />,
             content: (
                 <TabGeneral
-                    field={field}
                     subresourceUri={field.subresourceId}
                     arbitraryMode={[SCOPE_DATASET, SCOPE_GRAPHIC].includes(
                         // @ts-expect-error TS2345
@@ -502,7 +510,7 @@ const FieldForm = ({
             key: 'annotations' as const,
             id: 'tab-annotations',
             label: translate('field_wizard_tab_annotations'),
-            icon: <ChatBubbleOutlineIcon />,
+            icon: <ChatBubbleIcon />,
             content: <TabAnnotations />,
         },
         // no semantics for a subresource field
@@ -521,182 +529,199 @@ const FieldForm = ({
     const section =
         sections.find(({ key }) => key === currentSection) ?? sections[0];
 
-    return (
-        <FormPage
-            className="wizard"
-            onSubmit={onSubmit}
-            dock={
-                <ActionDock
-                    isDirty={isDirty}
-                    // a new field has nothing to go back to: cancel leaves
-                    onCancel={field.name === 'new' ? onCancel : onReset}
-                    onSave={onSave}
-                    // the format settings say what is wrong
-                    isSaveDisabled={!isValidFormat(values.format)}
-                    idleAction={
-                        <Button
-                            variant="outlined"
-                            className="btn-exit-column-edition"
-                            onClick={onCancel}
-                        >
-                            {translate('back')}
-                        </Button>
-                    }
-                    preview={{
-                        title: translate('value_preview_title'),
-                        summary: <PreviewSummary lines={previewLines} />,
-                        content: (
-                            <ValuePreview
-                                lines={previewLines}
-                                sourceColumn={values.label}
-                                description={translate(
-                                    'value_preview_description',
-                                )}
-                            />
-                        ),
-                    }}
-                />
-            }
+    // the sections and the settings of the one shown
+    const settings = (
+        <Paper
+            variant="outlined"
+            sx={{
+                borderRadius: 2.5,
+                overflow: 'hidden',
+                // as tall as the page, however little the section holds
+                alignSelf: 'stretch',
+                display: 'grid',
+                gridTemplateColumns: {
+                    xs: 'minmax(0, 1fr)',
+                    md: '220px minmax(0, 1fr)',
+                },
+            }}
         >
-            <Breadcrumbs
-                separator={<NavigateNextIcon fontSize="small" />}
-                sx={{ mb: 1, fontSize: 16, color: 'text.secondary' }}
-            >
-                <Link
-                    component={RouterLink}
-                    to={backPath}
-                    underline="hover"
-                    color="primary.dark"
-                >
-                    {translate(pageLabelOf(filter, field.subresourceId))}
-                </Link>
-                <Typography
-                    sx={{
-                        fontSize: 'inherit',
-                        color: 'text.primary',
-                        overflowWrap: 'anywhere',
-                    }}
-                >
-                    {field.label}
-                </Typography>
-            </Breadcrumbs>
-            <Stack direction="row" alignItems="center" gap={1.5} mb={2}>
-                <Box
-                    aria-hidden
-                    sx={{
-                        width: 40,
-                        height: 40,
-                        flexShrink: 0,
-                        display: 'grid',
-                        placeItems: 'center',
-                        borderRadius: 2,
-                        color: 'primary.dark',
-                        backgroundColor: (theme) =>
-                            alpha(theme.palette.primary.main, 0.14),
-                    }}
-                >
-                    <TextFieldsIcon />
-                </Box>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <TitleInput />
-                    <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
-                        {field.name !== 'new' && (
-                            <>
-                                <Box component="span" sx={{ color: '#b22f90' }}>
-                                    [{field.name}]
-                                </Box>
-                                {' · '}
-                            </>
-                        )}
-                        {translate(pageLabelOf(filter, field.subresourceId))}
-                    </Typography>
-                </Box>
-                {field.name !== 'new' && (
-                    <Button
-                        color="inherit"
-                        variant="outlined"
-                        size="small"
-                        startIcon={<FileCopyOutlinedIcon />}
-                        onClick={onDuplicate}
-                        sx={{ borderColor: 'divider', flexShrink: 0 }}
-                    >
-                        {translate('duplicate')}
-                    </Button>
-                )}
-                {field.name !== 'uri' && field.name !== 'new' && (
-                    <DeleteButton
-                        onConfirm={onRemove}
-                        confirmTitle={translate('remove_field')}
-                    />
-                )}
-            </Stack>
-
-            <Paper
-                variant="outlined"
+            <SectionNav
+                sections={sections}
+                current={section.key}
+                onChange={setCurrentSection}
+                summaries={summaries}
+            />
+            <Box
+                id="field_form"
+                role="tabpanel"
+                aria-labelledby={section.id}
                 sx={{
-                    borderRadius: 2.5,
-                    overflow: 'hidden',
-                    display: 'grid',
-                    gridTemplateColumns: {
-                        xs: 'minmax(0, 1fr)',
-                        md: '220px minmax(0, 1fr)',
-                    },
+                    p: { xs: 1.5, sm: 2.5 },
+                    minWidth: 0,
+                    ...stackedFieldsSx,
                 }}
             >
-                <SectionNav
-                    sections={sections}
-                    current={section.key}
-                    onChange={setCurrentSection}
-                    summaries={summaries}
-                />
-                <Box
-                    id="field_form"
-                    role="tabpanel"
-                    aria-labelledby={section.id}
-                    sx={{
-                        p: { xs: 1.5, sm: 2.5 },
-                        minWidth: 0,
-                        ...stackedFieldsSx,
-                    }}
+                <Typography
+                    component="h2"
+                    sx={{ fontSize: 18, fontWeight: 600, mb: 2 }}
                 >
-                    <Typography
-                        component="h2"
-                        sx={{ fontSize: 18, fontWeight: 600, mb: 2 }}
-                    >
-                        {section.label}
-                    </Typography>
-                    <Stack gap={2.5}>{section.content}</Stack>
-                </Box>
-            </Paper>
-        </FormPage>
+                    {section.label}
+                </Typography>
+                {/* inputs and button groups at most as wide as the label input */}
+                <Stack gap={2.5} sx={{ maxWidth: 640 }}>
+                    {section.content}
+                </Stack>
+            </Box>
+        </Paper>
     );
-};
 
-// The label, edited in place as the title of the page
-const TitleInput = () => {
-    const { translate } = useTranslate();
-    const { field } = useController({ name: 'label' });
     return (
-        <InputBase
-            {...field}
-            value={field.value ?? ''}
-            placeholder={translate('fieldLabel')}
-            fullWidth
-            inputProps={{ 'aria-label': translate('fieldLabel') }}
-            sx={{
-                ml: '-7px',
-                px: '6px',
-                py: '1px',
-                fontSize: 20,
-                fontWeight: 500,
-                border: 1,
-                borderColor: 'transparent',
-                borderRadius: 1.5,
-                '&:hover': { borderColor: 'divider' },
-                '&.Mui-focused': { borderColor: 'primary.main' },
-                '& input': { p: 0 },
-            }}
-        />
+        <ValuePreviewToggleContext.Provider
+            value={
+                isFromColumns
+                    ? {
+                          isOpen: isPreviewOpen,
+                          toggle: () => setIsPreviewOpen(!isPreviewOpen),
+                      }
+                    : null
+            }
+        >
+            <FormPage
+                className="wizard"
+                fillHeight
+                onSubmit={onSubmit}
+                dock={
+                    <ActionDock
+                        isDirty={isDirty}
+                        // a new field has nothing to go back to: cancel leaves
+                        onCancel={field.name === 'new' ? onCancel : onReset}
+                        onSave={onSave}
+                        // the format settings say what is wrong
+                        isSaveDisabled={!isValidFormat(values.format)}
+                        idleAction={
+                            <Button
+                                variant="outlined"
+                                className="btn-exit-column-edition"
+                                onClick={onCancel}
+                            >
+                                {translate('back')}
+                            </Button>
+                        }
+                    />
+                }
+            >
+                {/* the breadcrumb names the page and the field: no header
+                repeating them above the settings */}
+                <Stack
+                    direction="row"
+                    alignItems="center"
+                    flexWrap="wrap"
+                    gap={1.5}
+                    mb={2}
+                    sx={topBarActionsSx}
+                >
+                    <Breadcrumbs
+                        separator={<NavigateNextIcon fontSize="small" />}
+                        sx={{
+                            flex: '1 1 240px',
+                            minWidth: 0,
+                            fontSize: 16,
+                            color: 'text.secondary',
+                        }}
+                    >
+                        <Link
+                            component={RouterLink}
+                            to={backPath}
+                            underline="hover"
+                            color="primary.dark"
+                        >
+                            {translate(
+                                pageLabelOf(filter, field.subresourceId),
+                            )}
+                        </Link>
+                        <Stack
+                            component="h1"
+                            direction="row"
+                            alignItems="center"
+                            gap={0.75}
+                            sx={{
+                                m: 0,
+                                fontSize: 'inherit',
+                                fontWeight: 500,
+                                color: 'text.primary',
+                                overflowWrap: 'anywhere',
+                            }}
+                        >
+                            {values.label || translate('new_field')}
+                            {values.display === false && (
+                                <Tooltip title={translate('hidden')}>
+                                    <VisibilityOffIcon
+                                        aria-label={translate('hidden')}
+                                        sx={{
+                                            fontSize: 18,
+                                            color: 'text.secondary',
+                                        }}
+                                    />
+                                </Tooltip>
+                            )}
+                        </Stack>
+                    </Breadcrumbs>
+                    {field.name !== 'new' && (
+                        <Button
+                            color="inherit"
+                            variant="outlined"
+                            size="small"
+                            startIcon={<FileCopyOutlinedIcon />}
+                            onClick={onDuplicate}
+                            sx={{ borderColor: 'divider', flexShrink: 0 }}
+                        >
+                            {translate('duplicate')}
+                        </Button>
+                    )}
+                    {field.name !== 'uri' && field.name !== 'new' && (
+                        <DeleteButton
+                            onConfirm={onRemove}
+                            confirmTitle={translate('remove_field')}
+                        />
+                    )}
+                </Stack>
+
+                {/* the height left above the dock: one stretched row */}
+                <Box sx={{ flex: 1, display: 'grid', gridTemplateRows: '1fr' }}>
+                    {isFromColumns && isPreviewOpen ? (
+                        // the values of the column(s), beside the settings
+                        <WithAside
+                            aside={
+                                <ValuePreview
+                                    // the same title as for the precomputations
+                                    title={
+                                        sourceColumns.length
+                                            ? translate(
+                                                  'precomputed_preview_title',
+                                                  {
+                                                      columns:
+                                                          sourceColumns.join(
+                                                              ', ',
+                                                          ),
+                                                  },
+                                              )
+                                            : translate(
+                                                  'precomputed_preview_empty_title',
+                                              )
+                                    }
+                                    lines={previewLines}
+                                    onClose={() => setIsPreviewOpen(false)}
+                                />
+                            }
+                        >
+                            {settings}
+                        </WithAside>
+                    ) : (
+                        settings
+                    )}
+                </Box>
+            </FormPage>
+        </ValuePreviewToggleContext.Provider>
     );
 };
 

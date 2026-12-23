@@ -1,8 +1,6 @@
 export function setFieldLanguage(fieldName: string, languageCode: string) {
-    cy.contains('p', fieldName).trigger('mouseenter');
-    cy.get(
-        `[aria-label="edit-${fieldName}"] > [data-testid="SettingsIcon"]`,
-    ).click();
+    // no settings button: a click on the card opens the field
+    cy.get(`[role="gridcell"][aria-label="${fieldName}"]`).click();
     cy.get('#tab-general').click();
     cy.findByLabelText('Language').click();
     cy.get(`[data-value="${languageCode}"]`).click();
@@ -21,7 +19,7 @@ export function createNewField({
         name: /New field/,
     }).click();
 
-    // the title of the page and the identity section both edit the label
+    // the label input of the identity section
     cy.findAllByRole('textbox', {
         name: /Label/,
     })
@@ -30,7 +28,7 @@ export function createNewField({
 
     if (fieldIcons.length > 0) {
         fieldIcons.forEach((label) => {
-            // the chips of the pages that show the field
+            // the icon buttons of the pages that show the field
             cy.findByRole('button', { name: label }).click();
         });
     }

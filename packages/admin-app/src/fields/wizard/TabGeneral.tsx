@@ -1,29 +1,15 @@
-import { Box, Stack, Typography } from '@mui/material';
+import { Box, Stack } from '@mui/material';
 import { useId, useMemo } from 'react';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 
-import type {
-    Field,
-    Transformer,
-} from '@lodex/frontend-common/fields/types.ts';
+import type { Transformer } from '@lodex/frontend-common/fields/types.ts';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import FieldInternalName from '../FieldInternalName.tsx';
 import FieldLabelInput from '../FieldLabelInput.tsx';
-import FieldLanguageInput from '../FieldLanguageInput.tsx';
 import FieldToggleInternalScope from '../FieldToggleInternalScope.tsx';
 import SourceValueToggle from '../sourceValue/SourceValueToggle.tsx';
 import TransformerList from '../transformers/TransformerList.tsx';
-
-// two fields side by side, stacked on a phone
-export const twoColumnsSx = {
-    display: 'grid',
-    gridTemplateColumns: {
-        xs: 'minmax(0, 1fr)',
-        sm: 'repeat(2, minmax(0, 1fr))',
-    },
-    gap: 2,
-    alignItems: 'end',
-};
+import { LabelWithHelp } from '../../ui';
 
 // the title of a group of inputs in a tab, under the tab's own title
 export const groupTitleSx = {
@@ -33,11 +19,9 @@ export const groupTitleSx = {
 };
 
 export const TabGeneralComponent = ({
-    field,
     subresourceUri,
     arbitraryMode,
 }: {
-    field?: Field;
     subresourceUri?: string;
     arbitraryMode: boolean;
 }) => {
@@ -60,28 +44,22 @@ export const TabGeneralComponent = ({
 
     return (
         <>
-            <Box sx={twoColumnsSx}>
+            {/* one column: each input read in turn, at a readable width */}
+            <Stack gap={2} sx={{ maxWidth: 640 }}>
                 <FieldLabelInput />
                 <FieldInternalName />
-            </Box>
-            <Box sx={{ ...twoColumnsSx, alignItems: 'start' }}>
-                <Stack gap={0.75}>
-                    <Typography
+                <Box>
+                    <LabelWithHelp
                         id={scopeLabelId}
-                        sx={{ fontSize: 14, color: 'text.secondary' }}
-                    >
-                        {translate('internalScope')}
-                    </Typography>
+                        label={translate('internalScope')}
+                        help={translate('internal_scope_help')}
+                    />
                     <FieldToggleInternalScope
                         name="internalScopes"
                         labelId={scopeLabelId}
                     />
-                </Stack>
-                {/* a subresource field has no language */}
-                {!subresourceUri && field && (
-                    <FieldLanguageInput field={field} />
-                )}
-            </Box>
+                </Box>
+            </Stack>
             <SourceValueToggle
                 transformers={liveTransformers}
                 updateTransformers={updateTransformers}

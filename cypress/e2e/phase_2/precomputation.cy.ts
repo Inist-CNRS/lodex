@@ -94,7 +94,7 @@ describe('Precomputation', () => {
 
         // Edit a cell
         cy.findAllByRole('cell').eq(1).should('be.visible').click();
-        cy.contains('Column id for row').should('be.visible');
+        cy.contains('Edit the column id').should('be.visible');
         cy.get('textarea').eq(0).clear().type('new_id_value');
         cy.findByRole('button', { name: 'Save' }).click();
         cy.findAllByRole('cell').eq(1).should('contain', 'new_id_value');

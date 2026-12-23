@@ -25,6 +25,8 @@ type ChoiceCardProps = {
     docUrl?: string;
     onBrowse(): void;
     chooseLabel: string;
+    // a secondary choose button, neutral: when choosing is optional
+    isChooseSecondary?: boolean;
     onRemove?(): void;
     removeLabel?: string;
     // the browse button, for the E2E tests
@@ -45,6 +47,7 @@ export const ChoiceCard = ({
     docUrl,
     onBrowse,
     chooseLabel,
+    isChooseSecondary = false,
     onRemove,
     removeLabel,
     browseTestId,
@@ -52,6 +55,28 @@ export const ChoiceCard = ({
     children,
 }: ChoiceCardProps) => {
     const { translate } = useTranslate();
+    // nothing chosen: no frame nor text, only the button to choose
+    if (isEmpty) {
+        return (
+            <Box>
+                <Button
+                    variant={isChooseSecondary ? 'outlined' : 'contained'}
+                    color={isChooseSecondary ? 'inherit' : 'primary'}
+                    startIcon={icon}
+                    onClick={onBrowse}
+                    data-testid={browseTestId}
+                    sx={
+                        isChooseSecondary
+                            ? { borderColor: 'divider', color: 'text.primary' }
+                            : undefined
+                    }
+                >
+                    {chooseLabel}
+                </Button>
+                {children && <Box sx={{ pt: 1.5 }}>{children}</Box>}
+            </Box>
+        );
+    }
     return (
         <Box
             sx={{
@@ -153,10 +178,7 @@ export const ChoiceCard = ({
                                     }
                                     onClick={onRemove}
                                 >
-                                    <DeleteIcon
-                                        fontSize="small"
-                                        color="error"
-                                    />
+                                    <DeleteIcon fontSize="small" />
                                 </IconButton>
                             </Tooltip>
                         )}

@@ -5,7 +5,7 @@ import { render, userEvent } from './test-utils';
 const signIn = async () => {
     await userEvent.type(screen.getByLabelText("Nom d'utilisateur *"), 'root');
     await userEvent.type(screen.getByLabelText('Mot de passe *'), 'secret');
-    await userEvent.click(screen.getByRole('button', { name: 'Connexion' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
 };
 
 describe('LoginForm', () => {

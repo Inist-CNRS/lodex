@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { render } from '../test-utils';
 import { CatalogDialog, type CatalogItem } from './CatalogDialog';
 
@@ -39,16 +39,26 @@ const renderCatalog = (props = {}) => {
 const shownTitles = () =>
     screen
         .getAllByRole('listitem')
-        .map((item) => item.querySelector('button')?.textContent);
+        // the title alone, without the category shown beside it
+        .map(
+            (item) =>
+                item.querySelector('button span')?.firstChild?.textContent,
+        );
 
 describe('CatalogDialog', () => {
     it('lists every item, with a count per category', () => {
         renderCatalog();
         expect(shownTitles()).toEqual([
             'Diagramme en barres',
-            'Diagramme circulairecatalog_current',
+            'Diagramme circulaire',
             'Titre',
         ]);
+        // the current item is marked, in the corner of its card
+        expect(
+            within(screen.getAllByRole('listitem')[1]).getByTitle(
+                'catalog_current',
+            ),
+        ).toBeInTheDocument();
         expect(
             screen.getByRole('button', { name: /Graphique\s*2/ }),
         ).toBeInTheDocument();

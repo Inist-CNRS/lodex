@@ -1,4 +1,4 @@
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
 import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import TableChartIcon from '@mui/icons-material/TableChart';
@@ -263,7 +263,7 @@ const ParsingFooter = ({
 };
 
 interface ParsingResultComponentProps {
-    // shown above the grid: "Jeu de données" or the precomputation name
+    // shown above the grid: "Données principales" or the precomputation name
     title?: string;
     // under the title, e.g. which precomputation the results come from
     notice?: ReactNode;
@@ -441,7 +441,7 @@ export const ParsingResultComponent = ({
                                       gap={0.5}
                                       className="MuiDataGrid-columnHeaderTitle"
                                   >
-                                      <AutoAwesomeIcon sx={{ fontSize: 14 }} />
+                                      <PlaylistAddIcon sx={{ fontSize: 14 }} />
                                       {errorCount
                                           ? translate(
                                                 'header_name_with_errors',

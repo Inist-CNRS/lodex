@@ -1,13 +1,13 @@
-import FormHelperText from '@mui/material/FormHelperText';
-import Stack from '@mui/material/Stack';
+import { useId } from 'react';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { TextField } from '@lodex/frontend-common/form-fields/TextField';
 import { FIELD_ANNOTATION_FORMAT_LIST } from '@lodex/frontend-common/fields/selectors';
+import { LabelWithHelp } from '../ui';
 
 export function FieldAnnotationFormatListOptions() {
     const { translate } = useTranslate();
-
+    const inputId = useId();
     const { control } = useFormContext();
     const isFieldAnnotable = useWatch({
         control,
@@ -26,10 +26,20 @@ export function FieldAnnotationFormatListOptions() {
     }
 
     return (
-        <Stack gap="0.5rem">
-            <TextField
-                name="annotationFormatListOptions"
+        <div>
+            {/* the "?" says how to type the values */}
+            <LabelWithHelp
+                htmlFor={inputId}
                 label={translate('field_annotation_format_list_options')}
+                help={translate(
+                    'field_annotation_format_list_options_helptext',
+                )}
+            />
+            <TextField
+                id={inputId}
+                name="annotationFormatListOptions"
+                // labelled by LabelWithHelp, to hold the "?"
+                label=""
                 fullWidth
                 multiline
                 minRows={3}
@@ -42,10 +52,7 @@ export function FieldAnnotationFormatListOptions() {
                     return (value ?? []).join('\n');
                 }}
             />
-            <FormHelperText>
-                {translate('field_annotation_format_list_options_helptext')}
-            </FormHelperText>
-        </Stack>
+        </div>
     );
 }
 

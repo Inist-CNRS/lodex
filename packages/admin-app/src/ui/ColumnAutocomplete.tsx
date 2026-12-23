@@ -11,11 +11,6 @@ import { createContext, useContext, useMemo, useState } from 'react';
 // A dataset can have hundreds of columns: the list shows the first ones only
 export const MAX_SHOWN_OPTIONS = 50;
 
-const monospace = {
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: 14,
-};
-
 export const normalize = (value: string) =>
     value
         .normalize('NFD')
@@ -113,6 +108,7 @@ export const ColumnAutocomplete = (props: SingleProps | MultipleProps) => {
         error,
         id,
     } = props;
+    const { translate } = useTranslate();
     const [input, setInput] = useState({ text: '', isSearch: false });
     // in single mode the input also shows the chosen value: that is not a search
     const query = input.isSearch ? input.text : '';
@@ -152,10 +148,10 @@ export const ColumnAutocomplete = (props: SingleProps | MultipleProps) => {
                 filterOptions={() => matching.slice(0, MAX_SHOWN_OPTIONS)}
                 disableCloseOnSelect={props.multiple}
                 disabled={disabled}
+                noOptionsText={translate('autocomplete_no_option')}
                 PaperComponent={OptionsPaper}
-                sx={{ '& .MuiAutocomplete-input': monospace }}
                 renderOption={(optionProps, option) => (
-                    <li {...optionProps} key={option} style={monospace}>
+                    <li {...optionProps} key={option}>
                         <Highlighted text={option} query={query.trim()} />
                     </li>
                 )}

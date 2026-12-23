@@ -1,5 +1,6 @@
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { Box, Stack, Typography } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import { Box, IconButton, Stack, Typography } from '@mui/material';
 
 const mono = {
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
@@ -66,36 +67,54 @@ export const PreviewSummary = ({ isPending, lines }: PreviewProps) => {
 };
 
 type ValuePreviewProps = PreviewProps & {
-    // what the values come from (column(s), field), above them
-    sourceColumn?: string;
+    // a heading, when the preview stands in the form and not in the dock
+    title?: string;
     // under the values, what they are
-    description: string;
+    description?: string;
+    // a cross beside the title, when the preview can be closed
+    onClose?(): void;
+};
+
+const CloseButton = ({ onClose }: { onClose(): void }) => {
+    const { translate } = useTranslate();
+    return (
+        <IconButton
+            size="small"
+            aria-label={translate('hide_data_preview')}
+            onClick={onClose}
+            // in the corner, without pushing the title down
+            sx={{ my: -0.5, mr: -0.5, color: 'text.secondary' }}
+        >
+            <CloseIcon fontSize="small" />
+        </IconButton>
+    );
 };
 
 // The values of a form (enrichment, precomputed, field), in the open preview of
 // its dock
 export const ValuePreview = ({
     isPending,
+    title,
     lines,
-    sourceColumn,
     description,
+    onClose,
 }: ValuePreviewProps) => (
     <Stack id="value-preview" gap={1}>
-        {sourceColumn && (
-            <Box
-                component="code"
-                sx={{
-                    ...mono,
-                    alignSelf: 'flex-start',
-                    color: 'primary.dark',
-                    px: 1,
-                    py: 0.25,
-                    borderRadius: 1,
-                    backgroundColor: 'action.hover',
-                }}
-            >
-                {sourceColumn}
-            </Box>
+        {(title || onClose) && (
+            <Stack direction="row" alignItems="flex-start" gap={1}>
+                <Typography
+                    component="h4"
+                    sx={{
+                        flex: 1,
+                        fontSize: 14,
+                        fontWeight: 600,
+                        color: 'text.primary',
+                    }}
+                >
+                    {title}
+                </Typography>
+                {onClose && <CloseButton onClose={onClose} />}
+            </Stack>
         )}
         {lines.length > 0 ? (
             <Box
@@ -104,8 +123,6 @@ export const ValuePreview = ({
                     m: 0,
                     p: 0,
                     listStyle: 'none',
-                    display: 'grid',
-                    gap: 0.5,
                 }}
             >
                 {lines.map((line, index) => (
@@ -120,10 +137,8 @@ export const ValuePreview = ({
                             gap: 1.5,
                             px: 1,
                             py: 0.75,
-                            border: 1,
-                            borderColor: 'divider',
-                            borderRadius: 1,
-                            backgroundColor: 'common.white',
+                            // no frame: a line between the values
+                            '& + &': { borderTop: 1, borderColor: 'divider' },
                         }}
                     >
                         <Box
@@ -153,14 +168,16 @@ export const ValuePreview = ({
         ) : (
             <Status isPending={isPending} />
         )}
-        <Typography
-            sx={{
-                fontSize: 13,
-                color: 'text.secondary',
-                fontStyle: 'italic',
-            }}
-        >
-            {description}
-        </Typography>
+        {description && (
+            <Typography
+                sx={{
+                    fontSize: 13,
+                    color: 'text.secondary',
+                    fontStyle: 'italic',
+                }}
+            >
+                {description}
+            </Typography>
+        )}
     </Stack>
 );

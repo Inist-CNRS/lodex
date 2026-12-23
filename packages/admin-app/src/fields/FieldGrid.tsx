@@ -21,7 +21,7 @@ import {
     ArrowDownward as ArrowDownwardIcon,
     ArrowUpward as ArrowUpwardIcon,
     FileCopy as FileCopyIcon,
-    Settings as SettingsIcon,
+    VisibilityOff as VisibilityOffIcon,
 } from '@mui/icons-material';
 
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
@@ -48,8 +48,8 @@ const ROOT_PADDING = 16;
 
 // a card is on one line when its content is at least this wide
 const ONE_LINE_MIN_WIDTH = 360;
-const ONE_LINE_ROW_HEIGHT = 46;
-const TWO_LINES_ROW_HEIGHT = 72;
+const ONE_LINE_ROW_HEIGHT = 56;
+const TWO_LINES_ROW_HEIGHT = 84;
 const GRID_MARGIN = 8;
 // horizontal padding and border of a card
 const CARD_CHROME = 22;
@@ -67,15 +67,18 @@ export const getRowHeight = (gridWidth: number, widths: number[]) => {
 };
 
 const styles = {
+    // the cards on the page itself: no grey frame around them
     root: {
-        p: `${ROOT_PADDING / 2}px`,
-        borderRadius: 2.5,
-        backgroundColor: 'grey.100',
-        border: 1,
-        borderColor: 'divider',
+        mx: `-${ROOT_PADDING / 2}px`,
         overflow: 'hidden',
         display: 'flex',
         flexFlow: 'row wrap',
+        // where a dragged field will go: discreet, not the red of the library
+        '& .react-grid-item.react-grid-placeholder': {
+            backgroundColor: 'primary.main',
+            opacity: 0.15,
+            borderRadius: 2,
+        },
     },
     layoutContainer: {
         display: 'flex',
@@ -83,8 +86,8 @@ const styles = {
     },
     property: {
         display: 'flex',
-        px: 1.25,
-        py: 1,
+        px: 1.5,
+        py: 1.5,
         borderWidth: '1px',
         borderRadius: 2,
         backgroundColor: 'common.white',
@@ -93,6 +96,14 @@ const styles = {
         containerType: 'inline-size',
         '&:hover': {
             boxShadow: '0 2px 8px rgba(0,0,0,.08)',
+        },
+        // the actions show on the card pointed at, not on every card; always
+        // on a touch screen, which has no pointer to hover with
+        '@media (hover: hover)': {
+            '& .field-actions': { opacity: 0, transition: 'opacity .15s' },
+            '&:hover .field-actions, &:focus-within .field-actions': {
+                opacity: 1,
+            },
         },
     },
 };
@@ -334,6 +345,16 @@ const FieldGridItem = connect(
                         {field.label}
                     </Typography>
                 </Tooltip>
+                {/*
+                 // @ts-expect-error TS2339 */}
+                {field.display === false && (
+                    <Tooltip title={translate('hidden')}>
+                        <VisibilityOffIcon
+                            aria-label={translate('hidden')}
+                            sx={{ fontSize: 17, color: 'text.secondary' }}
+                        />
+                    </Tooltip>
+                )}
                 {completedField && (
                     <Tooltip
                         enterDelay={300}
@@ -351,7 +372,7 @@ const FieldGridItem = connect(
                     </Tooltip>
                 )}
                 {hasInternal && (
-                    <Box component="span" sx={chipSx}>
+                    <Box component="span" sx={internalSx}>
                         {/*
                          // @ts-expect-error TS2339 */}
                         {field.internalScopes?.map((internalScope) => (
@@ -402,73 +423,10 @@ const FieldGridItem = connect(
                 gap={0.25}
                 sx={{ flexShrink: 0, minWidth: 0, overflow: 'hidden' }}
             >
-                {move ? (
-                    <>
-                        <IconButton
-                            onClick={(event) => {
-                                // a move, not the opening of the field
-                                event.stopPropagation();
-                                move.up?.();
-                            }}
-                            aria-label={translate('move_field_up', {
-                                field: field.label,
-                            })}
-                            disabled={!move.up || isFieldsLoading}
-                            size="small"
-                            sx={actionSx}
-                        >
-                            <ArrowUpwardIcon />
-                        </IconButton>
-                        <IconButton
-                            onClick={(event) => {
-                                event.stopPropagation();
-                                move.down?.();
-                            }}
-                            aria-label={translate('move_field_down', {
-                                field: field.label,
-                            })}
-                            disabled={!move.down || isFieldsLoading}
-                            size="small"
-                            sx={actionSx}
-                        >
-                            <ArrowDownwardIcon />
-                        </IconButton>
-                    </>
-                ) : (
-                    <DragIndicatorIcon
-                        fontSize="small"
-                        sx={{ color: 'primary.dark', cursor: 'grab', mr: 0.25 }}
-                    />
-                )}
-                <Tooltip title={translate('duplicate_field_tooltip')}>
-                    <span>
-                        <IconButton
-                            onClick={handleDuplicateField}
-                            aria-label={`duplicate-${field.label}`}
-                            disabled={isFieldsLoading}
-                            size="small"
-                            sx={actionSx}
-                        >
-                            <FileCopyIcon />
-                        </IconButton>
-                    </span>
-                </Tooltip>
-                <Tooltip title={translate('setting_field_tooltip')}>
-                    <span>
-                        <IconButton
-                            aria-label={`edit-${field.label}`}
-                            disabled={isFieldsLoading}
-                            size="small"
-                            sx={actionSx}
-                        >
-                            <SettingsIcon />
-                        </IconButton>
-                    </span>
-                </Tooltip>
                 <Typography
                     sx={{
                         ml: 'auto',
-                        pl: 1,
+                        pr: 0.5,
                         fontSize: 13,
                         color: 'text.secondary',
                         whiteSpace: 'nowrap',
@@ -481,6 +439,70 @@ const FieldGridItem = connect(
                      // @ts-expect-error TS2339 */}
                     {field.width || 100} %
                 </Typography>
+                {/* no settings button: a click on the card opens them */}
+                <Stack
+                    className="field-actions"
+                    direction="row"
+                    alignItems="center"
+                    gap={0.25}
+                >
+                    <Tooltip title={translate('duplicate_field_tooltip')}>
+                        <span>
+                            <IconButton
+                                onClick={handleDuplicateField}
+                                aria-label={`duplicate-${field.label}`}
+                                disabled={isFieldsLoading}
+                                size="small"
+                                sx={actionSx}
+                            >
+                                <FileCopyIcon />
+                            </IconButton>
+                        </span>
+                    </Tooltip>
+                    {move ? (
+                        <>
+                            <IconButton
+                                onClick={(event) => {
+                                    // a move, not the opening of the field
+                                    event.stopPropagation();
+                                    move.up?.();
+                                }}
+                                aria-label={translate('move_field_up', {
+                                    field: field.label,
+                                })}
+                                disabled={!move.up || isFieldsLoading}
+                                size="small"
+                                sx={actionSx}
+                            >
+                                <ArrowUpwardIcon />
+                            </IconButton>
+                            <IconButton
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    move.down?.();
+                                }}
+                                aria-label={translate('move_field_down', {
+                                    field: field.label,
+                                })}
+                                disabled={!move.down || isFieldsLoading}
+                                size="small"
+                                sx={actionSx}
+                            >
+                                <ArrowDownwardIcon />
+                            </IconButton>
+                        </>
+                    ) : (
+                        // the last one: the card is dragged from its right end
+                        <DragIndicatorIcon
+                            fontSize="small"
+                            sx={{
+                                color: 'primary.dark',
+                                cursor: 'grab',
+                                ml: 0.25,
+                            }}
+                        />
+                    )}
+                </Stack>
             </Stack>
         </Box>
     );
@@ -502,6 +524,13 @@ const chipSx = {
     fontSize: 14,
     overflow: 'hidden',
     '& .MuiSvgIcon-root': { fontSize: 15, flexShrink: 0 },
+};
+
+// the icons and the internal name of a field: plain, without a frame
+const internalSx = {
+    ...chipSx,
+    px: 0,
+    backgroundColor: 'transparent',
 };
 
 const chipTextSx = {
@@ -811,7 +840,7 @@ const FieldGridComponent = ({
                 fields={fields}
                 onChangeWidth={handleChangeWidth}
                 onChangePositions={handleChangePositions}
-                allowResize={true}
+                allowResize
                 filter={filter}
                 isFieldsLoading={isFieldsLoading}
                 subresourceId={subresourceId}

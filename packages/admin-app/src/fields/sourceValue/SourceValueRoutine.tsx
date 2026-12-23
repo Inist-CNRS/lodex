@@ -173,7 +173,7 @@ const SourceValueRoutine = ({
                                 >
                                     <DeleteIcon
                                         fontSize="small"
-                                        color={routine ? 'error' : 'disabled'}
+                                        color={routine ? 'action' : 'disabled'}
                                     />
                                 </IconButton>
                             </span>

@@ -481,13 +481,11 @@ describe('side menu', () => {
 
         expect(
             within(nav).getByText(
-                'search_menu_fields_summary+{"count":2,"search":1,"facets":1}',
+                'search_menu_fields_summary+{"search":1,"facets":1}',
             ),
         ).toBeTruthy();
         expect(
-            within(nav).getByText(
-                'search_menu_result_summary+{"count":1,"sort":"sort_relevance"}',
-            ),
+            within(nav).getByText('search_menu_result_summary+{"count":1}'),
         ).toBeTruthy();
     });
 

@@ -10,7 +10,6 @@ import {
     Dialog,
     IconButton,
     InputAdornment,
-    Link,
     Stack,
     TextField,
     Tooltip,
@@ -18,7 +17,7 @@ import {
     useMediaQuery,
     type Theme,
 } from '@mui/material';
-import { useCallback, useId, useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { normalize } from './ColumnAutocomplete';
 
 export type CatalogLink = { href: string; label: string; icon: ReactNode };
@@ -36,11 +35,17 @@ export type CatalogItem = {
 
 export type CatalogCategory = { id: string; label: string; icon?: ReactNode };
 
+// room for the links of an item (documentation, ISTEX TDM, swagger): small
+// icon buttons of 30px and their gaps
+const linksColumnWidth = (count: number) => count * 30 + (count - 1) * 2;
+
 type CatalogCardProps = {
     item: CatalogItem;
     category?: string;
     isSelected: boolean;
     onSelect(): void;
+    // as wide on every card: for the most links of the catalog
+    linksWidth: number;
 };
 
 const CatalogCard = ({
@@ -48,24 +53,11 @@ const CatalogCard = ({
     category,
     isSelected,
     onSelect,
+    linksWidth,
 }: CatalogCardProps) => {
     const { translate } = useTranslate();
-    // the dialog opens on the current item
-    const scrollIntoView = useCallback(
-        (node: HTMLElement | null) => {
-            const list = node?.parentElement;
-            if (!node || !list || !isSelected) return;
-            // only the list: scrollIntoView would also shift the dialog
-            list.scrollTop +=
-                node.getBoundingClientRect().top -
-                list.getBoundingClientRect().top -
-                (list.clientHeight - node.clientHeight) / 2;
-        },
-        [isSelected],
-    );
     return (
         <Box
-            ref={scrollIntoView}
             role="listitem"
             sx={{
                 position: 'relative',
@@ -102,9 +94,9 @@ const CatalogCard = ({
                         position: 'static',
                         justifyContent: 'space-between',
                         textAlign: 'left',
-                        fontWeight: 500,
+                        fontWeight: 700,
                         fontSize: 16,
-                        color: 'text.primary',
+                        color: 'rgb(98, 99, 104)',
                         gap: 1,
                         // the whole card is clickable
                         '&::after': {
@@ -114,19 +106,41 @@ const CatalogCard = ({
                         },
                     }}
                 >
-                    {item.title}
-                    {isSelected && (
-                        <CheckCircleIcon
-                            color="primary"
-                            fontSize="small"
-                            titleAccess={translate('catalog_current')}
-                        />
-                    )}
+                    {/* the category beside the title */}
+                    <Box
+                        component="span"
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: 1,
+                        }}
+                    >
+                        {item.title}
+                        {category && (
+                            <Box
+                                component="span"
+                                sx={{
+                                    flex: 'none',
+                                    fontSize: 14,
+                                    fontWeight: 400,
+                                    color: 'text.primary',
+                                    px: 1.25,
+                                    py: 0.25,
+                                    borderRadius: 2.5,
+                                    backgroundColor: 'action.hover',
+                                }}
+                            >
+                                {category}
+                            </Box>
+                        )}
+                    </Box>
                 </ButtonBase>
                 {item.description && (
                     <Typography
                         sx={{
                             fontSize: 14,
+                            color: 'text.secondary',
                             display: '-webkit-box',
                             WebkitLineClamp: 2,
                             WebkitBoxOrient: 'vertical',
@@ -136,66 +150,77 @@ const CatalogCard = ({
                         {item.description}
                     </Typography>
                 )}
+                {item.code && (
+                    <Box
+                        component="code"
+                        sx={{
+                            alignSelf: 'flex-start',
+                            maxWidth: '100%',
+                            fontFamily:
+                                'ui-monospace, SFMono-Regular, Menlo, monospace',
+                            fontSize: 13,
+                            color: 'text.secondary',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                        }}
+                    >
+                        {item.code}
+                    </Box>
+                )}
+            </Stack>
+            {!!item.links?.length && (
+                // on one line, as high as the card: above the overlay that
+                // selects it, so that the description does not show over them
                 <Stack
                     direction="row"
                     alignItems="center"
-                    gap={1}
-                    sx={{ minWidth: 0 }}
+                    gap={0.25}
+                    sx={{
+                        position: 'relative',
+                        zIndex: 1,
+                        flex: 'none',
+                        alignSelf: 'stretch',
+                        // the whole height, over the padding of the card
+                        my: -1.25,
+                        // as wide on every card, whatever its number of links
+                        width: linksWidth,
+                    }}
                 >
-                    {category && (
-                        <Box
-                            component="span"
-                            sx={{
-                                flex: 'none',
-                                fontSize: 14,
-                                px: 1.25,
-                                py: 0.25,
-                                borderRadius: 2.5,
-                                backgroundColor: 'action.hover',
-                            }}
-                        >
-                            {category}
-                        </Box>
-                    )}
-                    {item.code && (
-                        <Box
-                            component="code"
-                            sx={{
-                                minWidth: 0,
-                                fontFamily:
-                                    'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                fontSize: 13,
-                                color: 'text.secondary',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                            }}
-                        >
-                            {item.code}
-                        </Box>
-                    )}
-                    <Box sx={{ flex: 1 }} />
-                    {item.links?.map((link) => (
+                    {item.links.map((link) => (
                         <Tooltip key={link.href} title={link.label}>
-                            <Link
+                            <IconButton
                                 href={link.href}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                size="small"
                                 aria-label={link.label}
                                 sx={{
-                                    position: 'relative',
-                                    zIndex: 1,
-                                    display: 'flex',
                                     color: 'text.secondary',
                                     '&:hover': { color: 'primary.dark' },
                                 }}
                             >
                                 {link.icon}
-                            </Link>
+                            </IconButton>
                         </Tooltip>
                     ))}
                 </Stack>
-            </Stack>
+            )}
+            {isSelected && (
+                // in the top right corner of the card: the links keep their
+                // place, as on the other cards
+                <CheckCircleIcon
+                    color="primary"
+                    fontSize="small"
+                    titleAccess={translate('catalog_current')}
+                    sx={{
+                        position: 'absolute',
+                        top: 10,
+                        right: 12,
+                        pointerEvents: 'none',
+                    }}
+                />
+            )}
         </Box>
     );
 };
@@ -242,6 +267,11 @@ export const CatalogDialog = ({
     const [query, setQuery] = useState('');
     const [category, setCategory] = useState(
         suggestedIds.length ? SUGGESTED : ALL,
+    );
+
+    // the links column fits the item with the most links, the same for all
+    const linksWidth = linksColumnWidth(
+        Math.max(1, ...items.map(({ links }) => links?.length ?? 0)),
     );
 
     const shown = useMemo(() => {
@@ -491,6 +521,7 @@ export const CatalogDialog = ({
                                 }
                                 isSelected={item.id === selectedId}
                                 onSelect={() => onSelect(item.id)}
+                                linksWidth={linksWidth}
                             />
                         ))}
                     </Box>

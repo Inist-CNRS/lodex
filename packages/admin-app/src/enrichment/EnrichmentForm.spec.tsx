@@ -163,7 +163,7 @@ describe('<EnrichmentFormComponent />', () => {
         expect(nameField).toHaveValue('Test Enrichment');
 
         expect(
-            screen.getByRole('button', { name: 'advancedMode' }),
+            screen.getByRole('button', { name: 'advanced' }),
         ).toHaveAttribute('aria-pressed', 'false');
 
         const webServiceUrlField = screen.getByLabelText('webServiceUrl *');

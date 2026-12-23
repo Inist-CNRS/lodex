@@ -306,14 +306,16 @@ describe('<PrecomputedForm />', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('says there is no result before the first run', () => {
+    it('offers no result before the first run', () => {
         render(
             <PrecomputedForm
                 {...defaultProps}
                 initialValues={editedPrecomputed('')}
             />,
         );
-        expect(screen.getByText('precomputed_no_result')).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: 'download_data' }),
+        ).not.toBeInTheDocument();
         expect(
             screen.queryByRole('link', { name: 'see_data' }),
         ).not.toBeInTheDocument();

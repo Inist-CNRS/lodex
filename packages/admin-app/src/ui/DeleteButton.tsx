@@ -3,6 +3,7 @@ import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { Button, Tooltip } from '@mui/material';
 import { useState } from 'react';
+import { ICON_ONLY_BUTTON_CLASS } from './topBarActionsSx';
 
 type DeleteButtonProps = {
     onConfirm(): void;
@@ -30,14 +31,16 @@ export const DeleteButton = ({
                         variant="outlined"
                         size="small"
                         aria-label={translate('delete')}
+                        // an icon alone: the top bars keep its narrow padding
+                        className={ICON_ONLY_BUTTON_CLASS}
                         onClick={() => setIsConfirmOpen(true)}
                         disabled={disabled}
-                        // neutral, as the other actions; the bin in red
+                        // neutral, as the other actions, the bin included
                         sx={{ minWidth: 0, px: 0.75, borderColor: 'divider' }}
                     >
                         <DeleteIcon
                             fontSize="small"
-                            color={disabled ? 'disabled' : 'error'}
+                            color={disabled ? 'disabled' : 'action'}
                         />
                     </Button>
                 </span>

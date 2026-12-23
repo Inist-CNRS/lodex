@@ -1,8 +1,8 @@
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import EditIcon from '@mui/icons-material/Edit';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {
+    alpha,
     Box,
     type BoxProps,
     Button,
@@ -12,7 +12,10 @@ import {
     Stack,
     Typography,
 } from '@mui/material';
-import { useId, useState, type ReactNode } from 'react';
+import type { Action, Location } from 'history';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useHistory } from 'react-router';
+import { LeaveConfirmDialog } from './LeaveConfirmDialog';
 import { APPBAR_HEIGHT } from './layout';
 
 // as tall as the window, so that the dock stays at the bottom
@@ -21,7 +24,7 @@ const pageWithDockSx = {
     flexDirection: 'column',
     minHeight: {
         xs: `calc(100vh - ${APPBAR_HEIGHT + 12}px)`,
-        md: `calc(100vh - ${APPBAR_HEIGHT + 20}px)`,
+        md: `calc(100vh - ${APPBAR_HEIGHT + 24}px)`,
     },
 };
 
@@ -30,11 +33,16 @@ const pageWithDockSx = {
 export const FormPage = ({
     dock,
     children,
+    fillHeight = false,
     ...props
-}: BoxProps<'form'> & { dock: ReactNode }) => (
+}: BoxProps<'form'> & {
+    dock: ReactNode;
+    // the content takes the height left above the dock, not a blank space
+    fillHeight?: boolean;
+}) => (
     <Box component="form" noValidate {...props} sx={pageWithDockSx}>
         {children}
-        <Box sx={{ flex: 1, minHeight: 16 }} />
+        <Box sx={{ flex: fillHeight ? 'none' : 1, minHeight: 16 }} />
         {dock}
     </Box>
 );
@@ -76,6 +84,62 @@ type ActionDockProps = {
     // replaces the save buttons while nothing changed, e.g. a close button
     idleAction?: ReactNode;
     preview?: DockPreview;
+    // asks before leaving the page while there are unsaved changes; off while
+    // saving, as a save may itself leave the page
+    shouldConfirmLeave?: boolean;
+};
+
+// Asks before leaving with unsaved changes: in the app, in a dialog of its own;
+// on a reload or a closed tab, the browser only allows its own dialog
+const LeaveGuard = ({ when }: { when: boolean }) => {
+    const history = useHistory();
+    // where the user wanted to go, while the dialog asks
+    const [pending, setPending] = useState<{
+        location: Location;
+        action: Action;
+    } | null>(null);
+    // counted up once the user left: guards again if the page stays
+    const [leaveCount, setLeaveCount] = useState(0);
+    const unblockRef = useRef<(() => void) | null>(null);
+
+    useEffect(() => {
+        if (!when) return;
+        const onBeforeUnload = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+        };
+        window.addEventListener('beforeunload', onBeforeUnload);
+        const unblock = history.block((location, action) => {
+            setPending({ location, action });
+            return false;
+        });
+        unblockRef.current = unblock;
+        return () => {
+            window.removeEventListener('beforeunload', onBeforeUnload);
+            unblock();
+            unblockRef.current = null;
+        };
+    }, [when, history, leaveCount]);
+
+    const handleLeave = () => {
+        if (!pending) return;
+        unblockRef.current?.();
+        unblockRef.current = null;
+        setPending(null);
+        if (pending.action === 'REPLACE') {
+            history.replace(pending.location);
+        } else {
+            history.push(pending.location);
+        }
+        setLeaveCount((count) => count + 1);
+    };
+
+    return (
+        <LeaveConfirmDialog
+            isOpen={!!pending}
+            onStay={() => setPending(null)}
+            onLeave={handleLeave}
+        />
+    );
 };
 
 // Bar sticking to the bottom of a form: an optional collapsible preview, and the
@@ -89,6 +153,7 @@ export const ActionDock = ({
     start,
     idleAction,
     preview,
+    shouldConfirmLeave = false,
 }: ActionDockProps) => {
     const { translate } = useTranslate();
     const [isPreviewOpen, setIsPreviewOpen] = useState(
@@ -108,7 +173,7 @@ export const ActionDock = ({
                     bottom: 0,
                     zIndex: 3,
                     // as wide as the main column, whose padding it cancels
-                    mx: { xs: -1.5, md: -2.5 },
+                    mx: { xs: -1.5, md: -3 },
                     // white over the grey page, raised further when open
                     backgroundColor: 'common.white',
                     borderTop: 1,
@@ -119,6 +184,7 @@ export const ActionDock = ({
                     transition: 'box-shadow .2s, border-color .2s',
                 }}
             >
+                <LeaveGuard when={shouldConfirmLeave} />
                 {preview && (
                     <Collapse in={isPreviewOpen}>
                         <Box
@@ -144,7 +210,14 @@ export const ActionDock = ({
                     alignItems="center"
                     flexWrap="wrap"
                     gap={1}
-                    sx={{ px: 2, py: 1 }}
+                    sx={{
+                        px: 2,
+                        py: 1,
+                        // as high with only "No changes" as with the save
+                        // buttons (36.5px): the bar does not grow on a change
+                        minHeight: 'calc(36.5px + 16px)',
+                        boxSizing: 'border-box',
+                    }}
                 >
                     {start}
                     {preview && (
@@ -152,12 +225,22 @@ export const ActionDock = ({
                             onClick={() => setIsPreviewOpen((open) => !open)}
                             aria-expanded={isPreviewOpen}
                             aria-controls={previewId}
+                            // framed and tinted: seen at once, not mistaken
+                            // for a mere label of the bar
                             sx={{
                                 gap: 1,
-                                px: 1,
+                                px: 1.25,
                                 py: 0.5,
                                 borderRadius: '6px',
-                                '&:hover': { backgroundColor: 'action.hover' },
+                                border: 1,
+                                borderColor: 'primary.main',
+                                color: 'primary.dark',
+                                backgroundColor: (theme) =>
+                                    alpha(theme.palette.primary.main, 0.08),
+                                '&:hover': {
+                                    backgroundColor: (theme) =>
+                                        alpha(theme.palette.primary.main, 0.16),
+                                },
                             }}
                         >
                             {isPreviewOpen ? (
@@ -184,23 +267,9 @@ export const ActionDock = ({
                     )}
                     <Box sx={{ flex: 1 }} />
                     {!onCancel ? null : isDirty ? (
+                        // no warning here: the changes are not an error, a
+                        // confirmation shows when leaving without saving
                         <>
-                            <Stack
-                                direction="row"
-                                alignItems="center"
-                                gap={0.5}
-                                sx={{ fontSize: 14 }}
-                            >
-                                <EditIcon fontSize="small" color="warning" />
-                                <Box
-                                    component="span"
-                                    sx={{
-                                        display: { xs: 'none', sm: 'inline' },
-                                    }}
-                                >
-                                    {translate('unsaved_changes')}
-                                </Box>
-                            </Stack>
                             <Button
                                 variant="outlined"
                                 onClick={onCancel}

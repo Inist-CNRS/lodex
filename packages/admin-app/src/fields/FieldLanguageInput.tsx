@@ -4,8 +4,9 @@ import { languages } from '@lodex/common';
 import getFieldClassName from '@lodex/frontend-common/utils/getFieldClassName.ts';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { TextField } from '@lodex/frontend-common/form-fields/TextField.tsx';
-import type { ComponentProps } from 'react';
+import { useId, type ComponentProps } from 'react';
 import type { Field } from '@lodex/frontend-common/fields/types.ts';
+import { LabelWithHelp } from '../ui';
 
 export const FieldLanguageInputComponent = ({
     field,
@@ -14,6 +15,7 @@ export const FieldLanguageInputComponent = ({
     field: Field;
 }) => {
     const { translate } = useTranslate();
+    const labelId = useId();
 
     const languagesItems = languages.map((language) => (
         <MenuItem
@@ -26,25 +28,34 @@ export const FieldLanguageInputComponent = ({
     ));
 
     return (
-        <TextField
-            {...props}
-            select
-            name="language"
-            label={translate('language')}
-            helperText={translate('language_hint')}
-            fullWidth
-            sx={{}}
-        >
-            {/* @ts-expect-error TS2769 */}
-            <MenuItem
-                className={`language_${getFieldClassName(field)}`}
-                key={null}
-                value={null}
+        <div>
+            {/* the "?" says who sees the field */}
+            <LabelWithHelp
+                id={labelId}
+                label={translate('language')}
+                help={translate('language_help')}
+            />
+            <TextField
+                {...props}
+                select
+                name="language"
+                // labelled by LabelWithHelp, to hold the "?"
+                label=""
+                SelectProps={{ labelId }}
+                fullWidth
+                sx={{}}
             >
-                {translate('none')}
-            </MenuItem>
-            {languagesItems}
-        </TextField>
+                {/* @ts-expect-error TS2769 */}
+                <MenuItem
+                    className={`language_${getFieldClassName(field)}`}
+                    key={null}
+                    value={null}
+                >
+                    {translate('none')}
+                </MenuItem>
+                {languagesItems}
+            </TextField>
+        </div>
     );
 };
 

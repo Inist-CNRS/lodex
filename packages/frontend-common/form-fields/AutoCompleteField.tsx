@@ -41,7 +41,8 @@ export const AutoComplete = ({
     InputProps,
     label,
     variant,
-    allowNewItem = false,
+    // kept out of the props given to MUI; no use here anymore
+    allowNewItem: _allowNewItem,
     options,
     hint,
     renderOption,
@@ -109,22 +110,17 @@ export const AutoComplete = ({
                         placeholder={label}
                         variant={variant}
                         aria-label="input-path"
-                        helperText={
-                            allowNewItem && value
-                                ? `(${translate('actually')} ${
-                                      getOptionLabel?.(value) ?? value
-                                  })`
-                                : undefined
-                        }
                     />
                 )}
                 options={options}
                 noOptionsText={translate('no_option')}
             />
+            {/* none without a message: an empty line would make the input
+                look higher than its neighbours, and move once a value shows */}
             {error ? (
                 <FormHelperText error>{error}</FormHelperText>
             ) : (
-                <FormHelperText>{hint}</FormHelperText>
+                hint && <FormHelperText>{hint}</FormHelperText>
             )}
         </FormControl>
     );

@@ -207,6 +207,8 @@ export const TransformerListComponent = ({
                         description={translate('no_operation_hint')}
                         onBrowse={() => setCatalogTarget('new')}
                         chooseLabel={translate('add_transformer')}
+                        // optional: the value can be used as it is
+                        isChooseSecondary
                         browseTestId="add-operation"
                     />
 

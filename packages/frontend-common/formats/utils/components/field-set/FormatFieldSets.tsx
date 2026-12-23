@@ -1,5 +1,4 @@
 import { type ReactNode } from 'react';
-import { formatAdminStyle } from '../../adminStyles';
 
 import Box from '@mui/material/Box';
 import { useTranslate } from '../../../../i18n/I18NContext';
@@ -11,8 +10,9 @@ type FormatFieldSetProps = {
     id: string;
 };
 
-// A group of settings, framed with its title. defaultExpanded is kept for the
-// callers: every group is open
+// A group of settings under its title, with no frame: the look of the other
+// groups of the field page. defaultExpanded is kept for the callers: every
+// group is open
 export const FormatFieldSet = ({
     children,
     title,
@@ -23,20 +23,18 @@ export const FormatFieldSet = ({
         <Box
             component="fieldset"
             aria-labelledby={id}
-            sx={{
-                m: 0,
-                p: 1.5,
-                pt: 1,
-                minWidth: 0,
-                border: 1,
-                borderColor: 'divider',
-                borderRadius: 2,
-            }}
+            sx={{ m: 0, p: 0, minWidth: 0, border: 0 }}
         >
             <Box
                 component="legend"
                 id={id}
-                sx={{ px: 0.5, fontSize: 12, color: 'text.secondary' }}
+                sx={{
+                    p: 0,
+                    mb: 1.5,
+                    fontSize: 16,
+                    fontWeight: 600,
+                    color: 'text.primary',
+                }}
             >
                 {translate(title)}
             </Box>
@@ -45,7 +43,6 @@ export const FormatFieldSet = ({
                 flexWrap="wrap"
                 justifyContent="space-between"
                 gap={2}
-                style={formatAdminStyle.box}
             >
                 {children}
             </Box>

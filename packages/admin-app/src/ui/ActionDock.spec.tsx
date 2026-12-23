@@ -8,7 +8,8 @@ describe('ActionDock', () => {
         const onSave = jest.fn();
         render(<ActionDock isDirty onCancel={onCancel} onSave={onSave} />);
 
-        expect(screen.getByText('unsaved_changes')).toBeInTheDocument();
+        // a change is not an error: no warning next to the buttons
+        expect(screen.queryByText('unsaved_changes')).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
         fireEvent.click(screen.getByRole('button', { name: 'save' }));
         expect(onCancel).toHaveBeenCalledTimes(1);
@@ -65,6 +66,26 @@ describe('ActionDock', () => {
             screen.getByRole('button', { name: 'Fermer' }),
         ).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'save' })).toBeNull();
+    });
+
+    it('asks before a reload while there are unsaved changes, when asked to', () => {
+        const { rerender } = render(
+            <ActionDock isDirty shouldConfirmLeave onCancel={jest.fn()} />,
+        );
+        const blocked = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(blocked);
+        expect(blocked.defaultPrevented).toBe(true);
+
+        rerender(
+            <ActionDock
+                isDirty
+                shouldConfirmLeave={false}
+                onCancel={jest.fn()}
+            />,
+        );
+        const allowed = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(allowed);
+        expect(allowed.defaultPrevented).toBe(false);
     });
 
     it('opens and closes the preview, keeping its summary visible', async () => {

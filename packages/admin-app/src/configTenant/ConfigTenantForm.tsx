@@ -27,6 +27,7 @@ import {
     PageHeader,
 } from '../ui';
 import { ConfigField } from './fields/ConfigField';
+import { SiteOverviewSection } from './SiteOverviewSection';
 import {
     useGetAvailableThemes,
     type AvailableTheme,
@@ -330,6 +331,8 @@ export const ConfigTenantFormView = ({
                 title={translate('config_tenant')}
             />
             <FormSections>
+                <SiteOverviewSection />
+
                 <FormSection
                     title={translate('enableAutoPublication')}
                     icon={<CloudSyncOutlinedIcon fontSize="small" />}

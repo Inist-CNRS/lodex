@@ -288,7 +288,6 @@ export const SubresourcePanelView = ({
                 <TextField
                     select
                     label={translate('subresource_id')}
-                    helperText={translate('subresource_identifier_hint')}
                     value={identifier ?? ''}
                     onChange={(event) =>
                         setIdentifier(event.target.value || null)

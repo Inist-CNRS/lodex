@@ -25,7 +25,6 @@ import {
 } from '../ui';
 import AddFromColumnDialog from './AddFromColumnDialog';
 import { AddFieldButton } from './AddFieldButton';
-import DatasetOverviewSelect from './DatasetOverviewSelect';
 import { DeleteFieldsButton } from './DeleteFieldsButton';
 import FieldAddDropdownButtonConnected from './FieldAddDropdownButton';
 import { FieldGrid } from './FieldGrid';
@@ -138,10 +137,9 @@ export const FieldsEditComponent = ({
         </>
     );
 
+    // the title and the description of the site are chosen in the configuration
     const overview =
-        filter === SCOPE_DATASET ? (
-            <DatasetOverviewSelect />
-        ) : filter === SCOPE_DOCUMENT && subresourceId ? (
+        filter === SCOPE_DOCUMENT && subresourceId ? (
             <SubresourceOverviewSelect
                 // @ts-expect-error TS2322
                 subresourceId={subresourceId}
@@ -271,18 +269,10 @@ export const FieldsEditComponent = ({
                             component="h2"
                             sx={{ fontSize: 18, fontWeight: 600 }}
                         >
-                            {translate(
-                                subresourceId
-                                    ? 'overview_subresource_card'
-                                    : 'overview_dataset_card',
-                            )}
+                            {translate('overview_subresource_card')}
                         </Typography>
                         <HelpTip>
-                            {translate(
-                                subresourceId
-                                    ? 'overview_subresource_hint'
-                                    : 'overview_dataset_hint',
-                            )}
+                            {translate('overview_subresource_hint')}
                         </HelpTip>
                     </Stack>
                     <Box sx={{ display: 'flex', '& > *': { flex: 1 } }}>

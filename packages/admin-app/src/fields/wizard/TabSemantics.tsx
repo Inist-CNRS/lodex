@@ -4,6 +4,7 @@ import { useController } from 'react-hook-form';
 
 import type { Field } from '@lodex/frontend-common/fields/types.ts';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import FieldLanguageInput from '../FieldLanguageInput.tsx';
 import FieldSchemeInput from '../FieldSchemeInput.tsx';
 import { ToggleChip, ToggleChips } from '../../ui';
 
@@ -20,7 +21,9 @@ const SchemeSuggestions = () => {
     const labelId = useId();
     const { field } = useController({ name: 'scheme' });
     return (
-        <Stack gap={0.75}>
+        // close to the scheme input they fill (8px, not the 20px between
+        // inputs)
+        <Stack gap={0.75} sx={{ mt: -1.5 }}>
             <Typography
                 id={labelId}
                 sx={{ fontSize: 14, color: 'text.secondary' }}
@@ -55,6 +58,7 @@ export const TabSemanticsComponent = ({
         <>
             <FieldSchemeInput />
             <SchemeSuggestions />
+            <FieldLanguageInput field={currentEditedField} />
         </>
     );
 };

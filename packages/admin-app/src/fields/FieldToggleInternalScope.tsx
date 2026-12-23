@@ -8,7 +8,8 @@ import EqualizerIcon from '@mui/icons-material/Equalizer';
 import HomeIcon from '@mui/icons-material/Home';
 import SearchIcon from '@mui/icons-material/Search';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { ToggleChip, ToggleChips } from '../ui';
+import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { iconToggleGroupSx } from '../ui';
 
 // the pages where the field is shown, as icons in the field lists
 const SCOPES = [
@@ -76,24 +77,23 @@ export const FieldToggleInternalScopeComponent = ({
     }, [field, matches]);
 
     const values: string[] = field.value ?? [];
+    // buttons side by side, the icon above its label, the chosen ones raised:
+    // the icon picked is the one seen in the lists
     return (
-        <ToggleChips labelId={labelId}>
+        <ToggleButtonGroup
+            aria-labelledby={labelId}
+            value={values}
+            onChange={(_, newValues: string[]) => field.onChange(newValues)}
+            size="small"
+            sx={iconToggleGroupSx}
+        >
             {SCOPES.map(({ value, label, Icon }) => (
-                <ToggleChip
-                    key={value}
-                    label={translate(label)}
-                    icon={<Icon />}
-                    isSelected={values.includes(value)}
-                    onToggle={() =>
-                        field.onChange(
-                            values.includes(value)
-                                ? values.filter((v) => v !== value)
-                                : [...values, value],
-                        )
-                    }
-                />
+                <ToggleButton key={value} value={value}>
+                    <Icon />
+                    {translate(label)}
+                </ToggleButton>
             ))}
-        </ToggleChips>
+        </ToggleButtonGroup>
     );
 };
 

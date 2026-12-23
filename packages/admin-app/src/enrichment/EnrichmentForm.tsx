@@ -7,8 +7,6 @@ import CodeIcon from '@mui/icons-material/Code';
 import DescriptionIcon from '@mui/icons-material/Description';
 import HubIcon from '@mui/icons-material/Hub';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
-import TableRowsIcon from '@mui/icons-material/TableRows';
-import TuneIcon from '@mui/icons-material/Tune';
 import {
     Box,
     Breadcrumbs,
@@ -44,9 +42,9 @@ import {
     FormPage,
     FormSection,
     FormSections,
-    PreviewSummary,
     ServiceCard,
     ValuePreview,
+    topBarActionsSx,
 } from '../ui';
 import { DeleteEnrichmentButton } from './DeleteEnrichmentButton';
 import EnrichmentCatalogConnected, {
@@ -307,25 +305,11 @@ export const EnrichmentForm = ({
                                 {translate('back')}
                             </Button>
                         }
-                        preview={{
-                            title: translate('value_preview_title'),
-                            summary: (
-                                <PreviewSummary
-                                    isPending={isPreviewPending}
-                                    lines={previewLines}
-                                />
-                            ),
-                            content: (
-                                <ValuePreview
-                                    isPending={isPreviewPending}
-                                    lines={previewLines}
-                                    sourceColumn={selectedColumn?.name}
-                                    description={translate(
-                                        'enrichment_preview_description',
-                                    )}
-                                />
-                            ),
-                        }}
+                        shouldConfirmLeave={
+                            formState.isDirty &&
+                            !formState.isSubmitting &&
+                            !isLoading
+                        }
                     />
                 }
             >
@@ -371,6 +355,7 @@ export const EnrichmentForm = ({
                             alignItems="center"
                             flexWrap="wrap"
                             gap={1}
+                            sx={topBarActionsSx}
                         >
                             <EnrichmentStatus id={enrichmentId} />
                             {!!initialValues.errorCount && (
@@ -411,11 +396,27 @@ export const EnrichmentForm = ({
                     )}
                 </Stack>
 
-                <FormSections>
-                    <FormSection
-                        title={translate('general')}
-                        icon={<TuneIcon />}
-                    >
+                <FormSections
+                    // the values of the chosen column, beside the settings
+                    aside={
+                        <ValuePreview
+                            // the same title as for the precomputations
+                            title={
+                                selectedColumn
+                                    ? translate('precomputed_preview_title', {
+                                          columns: selectedColumn.name,
+                                      })
+                                    : translate(
+                                          'precomputed_preview_empty_title',
+                                      )
+                            }
+                            isPending={!!selectedColumn && isPreviewPending}
+                            lines={selectedColumn ? previewLines : []}
+                        />
+                    }
+                >
+                    {/* one section: the labels of the fields say enough */}
+                    <FormSection>
                         <TextField
                             name="name"
                             label={translate('fieldName')}
@@ -524,16 +525,11 @@ export const EnrichmentForm = ({
                                 </ToggleButton>
                                 <ToggleButton value={true} sx={{ gap: 0.75 }}>
                                     <CodeIcon fontSize="small" />
-                                    {translate('advancedMode')}
+                                    {/* "Mode" is already the label of the group */}
+                                    {translate('advanced')}
                                 </ToggleButton>
                             </ToggleButtonGroup>
                         </Stack>
-                    </FormSection>
-
-                    <FormSection
-                        title={translate('enrichment_sent_data')}
-                        icon={<TableRowsIcon />}
-                    >
                         {isAdvancedMode ? (
                             <Typography
                                 sx={{
@@ -587,17 +583,8 @@ export const EnrichmentForm = ({
                                         disabled={!selectedColumn}
                                     />
                                 </Box>
-                                <Hint>
-                                    {translate('enrichment_sent_data_hint')}
-                                </Hint>
                             </>
                         )}
-                    </FormSection>
-
-                    <FormSection
-                        title={translate('web_service')}
-                        icon={<HubIcon />}
-                    >
                         {isAdvancedMode ? (
                             <>
                                 {/* light, in a field border, as the other fields */}
@@ -629,12 +616,14 @@ export const EnrichmentForm = ({
                                     url={formValues?.webServiceUrl}
                                     catalog={catalog}
                                     onBrowse={() => setOpenCatalog(true)}
-                                />
-                                <TextField
-                                    name="webServiceUrl"
-                                    label={translate('webServiceUrl')}
-                                    required
-                                    fullWidth
+                                    urlInput={
+                                        <TextField
+                                            name="webServiceUrl"
+                                            label={translate('webServiceUrl')}
+                                            required
+                                            fullWidth
+                                        />
+                                    }
                                 />
                                 <EnrichmentCatalogConnected
                                     isOpen={openCatalog}

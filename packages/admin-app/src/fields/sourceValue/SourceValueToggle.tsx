@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { alpha, styled } from '@mui/material/styles';
 import ArbitraryIcon from '@mui/icons-material/FormatQuote';
 import RoutineIcon from '@mui/icons-material/AccountTree';
 import FromColumnsIcon from '@mui/icons-material/ViewColumn';
@@ -11,6 +10,7 @@ import SourceValueFromColumns from './SourceValueFromColumns';
 import SourceValueFromColumnsForSubResource from './SourceValueFromColumnsForSubResource';
 
 import {
+    Box,
     Stack,
     ToggleButtonGroup,
     ToggleButton as MuiToggleButton,
@@ -19,6 +19,7 @@ import {
 import SourceValueFromSubResource from './SourceValueFromSubResource';
 import SourceValueRoutine from './SourceValueRoutine';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { iconToggleGroupSx } from '../../ui';
 import { useSelector } from 'react-redux';
 import type {
     Transformer,
@@ -201,34 +202,8 @@ export const GET_SOURCE_VALUE_FROM_TRANSFORMERS = (
         : { source: null, value: null };
 };
 
-// A choice of the source: an icon and its label, in a wrapping grid
-const ToggleButton = styled(MuiToggleButton)(({ theme }) => ({
-    justifyContent: 'flex-start',
-    gap: theme.spacing(1),
-    padding: theme.spacing(1.25),
-    textAlign: 'left',
-    textTransform: 'none',
-    color: theme.palette.text.primary,
-    // the group joins its buttons, and hides the left border of a disabled
-    // one with a rule of four classes: these stand apart
-    '&&&&&': {
-        margin: 0,
-        border: `1px solid ${theme.palette.divider}`,
-        borderRadius: 8,
-    },
-    '& .MuiSvgIcon-root': {
-        fontSize: 18,
-        color: theme.palette.text.secondary,
-    },
-    '&.Mui-selected, &.Mui-selected:hover': {
-        color: theme.palette.primary.dark,
-        backgroundColor: alpha(theme.palette.primary.main, 0.07),
-        borderColor: theme.palette.primary.main,
-    },
-    '&.Mui-selected .MuiSvgIcon-root': {
-        color: theme.palette.primary.dark,
-    },
-}));
+// as the other toggle buttons: the group joins them (iconToggleGroupSx)
+const ToggleButton = MuiToggleButton;
 
 export const SourceValueToggle = ({
     transformers: currentTransformers,
@@ -399,7 +374,9 @@ export const SourceValueToggle = ({
         <Stack gap={1.5} sx={{ mt: 1 }}>
             <Typography
                 id={labelId}
-                sx={{ fontSize: 14, color: 'text.secondary' }}
+                // as close to its buttons as the other labels (3px), the
+                // stack keeps its gap below them
+                sx={{ fontSize: 14, color: 'text.secondary', mb: -1.125 }}
             >
                 {translate('source_value')}
             </Typography>
@@ -408,11 +385,19 @@ export const SourceValueToggle = ({
                 exclusive
                 onChange={handleChange}
                 aria-labelledby={labelId}
+                // as the field scopes, but on one row of equal buttons: the
+                // longer labels go on two lines
                 sx={{
-                    display: 'grid',
-                    gridTemplateColumns:
-                        'repeat(auto-fill, minmax(150px, 1fr))',
-                    gap: 1,
+                    ...iconToggleGroupSx,
+                    flexWrap: 'nowrap',
+                    // as wide as the field scopes above
+                    maxWidth: 640,
+                    '& .MuiToggleButton-root': {
+                        ...iconToggleGroupSx['& .MuiToggleButton-root'],
+                        flex: '1 1 0',
+                        minWidth: 0,
+                        whiteSpace: 'normal',
+                    },
                 }}
             >
                 <ToggleButton
@@ -424,16 +409,12 @@ export const SourceValueToggle = ({
                     }
                 >
                     <FromColumnsIcon />
-                    <Typography sx={{ fontSize: 14 }}>
-                        {translate('from_columns')}
-                    </Typography>
+                    <span>{translate('from_columns')}</span>
                 </ToggleButton>
                 {/* Raw value */}
                 <ToggleButton value="arbitrary">
                     <ArbitraryIcon />
-                    <Typography sx={{ fontSize: 14 }}>
-                        {translate('arbitrary_value')}
-                    </Typography>
+                    <span>{translate('arbitrary_value')}</span>
                 </ToggleButton>
 
                 {!selectedSubresourceUri && (
@@ -443,86 +424,100 @@ export const SourceValueToggle = ({
                         disabled={!subresources.length > 0 || arbitraryMode}
                     >
                         <FromSubRessourceIcon />
-                        <Typography sx={{ fontSize: 14 }}>
-                            {translate('from_subresource')}
-                        </Typography>
+                        <span>{translate('from_subresource')}</span>
                     </ToggleButton>
                 )}
                 <ToggleButton value="precomputed">
                     <ProcessingIcon />
-                    <Typography sx={{ fontSize: 14 }}>
-                        {translate('precomputed_processing')}
-                    </Typography>
+                    <span>{translate('precomputed_processing')}</span>
                 </ToggleButton>
 
                 {/* Routine */}
                 <ToggleButton value="routine">
                     <RoutineIcon />
-                    <Typography sx={{ fontSize: 14 }}>
-                        {translate('routine_value')}
-                    </Typography>
+                    <span>{translate('routine_value')}</span>
                 </ToggleButton>
             </ToggleButtonGroup>
 
-            {source === 'arbitrary' && (
-                <SourceValueArbitrary
-                    updateDefaultValueTransformers={
-                        handleDefaultValueTransformersUpdate
-                    }
-                    // @ts-expect-error TS2322
-                    value={value}
-                />
-            )}
+            {/* the settings of the source chosen, shown in with a fade and a
+                slight slide: a new key replays it on each change */}
+            <Box
+                key={source ?? 'none'}
+                sx={{
+                    '@keyframes sourceSettingsIn': {
+                        from: { opacity: 0, transform: 'translateY(-8px)' },
+                        to: { opacity: 1, transform: 'none' },
+                    },
+                    animation: 'sourceSettingsIn .25s ease-out',
+                    '@media (prefers-reduced-motion: reduce)': {
+                        animation: 'none',
+                    },
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 1.5,
+                    '&:empty': { display: 'none' },
+                }}
+            >
+                {source === 'arbitrary' && (
+                    <SourceValueArbitrary
+                        updateDefaultValueTransformers={
+                            handleDefaultValueTransformersUpdate
+                        }
+                        // @ts-expect-error TS2322
+                        value={value}
+                    />
+                )}
 
-            {source === 'routine' && (
-                <SourceValueRoutine
-                    updateDefaultValueTransformers={
-                        handleDefaultValueTransformersUpdate
-                    }
-                    value={value}
-                />
-            )}
+                {source === 'routine' && (
+                    <SourceValueRoutine
+                        updateDefaultValueTransformers={
+                            handleDefaultValueTransformersUpdate
+                        }
+                        value={value}
+                    />
+                )}
 
-            {source === 'precomputed' && (
-                <SourceValuePrecomputed
-                    updateDefaultValueTransformers={
-                        handleDefaultValueTransformersUpdate
-                    }
-                    value={value}
-                    routine={routine}
-                    labelColumn={labelColumn}
-                    valueColumn={valueColumn}
-                />
-            )}
+                {source === 'precomputed' && (
+                    <SourceValuePrecomputed
+                        updateDefaultValueTransformers={
+                            handleDefaultValueTransformersUpdate
+                        }
+                        value={value}
+                        routine={routine}
+                        labelColumn={labelColumn}
+                        valueColumn={valueColumn}
+                    />
+                )}
 
-            {source === 'fromColumns' && (
-                <SourceValueFromColumns
-                    updateDefaultValueTransformers={
-                        handleDefaultValueTransformersUpdate
-                    }
-                    value={value}
-                />
-            )}
+                {source === 'fromColumns' && (
+                    <SourceValueFromColumns
+                        updateDefaultValueTransformers={
+                            handleDefaultValueTransformersUpdate
+                        }
+                        value={value}
+                    />
+                )}
 
-            {source === 'fromColumnsForSubRessource' && (
-                <SourceValueFromColumnsForSubResource
-                    updateDefaultValueTransformers={
-                        handleDefaultValueTransformersUpdate
-                    }
-                    value={value}
-                    selectedSubresourceUri={selectedSubresourceUri}
-                />
-            )}
+                {source === 'fromColumnsForSubRessource' && (
+                    <SourceValueFromColumnsForSubResource
+                        updateDefaultValueTransformers={
+                            handleDefaultValueTransformersUpdate
+                        }
+                        value={value}
+                        selectedSubresourceUri={selectedSubresourceUri}
+                    />
+                )}
 
-            {source === 'fromSubresource' && (
-                <SourceValueFromSubResource
-                    updateDefaultValueTransformers={
-                        handleDefaultValueTransformersUpdate
-                    }
-                    column={value}
-                    path={currentTransformers[0]?.args?.[0]?.value}
-                />
-            )}
+                {source === 'fromSubresource' && (
+                    <SourceValueFromSubResource
+                        updateDefaultValueTransformers={
+                            handleDefaultValueTransformersUpdate
+                        }
+                        column={value}
+                        path={currentTransformers[0]?.args?.[0]?.value}
+                    />
+                )}
+            </Box>
         </Stack>
     );
 };

@@ -5,6 +5,7 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import config from 'config';
 
 import translations from '../api/src/services/translations';
+import { restartOnTranslationsChange } from '../restartOnTranslationsChange';
 
 const loaders = config.get('scripts.loaders');
 const uploadLimit = config.get('uploadLimit');
@@ -67,6 +68,7 @@ export default defineConfig(({ mode }) => {
         },
 
         plugins: [
+            restartOnTranslationsChange(),
             react({
                 jsxRuntime: 'automatic',
                 include: ['**/*.js', '**/*.jsx', '**/*.ts', '**/*.tsx'],

@@ -1,7 +1,7 @@
 import AddIcon from '@mui/icons-material/Add';
 import ArticleIcon from '@mui/icons-material/Article';
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
-import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
+import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
+import ChatBubbleIcon from '@mui/icons-material/ChatBubble';
 import CloseIcon from '@mui/icons-material/Close';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import DocumentScannerIcon from '@mui/icons-material/DocumentScanner';
@@ -417,7 +417,7 @@ export const SidebarNavigation = ({ onNavigate }: { onNavigate?(): void }) => {
         {
             to: '/annotations',
             label: translate('annotations'),
-            icon: <ChatBubbleOutlineIcon fontSize="small" />,
+            icon: <ChatBubbleIcon fontSize="small" />,
             isActive: isAnnotations,
         },
     ];
@@ -431,7 +431,7 @@ export const SidebarNavigation = ({ onNavigate }: { onNavigate?(): void }) => {
         {
             to: '/data/enrichment',
             label: translate('enrichment'),
-            icon: <AutoAwesomeIcon fontSize="small" />,
+            icon: <PlaylistAddIcon fontSize="small" />,
         },
         {
             to: '/data/precomputed',

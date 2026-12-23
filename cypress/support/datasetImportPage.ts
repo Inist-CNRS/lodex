@@ -85,6 +85,13 @@ export const fillSyndication = (syndication: string, columnName: string) => {
         `[data-testid="autocomplete_search_syndication_${syndication}"]`,
     ).click();
     cy.get('[role="listbox"]').contains(columnName).click({ force: true });
+    saveSearchPage();
+};
+
+// the search page saves its changes on "Save" only
+const saveSearchPage = () => {
+    cy.get('.btn-save').click();
+    cy.get('.btn-save').should('not.exist');
 };
 
 export const setSearchable = (fieldLabel: string) => {
@@ -92,6 +99,7 @@ export const setSearchable = (fieldLabel: string) => {
     cy.get(
         `tr[data-field-label="${fieldLabel}"] [data-testid="toggle-searchable"] input`,
     ).check();
+    saveSearchPage();
 };
 
 export const addColumn = (columnName: string, options: any = {}) => {
