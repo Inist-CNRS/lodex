@@ -905,7 +905,6 @@
 "subresource_column"	"Column"	"Colonne"
 "subresource_items"	"%{smart_count} item |||| %{smart_count} items"	"%{smart_count} élément |||| %{smart_count} éléments"
 "subresource_used"	"Already a subresource"	"Déjà une sous-ressource"
-"subresource_identifier_hint"	"Used in the address of each page"	"Utilisé dans l'adresse de chaque page"
 "subresource_fields"	"Fields"	"Champs"
 "subresource_page_title"	"Page title"	"Titre des pages"
 "create"	"Create"	"Créer"
