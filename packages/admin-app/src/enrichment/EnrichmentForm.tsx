@@ -7,8 +7,6 @@ import CodeIcon from '@mui/icons-material/Code';
 import DescriptionIcon from '@mui/icons-material/Description';
 import HubIcon from '@mui/icons-material/Hub';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
-import TableRowsIcon from '@mui/icons-material/TableRows';
-import TuneIcon from '@mui/icons-material/Tune';
 import {
     Box,
     Breadcrumbs,
@@ -409,10 +407,8 @@ export const EnrichmentForm = ({
                         />
                     }
                 >
-                    <FormSection
-                        title={translate('general')}
-                        icon={<TuneIcon />}
-                    >
+                    {/* one section: the labels of the fields say enough */}
+                    <FormSection>
                         <TextField
                             name="name"
                             label={translate('fieldName')}
@@ -525,12 +521,6 @@ export const EnrichmentForm = ({
                                 </ToggleButton>
                             </ToggleButtonGroup>
                         </Stack>
-                    </FormSection>
-
-                    <FormSection
-                        title={translate('enrichment_sent_data')}
-                        icon={<TableRowsIcon />}
-                    >
                         {isAdvancedMode ? (
                             <Typography
                                 sx={{
@@ -589,12 +579,6 @@ export const EnrichmentForm = ({
                                 </Hint>
                             </>
                         )}
-                    </FormSection>
-
-                    <FormSection
-                        title={translate('web_service')}
-                        icon={<HubIcon />}
-                    >
                         {isAdvancedMode ? (
                             <>
                                 {/* light, in a field border, as the other fields */}
