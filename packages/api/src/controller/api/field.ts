@@ -27,6 +27,7 @@ import {
 import { resetTheme, restoreFields } from '../../services/modelRestore';
 import { transformField } from './field.transformer';
 import getLogger from '../../services/logger';
+import { withoutHiddenPages } from '../../services/hiddenPages';
 
 export const setup = async (ctx: any, next: any) => {
     ctx.validateField = validateField;
@@ -43,7 +44,8 @@ export const setup = async (ctx: any, next: any) => {
 };
 
 export const getAllField = async (ctx: any) => {
-    ctx.body = await ctx.field.findAll();
+    const { fields } = await withoutHiddenPages(ctx, await ctx.field.findAll());
+    ctx.body = fields;
 };
 
 export const postField = async (ctx: any) => {

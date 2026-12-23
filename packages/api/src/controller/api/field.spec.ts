@@ -221,6 +221,24 @@ describe('field routes', () => {
             // @ts-expect-error TS(2304): Cannot find name 'expect'.
             expect(ctx.body).toMatchObject(insertedFields);
         });
+
+        it('should not give the fields of a hidden page to a visitor', async () => {
+            const ctx: any = {
+                state: {},
+                field: {
+                    findAll: async () => [
+                        { name: 'shown', scope: 'page', pageId: 'visible' },
+                        { name: 'draft', scope: 'page', pageId: 'hidden' },
+                    ],
+                },
+                page: {
+                    findVisible: async () => [{ _id: 'visible' }],
+                },
+            };
+
+            await getAllField(ctx);
+            expect(ctx.body.map(({ name }: any) => name)).toEqual(['shown']);
+        });
     });
 
     describe('exportFields', () => {
