@@ -5,7 +5,6 @@ import { compose, withProps } from 'recompose';
 import ChatBubbleIcon from '@mui/icons-material/ChatBubble';
 import HubIcon from '@mui/icons-material/Hub';
 import FileCopyOutlinedIcon from '@mui/icons-material/FileCopyOutlined';
-import VisibilityIcon from '@mui/icons-material/Visibility';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import TuneIcon from '@mui/icons-material/Tune';
@@ -46,6 +45,7 @@ import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 import TabAnnotations from './TabAnnotations';
 import TabDisplay from './TabDisplay';
 import TabGeneral from './TabGeneral';
+import { ValuePreviewToggleContext } from '../sourceValue/ValuePreviewToggle';
 import TabSemantics from './TabSemantics';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import fieldApi from '../../api/field';
@@ -567,165 +567,160 @@ const FieldForm = ({
                 >
                     {section.label}
                 </Typography>
-                <Stack gap={2.5}>{section.content}</Stack>
+                {/* inputs and button groups at most as wide as the label input */}
+                <Stack gap={2.5} sx={{ maxWidth: 640 }}>
+                    {section.content}
+                </Stack>
             </Box>
         </Paper>
     );
 
     return (
-        <FormPage
-            className="wizard"
-            fillHeight
-            onSubmit={onSubmit}
-            dock={
-                <ActionDock
-                    isDirty={isDirty}
-                    // a new field has nothing to go back to: cancel leaves
-                    onCancel={field.name === 'new' ? onCancel : onReset}
-                    onSave={onSave}
-                    // the format settings say what is wrong
-                    isSaveDisabled={!isValidFormat(values.format)}
-                    idleAction={
-                        <Button
-                            variant="outlined"
-                            className="btn-exit-column-edition"
-                            onClick={onCancel}
-                        >
-                            {translate('back')}
-                        </Button>
-                    }
-                />
+        <ValuePreviewToggleContext.Provider
+            value={
+                isFromColumns
+                    ? {
+                          isOpen: isPreviewOpen,
+                          toggle: () => setIsPreviewOpen(!isPreviewOpen),
+                      }
+                    : null
             }
         >
-            {/* the breadcrumb names the page and the field: no header
-                repeating them above the settings */}
-            <Stack
-                direction="row"
-                alignItems="center"
-                flexWrap="wrap"
-                gap={1.5}
-                mb={2}
-                sx={topBarActionsSx}
+            <FormPage
+                className="wizard"
+                fillHeight
+                onSubmit={onSubmit}
+                dock={
+                    <ActionDock
+                        isDirty={isDirty}
+                        // a new field has nothing to go back to: cancel leaves
+                        onCancel={field.name === 'new' ? onCancel : onReset}
+                        onSave={onSave}
+                        // the format settings say what is wrong
+                        isSaveDisabled={!isValidFormat(values.format)}
+                        idleAction={
+                            <Button
+                                variant="outlined"
+                                className="btn-exit-column-edition"
+                                onClick={onCancel}
+                            >
+                                {translate('back')}
+                            </Button>
+                        }
+                    />
+                }
             >
-                <Breadcrumbs
-                    separator={<NavigateNextIcon fontSize="small" />}
-                    sx={{
-                        flex: '1 1 240px',
-                        minWidth: 0,
-                        fontSize: 16,
-                        color: 'text.secondary',
-                    }}
+                {/* the breadcrumb names the page and the field: no header
+                repeating them above the settings */}
+                <Stack
+                    direction="row"
+                    alignItems="center"
+                    flexWrap="wrap"
+                    gap={1.5}
+                    mb={2}
+                    sx={topBarActionsSx}
                 >
-                    <Link
-                        component={RouterLink}
-                        to={backPath}
-                        underline="hover"
-                        color="primary.dark"
-                    >
-                        {translate(pageLabelOf(filter, field.subresourceId))}
-                    </Link>
-                    <Stack
-                        component="h1"
-                        direction="row"
-                        alignItems="center"
-                        gap={0.75}
+                    <Breadcrumbs
+                        separator={<NavigateNextIcon fontSize="small" />}
                         sx={{
-                            m: 0,
-                            fontSize: 'inherit',
-                            fontWeight: 500,
-                            color: 'text.primary',
-                            overflowWrap: 'anywhere',
+                            flex: '1 1 240px',
+                            minWidth: 0,
+                            fontSize: 16,
+                            color: 'text.secondary',
                         }}
                     >
-                        {values.label || translate('new_field')}
-                        {values.display === false && (
-                            <Tooltip title={translate('hidden')}>
-                                <VisibilityOffIcon
-                                    aria-label={translate('hidden')}
-                                    sx={{
-                                        fontSize: 18,
-                                        color: 'text.secondary',
-                                    }}
-                                />
-                            </Tooltip>
-                        )}
-                    </Stack>
-                </Breadcrumbs>
-                {isFromColumns && (
-                    <Button
-                        color="inherit"
-                        variant="outlined"
-                        size="small"
-                        startIcon={
-                            isPreviewOpen ? (
-                                <VisibilityOffIcon />
-                            ) : (
-                                <VisibilityIcon />
-                            )
-                        }
-                        aria-pressed={isPreviewOpen}
-                        onClick={() => setIsPreviewOpen(!isPreviewOpen)}
-                        sx={{ borderColor: 'divider', flexShrink: 0 }}
-                    >
-                        {translate(
-                            isPreviewOpen
-                                ? 'hide_data_preview'
-                                : 'show_data_preview',
-                        )}
-                    </Button>
-                )}
-                {field.name !== 'new' && (
-                    <Button
-                        color="inherit"
-                        variant="outlined"
-                        size="small"
-                        startIcon={<FileCopyOutlinedIcon />}
-                        onClick={onDuplicate}
-                        sx={{ borderColor: 'divider', flexShrink: 0 }}
-                    >
-                        {translate('duplicate')}
-                    </Button>
-                )}
-                {field.name !== 'uri' && field.name !== 'new' && (
-                    <DeleteButton
-                        onConfirm={onRemove}
-                        confirmTitle={translate('remove_field')}
-                    />
-                )}
-            </Stack>
+                        <Link
+                            component={RouterLink}
+                            to={backPath}
+                            underline="hover"
+                            color="primary.dark"
+                        >
+                            {translate(
+                                pageLabelOf(filter, field.subresourceId),
+                            )}
+                        </Link>
+                        <Stack
+                            component="h1"
+                            direction="row"
+                            alignItems="center"
+                            gap={0.75}
+                            sx={{
+                                m: 0,
+                                fontSize: 'inherit',
+                                fontWeight: 500,
+                                color: 'text.primary',
+                                overflowWrap: 'anywhere',
+                            }}
+                        >
+                            {values.label || translate('new_field')}
+                            {values.display === false && (
+                                <Tooltip title={translate('hidden')}>
+                                    <VisibilityOffIcon
+                                        aria-label={translate('hidden')}
+                                        sx={{
+                                            fontSize: 18,
+                                            color: 'text.secondary',
+                                        }}
+                                    />
+                                </Tooltip>
+                            )}
+                        </Stack>
+                    </Breadcrumbs>
+                    {field.name !== 'new' && (
+                        <Button
+                            color="inherit"
+                            variant="outlined"
+                            size="small"
+                            startIcon={<FileCopyOutlinedIcon />}
+                            onClick={onDuplicate}
+                            sx={{ borderColor: 'divider', flexShrink: 0 }}
+                        >
+                            {translate('duplicate')}
+                        </Button>
+                    )}
+                    {field.name !== 'uri' && field.name !== 'new' && (
+                        <DeleteButton
+                            onConfirm={onRemove}
+                            confirmTitle={translate('remove_field')}
+                        />
+                    )}
+                </Stack>
 
-            {/* the height left above the dock: one stretched row */}
-            <Box sx={{ flex: 1, display: 'grid', gridTemplateRows: '1fr' }}>
-                {isFromColumns && isPreviewOpen ? (
-                    // the values of the column(s), beside the settings
-                    <WithAside
-                        aside={
-                            <ValuePreview
-                                // the same title as for the precomputations
-                                title={
-                                    sourceColumns.length
-                                        ? translate(
-                                              'precomputed_preview_title',
-                                              {
-                                                  columns:
-                                                      sourceColumns.join(', '),
-                                              },
-                                          )
-                                        : translate(
-                                              'precomputed_preview_empty_title',
-                                          )
-                                }
-                                lines={previewLines}
-                            />
-                        }
-                    >
-                        {settings}
-                    </WithAside>
-                ) : (
-                    settings
-                )}
-            </Box>
-        </FormPage>
+                {/* the height left above the dock: one stretched row */}
+                <Box sx={{ flex: 1, display: 'grid', gridTemplateRows: '1fr' }}>
+                    {isFromColumns && isPreviewOpen ? (
+                        // the values of the column(s), beside the settings
+                        <WithAside
+                            aside={
+                                <ValuePreview
+                                    // the same title as for the precomputations
+                                    title={
+                                        sourceColumns.length
+                                            ? translate(
+                                                  'precomputed_preview_title',
+                                                  {
+                                                      columns:
+                                                          sourceColumns.join(
+                                                              ', ',
+                                                          ),
+                                                  },
+                                              )
+                                            : translate(
+                                                  'precomputed_preview_empty_title',
+                                              )
+                                    }
+                                    lines={previewLines}
+                                />
+                            }
+                        >
+                            {settings}
+                        </WithAside>
+                    ) : (
+                        settings
+                    )}
+                </Box>
+            </FormPage>
+        </ValuePreviewToggleContext.Provider>
     );
 };
 

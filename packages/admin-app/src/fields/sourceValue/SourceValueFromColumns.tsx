@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { fromParsing } from '../../selectors.ts';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import type { TransformerDraft } from '@lodex/frontend-common/fields/types.ts';
+import { ValuePreviewToggleButton } from './ValuePreviewToggle';
 
 const SourceValueFromColumns = ({
     updateDefaultValueTransformers,
@@ -43,7 +44,7 @@ const SourceValueFromColumns = ({
     };
 
     return (
-        <Box mt={1} display="flex">
+        <Box mt={1} display="flex" alignItems="flex-end" gap={1}>
             <Autocomplete
                 data-testid="source-value-from-columns"
                 multiple
@@ -59,6 +60,7 @@ const SourceValueFromColumns = ({
                 )}
                 onChange={handleChange}
             />
+            <ValuePreviewToggleButton />
         </Box>
     );
 };

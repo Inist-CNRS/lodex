@@ -48,6 +48,12 @@ export const SwitchField = ({
                 />
             }
             label={label}
+            // a label on several lines starts at the top of the switch; on
+            // one line it stays centered on it (switch of 38px, lines of 24px)
+            sx={{
+                alignItems: 'flex-start',
+                '& .MuiFormControlLabel-label': { pt: '7px' },
+            }}
         />
     );
 };
