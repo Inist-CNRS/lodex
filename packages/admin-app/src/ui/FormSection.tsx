@@ -67,6 +67,45 @@ export const sectionCardSx = {
     backgroundColor: 'common.white',
 };
 
+// A card with another one on its right, e.g. a preview of the values; below
+// it on a narrow screen
+export const WithAside = ({
+    aside,
+    children,
+}: {
+    aside: ReactNode;
+    children: ReactNode;
+}) => (
+    <Box
+        sx={{
+            display: 'grid',
+            // below each other on a narrow screen
+            gridTemplateColumns: {
+                xs: 'minmax(0, 1fr)',
+                lg: 'minmax(0, 1fr) minmax(320px, 400px)',
+            },
+            gap: 2,
+            alignItems: 'start',
+        }}
+    >
+        {children}
+        <Paper
+            variant="outlined"
+            component="aside"
+            sx={{
+                ...sectionCardSx,
+                p: 2,
+                minWidth: 0,
+                // in sight while the form scrolls
+                position: { lg: 'sticky' },
+                top: 16,
+            }}
+        >
+            {aside}
+        </Paper>
+    </Box>
+);
+
 // A card holding the stacked sections of a form (enrichment, precomputed, config…)
 export const FormSections = ({
     aside,
@@ -91,36 +130,7 @@ export const FormSections = ({
     if (!aside) {
         return form;
     }
-    return (
-        <Box
-            sx={{
-                display: 'grid',
-                // below each other on a narrow screen
-                gridTemplateColumns: {
-                    xs: 'minmax(0, 1fr)',
-                    lg: 'minmax(0, 1fr) minmax(320px, 400px)',
-                },
-                gap: 2,
-                alignItems: 'start',
-            }}
-        >
-            {form}
-            <Paper
-                variant="outlined"
-                component="aside"
-                sx={{
-                    ...sectionCardSx,
-                    p: 2,
-                    minWidth: 0,
-                    // in sight while the form scrolls
-                    position: { lg: 'sticky' },
-                    top: 16,
-                }}
-            >
-                {aside}
-            </Paper>
-        </Box>
-    );
+    return <WithAside aside={aside}>{form}</WithAside>;
 };
 
 type FormSectionProps = {

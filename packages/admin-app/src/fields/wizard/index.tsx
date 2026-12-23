@@ -61,9 +61,9 @@ import {
     ActionDock,
     DeleteButton,
     FormPage,
-    PreviewSummary,
     stackedFieldsSx,
     ValuePreview,
+    WithAside,
 } from '../../ui';
 import { GET_SOURCE_VALUE_FROM_TRANSFORMERS } from '../sourceValue/SourceValueToggle';
 
@@ -458,6 +458,13 @@ const FieldForm = ({
     const values = useWatch() as FieldValues;
     const summaries = getSectionSummaries(values, translate);
     const previewLines = useFieldPreviewLines(field.name, filter);
+    // the preview only makes sense for values taken from columns
+    const { source } = GET_SOURCE_VALUE_FROM_TRANSFORMERS(
+        values.transformers ?? null,
+        !!field.subresourceId,
+    );
+    const isFromColumns =
+        source === 'fromColumns' || source === 'fromColumnsForSubRessource';
     // a new field can be saved as it is
     const isDirty = field.name === 'new' || !isEqual(field, values);
 
@@ -516,6 +523,47 @@ const FieldForm = ({
     const section =
         sections.find(({ key }) => key === currentSection) ?? sections[0];
 
+    // the sections and the settings of the one shown
+    const settings = (
+        <Paper
+            variant="outlined"
+            sx={{
+                borderRadius: 2.5,
+                overflow: 'hidden',
+                display: 'grid',
+                gridTemplateColumns: {
+                    xs: 'minmax(0, 1fr)',
+                    md: '220px minmax(0, 1fr)',
+                },
+            }}
+        >
+            <SectionNav
+                sections={sections}
+                current={section.key}
+                onChange={setCurrentSection}
+                summaries={summaries}
+            />
+            <Box
+                id="field_form"
+                role="tabpanel"
+                aria-labelledby={section.id}
+                sx={{
+                    p: { xs: 1.5, sm: 2.5 },
+                    minWidth: 0,
+                    ...stackedFieldsSx,
+                }}
+            >
+                <Typography
+                    component="h2"
+                    sx={{ fontSize: 18, fontWeight: 600, mb: 2 }}
+                >
+                    {section.label}
+                </Typography>
+                <Stack gap={2.5}>{section.content}</Stack>
+            </Box>
+        </Paper>
+    );
+
     return (
         <FormPage
             className="wizard"
@@ -537,18 +585,6 @@ const FieldForm = ({
                             {translate('back')}
                         </Button>
                     }
-                    preview={{
-                        title: translate('value_preview_title'),
-                        summary: <PreviewSummary lines={previewLines} />,
-                        content: (
-                            <ValuePreview
-                                lines={previewLines}
-                                description={translate(
-                                    'value_preview_description',
-                                )}
-                            />
-                        ),
-                    }}
                 />
             }
         >
@@ -625,43 +661,22 @@ const FieldForm = ({
                 )}
             </Stack>
 
-            <Paper
-                variant="outlined"
-                sx={{
-                    borderRadius: 2.5,
-                    overflow: 'hidden',
-                    display: 'grid',
-                    gridTemplateColumns: {
-                        xs: 'minmax(0, 1fr)',
-                        md: '220px minmax(0, 1fr)',
-                    },
-                }}
-            >
-                <SectionNav
-                    sections={sections}
-                    current={section.key}
-                    onChange={setCurrentSection}
-                    summaries={summaries}
-                />
-                <Box
-                    id="field_form"
-                    role="tabpanel"
-                    aria-labelledby={section.id}
-                    sx={{
-                        p: { xs: 1.5, sm: 2.5 },
-                        minWidth: 0,
-                        ...stackedFieldsSx,
-                    }}
+            {isFromColumns ? (
+                // the values of the column(s), beside the settings
+                <WithAside
+                    aside={
+                        <ValuePreview
+                            title={translate('value_preview_title')}
+                            lines={previewLines}
+                            description={translate('value_preview_description')}
+                        />
+                    }
                 >
-                    <Typography
-                        component="h2"
-                        sx={{ fontSize: 18, fontWeight: 600, mb: 2 }}
-                    >
-                        {section.label}
-                    </Typography>
-                    <Stack gap={2.5}>{section.content}</Stack>
-                </Box>
-            </Paper>
+                    {settings}
+                </WithAside>
+            ) : (
+                settings
+            )}
         </FormPage>
     );
 };

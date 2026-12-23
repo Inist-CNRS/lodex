@@ -18,6 +18,7 @@ export {
     FormSections,
     sectionCardSx,
     stackedFieldsSx,
+    WithAside,
 } from './FormSection';
 export { HelpTip, LabelWithHelp } from './HelpTip';
 export { PageHeader } from './PageHeader';
