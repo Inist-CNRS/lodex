@@ -517,7 +517,8 @@ export const EnrichmentForm = ({
                                 </ToggleButton>
                                 <ToggleButton value={true} sx={{ gap: 0.75 }}>
                                     <CodeIcon fontSize="small" />
-                                    {translate('advancedMode')}
+                                    {/* "Mode" is already the label of the group */}
+                                    {translate('advanced')}
                                 </ToggleButton>
                             </ToggleButtonGroup>
                         </Stack>
