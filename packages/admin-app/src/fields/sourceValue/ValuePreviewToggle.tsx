@@ -29,8 +29,7 @@ export const ValuePreviewToggleButton = () => {
             sx={{
                 borderColor: 'divider',
                 flexShrink: 0,
-                // as high as the input beside it
-                height: 56,
+                // as high as the input beside it, which stretches it
                 whiteSpace: 'nowrap',
             }}
         >
