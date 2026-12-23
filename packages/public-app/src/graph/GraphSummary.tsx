@@ -23,11 +23,14 @@ const PureGraphSummary = ({
             !isMultilingual || !graph.language || graph.language === locale,
     );
     return (
-        <FieldTiles
-            fields={filteredGraphs}
-            getLink={(name) => `/graph/${name}`}
-            onClick={closeDrawer}
-        />
+        // the drawer has no margin of its own: the tiles keep off its edges
+        <div style={{ padding: '0 20px' }}>
+            <FieldTiles
+                fields={filteredGraphs}
+                getLink={(name) => `/graph/${name}`}
+                onClick={closeDrawer}
+            />
+        </div>
     );
 };
 
