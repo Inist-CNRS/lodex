@@ -10,6 +10,7 @@ import SourceValueFromColumns from './SourceValueFromColumns';
 import SourceValueFromColumnsForSubResource from './SourceValueFromColumnsForSubResource';
 
 import {
+    Box,
     Stack,
     ToggleButtonGroup,
     ToggleButton as MuiToggleButton,
@@ -434,65 +435,85 @@ export const SourceValueToggle = ({
                 </ToggleButton>
             </ToggleButtonGroup>
 
-            {source === 'arbitrary' && (
-                <SourceValueArbitrary
-                    updateDefaultValueTransformers={
-                        handleDefaultValueTransformersUpdate
-                    }
-                    // @ts-expect-error TS2322
-                    value={value}
-                />
-            )}
+            {/* the settings of the source chosen, shown in with a fade and a
+                slight slide: a new key replays it on each change */}
+            <Box
+                key={source ?? 'none'}
+                sx={{
+                    '@keyframes sourceSettingsIn': {
+                        from: { opacity: 0, transform: 'translateY(-8px)' },
+                        to: { opacity: 1, transform: 'none' },
+                    },
+                    animation: 'sourceSettingsIn .25s ease-out',
+                    '@media (prefers-reduced-motion: reduce)': {
+                        animation: 'none',
+                    },
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 1.5,
+                    '&:empty': { display: 'none' },
+                }}
+            >
+                {source === 'arbitrary' && (
+                    <SourceValueArbitrary
+                        updateDefaultValueTransformers={
+                            handleDefaultValueTransformersUpdate
+                        }
+                        // @ts-expect-error TS2322
+                        value={value}
+                    />
+                )}
 
-            {source === 'routine' && (
-                <SourceValueRoutine
-                    updateDefaultValueTransformers={
-                        handleDefaultValueTransformersUpdate
-                    }
-                    value={value}
-                />
-            )}
+                {source === 'routine' && (
+                    <SourceValueRoutine
+                        updateDefaultValueTransformers={
+                            handleDefaultValueTransformersUpdate
+                        }
+                        value={value}
+                    />
+                )}
 
-            {source === 'precomputed' && (
-                <SourceValuePrecomputed
-                    updateDefaultValueTransformers={
-                        handleDefaultValueTransformersUpdate
-                    }
-                    value={value}
-                    routine={routine}
-                    labelColumn={labelColumn}
-                    valueColumn={valueColumn}
-                />
-            )}
+                {source === 'precomputed' && (
+                    <SourceValuePrecomputed
+                        updateDefaultValueTransformers={
+                            handleDefaultValueTransformersUpdate
+                        }
+                        value={value}
+                        routine={routine}
+                        labelColumn={labelColumn}
+                        valueColumn={valueColumn}
+                    />
+                )}
 
-            {source === 'fromColumns' && (
-                <SourceValueFromColumns
-                    updateDefaultValueTransformers={
-                        handleDefaultValueTransformersUpdate
-                    }
-                    value={value}
-                />
-            )}
+                {source === 'fromColumns' && (
+                    <SourceValueFromColumns
+                        updateDefaultValueTransformers={
+                            handleDefaultValueTransformersUpdate
+                        }
+                        value={value}
+                    />
+                )}
 
-            {source === 'fromColumnsForSubRessource' && (
-                <SourceValueFromColumnsForSubResource
-                    updateDefaultValueTransformers={
-                        handleDefaultValueTransformersUpdate
-                    }
-                    value={value}
-                    selectedSubresourceUri={selectedSubresourceUri}
-                />
-            )}
+                {source === 'fromColumnsForSubRessource' && (
+                    <SourceValueFromColumnsForSubResource
+                        updateDefaultValueTransformers={
+                            handleDefaultValueTransformersUpdate
+                        }
+                        value={value}
+                        selectedSubresourceUri={selectedSubresourceUri}
+                    />
+                )}
 
-            {source === 'fromSubresource' && (
-                <SourceValueFromSubResource
-                    updateDefaultValueTransformers={
-                        handleDefaultValueTransformersUpdate
-                    }
-                    column={value}
-                    path={currentTransformers[0]?.args?.[0]?.value}
-                />
-            )}
+                {source === 'fromSubresource' && (
+                    <SourceValueFromSubResource
+                        updateDefaultValueTransformers={
+                            handleDefaultValueTransformersUpdate
+                        }
+                        column={value}
+                        path={currentTransformers[0]?.args?.[0]?.value}
+                    />
+                )}
+            </Box>
         </Stack>
     );
 };
