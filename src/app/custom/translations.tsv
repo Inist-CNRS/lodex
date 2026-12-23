@@ -1401,7 +1401,6 @@
 "see_data"	"See precomputed data"	"Voir les données précalculées"
 "download_logs"	"Download logs"	"Télécharger logs"
 "enrichment_status"	"Status"	"Statut"
-"enrichment_preview_description"	"Value from source column or from advanced rule"	"* valeur de la colonne source ou de la règle avancée"
 "enrichment_added_success"	"Enrichment added successfully"	"Enrichissement ajouté avec succès"
 "enrichment_updated_success"	"Enrichment updated successfully"	"Enrichissement modifié avec succès"
 "preview_no_data"	"No data"	"Aucune donnée"

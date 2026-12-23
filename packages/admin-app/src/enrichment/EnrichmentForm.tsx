@@ -398,12 +398,18 @@ export const EnrichmentForm = ({
                     // the values of the chosen column, beside the settings
                     aside={
                         <ValuePreview
-                            title={translate('value_preview_title')}
+                            // the same title as for the precomputations
+                            title={
+                                selectedColumn
+                                    ? translate('precomputed_preview_title', {
+                                          columns: selectedColumn.name,
+                                      })
+                                    : translate(
+                                          'precomputed_preview_empty_title',
+                                      )
+                            }
                             isPending={!!selectedColumn && isPreviewPending}
                             lines={selectedColumn ? previewLines : []}
-                            description={translate(
-                                'enrichment_preview_description',
-                            )}
                         />
                     }
                 >
