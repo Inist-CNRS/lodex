@@ -575,9 +575,6 @@ export const EnrichmentForm = ({
                                         disabled={!selectedColumn}
                                     />
                                 </Box>
-                                <Hint>
-                                    {translate('enrichment_sent_data_hint')}
-                                </Hint>
                             </>
                         )}
                         {isAdvancedMode ? (

@@ -108,6 +108,7 @@ export const ColumnAutocomplete = (props: SingleProps | MultipleProps) => {
         error,
         id,
     } = props;
+    const { translate } = useTranslate();
     const [input, setInput] = useState({ text: '', isSearch: false });
     // in single mode the input also shows the chosen value: that is not a search
     const query = input.isSearch ? input.text : '';
@@ -147,6 +148,7 @@ export const ColumnAutocomplete = (props: SingleProps | MultipleProps) => {
                 filterOptions={() => matching.slice(0, MAX_SHOWN_OPTIONS)}
                 disableCloseOnSelect={props.multiple}
                 disabled={disabled}
+                noOptionsText={translate('autocomplete_no_option')}
                 PaperComponent={OptionsPaper}
                 renderOption={(optionProps, option) => (
                     <li {...optionProps} key={option}>
