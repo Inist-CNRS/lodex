@@ -31,14 +31,8 @@ export type SearchField = {
 
 export type FieldsTab = 'all' | 'search' | 'facet';
 
-export const SCOPES = [
-    'home',
-    'document',
-    'subRessource',
-    'search',
-    'facet',
-    'chart',
-];
+// Only the scopes of this page: the others confuse the filter.
+export const SCOPES = ['search', 'facet'];
 
 const normalize = (text?: string | null) =>
     (text ?? '')
