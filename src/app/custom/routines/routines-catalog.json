@@ -34,6 +34,14 @@
 		]
 	},
 	{
+		"id": "r-carto-all",
+		"url": "/api/run/carto-all/",
+		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#carto-all",
+		"recommendedWith": [
+			"EJS Template"
+		]
+	},
+	{
 		"id": "r-count-all",
 		"url": "/api/run/count-all/",
 		"doc": "https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/les-routines-et-graphes/les-routines/#count-all",
