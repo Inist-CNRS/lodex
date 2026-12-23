@@ -1414,7 +1414,7 @@
 "precomputed_status"	"Status"	"Statut"
 "precomputed_preview_empty_title"	"Value preview"	"Aperçu de la valeur"
 "precomputed_preview_title"	"Value preview of ""%{columns}"""	"Aperçu de la valeur de ""%{columns}"""
-"show_data_preview"	"Preview the data"	"Avoir un aperçu des données"
+"show_data_preview"	"See the data"	"Voir les données"
 "hide_data_preview"	"Hide the preview"	"Masquer l’aperçu"
 "precomputed_added_success"	"Precomputed data added successfully"	"Données précalculées ajoutées avec succès"
 "precomputed_updated_success"	"Precomputed data updated successfully"	"Données précalculées modifiées avec succès"
