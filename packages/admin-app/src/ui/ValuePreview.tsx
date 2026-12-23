@@ -1,5 +1,6 @@
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { Box, Stack, Typography } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import { Box, IconButton, Stack, Typography } from '@mui/material';
 
 const mono = {
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
@@ -70,6 +71,23 @@ type ValuePreviewProps = PreviewProps & {
     title?: string;
     // under the values, what they are
     description?: string;
+    // a cross beside the title, when the preview can be closed
+    onClose?(): void;
+};
+
+const CloseButton = ({ onClose }: { onClose(): void }) => {
+    const { translate } = useTranslate();
+    return (
+        <IconButton
+            size="small"
+            aria-label={translate('hide_data_preview')}
+            onClick={onClose}
+            // in the corner, without pushing the title down
+            sx={{ my: -0.5, mr: -0.5, color: 'text.secondary' }}
+        >
+            <CloseIcon fontSize="small" />
+        </IconButton>
+    );
 };
 
 // The values of a form (enrichment, precomputed, field), in the open preview of
@@ -79,15 +97,24 @@ export const ValuePreview = ({
     title,
     lines,
     description,
+    onClose,
 }: ValuePreviewProps) => (
     <Stack id="value-preview" gap={1}>
-        {title && (
-            <Typography
-                component="h4"
-                sx={{ fontSize: 14, fontWeight: 600, color: 'text.primary' }}
-            >
-                {title}
-            </Typography>
+        {(title || onClose) && (
+            <Stack direction="row" alignItems="flex-start" gap={1}>
+                <Typography
+                    component="h4"
+                    sx={{
+                        flex: 1,
+                        fontSize: 14,
+                        fontWeight: 600,
+                        color: 'text.primary',
+                    }}
+                >
+                    {title}
+                </Typography>
+                {onClose && <CloseButton onClose={onClose} />}
+            </Stack>
         )}
         {lines.length > 0 ? (
             <Box

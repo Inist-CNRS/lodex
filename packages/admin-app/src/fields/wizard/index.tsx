@@ -710,6 +710,7 @@ const FieldForm = ({
                                               )
                                     }
                                     lines={previewLines}
+                                    onClose={() => setIsPreviewOpen(false)}
                                 />
                             }
                         >
