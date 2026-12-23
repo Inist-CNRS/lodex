@@ -87,9 +87,9 @@ const CatalogCard = ({
                         position: 'static',
                         justifyContent: 'space-between',
                         textAlign: 'left',
-                        fontWeight: 600,
+                        fontWeight: 700,
                         fontSize: 16,
-                        color: 'text.primary',
+                        color: 'rgb(98, 99, 104)',
                         gap: 1,
                         // the whole card is clickable
                         '&::after': {
@@ -99,7 +99,35 @@ const CatalogCard = ({
                         },
                     }}
                 >
-                    {item.title}
+                    {/* the category beside the title */}
+                    <Box
+                        component="span"
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: 1,
+                        }}
+                    >
+                        {item.title}
+                        {category && (
+                            <Box
+                                component="span"
+                                sx={{
+                                    flex: 'none',
+                                    fontSize: 14,
+                                    fontWeight: 400,
+                                    color: 'text.primary',
+                                    px: 1.25,
+                                    py: 0.25,
+                                    borderRadius: 2.5,
+                                    backgroundColor: 'action.hover',
+                                }}
+                            >
+                                {category}
+                            </Box>
+                        )}
+                    </Box>
                     {isSelected && (
                         <CheckCircleIcon
                             color="primary"
@@ -122,45 +150,24 @@ const CatalogCard = ({
                         {item.description}
                     </Typography>
                 )}
-                <Stack
-                    direction="row"
-                    alignItems="center"
-                    gap={1}
-                    sx={{ minWidth: 0 }}
-                >
-                    {category && (
-                        <Box
-                            component="span"
-                            sx={{
-                                flex: 'none',
-                                fontSize: 14,
-                                px: 1.25,
-                                py: 0.25,
-                                borderRadius: 2.5,
-                                backgroundColor: 'action.hover',
-                            }}
-                        >
-                            {category}
-                        </Box>
-                    )}
-                    {item.code && (
-                        <Box
-                            component="code"
-                            sx={{
-                                minWidth: 0,
-                                fontFamily:
-                                    'ui-monospace, SFMono-Regular, Menlo, monospace',
-                                fontSize: 13,
-                                color: 'text.secondary',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                            }}
-                        >
-                            {item.code}
-                        </Box>
-                    )}
-                </Stack>
+                {item.code && (
+                    <Box
+                        component="code"
+                        sx={{
+                            alignSelf: 'flex-start',
+                            maxWidth: '100%',
+                            fontFamily:
+                                'ui-monospace, SFMono-Regular, Menlo, monospace',
+                            fontSize: 13,
+                            color: 'text.secondary',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                        }}
+                    >
+                        {item.code}
+                    </Box>
+                )}
             </Stack>
             {!!item.links?.length && (
                 // on one line, as high as the card: above the overlay that
