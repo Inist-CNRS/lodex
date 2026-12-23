@@ -12,8 +12,10 @@ import {
     Stack,
     Typography,
 } from '@mui/material';
-import { useEffect, useId, useState, type ReactNode } from 'react';
-import { Prompt } from 'react-router';
+import type { Action, Location } from 'history';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useHistory } from 'react-router';
+import { LeaveConfirmDialog } from './LeaveConfirmDialog';
 import { APPBAR_HEIGHT } from './layout';
 
 // as tall as the window, so that the dock stays at the bottom
@@ -82,19 +84,57 @@ type ActionDockProps = {
     shouldConfirmLeave?: boolean;
 };
 
-// Asks before leaving with unsaved changes: in the app, and on a reload or a
-// closed tab
+// Asks before leaving with unsaved changes: in the app, in a dialog of its own;
+// on a reload or a closed tab, the browser only allows its own dialog
 const LeaveGuard = ({ when }: { when: boolean }) => {
-    const { translate } = useTranslate();
+    const history = useHistory();
+    // where the user wanted to go, while the dialog asks
+    const [pending, setPending] = useState<{
+        location: Location;
+        action: Action;
+    } | null>(null);
+    // counted up once the user left: guards again if the page stays
+    const [leaveCount, setLeaveCount] = useState(0);
+    const unblockRef = useRef<(() => void) | null>(null);
+
     useEffect(() => {
         if (!when) return;
         const onBeforeUnload = (event: BeforeUnloadEvent) => {
             event.preventDefault();
         };
         window.addEventListener('beforeunload', onBeforeUnload);
-        return () => window.removeEventListener('beforeunload', onBeforeUnload);
-    }, [when]);
-    return <Prompt when={when} message={translate('confirm_leave_unsaved')} />;
+        const unblock = history.block((location, action) => {
+            setPending({ location, action });
+            return false;
+        });
+        unblockRef.current = unblock;
+        return () => {
+            window.removeEventListener('beforeunload', onBeforeUnload);
+            unblock();
+            unblockRef.current = null;
+        };
+    }, [when, history, leaveCount]);
+
+    const handleLeave = () => {
+        if (!pending) return;
+        unblockRef.current?.();
+        unblockRef.current = null;
+        setPending(null);
+        if (pending.action === 'REPLACE') {
+            history.replace(pending.location);
+        } else {
+            history.push(pending.location);
+        }
+        setLeaveCount((count) => count + 1);
+    };
+
+    return (
+        <LeaveConfirmDialog
+            isOpen={!!pending}
+            onStay={() => setPending(null)}
+            onLeave={handleLeave}
+        />
+    );
 };
 
 // Bar sticking to the bottom of a form: an optional collapsible preview, and the
