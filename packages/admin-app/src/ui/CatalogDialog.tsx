@@ -6,13 +6,13 @@ import SearchIcon from '@mui/icons-material/Search';
 import {
     alpha,
     Box,
-    Button,
     ButtonBase,
     Dialog,
     IconButton,
     InputAdornment,
     Stack,
     TextField,
+    Tooltip,
     Typography,
     useMediaQuery,
     type Theme,
@@ -163,37 +163,40 @@ const CatalogCard = ({
                 </Stack>
             </Stack>
             {!!item.links?.length && (
-                // in their own column, so that they are seen at once
+                // on one line, as high as the card: above the overlay that
+                // selects it, so that the description does not show over them
                 <Stack
-                    gap={0.5}
+                    direction="row"
+                    alignItems="center"
+                    gap={0.25}
                     sx={{
+                        position: 'relative',
+                        zIndex: 1,
                         flex: 'none',
-                        alignSelf: 'center',
-                        pl: 1.25,
+                        alignSelf: 'stretch',
+                        // the whole height, over the padding of the card
+                        my: -1.25,
+                        pl: 1,
                         borderLeft: 1,
                         borderColor: 'divider',
                     }}
                 >
                     {item.links.map((link) => (
-                        <Button
-                            key={link.href}
-                            href={link.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            size="small"
-                            color="inherit"
-                            startIcon={link.icon}
-                            sx={{
-                                // above the overlay that selects the card
-                                position: 'relative',
-                                zIndex: 1,
-                                justifyContent: 'flex-start',
-                                color: 'text.secondary',
-                                '&:hover': { color: 'primary.dark' },
-                            }}
-                        >
-                            {link.label}
-                        </Button>
+                        <Tooltip key={link.href} title={link.label}>
+                            <IconButton
+                                href={link.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                size="small"
+                                aria-label={link.label}
+                                sx={{
+                                    color: 'text.secondary',
+                                    '&:hover': { color: 'primary.dark' },
+                                }}
+                            >
+                                {link.icon}
+                            </IconButton>
+                        </Tooltip>
                     ))}
                 </Stack>
             )}
