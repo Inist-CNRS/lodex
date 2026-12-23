@@ -100,6 +100,29 @@ describe('PageForm', () => {
         );
     });
 
+    it('should keep a change made while the saved page is read again', async () => {
+        const hidden = { ...marine, visible: false };
+        const { user, save, screen, onSubmit } = setup({ page: hidden });
+        await user.click(screen.getByLabelText('page_visible'));
+        // the list of the pages is read again after a save
+        screen.rerender(
+            <MemoryRouter>
+                <PageForm
+                    page={{ ...hidden, layout: 'summary' }}
+                    pages={[marine]}
+                    isSaving={false}
+                    isPublished
+                    onSubmit={onSubmit}
+                    onDelete={jest.fn()}
+                />
+            </MemoryRouter>,
+        );
+        await user.click(save());
+        expect(onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({ visible: true, layout: 'summary' }),
+        );
+    });
+
     it.each([
         [true, 1],
         [false, 0],

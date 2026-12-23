@@ -62,6 +62,8 @@ export const PageForm = ({
     const formMethods = useForm<PageData>({
         mode: 'onChange',
         values: toFormValues(page ?? NEW_PAGE),
+        // the page is read again after a save: a change made meanwhile stays
+        resetOptions: { keepDirtyValues: true },
     });
     const { handleSubmit, watch, setValue, formState } = formMethods;
     const { isDirty, isValid, dirtyFields } = formState;
