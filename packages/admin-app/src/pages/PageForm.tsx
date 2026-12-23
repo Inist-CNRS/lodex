@@ -26,6 +26,7 @@ const NEW_PAGE: PageData = {
     slug: '',
     visible: false,
     layout: 'classic',
+    searchAndFacets: false,
 };
 
 const toFormValues = ({
@@ -33,11 +34,13 @@ const toFormValues = ({
     slug,
     visible,
     layout = 'classic',
+    searchAndFacets = false,
 }: PageData): PageData => ({
     name,
     slug,
     visible,
     layout,
+    searchAndFacets,
 });
 
 export type PageFormProps = {
@@ -197,6 +200,12 @@ export const PageForm = ({
                             </MenuItem>
                         ))}
                     </TextField>
+                    <Box sx={{ flexShrink: 0 }}>
+                        <SwitchField
+                            name="searchAndFacets"
+                            label={translate('page_search_and_facets')}
+                        />
+                    </Box>
                     <SwitchField
                         name="visible"
                         label={translate('page_visible')}

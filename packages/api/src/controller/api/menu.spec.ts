@@ -19,6 +19,7 @@ describe('menu', () => {
                 slug: 'animaux-marins',
                 visible: true,
                 layout: 'summary',
+                searchAndFacets: true,
             },
         ]);
         await menu(ctx);
@@ -28,6 +29,7 @@ describe('menu', () => {
                 name: 'Animaux',
                 slug: 'animaux-marins',
                 layout: 'summary',
+                searchAndFacets: true,
             },
         ]);
         expect(ctx.body.customRoutes).toEqual(['/about.html']);

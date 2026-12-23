@@ -3,12 +3,15 @@ import type { Page } from '@lodex/common';
 /** The routes of the site that depend on the instance */
 export const getSiteRoutes = async (ctx: any) => {
     const visiblePages: Page[] = await ctx.page.findVisible();
-    const pages = visiblePages.map(({ _id, name, slug, layout }) => ({
-        _id,
-        name,
-        slug,
-        layout,
-    }));
+    const pages = visiblePages.map(
+        ({ _id, name, slug, layout, searchAndFacets }) => ({
+            _id,
+            name,
+            slug,
+            layout,
+            searchAndFacets,
+        }),
+    );
     const pageLinks = pages.map(({ slug }) => `/${slug}`);
 
     return {

@@ -13,10 +13,12 @@ import {
     fromCharacteristic,
 } from '@lodex/frontend-common/sharedSelectors';
 import Alert from '@lodex/frontend-common/components/Alert';
+import { WithFacetsContext } from '@lodex/frontend-common/formats/injectData';
 import Loading from '@lodex/frontend-common/components/Loading';
 import DatasetCharacteristics from './characteristics/DatasetCharacteristics';
 import { PageSummary } from './characteristics/PageSummary';
 import NoDataset from './NoDataset';
+import { PageSearchAndFacets } from './PageSearchAndFacets';
 import getTitle from '@lodex/frontend-common/utils/getTitle';
 
 import { preLoadDatasetPage } from './dataset';
@@ -73,6 +75,18 @@ export const HomeComponent = ({
     }
 
     if (hasPublishedDataset) {
+        const content =
+            page?.layout === 'summary' ? (
+                <PageSummary
+                    pageId={page._id}
+                    slug={page.slug}
+                    fieldName={fieldName}
+                />
+            ) : (
+                <DatasetCharacteristics pageId={page?._id} />
+            );
+        const withFacets = !!page?.searchAndFacets;
+
         return (
             <div id="home-page">
                 <Helmet>
@@ -81,17 +95,15 @@ export const HomeComponent = ({
                     </title>
                     <meta name="description" content={description || ''} />
                 </Helmet>
-                <div className="header-dataset-section">
-                    {page?.layout === 'summary' ? (
-                        <PageSummary
-                            pageId={page._id}
-                            slug={page.slug}
-                            fieldName={fieldName}
-                        />
-                    ) : (
-                        <DatasetCharacteristics pageId={page?._id} />
-                    )}
-                </div>
+                <WithFacetsContext.Provider value={withFacets}>
+                    <div className="header-dataset-section">
+                        {withFacets ? (
+                            <PageSearchAndFacets>{content}</PageSearchAndFacets>
+                        ) : (
+                            content
+                        )}
+                    </div>
+                </WithFacetsContext.Provider>
             </div>
         );
     }

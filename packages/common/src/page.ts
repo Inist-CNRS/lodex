@@ -10,6 +10,8 @@ export type Page = {
     visible: boolean;
     /** none on the pages created before this choice: classic */
     layout?: PageLayout;
+    /** Shows the search bar and the facets, which filter the charts of the page */
+    searchAndFacets?: boolean;
 };
 
 const SLUG_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
