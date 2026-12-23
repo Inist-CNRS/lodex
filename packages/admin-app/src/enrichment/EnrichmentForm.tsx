@@ -44,7 +44,6 @@ import {
     FormPage,
     FormSection,
     FormSections,
-    PreviewSummary,
     ServiceCard,
     ValuePreview,
 } from '../ui';
@@ -307,25 +306,11 @@ export const EnrichmentForm = ({
                                 {translate('back')}
                             </Button>
                         }
-                        preview={{
-                            title: translate('value_preview_title'),
-                            summary: (
-                                <PreviewSummary
-                                    isPending={isPreviewPending}
-                                    lines={previewLines}
-                                />
-                            ),
-                            content: (
-                                <ValuePreview
-                                    isPending={isPreviewPending}
-                                    lines={previewLines}
-                                    sourceColumn={selectedColumn?.name}
-                                    description={translate(
-                                        'enrichment_preview_description',
-                                    )}
-                                />
-                            ),
-                        }}
+                        shouldConfirmLeave={
+                            formState.isDirty &&
+                            !formState.isSubmitting &&
+                            !isLoading
+                        }
                     />
                 }
             >
@@ -411,7 +396,21 @@ export const EnrichmentForm = ({
                     )}
                 </Stack>
 
-                <FormSections>
+                <FormSections
+                    isNarrow
+                    // the values of the chosen column, beside the settings
+                    aside={
+                        <ValuePreview
+                            title={translate('value_preview_title')}
+                            isPending={!!selectedColumn && isPreviewPending}
+                            lines={selectedColumn ? previewLines : []}
+                            sourceColumn={selectedColumn?.name}
+                            description={translate(
+                                'enrichment_preview_description',
+                            )}
+                        />
+                    }
+                >
                     <FormSection
                         title={translate('general')}
                         icon={<TuneIcon />}
@@ -629,12 +628,14 @@ export const EnrichmentForm = ({
                                     url={formValues?.webServiceUrl}
                                     catalog={catalog}
                                     onBrowse={() => setOpenCatalog(true)}
-                                />
-                                <TextField
-                                    name="webServiceUrl"
-                                    label={translate('webServiceUrl')}
-                                    required
-                                    fullWidth
+                                    urlInput={
+                                        <TextField
+                                            name="webServiceUrl"
+                                            label={translate('webServiceUrl')}
+                                            required
+                                            fullWidth
+                                        />
+                                    }
                                 />
                                 <EnrichmentCatalogConnected
                                     isOpen={openCatalog}

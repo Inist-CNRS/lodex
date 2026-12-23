@@ -216,7 +216,10 @@ const ParsingEditCell = ({
     const [value, setValue] = React.useState(cell.value);
     // another cell was clicked
     React.useEffect(() => setValue(cell.value), [cell]);
-    const rowName = String(cell.row?.uri || cell.row?.ark || '');
+    // precomputed rows have no uri: fall back on their own id
+    const rowName = String(
+        cell.row?.uri || cell.row?.ark || cell.row?.id || cell.row?._id || '',
+    );
 
     const handleSave = async (type?: string) => {
         setLoading(true);
@@ -275,16 +278,21 @@ const ParsingEditCell = ({
             open={open}
             onClose={onClose}
             title={
-                <>
-                    {translate('column')}{' '}
-                    <Box component="b" sx={{ color: 'primary.dark' }}>
-                        {cell.field}
-                    </Box>{' '}
-                    {translate('for_row')}{' '}
-                    <Box component="b" sx={{ color: 'secondary.main' }}>
-                        {rowName}
+                // no color: the column on one line, the row below it
+                <Box component="span" sx={{ display: 'block' }}>
+                    {translate('edit_column', { column_name: cell.field })}
+                    <Box
+                        component="span"
+                        sx={{
+                            display: 'block',
+                            fontSize: '0.85em',
+                            fontWeight: 400,
+                            color: 'text.secondary',
+                        }}
+                    >
+                        {translate('row_number', { row_name: rowName })}
                     </Box>
-                </>
+                </Box>
             }
             actions={
                 <>

@@ -34,6 +34,8 @@ export const stackedFieldsSx = {
     '& .MuiAutocomplete-root .MuiOutlinedInput-root': {
         py: '2px',
         pl: '3px',
+        // as high as a text input next to it; chips may grow it
+        minHeight: 41,
     },
     '& .MuiAutocomplete-root .MuiOutlinedInput-root .MuiAutocomplete-input': {
         py: '5px',
@@ -57,23 +59,76 @@ export const sectionCardSx = {
     backgroundColor: 'common.white',
 };
 
+// short values do not need inputs as wide as the page
+const narrowFieldsSx = {
+    '& .MuiFormControl-root, & .MuiAutocomplete-root': { maxWidth: 640 },
+};
+
 // A card holding the stacked sections of a form (enrichment, precomputed, config…)
-export const FormSections = ({ children }: { children: ReactNode }) => (
-    <Paper
-        variant="outlined"
-        sx={{
-            ...sectionCardSx,
-            ...stackedFieldsSx,
-        }}
-    >
-        {children}
-    </Paper>
-);
+export const FormSections = ({
+    isNarrow = false,
+    aside,
+    children,
+}: {
+    // inputs capped to a readable width
+    isNarrow?: boolean;
+    // a card on the right of the form, e.g. a preview of the values
+    aside?: ReactNode;
+    children: ReactNode;
+}) => {
+    const form = (
+        <Paper
+            variant="outlined"
+            sx={{
+                ...sectionCardSx,
+                ...stackedFieldsSx,
+                ...(isNarrow ? narrowFieldsSx : {}),
+                minWidth: 0,
+            }}
+        >
+            {children}
+        </Paper>
+    );
+    if (!aside) {
+        return form;
+    }
+    return (
+        <Box
+            sx={{
+                display: 'grid',
+                // below each other on a narrow screen
+                gridTemplateColumns: {
+                    xs: 'minmax(0, 1fr)',
+                    lg: 'minmax(0, 1fr) minmax(320px, 400px)',
+                },
+                gap: 2,
+                alignItems: 'start',
+            }}
+        >
+            {form}
+            <Paper
+                variant="outlined"
+                component="aside"
+                sx={{
+                    ...sectionCardSx,
+                    p: 2,
+                    minWidth: 0,
+                    // in sight while the form scrolls
+                    position: { lg: 'sticky' },
+                    top: 16,
+                }}
+            >
+                {aside}
+            </Paper>
+        </Box>
+    );
+};
 
 type FormSectionProps = {
     // of the title, for a control labelled by it
     titleId?: string;
-    title: ReactNode;
+    // none: a section of a single value, whose label says enough
+    title?: ReactNode;
     // what the section is for, in a "?" beside the title
     description?: ReactNode;
     icon?: ReactNode;
@@ -93,32 +148,34 @@ export const FormSection = ({
     return (
         <Box
             component="section"
-            aria-labelledby={titleId}
+            aria-labelledby={title ? titleId : undefined}
             // sections of a card are told apart by space, not lines
             sx={{ px: { xs: 1.5, sm: 2.5 }, py: 2.5 }}
         >
-            <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
-                {icon && (
-                    <Box
-                        aria-hidden
-                        sx={{ display: 'flex', color: 'primary.dark' }}
+            {title && (
+                <Stack direction="row" alignItems="center" gap={1} mb={1.5}>
+                    {icon && (
+                        <Box
+                            aria-hidden
+                            sx={{ display: 'flex', color: 'primary.dark' }}
+                        >
+                            {icon}
+                        </Box>
+                    )}
+                    <Typography
+                        id={titleId}
+                        component="h3"
+                        sx={{
+                            fontSize: 18,
+                            fontWeight: 600,
+                            color: 'text.primary',
+                        }}
                     >
-                        {icon}
-                    </Box>
-                )}
-                <Typography
-                    id={titleId}
-                    component="h3"
-                    sx={{
-                        fontSize: 18,
-                        fontWeight: 600,
-                        color: 'text.primary',
-                    }}
-                >
-                    {title}
-                </Typography>
-                {description && <HelpTip>{description}</HelpTip>}
-            </Stack>
+                        {title}
+                    </Typography>
+                    {description && <HelpTip>{description}</HelpTip>}
+                </Stack>
+            )}
             <Stack gap={1.5}>{children}</Stack>
         </Box>
     );

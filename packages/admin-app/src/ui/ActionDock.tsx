@@ -1,8 +1,8 @@
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import EditIcon from '@mui/icons-material/Edit';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {
+    alpha,
     Box,
     type BoxProps,
     Button,
@@ -12,7 +12,8 @@ import {
     Stack,
     Typography,
 } from '@mui/material';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { Prompt } from 'react-router';
 import { APPBAR_HEIGHT } from './layout';
 
 // as tall as the window, so that the dock stays at the bottom
@@ -76,6 +77,24 @@ type ActionDockProps = {
     // replaces the save buttons while nothing changed, e.g. a close button
     idleAction?: ReactNode;
     preview?: DockPreview;
+    // asks before leaving the page while there are unsaved changes; off while
+    // saving, as a save may itself leave the page
+    shouldConfirmLeave?: boolean;
+};
+
+// Asks before leaving with unsaved changes: in the app, and on a reload or a
+// closed tab
+const LeaveGuard = ({ when }: { when: boolean }) => {
+    const { translate } = useTranslate();
+    useEffect(() => {
+        if (!when) return;
+        const onBeforeUnload = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+        };
+        window.addEventListener('beforeunload', onBeforeUnload);
+        return () => window.removeEventListener('beforeunload', onBeforeUnload);
+    }, [when]);
+    return <Prompt when={when} message={translate('confirm_leave_unsaved')} />;
 };
 
 // Bar sticking to the bottom of a form: an optional collapsible preview, and the
@@ -89,6 +108,7 @@ export const ActionDock = ({
     start,
     idleAction,
     preview,
+    shouldConfirmLeave = false,
 }: ActionDockProps) => {
     const { translate } = useTranslate();
     const [isPreviewOpen, setIsPreviewOpen] = useState(
@@ -119,6 +139,7 @@ export const ActionDock = ({
                     transition: 'box-shadow .2s, border-color .2s',
                 }}
             >
+                <LeaveGuard when={shouldConfirmLeave} />
                 {preview && (
                     <Collapse in={isPreviewOpen}>
                         <Box
@@ -152,12 +173,22 @@ export const ActionDock = ({
                             onClick={() => setIsPreviewOpen((open) => !open)}
                             aria-expanded={isPreviewOpen}
                             aria-controls={previewId}
+                            // framed and tinted: seen at once, not mistaken
+                            // for a mere label of the bar
                             sx={{
                                 gap: 1,
-                                px: 1,
+                                px: 1.25,
                                 py: 0.5,
                                 borderRadius: '6px',
-                                '&:hover': { backgroundColor: 'action.hover' },
+                                border: 1,
+                                borderColor: 'primary.main',
+                                color: 'primary.dark',
+                                backgroundColor: (theme) =>
+                                    alpha(theme.palette.primary.main, 0.08),
+                                '&:hover': {
+                                    backgroundColor: (theme) =>
+                                        alpha(theme.palette.primary.main, 0.16),
+                                },
                             }}
                         >
                             {isPreviewOpen ? (
@@ -184,23 +215,9 @@ export const ActionDock = ({
                     )}
                     <Box sx={{ flex: 1 }} />
                     {!onCancel ? null : isDirty ? (
+                        // no warning here: the changes are not an error, a
+                        // confirmation shows when leaving without saving
                         <>
-                            <Stack
-                                direction="row"
-                                alignItems="center"
-                                gap={0.5}
-                                sx={{ fontSize: 14 }}
-                            >
-                                <EditIcon fontSize="small" color="warning" />
-                                <Box
-                                    component="span"
-                                    sx={{
-                                        display: { xs: 'none', sm: 'inline' },
-                                    }}
-                                >
-                                    {translate('unsaved_changes')}
-                                </Box>
-                            </Stack>
                             <Button
                                 variant="outlined"
                                 onClick={onCancel}

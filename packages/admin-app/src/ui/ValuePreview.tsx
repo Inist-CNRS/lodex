@@ -66,6 +66,8 @@ export const PreviewSummary = ({ isPending, lines }: PreviewProps) => {
 };
 
 type ValuePreviewProps = PreviewProps & {
+    // a heading, when the preview stands in the form and not in the dock
+    title?: string;
     // what the values come from (column(s), field), above them
     sourceColumn?: string;
     // under the values, what they are
@@ -76,11 +78,20 @@ type ValuePreviewProps = PreviewProps & {
 // its dock
 export const ValuePreview = ({
     isPending,
+    title,
     lines,
     sourceColumn,
     description,
 }: ValuePreviewProps) => (
     <Stack id="value-preview" gap={1}>
+        {title && (
+            <Typography
+                component="h4"
+                sx={{ fontSize: 14, fontWeight: 600, color: 'text.primary' }}
+            >
+                {title}
+            </Typography>
+        )}
         {sourceColumn && (
             <Box
                 component="code"

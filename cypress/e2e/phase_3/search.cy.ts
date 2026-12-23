@@ -370,7 +370,6 @@ describe('Search', () => {
 
             cy.findByLabelText('Default sort').click();
             cy.findByRole('option', { name: /Première mise/ }).click();
-            cy.waitForNetworkIdle(1000);
 
             cy.findByRole('button', { name: '↓ Descending' }).click();
             cy.findByRole('button', { name: '↓ Descending' }).should(
@@ -378,6 +377,8 @@ describe('Search', () => {
                 'aria-pressed',
                 'true',
             );
+            // the page saves its changes on "Save" only
+            cy.findByRole('button', { name: 'Save' }).click();
             cy.waitForNetworkIdle(1000);
 
             datasetImportPage.goToPublishedResources();

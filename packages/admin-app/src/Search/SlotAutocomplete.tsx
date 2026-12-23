@@ -87,7 +87,6 @@ export const SlotAutocomplete = ({
                                 <Box
                                     component="span"
                                     sx={{
-                                        fontFamily: 'monospace',
                                         fontSize: '0.8rem',
                                         color: 'info.main',
                                         marginRight: 1,

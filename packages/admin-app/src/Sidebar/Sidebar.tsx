@@ -1,6 +1,6 @@
 import AddIcon from '@mui/icons-material/Add';
 import ArticleIcon from '@mui/icons-material/Article';
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import CloseIcon from '@mui/icons-material/Close';
 import DashboardIcon from '@mui/icons-material/Dashboard';
@@ -431,7 +431,7 @@ export const SidebarNavigation = ({ onNavigate }: { onNavigate?(): void }) => {
         {
             to: '/data/enrichment',
             label: translate('enrichment'),
-            icon: <AutoAwesomeIcon fontSize="small" />,
+            icon: <PlaylistAddIcon fontSize="small" />,
         },
         {
             to: '/data/precomputed',

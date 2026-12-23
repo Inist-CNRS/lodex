@@ -93,8 +93,9 @@ export function ResultPreview({
                 marginRight: 1,
                 paddingX: 0.5,
                 borderRadius: 0.5,
-                backgroundColor: 'primary.main',
-                color: 'common.white',
+                // neutral: the slot names must not look like the content
+                backgroundColor: 'grey.200',
+                color: 'text.secondary',
                 fontSize: '0.65rem',
                 fontStyle: 'normal',
                 fontWeight: 'bold',
@@ -108,7 +109,7 @@ export function ResultPreview({
         <Box>
             <Typography
                 variant="overline"
-                color="primary"
+                color="text.secondary"
                 fontWeight="bold"
                 component="p"
             >

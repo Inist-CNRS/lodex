@@ -6,19 +6,18 @@ import SearchIcon from '@mui/icons-material/Search';
 import {
     alpha,
     Box,
+    Button,
     ButtonBase,
     Dialog,
     IconButton,
     InputAdornment,
-    Link,
     Stack,
     TextField,
-    Tooltip,
     Typography,
     useMediaQuery,
     type Theme,
 } from '@mui/material';
-import { useCallback, useId, useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { normalize } from './ColumnAutocomplete';
 
 export type CatalogLink = { href: string; label: string; icon: ReactNode };
@@ -50,22 +49,8 @@ const CatalogCard = ({
     onSelect,
 }: CatalogCardProps) => {
     const { translate } = useTranslate();
-    // the dialog opens on the current item
-    const scrollIntoView = useCallback(
-        (node: HTMLElement | null) => {
-            const list = node?.parentElement;
-            if (!node || !list || !isSelected) return;
-            // only the list: scrollIntoView would also shift the dialog
-            list.scrollTop +=
-                node.getBoundingClientRect().top -
-                list.getBoundingClientRect().top -
-                (list.clientHeight - node.clientHeight) / 2;
-        },
-        [isSelected],
-    );
     return (
         <Box
-            ref={scrollIntoView}
             role="listitem"
             sx={{
                 position: 'relative',
@@ -102,7 +87,7 @@ const CatalogCard = ({
                         position: 'static',
                         justifyContent: 'space-between',
                         textAlign: 'left',
-                        fontWeight: 500,
+                        fontWeight: 600,
                         fontSize: 16,
                         color: 'text.primary',
                         gap: 1,
@@ -127,6 +112,7 @@ const CatalogCard = ({
                     <Typography
                         sx={{
                             fontSize: 14,
+                            color: 'text.secondary',
                             display: '-webkit-box',
                             WebkitLineClamp: 2,
                             WebkitBoxOrient: 'vertical',
@@ -174,28 +160,43 @@ const CatalogCard = ({
                             {item.code}
                         </Box>
                     )}
-                    <Box sx={{ flex: 1 }} />
-                    {item.links?.map((link) => (
-                        <Tooltip key={link.href} title={link.label}>
-                            <Link
-                                href={link.href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label={link.label}
-                                sx={{
-                                    position: 'relative',
-                                    zIndex: 1,
-                                    display: 'flex',
-                                    color: 'text.secondary',
-                                    '&:hover': { color: 'primary.dark' },
-                                }}
-                            >
-                                {link.icon}
-                            </Link>
-                        </Tooltip>
-                    ))}
                 </Stack>
             </Stack>
+            {!!item.links?.length && (
+                // in their own column, so that they are seen at once
+                <Stack
+                    gap={0.5}
+                    sx={{
+                        flex: 'none',
+                        alignSelf: 'center',
+                        pl: 1.25,
+                        borderLeft: 1,
+                        borderColor: 'divider',
+                    }}
+                >
+                    {item.links.map((link) => (
+                        <Button
+                            key={link.href}
+                            href={link.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            size="small"
+                            color="inherit"
+                            startIcon={link.icon}
+                            sx={{
+                                // above the overlay that selects the card
+                                position: 'relative',
+                                zIndex: 1,
+                                justifyContent: 'flex-start',
+                                color: 'text.secondary',
+                                '&:hover': { color: 'primary.dark' },
+                            }}
+                        >
+                            {link.label}
+                        </Button>
+                    ))}
+                </Stack>
+            )}
         </Box>
     );
 };

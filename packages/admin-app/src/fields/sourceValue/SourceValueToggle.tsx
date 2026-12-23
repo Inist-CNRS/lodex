@@ -408,11 +408,28 @@ export const SourceValueToggle = ({
                 exclusive
                 onChange={handleChange}
                 aria-labelledby={labelId}
+                // side by side, each icon above its label on one line
                 sx={{
-                    display: 'grid',
-                    gridTemplateColumns:
-                        'repeat(auto-fill, minmax(150px, 1fr))',
-                    gap: 1,
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    '& .MuiToggleButton-root': {
+                        flex: '1 1 0',
+                        flexDirection: 'column',
+                        gap: 0.5,
+                        px: 1.5,
+                        py: 1,
+                        textTransform: 'none',
+                        color: 'text.secondary',
+                    },
+                    '& .MuiToggleButton-root .MuiSvgIcon-root, & .MuiToggleButton-root svg':
+                        { fontSize: 26 },
+                    '& .MuiToggleButton-root .MuiTypography-root': {
+                        whiteSpace: 'nowrap',
+                    },
+                    '& .MuiToggleButton-root.Mui-selected': {
+                        color: 'primary.dark',
+                        fontWeight: 600,
+                    },
                 }}
             >
                 <ToggleButton

@@ -5,6 +5,7 @@ import HubIcon from '@mui/icons-material/Hub';
 import InventoryIcon from '@mui/icons-material/Inventory2';
 import MemoryIcon from '@mui/icons-material/Memory';
 import TableRowsIcon from '@mui/icons-material/TableRows';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import { Box, Button, LinearProgress } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import type { MouseEvent } from 'react';
@@ -196,6 +197,29 @@ export const PrecomputedList = ({
                                     precomputedStatus={row.status}
                                 />
                             ),
+                        },
+                        {
+                            field: 'results',
+                            headerName: translate('precomputed_results'),
+                            width: 130,
+                            sortable: false,
+                            renderCell: ({ row }) =>
+                                row.status === TaskStatus.FINISHED ? (
+                                    <Button
+                                        component={Link}
+                                        to={`/data/existing/precomputation?precomputation=${row._id}`}
+                                        size="small"
+                                        startIcon={<VisibilityIcon />}
+                                        // not the row click, which opens the settings
+                                        onClick={(event: MouseEvent) =>
+                                            event.stopPropagation()
+                                        }
+                                    >
+                                        {translate('see_results')}
+                                    </Button>
+                                ) : (
+                                    '-'
+                                ),
                         },
                     ]}
                     rows={precomputedList}

@@ -1,6 +1,6 @@
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import AddBoxIcon from '@mui/icons-material/AddBox';
-import { Box, Button, Tooltip } from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import { Box, Button, Stack, Tooltip } from '@mui/material';
 import {
     GridToolbarColumnsButton,
     GridToolbarContainer,
@@ -46,21 +46,26 @@ export const DataGridToolbar = ({
                  // @ts-expect-error TS2741 */}
                 <GridToolbarDensitySelector />
             </Tooltip>
-            {addTo && (
-                <Tooltip title={addTooltip ?? ''}>
-                    <Button
-                        component={Link}
-                        to={addTo}
-                        startIcon={<AddBoxIcon />}
-                        size="small"
-                    >
-                        {translate('add_more')}
-                    </Button>
-                </Tooltip>
-            )}
             {actions}
             <Box sx={{ flex: 1 }} />
-            {endActions}
+            <Stack direction="row" gap={1} alignItems="center">
+                {endActions}
+                {addTo && (
+                    // the main action of the list: plain and at the end, not one
+                    // more small text button among the grid tools
+                    <Tooltip title={addTooltip ?? ''}>
+                        <Button
+                            component={Link}
+                            to={addTo}
+                            variant="contained"
+                            startIcon={<AddIcon />}
+                            sx={{ my: 0.5 }}
+                        >
+                            {translate('add_more')}
+                        </Button>
+                    </Tooltip>
+                )}
+            </Stack>
         </GridToolbarContainer>
     );
 };

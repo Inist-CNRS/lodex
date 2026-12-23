@@ -65,22 +65,7 @@ export const RemovedResourceListComponent = ({
     }
 
     const gridColumns: GridColDef[] = [
-        {
-            field: 'removedAt',
-            headerName: translate('hidden_at'),
-            width: 120,
-            // only the current page is loaded: the grid can't sort them all
-            sortable: false,
-            valueFormatter: ({ value }) =>
-                value ? moment(value).format('L') : '',
-        },
-        {
-            field: 'reason',
-            headerName: translate('removed_reason'),
-            flex: 1,
-            minWidth: 220,
-            sortable: false,
-        },
+        // the action first: seen without scrolling the columns
         {
             field: 'restore',
             headerName: '',
@@ -101,6 +86,22 @@ export const RemovedResourceListComponent = ({
                     {translate('restore')}
                 </Button>
             ),
+        },
+        {
+            field: 'removedAt',
+            headerName: translate('hidden_at'),
+            width: 120,
+            // only the current page is loaded: the grid can't sort them all
+            sortable: false,
+            valueFormatter: ({ value }) =>
+                value ? moment(value).format('L') : '',
+        },
+        {
+            field: 'reason',
+            headerName: translate('removed_reason'),
+            flex: 1,
+            minWidth: 220,
+            sortable: false,
         },
         ...columns.map(({ name, label }) => ({
             field: name,

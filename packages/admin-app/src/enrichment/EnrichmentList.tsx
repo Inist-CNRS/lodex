@@ -2,7 +2,7 @@ import { TaskStatus, toast } from '@lodex/common';
 import { ConfirmPopup } from '@lodex/frontend-common/components/ConfirmPopup';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import AddIcon from '@mui/icons-material/Add';
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
 import HubIcon from '@mui/icons-material/Hub';
@@ -57,8 +57,9 @@ const RunAllButton = ({
                 <span>
                     <Button
                         startIcon={<PlayArrowIcon />}
-                        size="small"
+                        variant="outlined"
                         disabled={areEnrichmentsRunning}
+                        sx={{ my: 0.5 }}
                         onClick={() => setIsConfirmOpen(true)}
                     >
                         {translate('run_all')}
@@ -74,12 +75,12 @@ const EnrichmentIllustration = () => {
     const { translate } = useTranslate();
     return (
         <FlowIllustration
-            icon={<AutoAwesomeIcon />}
+            icon={<PlaylistAddIcon />}
             steps={[
                 { icon: <ViewColumnIcon />, label: translate('sourceColumn') },
                 { icon: <HubIcon />, label: translate('web_service') },
                 {
-                    icon: <AutoAwesomeIcon />,
+                    icon: <PlaylistAddIcon />,
                     label: translate('enrichment_empty_result'),
                     highlighted: true,
                 },
@@ -130,7 +131,7 @@ export const EnrichmentList = ({
 
     const header = (
         <PageHeader
-            icon={<AutoAwesomeIcon color="primary" />}
+            icon={<PlaylistAddIcon color="primary" />}
             title={translate('enrichment')}
         />
     );
@@ -256,7 +257,8 @@ export const EnrichmentList = ({
                         toolbar: {
                             addTo: '/data/enrichment/add',
                             addTooltip: translate('add_more_enrichment'),
-                            actions: (
+                            // next to "Add", as its secondary action
+                            endActions: (
                                 <RunAllButton
                                     onLaunchAllEnrichment={
                                         onLaunchAllEnrichment

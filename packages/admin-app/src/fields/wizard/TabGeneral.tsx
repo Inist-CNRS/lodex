@@ -1,4 +1,4 @@
-import { Box, Stack, Typography } from '@mui/material';
+import { Box, Stack } from '@mui/material';
 import { useId, useMemo } from 'react';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 
@@ -13,6 +13,7 @@ import FieldLanguageInput from '../FieldLanguageInput.tsx';
 import FieldToggleInternalScope from '../FieldToggleInternalScope.tsx';
 import SourceValueToggle from '../sourceValue/SourceValueToggle.tsx';
 import TransformerList from '../transformers/TransformerList.tsx';
+import { LabelWithHelp } from '../../ui';
 
 // two fields side by side, stacked on a phone
 export const twoColumnsSx = {
@@ -60,28 +61,26 @@ export const TabGeneralComponent = ({
 
     return (
         <>
-            <Box sx={twoColumnsSx}>
+            {/* one column: each input read in turn, at a readable width */}
+            <Stack gap={2} sx={{ maxWidth: 640 }}>
                 <FieldLabelInput />
                 <FieldInternalName />
-            </Box>
-            <Box sx={{ ...twoColumnsSx, alignItems: 'start' }}>
-                <Stack gap={0.75}>
-                    <Typography
+                <Box>
+                    <LabelWithHelp
                         id={scopeLabelId}
-                        sx={{ fontSize: 14, color: 'text.secondary' }}
-                    >
-                        {translate('internalScope')}
-                    </Typography>
+                        label={translate('internalScope')}
+                        help={translate('internal_scope_help')}
+                    />
                     <FieldToggleInternalScope
                         name="internalScopes"
                         labelId={scopeLabelId}
                     />
-                </Stack>
+                </Box>
                 {/* a subresource field has no language */}
                 {!subresourceUri && field && (
                     <FieldLanguageInput field={field} />
                 )}
-            </Box>
+            </Stack>
             <SourceValueToggle
                 transformers={liveTransformers}
                 updateTransformers={updateTransformers}

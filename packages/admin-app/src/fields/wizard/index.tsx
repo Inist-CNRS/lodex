@@ -6,7 +6,7 @@ import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import HubIcon from '@mui/icons-material/Hub';
 import FileCopyOutlinedIcon from '@mui/icons-material/FileCopyOutlined';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
-import TextFieldsIcon from '@mui/icons-material/TextFields';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import TuneIcon from '@mui/icons-material/Tune';
 import ViewQuiltIcon from '@mui/icons-material/ViewQuilt';
 import {
@@ -15,10 +15,10 @@ import {
     Breadcrumbs,
     Button,
     ButtonBase,
-    InputBase,
     Link,
     Paper,
     Stack,
+    Tooltip,
     Typography,
 } from '@mui/material';
 import isEqual from 'lodash/isEqual';
@@ -46,12 +46,7 @@ import TabAnnotations from './TabAnnotations';
 import TabDisplay from './TabDisplay';
 import TabGeneral from './TabGeneral';
 import TabSemantics from './TabSemantics';
-import {
-    FormProvider,
-    useController,
-    useForm,
-    useWatch,
-} from 'react-hook-form';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import fieldApi from '../../api/field';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import type {
@@ -558,59 +553,59 @@ const FieldForm = ({
                 />
             }
         >
-            <Breadcrumbs
-                separator={<NavigateNextIcon fontSize="small" />}
-                sx={{ mb: 1, fontSize: 16, color: 'text.secondary' }}
+            {/* the breadcrumb names the page and the field: no header
+                repeating them above the settings */}
+            <Stack
+                direction="row"
+                alignItems="center"
+                flexWrap="wrap"
+                gap={1.5}
+                mb={2}
             >
-                <Link
-                    component={RouterLink}
-                    to={backPath}
-                    underline="hover"
-                    color="primary.dark"
-                >
-                    {translate(pageLabelOf(filter, field.subresourceId))}
-                </Link>
-                <Typography
+                <Breadcrumbs
+                    separator={<NavigateNextIcon fontSize="small" />}
                     sx={{
-                        fontSize: 'inherit',
-                        color: 'text.primary',
-                        overflowWrap: 'anywhere',
+                        flex: '1 1 240px',
+                        minWidth: 0,
+                        fontSize: 16,
+                        color: 'text.secondary',
                     }}
                 >
-                    {field.label}
-                </Typography>
-            </Breadcrumbs>
-            <Stack direction="row" alignItems="center" gap={1.5} mb={2}>
-                <Box
-                    aria-hidden
-                    sx={{
-                        width: 40,
-                        height: 40,
-                        flexShrink: 0,
-                        display: 'grid',
-                        placeItems: 'center',
-                        borderRadius: 2,
-                        color: 'primary.dark',
-                        backgroundColor: (theme) =>
-                            alpha(theme.palette.primary.main, 0.14),
-                    }}
-                >
-                    <TextFieldsIcon />
-                </Box>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <TitleInput />
-                    <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
-                        {field.name !== 'new' && (
-                            <>
-                                <Box component="span" sx={{ color: '#b22f90' }}>
-                                    [{field.name}]
-                                </Box>
-                                {' · '}
-                            </>
-                        )}
+                    <Link
+                        component={RouterLink}
+                        to={backPath}
+                        underline="hover"
+                        color="primary.dark"
+                    >
                         {translate(pageLabelOf(filter, field.subresourceId))}
-                    </Typography>
-                </Box>
+                    </Link>
+                    <Stack
+                        component="h1"
+                        direction="row"
+                        alignItems="center"
+                        gap={0.75}
+                        sx={{
+                            m: 0,
+                            fontSize: 'inherit',
+                            fontWeight: 500,
+                            color: 'text.primary',
+                            overflowWrap: 'anywhere',
+                        }}
+                    >
+                        {values.label || translate('new_field')}
+                        {values.display === false && (
+                            <Tooltip title={translate('hidden')}>
+                                <VisibilityOffIcon
+                                    aria-label={translate('hidden')}
+                                    sx={{
+                                        fontSize: 18,
+                                        color: 'text.secondary',
+                                    }}
+                                />
+                            </Tooltip>
+                        )}
+                    </Stack>
+                </Breadcrumbs>
                 {field.name !== 'new' && (
                     <Button
                         color="inherit"
@@ -669,34 +664,6 @@ const FieldForm = ({
                 </Box>
             </Paper>
         </FormPage>
-    );
-};
-
-// The label, edited in place as the title of the page
-const TitleInput = () => {
-    const { translate } = useTranslate();
-    const { field } = useController({ name: 'label' });
-    return (
-        <InputBase
-            {...field}
-            value={field.value ?? ''}
-            placeholder={translate('fieldLabel')}
-            fullWidth
-            inputProps={{ 'aria-label': translate('fieldLabel') }}
-            sx={{
-                ml: '-7px',
-                px: '6px',
-                py: '1px',
-                fontSize: 20,
-                fontWeight: 500,
-                border: 1,
-                borderColor: 'transparent',
-                borderRadius: 1.5,
-                '&:hover': { borderColor: 'divider' },
-                '&.Mui-focused': { borderColor: 'primary.main' },
-                '& input': { p: 0 },
-            }}
-        />
     );
 };
 

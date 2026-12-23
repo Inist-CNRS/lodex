@@ -25,8 +25,9 @@ export const TabDisplayComponent = ({
     const linksTitleId = useId();
     return (
         <>
+            {/* the visibility first, on its own: the width is another matter */}
+            {keepMeta && <FieldDisplayInput />}
             <Box sx={twoColumnsSx}>
-                {keepMeta ? <FieldDisplayInput /> : <span />}
                 <FieldWidthInput />
             </Box>
             {/* the groups are told apart by a larger gap than their inputs */}

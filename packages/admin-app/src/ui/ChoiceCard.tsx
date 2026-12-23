@@ -52,6 +52,22 @@ export const ChoiceCard = ({
     children,
 }: ChoiceCardProps) => {
     const { translate } = useTranslate();
+    // nothing chosen: no frame nor text, only the button to choose
+    if (isEmpty) {
+        return (
+            <Box>
+                <Button
+                    variant="contained"
+                    startIcon={icon}
+                    onClick={onBrowse}
+                    data-testid={browseTestId}
+                >
+                    {chooseLabel}
+                </Button>
+                {children && <Box sx={{ pt: 1.5 }}>{children}</Box>}
+            </Box>
+        );
+    }
     return (
         <Box
             sx={{

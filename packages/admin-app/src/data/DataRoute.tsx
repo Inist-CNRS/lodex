@@ -17,6 +17,7 @@ import {
     useLocation,
     useRouteMatch,
 } from 'react-router';
+import TuneIcon from '@mui/icons-material/Tune';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { useFetchPrecomputations } from './useFetchPrecomputations';
 import { SiteWizardContext } from '../siteWizard/SiteWizardContext';
@@ -148,13 +149,16 @@ export const DataRouteComponent = ({
                                                 },
                                             }}
                                             action={
+                                                // back to what produced these
+                                                // results, not to another dataset
                                                 <Button
                                                     component={Link}
-                                                    to={`${path}/dataset`}
+                                                    to={`/data/precomputed/${selectedPrecomputation}`}
                                                     size="small"
+                                                    startIcon={<TuneIcon />}
                                                 >
                                                     {translate(
-                                                        'back_to_dataset',
+                                                        'precomputed_settings',
                                                     )}
                                                 </Button>
                                             }

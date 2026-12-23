@@ -1,11 +1,21 @@
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import ApiIcon from '@mui/icons-material/Api';
 import CodeIcon from '@mui/icons-material/Code';
+import DeleteIcon from '@mui/icons-material/Delete';
 import HubIcon from '@mui/icons-material/Hub';
 import ListAltIcon from '@mui/icons-material/ListAlt';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
-import { alpha, Box, Button, Stack, Typography } from '@mui/material';
-import { useMemo } from 'react';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
+import {
+    alpha,
+    Box,
+    Button,
+    IconButton,
+    Stack,
+    Tooltip,
+    Typography,
+} from '@mui/material';
+import { useMemo, type ReactNode } from 'react';
 import { useController } from 'react-hook-form';
 import {
     CatalogDialog,
@@ -94,78 +104,122 @@ export const useServiceCatalog = (
     }, [services, translatePrefix, translate]);
 };
 
-// The chosen web service, from the catalog or typed by hand
+// The chosen web service, from the catalog or typed by hand. Its URL shows in
+// the card; the pen turns it into the given input, shown anyway while empty
 export const ServiceCard = ({
     url,
     catalog,
     onBrowse,
+    urlInput,
 }: {
     url?: string;
     catalog: ServiceCatalog;
     onBrowse(): void;
+    // the input of the URL, e.g. a TextField of the form
+    urlInput?: ReactNode;
 }) => {
     const { translate } = useTranslate();
+    // the URL of the form: emptied to leave the chosen service
+    const { field } = useController({ name: 'webServiceUrl' });
     const { items, categories } = catalog;
     const service = url ? items.find((item) => item.id === url) : undefined;
-    const [title, description] = service
-        ? [service.title, service.description]
-        : url
-          ? [
-                translate('service_off_catalog'),
-                translate('service_off_catalog_hint'),
-            ]
-          : [
-                translate('no_service_chosen'),
-                translate('no_service_chosen_hint'),
-            ];
+
+    // no service of the catalog: the URL, to type or complete, and the catalog
+    if (!service) {
+        return (
+            <Stack direction="row" alignItems="flex-start" gap={1}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>{urlInput}</Box>
+                <Button
+                    variant="outlined"
+                    startIcon={<ListAltIcon />}
+                    onClick={onBrowse}
+                    // as high as the input, beside it
+                    sx={{ flexShrink: 0, height: 41 }}
+                >
+                    {translate('choose')}
+                </Button>
+            </Stack>
+        );
+    }
+
+    // a service of the catalog: what it is, its URL read-only
     return (
         <Stack
             direction="row"
-            alignItems="center"
-            flexWrap="wrap"
+            alignItems="flex-start"
             gap={1.5}
             sx={{
-                p: 1.25,
+                p: 1.5,
                 border: 1,
                 borderColor: 'divider',
                 borderRadius: 2,
                 backgroundColor: 'common.white',
             }}
         >
-            <ServiceIcon isMuted={!service} />
-            <Stack gap={0.25} sx={{ flex: '1 1 200px', minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 500, fontSize: 16 }}>
-                    {title}
-                </Typography>
-                <Typography
-                    sx={{
-                        fontSize: 14,
-                        color: 'text.secondary',
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                    }}
-                >
-                    {description}
-                </Typography>
-                {service && (
+            <ServiceIcon isMuted={false} />
+            <Stack gap={0.75} sx={{ flex: 1, minWidth: 0 }}>
+                <Stack gap={0.25}>
+                    <Typography sx={{ fontWeight: 600, fontSize: 16 }}>
+                        {service.title}
+                    </Typography>
+                    <Typography
+                        sx={{
+                            fontSize: 14,
+                            color: 'text.secondary',
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden',
+                        }}
+                    >
+                        {service.description}
+                    </Typography>
                     <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
                         {
                             categories.find(({ id }) => id === service.category)
                                 ?.label
                         }
                     </Typography>
-                )}
+                </Stack>
+                <Box
+                    component="code"
+                    sx={{
+                        alignSelf: 'flex-start',
+                        maxWidth: '100%',
+                        fontFamily:
+                            'ui-monospace, SFMono-Regular, Menlo, monospace',
+                        fontSize: 13,
+                        px: 1,
+                        py: 0.5,
+                        borderRadius: 1,
+                        backgroundColor: 'action.hover',
+                        overflowWrap: 'anywhere',
+                    }}
+                >
+                    {url}
+                </Box>
             </Stack>
-            <Button
-                size="small"
-                variant={service ? 'outlined' : 'contained'}
-                startIcon={<ListAltIcon />}
-                onClick={onBrowse}
-            >
-                {translate(service ? 'change' : 'browse_catalog')}
-            </Button>
+            <Stack direction="row" alignItems="center" gap={0.5}>
+                <Tooltip title={translate('delete')}>
+                    <IconButton
+                        size="small"
+                        aria-label={translate('delete')}
+                        onClick={() => field.onChange('')}
+                    >
+                        <DeleteIcon fontSize="small" color="error" />
+                    </IconButton>
+                </Tooltip>
+                <Button
+                    color="inherit"
+                    variant="outlined"
+                    size="small"
+                    startIcon={<SwapHorizIcon />}
+                    onClick={onBrowse}
+                    sx={{ borderColor: 'divider' }}
+                >
+                    {translate('change')}
+                </Button>
+            </Stack>
         </Stack>
     );
 };
