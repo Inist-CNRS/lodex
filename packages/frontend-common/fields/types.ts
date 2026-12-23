@@ -7,6 +7,8 @@ export type Field<T extends object = { [key: string]: unknown }> = {
     label?: string;
     scheme?: string;
     subresourceId?: string;
+    // the page that owns the field, when its scope is 'page'
+    pageId?: string;
     overview?: number;
     // the most lines the search result shows for its slot, 0: no limit
     overviewLines?: number;

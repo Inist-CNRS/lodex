@@ -7,9 +7,9 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import {
     extractTenantFromUrl,
+    getDisplayPath,
     PropositionStatus,
     SCOPE_DATASET,
-    SCOPE_DOCUMENT,
     SCOPE_GRAPHIC,
 } from '@lodex/common';
 import Link from '@lodex/frontend-common/components/Link';
@@ -96,28 +96,21 @@ const styles = {
     value: (dense, isListFormat) => ({
         flexGrow: 2,
         width: '100%',
+        // none on the sides: the format of the field decides
         padding: {
-            xs: dense ? '0' : '0.75rem 0.75rem 0.75rem 0',
-            sm: dense ? '0.5rem 0.5rem 0.5rem 0' : '0.75rem 0.75rem 0.75rem 0',
+            xs: dense ? '0' : '0.75rem 0',
+            sm: dense ? '0.5rem 0' : '0.75rem 0',
         },
         textAlign: isListFormat ? undefined : 'justify',
     }),
 };
 
-// @ts-expect-error TS7006
-export const getEditFieldRedirectUrl = (fieldName, scope, subresourceId) => {
-    const tenant = extractTenantFromUrl(window.location.href);
-
-    if (scope === SCOPE_DOCUMENT) {
-        if (subresourceId) {
-            return `/instance/${tenant}/admin#/display/${SCOPE_DOCUMENT}/subresource/${subresourceId}/edit/${fieldName}`;
-        } else {
-            return `/instance/${tenant}/admin#/display/${SCOPE_DOCUMENT}/main/edit/${fieldName}`;
-        }
-    } else {
-        return `/instance/${tenant}/admin#/display/${scope}/edit/${fieldName}`;
-    }
-};
+export const getEditFieldRedirectUrl = (
+    fieldName: string,
+    scope: string,
+    owner: { subresourceId?: string; pageId?: string } = {},
+) =>
+    `/instance/${extractTenantFromUrl(window.location.href)}/admin#${getDisplayPath(scope, owner)}/edit/${fieldName}`;
 
 export interface PropertyComponentProps {
     className?: string;
@@ -178,8 +171,8 @@ export const PropertyComponent = ({
     const handleEditField = () => {
         const redirectUrl = getEditFieldRedirectUrl(
             field.name,
-            field.scope,
-            field.subresourceId,
+            field.scope!,
+            field,
         );
         window.open(redirectUrl, '_blank');
     };

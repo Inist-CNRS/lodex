@@ -1,12 +1,7 @@
 import progress from './progress';
 import indexSearchableFields from './indexSearchableFields';
 import clearPublished from './clearPublished';
-import {
-    SCOPE_COLLECTION,
-    SCOPE_DATASET,
-    SCOPE_DOCUMENT,
-    SCOPE_GRAPHIC,
-} from '@lodex/common';
+import { SCOPE_COLLECTION, SCOPE_DOCUMENT, isSiteScope } from '@lodex/common';
 import { CancelWorkerError } from '../workers';
 
 const isJobActive = async (ctx: any) => !ctx.job || (await ctx.job.isActive());
@@ -49,7 +44,7 @@ export default async (ctx: any) => {
                 await ctx.publishDocuments(ctx, count, collectionScopeFields),
             async () => {
                 const datasetScopeFields = fields.filter((c: any) =>
-                    [SCOPE_DATASET, SCOPE_GRAPHIC].includes(c.scope),
+                    isSiteScope(c.scope),
                 );
                 await ctx.publishCharacteristics(
                     ctx,

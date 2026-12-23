@@ -1,7 +1,7 @@
 import { ADMIN_ROLE, DEFAULT_TENANT } from '@lodex/common';
 
 export const login = (username = 'admin', password = 'secret') => {
-    cy.visit('http://localhost:3000');
+    cy.visit('/');
     cy.findByLabelText('Username *').type(username);
     cy.findByLabelText('Password *').type(password);
     cy.get('button').click();

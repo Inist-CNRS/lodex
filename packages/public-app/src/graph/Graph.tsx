@@ -135,7 +135,7 @@ const Graph = ({
         const redirectUrl = getEditFieldRedirectUrl(
             field.name,
             field.scope,
-            field.subresourceId,
+            field,
         );
         window.open(redirectUrl, '_blank');
     };

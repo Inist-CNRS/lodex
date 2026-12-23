@@ -5,6 +5,8 @@ import { push } from 'redux-first-history';
 import { Helmet } from 'react-helmet';
 import { Card } from '@mui/material';
 
+import type { Page } from '@lodex/common';
+
 import { preLoadPublication as preLoadPublicationAction } from '@lodex/frontend-common/fields/reducer';
 import {
     fromFields,
@@ -13,6 +15,7 @@ import {
 import Alert from '@lodex/frontend-common/components/Alert';
 import Loading from '@lodex/frontend-common/components/Loading';
 import DatasetCharacteristics from './characteristics/DatasetCharacteristics';
+import { PageSummary } from './characteristics/PageSummary';
 import NoDataset from './NoDataset';
 import getTitle from '@lodex/frontend-common/utils/getTitle';
 
@@ -31,6 +34,10 @@ interface HomeComponentProps {
     title?: string;
     description?: string;
     tenant?: string;
+    /** The page to show, none for the home */
+    page?: Page;
+    /** The field to show alone, on a page with the summary layout */
+    fieldName?: string;
 }
 
 export const HomeComponent = ({
@@ -43,6 +50,8 @@ export const HomeComponent = ({
     title,
     description,
     tenant,
+    page,
+    fieldName,
 }: HomeComponentProps) => {
     const { translate } = useTranslate();
     useEffect(() => {
@@ -67,11 +76,21 @@ export const HomeComponent = ({
         return (
             <div id="home-page">
                 <Helmet>
-                    <title>{getTitle(tenant, title || 'LODEX')}</title>
+                    <title>
+                        {getTitle(tenant, page?.name || title || 'LODEX')}
+                    </title>
                     <meta name="description" content={description || ''} />
                 </Helmet>
                 <div className="header-dataset-section">
-                    <DatasetCharacteristics />
+                    {page?.layout === 'summary' ? (
+                        <PageSummary
+                            pageId={page._id}
+                            slug={page.slug}
+                            fieldName={fieldName}
+                        />
+                    ) : (
+                        <DatasetCharacteristics pageId={page?._id} />
+                    )}
                 </div>
             </div>
         );

@@ -130,6 +130,13 @@ export default async (db: any) => {
         );
     }
 
+    async function moveToResource(from: string, to: string) {
+        await annotationCollection.updateMany(
+            { resourceUri: from },
+            { $set: { resourceUri: to } },
+        );
+    }
+
     async function getAnnotatedResourceUris() {
         return annotationCollection.distinct('resourceUri');
     }
@@ -146,6 +153,7 @@ export default async (db: any) => {
         deleteMany,
         deleteManyById,
         findManyByFieldAndResource,
+        moveToResource,
         getAnnotatedResourceUris,
     };
 };

@@ -28,7 +28,7 @@ import {
 } from '@lodex/frontend-common/fields/reducer';
 
 import { useHistory, useLocation } from 'react-router';
-import { SCOPE_DOCUMENT, toast } from '@lodex/common';
+import { getDisplayPath, toast } from '@lodex/common';
 import fieldApi from '../api/field';
 import FieldRepresentation from '@lodex/frontend-common/fields/FieldRepresentation';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
@@ -78,18 +78,11 @@ const styles = {
     },
 };
 
-// @ts-expect-error TS7006
-export const getEditFieldRedirectUrl = (fieldName, scope, subresourceId) => {
-    if (scope === SCOPE_DOCUMENT) {
-        if (subresourceId) {
-            return `/display/${SCOPE_DOCUMENT}/subresource/${subresourceId}/edit/${fieldName}`;
-        } else {
-            return `/display/${SCOPE_DOCUMENT}/main/edit/${fieldName}`;
-        }
-    } else {
-        return `/display/${scope}/edit/${fieldName}`;
-    }
-};
+export const getEditFieldRedirectUrl = (
+    fieldName: string | undefined,
+    scope: string,
+    owner: { subresourceId?: string; pageId?: string } = {},
+) => `${getDisplayPath(scope, owner)}/edit/${fieldName}`;
 
 // @ts-expect-error TS7006
 const scrollToField = (fieldLabel) => {
@@ -353,6 +346,7 @@ interface DraggableItemGridProps {
     filter: string;
     isFieldsLoading?: boolean;
     subresourceId?: string;
+    pageId?: string;
     selectedFields: string[];
     toggleSelectedField(...args: unknown[]): unknown;
 }
@@ -370,6 +364,7 @@ const DraggableItemGrid = compose(
     filter,
     isFieldsLoading,
     subresourceId,
+    pageId,
     selectedFields,
     toggleSelectedField,
 }: DraggableItemGridProps) => {
@@ -418,13 +413,12 @@ const DraggableItemGrid = compose(
     };
 
     // @ts-expect-error TS7006
-    const handleEditField = (fieldName, filter, subresourceId) => {
+    const handleEditField = (field) => {
         if (isEditable && !isFieldsLoading) {
-            const redirectUrl = getEditFieldRedirectUrl(
-                fieldName,
-                filter,
+            const redirectUrl = getEditFieldRedirectUrl(field.name, filter, {
                 subresourceId,
-            );
+                pageId: field.pageId,
+            });
             history.push(redirectUrl);
         }
     };
@@ -475,7 +469,8 @@ const DraggableItemGrid = compose(
                 key={JSON.stringify(items)}
                 cols={10}
                 rowHeight={120}
-                width={width - ROOT_PADDING}
+                width={pageId ? width : width - ROOT_PADDING}
+                containerPadding={pageId ? [0, 0] : undefined}
                 onDragStop={handleLayoutChange}
                 onResizeStop={handleResize}
                 isResizable={allowResize}
@@ -494,9 +489,7 @@ const DraggableItemGrid = compose(
                                 : '#ccc',
                             opacity: field.display ? 1 : 0.7,
                         }}
-                        onClick={() =>
-                            handleEditField(field.name, filter, subresourceId)
-                        }
+                        onClick={() => handleEditField(field)}
                     >
                         <FieldGridItem
                             field={field}
@@ -531,6 +524,7 @@ interface FieldGridComponentProps {
     saveFieldFromData(...args: unknown[]): unknown;
     isFieldsLoading?: boolean;
     subresourceId?: string;
+    pageId?: string;
     selectedFields: string[];
     toggleSelectedField(...args: unknown[]): unknown;
 }
@@ -542,6 +536,7 @@ const FieldGridComponent = ({
     saveFieldFromData,
     isFieldsLoading,
     subresourceId,
+    pageId,
     selectedFields,
     toggleSelectedField,
 }: FieldGridComponentProps) => {
@@ -587,7 +582,13 @@ const FieldGridComponent = ({
     };
 
     return (
-        <Box sx={styles.root} className="field-grid">
+        <Box
+            // the grid of a page is aligned with its form
+            sx={
+                pageId ? { ...styles.root, padding: 0, border: 0 } : styles.root
+            }
+            className="field-grid"
+        >
             {fields.length === 0 ? (
                 <NoField
                     label={translate(
@@ -606,6 +607,7 @@ const FieldGridComponent = ({
                     filter={filter}
                     isFieldsLoading={isFieldsLoading}
                     subresourceId={subresourceId}
+                    pageId={pageId}
                     selectedFields={selectedFields}
                     toggleSelectedField={toggleSelectedField}
                 />
@@ -615,8 +617,12 @@ const FieldGridComponent = ({
 };
 
 // @ts-expect-error TS7006
-const mapStateToProps = (state, { subresourceId, filter }) => ({
-    fields: fromFields.getEditingFields(state, { filter, subresourceId }),
+const mapStateToProps = (state, { subresourceId, pageId, filter }) => ({
+    fields: fromFields.getEditingFields(state, {
+        filter,
+        subresourceId,
+        pageId,
+    }),
     isFieldsLoading: fromFields.isLoading(state),
 });
 

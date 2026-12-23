@@ -23,7 +23,7 @@ const ParagraphView = ({
 }: ParagraphViewProps) => {
     const style = {
         maxWidth: getParagraphWidth(paragraphWidth, field),
-        padding: 8,
+        padding: '8px 0',
         textAlign: 'justify',
         color: colors.split(' ')[0],
     };

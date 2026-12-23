@@ -1,15 +1,6 @@
-import { useSelector } from 'react-redux';
-
-import {
-    fromCharacteristic,
-    fromFields,
-} from '@lodex/frontend-common/sharedSelectors';
-
-import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { type CSSProperties } from 'react';
-import type { State } from '../reducers';
-import { fromDisplayConfig } from '../selectors';
+import type { CSSProperties } from 'react';
 import DatasetCharacteristicItem from './DatasetCharacteristicItem';
+import { useRootFields } from './useRootFields';
 
 const styles: Record<string, CSSProperties> = {
     container: {
@@ -23,24 +14,12 @@ const styles: Record<string, CSSProperties> = {
     },
 };
 
-const DatasetCharacteristicsView = () => {
-    const fields = useSelector(fromFields.getDatasetFields);
-    const characteristics =
-        useSelector((state: State) =>
-            fromCharacteristic.getRootCharacteristics(state, fields),
-        ) || [];
-    const isMultilingual = useSelector(fromDisplayConfig.isMultilingual);
-    const { locale } = useTranslate();
-    const filteredCharacteristics = characteristics.filter(
-        (characteristic) =>
-            !isMultilingual ||
-            !characteristic.language ||
-            characteristic.language === locale,
-    );
+const DatasetCharacteristicsView = ({ pageId }: { pageId?: string }) => {
+    const fields = useRootFields(pageId);
     return (
         <div className="dataset-characteristics">
             <div style={styles.container}>
-                {filteredCharacteristics.map((characteristicField) => (
+                {fields.map((characteristicField) => (
                     <DatasetCharacteristicItem
                         key={characteristicField.name}
                         characteristic={characteristicField}

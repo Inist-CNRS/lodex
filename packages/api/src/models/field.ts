@@ -239,6 +239,9 @@ export default async (db: any) => {
             ],
         });
 
+    collection.removeByPage = (pageId: string) =>
+        collection.deleteMany({ pageId });
+
     collection.addContributionField = async (
         field: any,
         contributor: any,

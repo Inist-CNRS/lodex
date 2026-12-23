@@ -39,8 +39,12 @@ const PublicationPreviewComponent = ({
 };
 
 // @ts-expect-error TS7006
-const mapStateToProps = (state, { filter, subresourceId }) => ({
-    fields: fromFields.getEditingFields(state, { filter, subresourceId }),
+const mapStateToProps = (state, { filter, subresourceId, pageId }) => ({
+    fields: fromFields.getEditingFields(state, {
+        filter,
+        subresourceId,
+        pageId,
+    }),
 });
 
 export default compose(connect(mapStateToProps))(

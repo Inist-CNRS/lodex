@@ -60,6 +60,14 @@ export const AnnotationForm = ({ annotation }: AnnotationFormProps) => {
             };
         }
 
+        if (resourceType === 'page') {
+            return {
+                resourceType,
+                // @ts-expect-error TS2339
+                frontUrl: `/instance/${tenant}${annotation.resourceUri ?? ''}${redirectFieldHash}`,
+            };
+        }
+
         return {
             resourceType,
             // @ts-expect-error TS2339

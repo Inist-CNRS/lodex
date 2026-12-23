@@ -9,6 +9,7 @@ import dataSource from '../models/dataSource';
 import enrichment, { type EnrichmentCollection } from '../models/enrichment';
 import field from '../models/field';
 import hiddenResource from '../models/hiddenResource';
+import page, { type PageCollection } from '../models/page';
 import precomputed, {
     markPrecomputedAnswered,
     type PreComputation,
@@ -31,6 +32,7 @@ interface CustomContext extends DefaultContext {
     enrichment: EnrichmentCollection;
     siteGeneration: SiteGenerationCollection;
     siteModel: SiteModelCollection;
+    page: PageCollection;
     // Add other custom context properties here
 }
 
@@ -59,6 +61,7 @@ const createRepositories = async (db: Db, tenantName: string) => {
         siteGenerationRepository,
         siteModelRepository,
         aiSearchDiscussionRepository,
+        pageRepository,
     ] = await Promise.all([
         annotation(db),
         dataset(db),
@@ -74,6 +77,7 @@ const createRepositories = async (db: Db, tenantName: string) => {
         siteGeneration(db),
         siteModel(db),
         aiSearchDiscussion(db),
+        page(db),
     ]);
 
     const repositories = {
@@ -91,6 +95,7 @@ const createRepositories = async (db: Db, tenantName: string) => {
         siteGeneration: siteGenerationRepository,
         siteModel: siteModelRepository,
         aiSearchDiscussion: aiSearchDiscussionRepository,
+        page: pageRepository,
         dataSource: dataSource(datasetRepository, precomputedRepository),
     };
     // the admins see every change of the generation at once

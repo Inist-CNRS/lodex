@@ -184,6 +184,8 @@ const getDefaultField = (
     subresourceId,
     // @ts-expect-error TS7006
     subresourcePath,
+    // @ts-expect-error TS7006
+    pageId,
 ) => ({
     label: name || `newField ${index + 1}`,
     name: 'new',
@@ -195,6 +197,7 @@ const getDefaultField = (
     overview: 0,
     scope,
     subresourceId,
+    ...(pageId && { pageId }),
 });
 
 // @ts-expect-error TS2769
@@ -202,7 +205,7 @@ export default handleActions(
     {
         ADD_FIELD: (state, { payload }) => {
             // @ts-expect-error TS7006
-            const { name, scope, subresourceId, subresourcePath } =
+            const { name, scope, subresourceId, subresourcePath, pageId } =
                 payload || {};
             return {
                 ...state,
@@ -215,6 +218,7 @@ export default handleActions(
                         scope,
                         subresourceId,
                         subresourcePath,
+                        pageId,
                     ),
                 },
             };

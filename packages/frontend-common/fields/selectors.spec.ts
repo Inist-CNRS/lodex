@@ -6,7 +6,13 @@ import selectors, {
     isACompositeFields,
 } from './selectors';
 
-import { SCOPE_COLLECTION, SCOPE_DATASET, SCOPE_DOCUMENT } from '@lodex/common';
+import {
+    SCOPE_COLLECTION,
+    SCOPE_DATASET,
+    SCOPE_DOCUMENT,
+    SCOPE_GRAPHIC,
+    SCOPE_PAGE,
+} from '@lodex/common';
 
 describe('field selectors', () => {
     describe('getFields', () => {
@@ -21,6 +27,33 @@ describe('field selectors', () => {
                 },
             };
             expect(getFields(state)).toEqual(['field1', 'field2', 'field3']);
+        });
+    });
+
+    describe('fields of the pages', () => {
+        const fieldOfPage1 = { name: 'a', scope: SCOPE_PAGE, pageId: 'p1' };
+        const state = {
+            list: ['a', 'b', 'c', 'd'],
+            byName: {
+                a: fieldOfPage1,
+                b: { name: 'b', scope: SCOPE_PAGE, pageId: 'p2' },
+                c: { name: 'c', scope: SCOPE_DATASET },
+                d: { name: 'd', scope: SCOPE_GRAPHIC },
+            },
+        };
+
+        it('should only edit the fields of the given page', () => {
+            expect(
+                selectors.getEditingFields(state, {
+                    filter: SCOPE_PAGE,
+                    pageId: 'p1',
+                }),
+            ).toEqual([fieldOfPage1]);
+        });
+
+        it('should be neither on the home nor among the graphs', () => {
+            expect(selectors.getDatasetFields(state)).toEqual([state.byName.c]);
+            expect(selectors.getGraphicFields(state)).toEqual([state.byName.d]);
         });
     });
 

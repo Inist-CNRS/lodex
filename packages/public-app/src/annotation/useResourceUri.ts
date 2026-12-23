@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
 import { useRouteMatch } from 'react-router';
 
+// Names the address of a page, to tell it from the custom pages
+export const getPageRoute = (slug: string) => `/:pageSlug(${slug})`;
+
 export function useResourceUri() {
     const routeMatch = useRouteMatch();
 
@@ -20,6 +23,12 @@ export function useResourceUri() {
         if (path === '/graph/:name') {
             // @ts-expect-error TS2339
             return `/graph/${params.name}`;
+        }
+
+        // @ts-expect-error TS2339
+        if (params.pageSlug) {
+            // @ts-expect-error TS2339
+            return `/${params.pageSlug}`;
         }
 
         if (path === '/') {

@@ -7,9 +7,10 @@ import { toast } from '@lodex/common';
 import { loadField } from '@lodex/frontend-common/fields/reducer';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import fieldApi from '../api/field';
-import { FieldGrid } from './FieldGrid';
+import { FieldGrid, getEditFieldRedirectUrl } from './FieldGrid';
 
 jest.mock('../api/field', () => ({
+    duplicateField: jest.fn(),
     patchFieldVisibility: jest.fn(),
 }));
 
@@ -111,5 +112,20 @@ describe('FieldGrid visibility toggle', () => {
                 type: 'error',
             }),
         );
+    });
+});
+
+describe('getEditFieldRedirectUrl', () => {
+    it.each([
+        ['dataset', {}, '/display/dataset/edit/abcd'],
+        ['document', {}, '/display/document/main/edit/abcd'],
+        [
+            'document',
+            { subresourceId: 's1' },
+            '/display/document/subresource/s1/edit/abcd',
+        ],
+        ['page', { pageId: 'p1' }, '/display/pages/p1/edit/abcd'],
+    ])('should open a field of the scope %s %j', (scope, owner, url) => {
+        expect(getEditFieldRedirectUrl('abcd', scope, owner)).toBe(url);
     });
 });

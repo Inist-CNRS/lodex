@@ -100,6 +100,10 @@ export const getAnnotationTitle = (annotation, translate) => {
         return translate('annotation_home_page');
     }
 
+    if (resourceType === 'page') {
+        return annotation.resourceUri;
+    }
+
     if (!annotation.resource) {
         return translate('annotation_resource_not_found');
     }

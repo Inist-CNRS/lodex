@@ -54,7 +54,7 @@ const prepareData = (data = [], history, polyglot) =>
 const styles = stylesToClassname(
     {
         container: {
-            margin: '10px',
+            margin: '10px 0',
         },
     },
     'aster-plot-chart-view',

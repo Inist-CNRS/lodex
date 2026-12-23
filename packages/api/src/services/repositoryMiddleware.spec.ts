@@ -40,6 +40,7 @@ describe('mongoClient middleware', () => {
             'siteGeneration',
             'siteModel',
             'aiSearchDiscussion',
+            'page',
             'dataSource',
         ]);
     });

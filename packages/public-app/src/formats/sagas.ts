@@ -8,7 +8,7 @@ import {
 } from 'redux-saga/effects';
 import get from 'lodash/get';
 
-import { SCOPE_DATASET, SCOPE_GRAPHIC } from '@lodex/common';
+import { isSiteScope } from '@lodex/common';
 import {
     LOAD_FORMAT_DATA,
     loadFormatDataSuccess,
@@ -137,8 +137,7 @@ export function* handleLoadFormatDataRequest({
         return;
     }
 
-    const withFacetsRequest =
-        [SCOPE_DATASET, SCOPE_GRAPHIC].includes(field.scope) && withFacets;
+    const withFacetsRequest = isSiteScope(field.scope) && withFacets;
     const params: Record<string, unknown> | undefined = withFacetsRequest
         ? undefined
         : yield select(fromFields.getGraphFieldParamsByName, name);
@@ -173,7 +172,7 @@ export function* handleLoadFormatDataRequest({
 export function* loadFormatDataForName(name, filter) {
     // @ts-expect-error TS7057
     const field = yield select(fromFields.getFieldByName, name);
-    if (!field || ![SCOPE_DATASET, SCOPE_GRAPHIC].includes(field.scope)) {
+    if (!field || !isSiteScope(field.scope)) {
         return;
     }
     // @ts-expect-error TS7057

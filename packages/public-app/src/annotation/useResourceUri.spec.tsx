@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react-hooks';
 import React from 'react';
 import { MemoryRouter, Route, Switch } from 'react-router-dom';
-import { useResourceUri } from './useResourceUri';
+import { getPageRoute, useResourceUri } from './useResourceUri';
 
 interface TestRouterProps {
     children: React.ReactNode;
@@ -17,6 +17,11 @@ function TestRouter({ children, ...rest }: TestRouterProps) {
                 <Route exact path="/graph/:name" render={() => children} />
                 <Route exact path="/uid:/:uri" render={() => children} />
                 <Route exact path="/ark:/:naan/:rest" render={() => children} />
+                <Route
+                    exact
+                    path={getPageRoute('animaux-marins')}
+                    render={() => children}
+                />
                 <Route exact path="/other" render={() => children} />
             </Switch>
         </MemoryRouter>
@@ -87,5 +92,18 @@ describe('useResourceUri', () => {
         });
 
         expect(result.current).toBeNull();
+    });
+
+    it('should return the address of a page', () => {
+        const { result } = renderHook(() => useResourceUri(), {
+            wrapper: TestRouter,
+            // @ts-expect-error TS2741
+            initialProps: {
+                initialEntries: ['/animaux-marins'],
+                initialIndex: 0,
+            },
+        });
+
+        expect(result.current).toBe('/animaux-marins');
     });
 });

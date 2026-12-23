@@ -1,5 +1,4 @@
 import { Box } from '@mui/material';
-import { useParams } from 'react-router';
 import { useWatch } from 'react-hook-form';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import isEqual from 'lodash/isEqual';
@@ -10,17 +9,16 @@ import type { Field } from '@lodex/frontend-common/fields/types.ts';
 
 export const ActionsComponent = ({
     currentEditedField,
+    filter,
     onCancel,
     onSave,
 }: {
     currentEditedField: Field;
+    filter?: string;
     onCancel: () => void;
     onSave: () => void;
 }) => {
     const { translate } = useTranslate();
-
-    // @ts-expect-error TS2339
-    const { filter } = useParams();
 
     const currentFormValues = useWatch();
 

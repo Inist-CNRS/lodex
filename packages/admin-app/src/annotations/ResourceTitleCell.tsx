@@ -43,7 +43,9 @@ export const ResourceTitleCell = ({ row }: ResourceTitleCellProps) => {
     const { translate } = useTranslate();
 
     if (
-        ['home', 'graph'].includes(getResourceType(row.resourceUri, row.field))
+        ['home', 'graph', 'page'].includes(
+            getResourceType(row.resourceUri, row.field),
+        )
     ) {
         return null;
     }

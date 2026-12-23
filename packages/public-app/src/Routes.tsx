@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { connect } from 'react-redux';
 import { Route } from 'react-router-dom';
 
+import type { Page } from '@lodex/common';
 import Container from '@mui/material/Container';
 import { ToastContainer } from 'react-toastify';
 import { initializeLanguage } from '@lodex/frontend-common/i18n';
@@ -13,6 +14,7 @@ import Version from './Version';
 import { default as Breadcrumb } from './breadcrumb/Breadcrumb';
 import { loadDisplayConfig } from './displayConfig/reducer';
 import { AiSearchPage } from './aiSearch/AiSearchPage';
+import { getPageRoute } from './annotation/useResourceUri';
 import GraphPage from './graph/GraphPage';
 import { default as NavBar } from './menu/NavBar';
 import { loadMenu } from './menu/reducer';
@@ -23,6 +25,7 @@ const notLogin = new RegExp('^(?!.*(/login)).*$');
 
 interface RoutesProps {
     customRoutes?: string[];
+    pages?: Page[];
     loadMenu(...args: unknown[]): unknown;
     loadDisplayConfig(...args: unknown[]): unknown;
     initializeLanguage(...args: unknown[]): unknown;
@@ -37,7 +40,7 @@ const Routes = (props: RoutesProps) => {
         props.initializeLanguage();
     }, []);
 
-    const { customRoutes, tenant } = props;
+    const { customRoutes, pages, tenant } = props;
     if (!customRoutes) {
         return null;
     }
@@ -87,6 +90,26 @@ const Routes = (props: RoutesProps) => {
 
                     <Route path="/login" component={Login} />
 
+                    {pages?.map((page) => (
+                        <Route
+                            key={page._id}
+                            exact
+                            path={
+                                page.layout === 'summary'
+                                    ? `${getPageRoute(page.slug)}/:fieldName?`
+                                    : getPageRoute(page.slug)
+                            }
+                            render={({ match }) => (
+                                <Home
+                                    // @ts-expect-error TS2322
+                                    tenant={tenant}
+                                    page={page}
+                                    fieldName={match.params.fieldName}
+                                />
+                            )}
+                        />
+                    ))}
+
                     {customRoutes.map((link) => (
                         <Route
                             key={link}
@@ -127,6 +150,7 @@ const Routes = (props: RoutesProps) => {
 // @ts-expect-error TS7006
 const mapStateToProps = (state) => ({
     customRoutes: fromMenu.getCustomRoutes(state),
+    pages: fromMenu.getPages(state),
 });
 
 const mapDispatchToProps = {

@@ -1,7 +1,12 @@
+import { MemoryRouter } from 'react-router-dom';
 import { ADMIN_ROLE, PropositionStatus, USER_ROLE } from '@lodex/common';
 import { getPredicate } from '@lodex/frontend-common/formats/getFormat';
 import { render } from '../test-utils';
-import { PropertyComponent, type PropertyComponentProps } from './index';
+import {
+    getEditFieldRedirectUrl,
+    PropertyComponent,
+    type PropertyComponentProps,
+} from './index';
 // @ts-expect-error TS2322
 import { StyleSheetTestUtils } from 'aphrodite';
 import { useCanAnnotate } from '../annotation/useCanAnnotate';
@@ -111,6 +116,34 @@ describe('Property', () => {
             );
         });
     });
+
+    it.each([
+        ['dataset', true],
+        ['page', false],
+    ])(
+        'should link a cloned chart of the scope %s to its graph: %s',
+        (scope, linked) => {
+            jest.mocked(useCanAnnotate).mockReturnValue(false);
+            const { container } = render(
+                <MemoryRouter>
+                    <PropertyComponent
+                        {...defaultProps}
+                        field={{
+                            ...defaultProps.field,
+                            scope,
+                            format: {
+                                name: 'fieldClone',
+                                args: { value: 'field' },
+                            },
+                        }}
+                    />
+                </MemoryRouter>,
+            );
+            expect(!!container.querySelector('a[href="/graph/field"]')).toBe(
+                linked,
+            );
+        },
+    );
 
     describe('is not admin', () => {
         beforeEach(() => {
@@ -390,5 +423,25 @@ describe('Property', () => {
                 },
             );
         });
+    });
+
+    it.each([
+        [
+            'page',
+            { pageId: 'p1' },
+            '/instance/default/admin#/display/pages/p1/edit/abcd',
+        ],
+        [
+            'document',
+            { subresourceId: 's1' },
+            '/instance/default/admin#/display/document/subresource/s1/edit/abcd',
+        ],
+        [
+            'document',
+            {},
+            '/instance/default/admin#/display/document/main/edit/abcd',
+        ],
+    ])('should edit a field of the scope %s %j', (scope, owner, url) => {
+        expect(getEditFieldRedirectUrl('abcd', scope, owner)).toBe(url);
     });
 });

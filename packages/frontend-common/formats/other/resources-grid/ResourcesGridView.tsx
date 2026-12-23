@@ -37,6 +37,8 @@ const createStyles = memoize((itemsPerRow: number) =>
                 margin: '0',
                 padding: '0',
                 listStyle: 'none',
+                // between the cards only: none on the sides of the field
+                gap: '1rem',
             },
             item: {
                 listStyle: 'none',
@@ -47,13 +49,12 @@ const createStyles = memoize((itemsPerRow: number) =>
                 background: 'white',
                 boxShadow: '0 2px 1px rgba(170, 170, 170, 0.25)',
                 '@media all and (min-width: 40em)': {
-                    width: itemsPerRow === 1 ? '100%' : '50%',
-                    margin: '0',
+                    width:
+                        itemsPerRow === 1 ? '100%' : 'calc((100% - 1rem) / 2)',
                 },
                 '@media all and (min-width: 60em)': {
-                    // minus the 1% margin on each side
-                    width: `calc(${100 / itemsPerRow}% - 2%)`,
-                    margin: '1%',
+                    // the row shares its gaps
+                    width: `calc((100% - ${itemsPerRow - 1}rem) / ${itemsPerRow})`,
                 },
             },
             content: {

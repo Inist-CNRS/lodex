@@ -16,15 +16,19 @@ import {
     SCOPE_COLLECTION,
     SCOPE_DATASET,
     SCOPE_DOCUMENT,
-    SCOPE_GRAPHIC,
+    SCOPE_PAGE,
 } from '@lodex/common';
 import { ObjectId } from 'mongodb';
 import generateUid from '../../services/generateUid';
-import { CONFIG_TENANT_ENTRY } from '../../services/restoreModel';
+import {
+    CONFIG_TENANT_ENTRY,
+    MODEL_COLLECTIONS,
+} from '../../services/restoreModel';
 import { resetTheme, restoreFields } from '../../services/modelRestore';
 import { transformField } from './field.transformer';
 import { patchFieldVisibility } from './field.visibility';
 import getLogger from '../../services/logger';
+import { withoutHiddenPages } from '../../services/hiddenPages';
 
 export const setup = async (ctx: any, next: any) => {
     ctx.validateField = validateField;
@@ -41,7 +45,8 @@ export const setup = async (ctx: any, next: any) => {
 };
 
 export const getAllField = async (ctx: any) => {
-    ctx.body = await ctx.field.findAll();
+    const { fields } = await withoutHiddenPages(ctx, await ctx.field.findAll());
+    ctx.body = fields;
 };
 
 export const postField = async (ctx: any) => {
@@ -226,15 +231,9 @@ export const exportFields = async (ctx: any) => {
     ctx.set('Content-disposition', `attachment; filename=${filename}`);
     ctx.set('Content-type', 'application/x-tar');
     try {
-        const collections = [
-            'field',
-            'subresource',
-            'enrichment',
-            'precomputed',
-        ];
         const pack = tar.pack();
 
-        for (const collection of collections) {
+        for (const collection of MODEL_COLLECTIONS) {
             let projection = {};
             if (collection === 'precomputed') {
                 projection = { hasData: 0, status: 0, callId: 0, jobId: 0 };
@@ -307,6 +306,21 @@ export const importFields = (asyncBusboyImpl: any) => async (ctx: any) => {
     }
 };
 
+// The list a field is ordered in, as named in the error of reorderField
+const getListOfField = ({ scope, pageId }: any) => {
+    switch (scope) {
+        case SCOPE_DATASET:
+            return 'home';
+        case SCOPE_COLLECTION:
+        case SCOPE_DOCUMENT:
+            return 'ressource';
+        case SCOPE_PAGE:
+            return `page ${pageId}`;
+        default:
+            return scope;
+    }
+};
+
 export const reorderField = async (ctx: any) => {
     const { fields } = ctx.request.body;
 
@@ -314,39 +328,12 @@ export const reorderField = async (ctx: any) => {
     const fieldsData = fields.map((name: any) => fieldsDict[name]);
 
     try {
-        fieldsData.reduce((prev: any, { scope }: any) => {
-            if (!prev) {
-                return scope;
-            }
-
-            if (prev === SCOPE_DATASET) {
-                if (scope === SCOPE_DATASET) {
-                    return prev;
-                }
-
-                throw new Error(
-                    'Bad scope: trying to mix home fields with other fields',
-                );
-            }
-
-            if (prev === SCOPE_GRAPHIC) {
-                if (scope === SCOPE_GRAPHIC) {
-                    return prev;
-                }
-
-                throw new Error(
-                    'Bad scope: trying to mix graphic fields with other fields',
-                );
-            }
-
-            if (scope === SCOPE_COLLECTION || scope === SCOPE_DOCUMENT) {
-                return scope;
-            }
-
+        const [firstList, ...otherLists] = fieldsData.map(getListOfField);
+        if (otherLists.some((list: string) => list !== firstList)) {
             throw new Error(
-                'Bad scope: trying to mix ressource fields with other fields',
+                `Bad scope: trying to mix ${firstList} fields with other fields`,
             );
-        }, null);
+        }
 
         ctx.body = await Promise.all(
             fields.map((name: any, position: any) =>
@@ -409,8 +396,10 @@ export const dropFieldCollection = async (ctx: any) => {
         await ctx.field.drop();
         await ctx.field.initializeModel();
         const collectionNames = await ctx.db.listCollections().toArray();
-        if (collectionNames.map((c: any) => c.name).includes('subresource')) {
-            await ctx.subresource.drop();
+        for (const name of ['subresource', 'page']) {
+            if (collectionNames.some((c: any) => c.name === name)) {
+                await ctx[name].drop();
+            }
         }
         await forgetSiteModel(ctx);
         ctx.status = 200;

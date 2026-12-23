@@ -3,7 +3,7 @@ import memoize from 'lodash/memoize';
 import { connect } from 'react-redux';
 import compose from 'recompose/compose';
 
-import { SCOPE_DATASET, URI_FIELD_NAME } from '@lodex/common';
+import { SCOPE_DATASET, SCOPE_PAGE, URI_FIELD_NAME } from '@lodex/common';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 import getFieldClassName from '@lodex/frontend-common/utils/getFieldClassName';
 import {
@@ -16,7 +16,7 @@ import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import FieldInternalIcon from '@lodex/frontend-common/fields/FieldInternalIcon';
 
 const getStyle = memoize((field) => {
-    if (field.scope === SCOPE_DATASET) {
+    if (field.scope === SCOPE_DATASET || field.scope === SCOPE_PAGE) {
         return {
             fontWeight: 'bold',
             color: 'black',

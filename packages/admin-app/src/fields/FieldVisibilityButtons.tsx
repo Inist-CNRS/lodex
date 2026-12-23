@@ -14,19 +14,25 @@ interface FieldVisibilityButtonsProps {
     selectedFields: string[];
     filter?: string;
     subresourceId?: string;
+    pageId?: string;
 }
 
 export const FieldVisibilityButtons = ({
     selectedFields,
     filter,
     subresourceId,
+    pageId,
 }: FieldVisibilityButtonsProps) => {
     const { translate } = useTranslate();
     const dispatch = useDispatch();
     const [isSaving, setIsSaving] = useState(false);
     const fields: (Field & { display?: boolean })[] = useSelector(
         (state: SharedState) =>
-            fromFields.getEditingFields(state, { filter, subresourceId }),
+            fromFields.getEditingFields(state, {
+                filter,
+                subresourceId,
+                pageId,
+            }),
         shallowEqual,
     );
     const isFieldsLoading = useSelector(fromFields.isLoading);

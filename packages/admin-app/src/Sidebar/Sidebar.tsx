@@ -9,6 +9,7 @@ import HomeIcon from '@mui/icons-material/Home';
 import EqualizerIcon from '@mui/icons-material/Equalizer';
 import ArticleIcon from '@mui/icons-material/Article';
 import DocumentScannerIcon from '@mui/icons-material/DocumentScanner';
+import AutoStoriesIcon from '@mui/icons-material/AutoStories';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import ManageSearchIcon from '@mui/icons-material/ManageSearch';
 import { compose } from 'recompose';
@@ -103,6 +104,14 @@ const Sidebar = ({ hasPublishedDataset }: SidebarProps) => {
                 primaryText={translate('graph_pages')}
                 leftIcon={<EqualizerIcon />}
                 key="display-graph-pages"
+            />
+        ),
+        matchDisplayRoute && (
+            <MenuItemLink
+                to="/display/pages"
+                primaryText={translate('pages')}
+                leftIcon={<AutoStoriesIcon />}
+                key="display-pages"
             />
         ),
 

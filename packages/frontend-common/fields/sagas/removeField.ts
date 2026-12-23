@@ -5,20 +5,19 @@ import { REMOVE_FIELD, removeFieldError, removeFieldSuccess } from '../reducer';
 
 import { fromFields, fromUser } from '../../sharedSelectors';
 import fetchSaga from '../../fetch/fetchSaga';
-import { SCOPE_DOCUMENT } from '@lodex/common';
+import { getDisplayPath } from '@lodex/common';
 
 // @ts-expect-error TS7031
 export function* handleRemoveField({ payload }) {
     const {
-        field: { name, subresourceId },
+        field: { name, subresourceId, pageId },
         filter,
     } = payload;
 
-    const redirectingPath = `/display/${filter}${
-        filter === SCOPE_DOCUMENT && subresourceId
-            ? `/subresource/${subresourceId}`
-            : ''
-    }`;
+    const redirectingPath = getDisplayPath(filter, {
+        subresourceId,
+        pageId,
+    });
     // @ts-expect-error TS7057
     const field = yield select(fromFields.getFieldByName, name);
     // @ts-expect-error TS7057
