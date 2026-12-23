@@ -2252,6 +2252,7 @@ https://api.openalex.org/works?filter=authorships.institutions.id:I1295345811,pu
 "page_visible"	"Visible"	"Visible"
 "page_search_and_facets"	"Search and facets"	"Recherche et facettes"
 "page_filters_title"	"Filter the resources of this page"	"Filtrer les ressources de cette page"
+"search_filters_title"	"Search the resources"	"Rechercher dans les ressources"
 "graph_filters_title"	"Filter the resources of this chart"	"Filtrer les ressources de ce graphique"
 "page_layout"	"Layout"	"Affichage"
 "page_layout_classic"	"Classic: the value of each field"	"Classique : la valeur de chaque champ"

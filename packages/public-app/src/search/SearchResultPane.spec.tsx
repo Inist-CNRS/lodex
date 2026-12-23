@@ -45,6 +45,8 @@ describe('SearchResultPane', () => {
             filters: [],
             selectOne: jest.fn(),
             selectMany: jest.fn(),
+            browsing: false,
+            browse: jest.fn(),
             clearFilters: jest.fn(),
         });
 
@@ -80,6 +82,8 @@ describe('SearchResultPane', () => {
             ],
             selectOne: jest.fn(),
             selectMany: jest.fn(),
+            browsing: false,
+            browse: jest.fn(),
             clearFilters: jest.fn(),
         });
 
@@ -117,6 +121,8 @@ describe('SearchResultPane', () => {
             ],
             selectOne: jest.fn(),
             selectMany: jest.fn(),
+            browsing: false,
+            browse: jest.fn(),
             clearFilters: jest.fn(),
         });
 
@@ -156,6 +162,8 @@ describe('SearchResultPane', () => {
             ],
             selectOne: jest.fn(),
             selectMany: jest.fn(),
+            browsing: false,
+            browse: jest.fn(),
             clearFilters: jest.fn(),
         });
 
@@ -225,6 +233,8 @@ describe('SearchResultPane', () => {
             ],
             selectOne: jest.fn(),
             selectMany: jest.fn(),
+            browsing: false,
+            browse: jest.fn(),
             clearFilters: jest.fn(),
         });
 
@@ -262,6 +272,8 @@ describe('SearchResultPane', () => {
             ],
             selectOne: jest.fn(),
             selectMany: jest.fn(),
+            browsing: false,
+            browse: jest.fn(),
             clearFilters: jest.fn(),
         });
 
@@ -302,6 +314,8 @@ describe('SearchResultPane', () => {
             ],
             selectOne: jest.fn(),
             selectMany: jest.fn(),
+            browsing: false,
+            browse: jest.fn(),
             clearFilters: jest.fn(),
         });
 
@@ -349,6 +363,8 @@ describe('SearchResultPane', () => {
             ],
             selectOne: jest.fn(),
             selectMany: jest.fn(),
+            browsing: false,
+            browse: jest.fn(),
             clearFilters: jest.fn(),
         });
 
@@ -389,6 +405,8 @@ describe('SearchResultPane', () => {
             ],
             selectOne: jest.fn(),
             selectMany: jest.fn(),
+            browsing: false,
+            browse: jest.fn(),
             clearFilters: jest.fn(),
         });
 
@@ -429,6 +447,8 @@ describe('SearchResultPane', () => {
             ],
             selectOne: jest.fn(),
             selectMany: jest.fn(),
+            browsing: false,
+            browse: jest.fn(),
             clearFilters: jest.fn(),
         });
 
@@ -464,6 +484,8 @@ describe('SearchResultPane', () => {
             filters: [{ fieldName: 'category', value: 'Science' }],
             selectOne: jest.fn(),
             selectMany: jest.fn(),
+            browsing: false,
+            browse: jest.fn(),
             clearFilters: jest.fn(),
         });
         mockUseListSearchResult.mockReturnValue({

@@ -29,6 +29,9 @@ export type SearchPaneFilter = FieldFilter[];
 
 export type SearchPaneContextType = {
     filters: SearchPaneFilter;
+    // the pane lists every resource of the current search and facets
+    browsing: boolean;
+    browse(): void;
     selectOne(filter: FieldFilter): void;
     selectMany(filters: FieldFilter[]): void;
     clearFilters(): void;
@@ -42,6 +45,7 @@ export function SearchPaneContextProvider({
 }: SearchPaneContextProviderProps): ReactElement {
     const { pathname } = useLocation();
     const [filters, setFilters] = useState<SearchPaneFilter>(defaultFilters);
+    const [browsing, setBrowsing] = useState(false);
     const theme = useTheme();
 
     const facets: Record<
@@ -55,10 +59,17 @@ export function SearchPaneContextProvider({
 
     const handleClear = useCallback(() => {
         setFilters(defaultFilters);
+        setBrowsing(false);
+    }, []);
+
+    const handleBrowse = useCallback(() => {
+        setFilters(defaultFilters);
+        setBrowsing(true);
     }, []);
 
     const handleSelectOne = useCallback(
         (filter: FieldFilter) => {
+            setBrowsing(false);
             if (
                 filters.length === 1 &&
                 filters[0].fieldName === filter.fieldName &&
@@ -73,27 +84,40 @@ export function SearchPaneContextProvider({
     );
 
     const handleSelectMany = useCallback((filters: FieldFilter[]) => {
+        setBrowsing(false);
         setFilters(filters);
     }, []);
 
     const contextValue = useMemo<SearchPaneContextType | undefined>(() => {
         return {
             filters,
+            browsing,
+            browse: handleBrowse,
             selectOne: handleSelectOne,
             selectMany: handleSelectMany,
             clearFilters: handleClear,
         };
-    }, [filters, handleSelectOne, handleSelectMany, handleClear]);
+    }, [
+        filters,
+        browsing,
+        handleBrowse,
+        handleSelectOne,
+        handleSelectMany,
+        handleClear,
+    ]);
 
     useEffect(() => {
         setFilters(defaultFilters);
+        setBrowsing(false);
     }, [pathname]);
+
+    const isOpen = filters.length > 0 || browsing;
 
     return (
         <SearchPaneContext.Provider value={contextValue}>
             <Box
                 sx={{
-                    marginRight: filters?.length ? `${SEARCH_PANE_WIDTH}px` : 0,
+                    marginRight: isOpen ? `${SEARCH_PANE_WIDTH}px` : 0,
                     transition: theme.transitions.create('margin', {
                         easing: theme.transitions.easing.easeOut,
                         duration: theme.transitions.duration.enteringScreen,

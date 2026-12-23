@@ -42,7 +42,7 @@ type SearchResultListProps = {
         description?: string;
     };
     fields: Field[];
-    closeDrawer(): void;
+    closeDrawer?(): void;
     placeholders?: boolean;
 };
 

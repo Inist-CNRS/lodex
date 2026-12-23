@@ -91,7 +91,7 @@ describe('Subresource Page', () => {
 
         navigationPage.publishAndGoToPublishedData();
 
-        menu.openSearchDrawer();
+        menu.openSearchPage();
         searchDrawer.findSearchResultByTitle('Publication n°1').click();
 
         cy.location('pathname').should('not.equal', '/');
@@ -174,7 +174,7 @@ describe('Subresource Page', () => {
 
         navigationPage.publishAndGoToPublishedData();
 
-        menu.openSearchDrawer();
+        menu.openSearchPage();
         searchDrawer.findSearchResultByTitle('Publication n°1').click();
 
         cy.location('pathname').should('not.equal', '/');

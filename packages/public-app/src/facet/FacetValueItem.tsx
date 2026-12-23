@@ -17,6 +17,11 @@ import {
 import { fromFacet } from '../selectors';
 import FacetActionsContext from './FacetActionsContext';
 
+// the checkboxes of the values and of "exclude" share this size,
+// so that the column headers line up with the labels and the counts
+export const facetCheckboxSx = { padding: '4px' };
+export const facetCheckboxLabelSx = { margin: 0, gap: '8px' };
+
 const styles = {
     count: {
         alignSelf: 'flex-start',
@@ -84,6 +89,8 @@ export const FacetValueItemView = ({
                         <FormControlLabel
                             control={
                                 <Checkbox
+                                    size="small"
+                                    sx={facetCheckboxSx}
                                     checked={isChecked}
                                     onChange={onCheck(
                                         toggleFacetValue,
@@ -106,7 +113,9 @@ export const FacetValueItemView = ({
                                 </>
                             }
                             sx={{
+                                ...facetCheckboxLabelSx,
                                 flex: 1,
+                                alignItems: 'flex-start',
                             }}
                             componentsProps={{
                                 typography: {
@@ -116,6 +125,8 @@ export const FacetValueItemView = ({
                                         flexDirection: 'row',
                                         gap: 1,
                                         flex: 1,
+                                        // first line centered on the checkbox
+                                        paddingTop: '4px',
                                     },
                                 },
                             }}

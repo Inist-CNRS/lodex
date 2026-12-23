@@ -37,37 +37,13 @@ export const goToChart = (name: string) => {
     cy.get('.graph .title').contains(name).should('be.visible');
 };
 
-export const openSearchDrawer = () => {
-    cy.get('.drawer').should('exist');
-
-    cy.wait(500);
-
+export const openSearchPage = () => {
     cy.get('nav div').contains('Search', { timeout: 1500 }).click();
 
-    cy.get('.drawer .search .search-header').should('be.visible', {
+    cy.location('pathname').should('match', /\/search$/);
+    cy.get('.search .search-header').should('be.visible', {
         timeout: 1500,
     });
-};
-
-export const closeSearchDrawer = () => {
-    cy.get('.drawer').should('exist');
-    cy.get('.drawer .search .search-header')
-        .scrollIntoView()
-        .should('be.visible');
-
-    cy.get('nav div').contains('Search').click();
-
-    cy.wait(300);
-};
-export const closeBrowseResultDrawer = () => {
-    cy.get('.drawer').should('exist');
-    cy.get('.drawer .browse-result-drawer .search-header')
-        .scrollIntoView()
-        .should('be.visible');
-
-    cy.get('.drawer-maskOpen').click({ force: true });
-
-    cy.wait(300);
 };
 
 export const signOut = () => {

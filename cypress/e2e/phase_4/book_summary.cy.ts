@@ -19,7 +19,7 @@ describe('Book Summary Format', () => {
         const resourceTitle = 'MP. Molecular pathology';
 
         beforeEach(() => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             searchDrawer.search(resourceTitle);
             searchDrawer.findSearchResultByTitle(resourceTitle).click();
         });

@@ -99,6 +99,8 @@ describe('BubbleView', () => {
                 value={{
                     selectOne,
                     selectMany,
+                    browsing: false,
+                    browse() {},
                     clearFilters() {},
                     filters: [
                         {

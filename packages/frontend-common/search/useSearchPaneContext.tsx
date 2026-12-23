@@ -16,6 +16,8 @@ export function useSearchPaneContext() {
 
 const defaultSearchPaneContext: SearchPaneContextType = {
     filters: [],
+    browsing: false,
+    browse() {},
     selectOne() {},
     selectMany() {},
     clearFilters() {},

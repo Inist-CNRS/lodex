@@ -36,7 +36,7 @@ describe('Model Page', () => {
         });
 
         it('should display list of fields in resources', () => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             searchDrawer.search('Star Wars Episode IV: A New Hope');
             searchDrawer
                 .findSearchResultByTitle('Star Wars Episode IV: A New Hope')

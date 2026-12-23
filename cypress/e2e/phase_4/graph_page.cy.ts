@@ -5,7 +5,6 @@ import * as datasetImportPage from '../../support/datasetImportPage';
 import * as graphPage from '../../support/graphPage';
 import * as menu from '../../support/menu';
 import * as searchDrawer from '../../support/searchDrawer';
-import * as browseResultDrawer from '../../support/browseResultDrawer';
 
 describe('Graph Page', () => {
     beforeEach(() => {
@@ -61,7 +60,7 @@ describe('Graph Page', () => {
             .should('be.checked');
     });
 
-    it('should copy filters to browse-result drawer', () => {
+    it('should list the results of the graph page in the side panel', () => {
         menu.openChartDrawer();
         menu.goToChart('Bar Chart');
 
@@ -70,7 +69,7 @@ describe('Graph Page', () => {
         graphPage.setFacet('Publication Year', '2011');
         graphPage.getStats().should('have.text', 'Found 4 on 50');
 
-        menu.openSearchDrawer();
+        menu.openSearchPage();
         searchDrawer.getFacet('Publication Year').click();
         searchDrawer
             .getFacetItem('Publication Year', '2011')
@@ -78,35 +77,31 @@ describe('Graph Page', () => {
             .should('not.checked');
         searchDrawer.searchInput().should('have.value', '');
 
-        menu.closeSearchDrawer();
+        cy.go('back');
+        graphPage.getStats().should('have.text', 'Found 4 on 50');
         graphPage.browseResults();
 
-        browseResultDrawer.getFacet('Publication Year').click();
-        browseResultDrawer
-            .searchInput()
-            .invoke('val')
-            .then((val) => {
-                expect(val).to.include('Biodiversity');
-            });
-        browseResultDrawer
-            .getFacetItem('Publication Year', '2011')
-            .find('input[type=checkbox]')
-            .should('be.checked');
+        cy.get('.browse-result-pane .browse-result-count').should(
+            'have.text',
+            '4 results',
+        );
+        cy.get('.browse-result-pane .search-result').should('have.length', 4);
 
-        menu.closeBrowseResultDrawer();
+        // the panel follows the facets of the page
         graphPage.setFacetExclude('Publication Year');
-        graphPage.browseResults();
-        browseResultDrawer.getFacet('Publication Year (14)').click();
-        browseResultDrawer
-            .searchInput()
-            .invoke('val')
-            .then((val) => {
-                expect(val).to.include('Biodiversity');
+        graphPage
+            .getStats()
+            .invoke('text')
+            .then((stats) => {
+                const [, found] = stats.match(/Found (\d+)/) ?? [];
+                cy.get('.browse-result-pane .browse-result-count').should(
+                    'have.text',
+                    `${found} results`,
+                );
             });
-        browseResultDrawer
-            .getFacetExcludeItem('Publication Year')
-            .find('input[type=checkbox]')
-            .should('be.checked');
+
+        cy.get('.browse-result-pane button[aria-label="close"]').click();
+        cy.get('.browse-result-pane').should('not.be.visible');
     });
 
     it('should support export as csv', () => {
