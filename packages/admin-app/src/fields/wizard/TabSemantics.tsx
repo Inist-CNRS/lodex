@@ -21,7 +21,9 @@ const SchemeSuggestions = () => {
     const labelId = useId();
     const { field } = useController({ name: 'scheme' });
     return (
-        <Stack gap={0.75}>
+        // close to the scheme input they fill (8px, not the 20px between
+        // inputs)
+        <Stack gap={0.75} sx={{ mt: -1.5 }}>
             <Typography
                 id={labelId}
                 sx={{ fontSize: 14, color: 'text.secondary' }}
