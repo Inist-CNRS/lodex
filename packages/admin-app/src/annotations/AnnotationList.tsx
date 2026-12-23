@@ -1,4 +1,4 @@
-import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
+import ChatBubbleIcon from '@mui/icons-material/ChatBubble';
 import { Alert, Box, LinearProgress } from '@mui/material';
 import {
     DataGrid,
@@ -357,7 +357,7 @@ export const AnnotationList = () => {
 
     const header = (
         <PageHeader
-            icon={<ChatBubbleOutlineIcon color="primary" />}
+            icon={<ChatBubbleIcon color="primary" />}
             title={translate('annotations')}
         />
     );
@@ -384,7 +384,7 @@ export const AnnotationList = () => {
                 ) : (
                     <EmptyState
                         illustration={
-                            <ChatBubbleOutlineIcon
+                            <ChatBubbleIcon
                                 color="primary"
                                 sx={{ fontSize: 48 }}
                             />

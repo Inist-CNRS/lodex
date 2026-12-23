@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { connect, useDispatch } from 'react-redux';
 import { compose, withProps } from 'recompose';
 
-import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
+import ChatBubbleIcon from '@mui/icons-material/ChatBubble';
 import HubIcon from '@mui/icons-material/Hub';
 import FileCopyOutlinedIcon from '@mui/icons-material/FileCopyOutlined';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
@@ -459,12 +459,15 @@ const FieldForm = ({
     const summaries = getSectionSummaries(values, translate);
     const previewLines = useFieldPreviewLines(field.name, filter);
     // the preview only makes sense for values taken from columns
-    const { source } = GET_SOURCE_VALUE_FROM_TRANSFORMERS(
+    const { source, value: sourceValue } = GET_SOURCE_VALUE_FROM_TRANSFORMERS(
         values.transformers ?? null,
         !!field.subresourceId,
     );
     const isFromColumns =
         source === 'fromColumns' || source === 'fromColumnsForSubRessource';
+    const sourceColumns = isFromColumns
+        ? (sourceValue as string[] | null)?.filter(Boolean) ?? []
+        : [];
     // a new field can be saved as it is
     const isDirty = field.name === 'new' || !isEqual(field, values);
 
@@ -504,7 +507,7 @@ const FieldForm = ({
             key: 'annotations' as const,
             id: 'tab-annotations',
             label: translate('field_wizard_tab_annotations'),
-            icon: <ChatBubbleOutlineIcon />,
+            icon: <ChatBubbleIcon />,
             content: <TabAnnotations />,
         },
         // no semantics for a subresource field
@@ -666,9 +669,17 @@ const FieldForm = ({
                 <WithAside
                     aside={
                         <ValuePreview
-                            title={translate('value_preview_title')}
+                            // the same title as for the precomputations
+                            title={
+                                sourceColumns.length
+                                    ? translate('precomputed_preview_title', {
+                                          columns: sourceColumns.join(', '),
+                                      })
+                                    : translate(
+                                          'precomputed_preview_empty_title',
+                                      )
+                            }
                             lines={previewLines}
-                            description={translate('value_preview_description')}
                         />
                     }
                 >

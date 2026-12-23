@@ -1,7 +1,7 @@
 import AddIcon from '@mui/icons-material/Add';
 import ArticleIcon from '@mui/icons-material/Article';
 import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
-import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
+import ChatBubbleIcon from '@mui/icons-material/ChatBubble';
 import CloseIcon from '@mui/icons-material/Close';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import DocumentScannerIcon from '@mui/icons-material/DocumentScanner';
@@ -417,7 +417,7 @@ export const SidebarNavigation = ({ onNavigate }: { onNavigate?(): void }) => {
         {
             to: '/annotations',
             label: translate('annotations'),
-            icon: <ChatBubbleOutlineIcon fontSize="small" />,
+            icon: <ChatBubbleIcon fontSize="small" />,
             isActive: isAnnotations,
         },
     ];
