@@ -21,6 +21,7 @@ export {
     WithAside,
 } from './FormSection';
 export { HelpTip, LabelWithHelp } from './HelpTip';
+export { iconToggleGroupSx } from './iconToggleGroupSx';
 export { PageHeader } from './PageHeader';
 export {
     ServiceCard,

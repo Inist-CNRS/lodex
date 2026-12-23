@@ -8,7 +8,8 @@ import EqualizerIcon from '@mui/icons-material/Equalizer';
 import HomeIcon from '@mui/icons-material/Home';
 import SearchIcon from '@mui/icons-material/Search';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { alpha, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { iconToggleGroupSx } from '../ui';
 
 // the pages where the field is shown, as icons in the field lists
 const SCOPES = [
@@ -84,32 +85,11 @@ export const FieldToggleInternalScopeComponent = ({
             value={values}
             onChange={(_, newValues: string[]) => field.onChange(newValues)}
             size="small"
-            sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                '& .MuiToggleButton-root': {
-                    // they share the row; a label stays on its own line
-                    flex: '1 1 auto',
-                    flexDirection: 'column',
-                    gap: 0.25,
-                    px: 0.75,
-                    py: 0.75,
-                    lineHeight: 1.3,
-                    whiteSpace: 'nowrap',
-                    fontSize: 13,
-                    textTransform: 'none',
-                    color: 'text.secondary',
-                },
-                '& .MuiToggleButton-root.Mui-selected': {
-                    color: 'primary.dark',
-                    backgroundColor: (theme) =>
-                        alpha(theme.palette.primary.main, 0.14),
-                },
-            }}
+            sx={iconToggleGroupSx}
         >
             {SCOPES.map(({ value, label, Icon }) => (
                 <ToggleButton key={value} value={value}>
-                    <Icon fontSize="small" />
+                    <Icon />
                     {translate(label)}
                 </ToggleButton>
             ))}

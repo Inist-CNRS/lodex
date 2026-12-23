@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { alpha, styled } from '@mui/material/styles';
 import ArbitraryIcon from '@mui/icons-material/FormatQuote';
 import RoutineIcon from '@mui/icons-material/AccountTree';
 import FromColumnsIcon from '@mui/icons-material/ViewColumn';
@@ -19,6 +18,7 @@ import {
 import SourceValueFromSubResource from './SourceValueFromSubResource';
 import SourceValueRoutine from './SourceValueRoutine';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { iconToggleGroupSx } from '../../ui';
 import { useSelector } from 'react-redux';
 import type {
     Transformer,
@@ -201,34 +201,8 @@ export const GET_SOURCE_VALUE_FROM_TRANSFORMERS = (
         : { source: null, value: null };
 };
 
-// A choice of the source: an icon and its label, in a wrapping grid
-const ToggleButton = styled(MuiToggleButton)(({ theme }) => ({
-    justifyContent: 'flex-start',
-    gap: theme.spacing(1),
-    padding: theme.spacing(1.25),
-    textAlign: 'left',
-    textTransform: 'none',
-    color: theme.palette.text.primary,
-    // the group joins its buttons, and hides the left border of a disabled
-    // one with a rule of four classes: these stand apart
-    '&&&&&': {
-        margin: 0,
-        border: `1px solid ${theme.palette.divider}`,
-        borderRadius: 8,
-    },
-    '& .MuiSvgIcon-root': {
-        fontSize: 18,
-        color: theme.palette.text.secondary,
-    },
-    '&.Mui-selected, &.Mui-selected:hover': {
-        color: theme.palette.primary.dark,
-        backgroundColor: alpha(theme.palette.primary.main, 0.07),
-        borderColor: theme.palette.primary.main,
-    },
-    '&.Mui-selected .MuiSvgIcon-root': {
-        color: theme.palette.primary.dark,
-    },
-}));
+// as the other toggle buttons: the group joins them (iconToggleGroupSx)
+const ToggleButton = MuiToggleButton;
 
 export const SourceValueToggle = ({
     transformers: currentTransformers,
@@ -408,27 +382,16 @@ export const SourceValueToggle = ({
                 exclusive
                 onChange={handleChange}
                 aria-labelledby={labelId}
-                // side by side, each icon above its label on one line
+                // as the field scopes, but on one row of equal buttons: the
+                // longer labels go on two lines
                 sx={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
+                    ...iconToggleGroupSx,
+                    flexWrap: 'nowrap',
                     '& .MuiToggleButton-root': {
+                        ...iconToggleGroupSx['& .MuiToggleButton-root'],
                         flex: '1 1 0',
-                        flexDirection: 'column',
-                        gap: 0.5,
-                        px: 1.5,
-                        py: 1,
-                        textTransform: 'none',
-                        color: 'text.secondary',
-                    },
-                    '& .MuiToggleButton-root .MuiSvgIcon-root, & .MuiToggleButton-root svg':
-                        { fontSize: 26 },
-                    '& .MuiToggleButton-root .MuiTypography-root': {
-                        whiteSpace: 'nowrap',
-                    },
-                    '& .MuiToggleButton-root.Mui-selected': {
-                        color: 'primary.dark',
-                        fontWeight: 600,
+                        minWidth: 0,
+                        whiteSpace: 'normal',
                     },
                 }}
             >
@@ -441,16 +404,12 @@ export const SourceValueToggle = ({
                     }
                 >
                     <FromColumnsIcon />
-                    <Typography sx={{ fontSize: 14 }}>
-                        {translate('from_columns')}
-                    </Typography>
+                    <span>{translate('from_columns')}</span>
                 </ToggleButton>
                 {/* Raw value */}
                 <ToggleButton value="arbitrary">
                     <ArbitraryIcon />
-                    <Typography sx={{ fontSize: 14 }}>
-                        {translate('arbitrary_value')}
-                    </Typography>
+                    <span>{translate('arbitrary_value')}</span>
                 </ToggleButton>
 
                 {!selectedSubresourceUri && (
@@ -460,24 +419,18 @@ export const SourceValueToggle = ({
                         disabled={!subresources.length > 0 || arbitraryMode}
                     >
                         <FromSubRessourceIcon />
-                        <Typography sx={{ fontSize: 14 }}>
-                            {translate('from_subresource')}
-                        </Typography>
+                        <span>{translate('from_subresource')}</span>
                     </ToggleButton>
                 )}
                 <ToggleButton value="precomputed">
                     <ProcessingIcon />
-                    <Typography sx={{ fontSize: 14 }}>
-                        {translate('precomputed_processing')}
-                    </Typography>
+                    <span>{translate('precomputed_processing')}</span>
                 </ToggleButton>
 
                 {/* Routine */}
                 <ToggleButton value="routine">
                     <RoutineIcon />
-                    <Typography sx={{ fontSize: 14 }}>
-                        {translate('routine_value')}
-                    </Typography>
+                    <span>{translate('routine_value')}</span>
                 </ToggleButton>
             </ToggleButtonGroup>
 
