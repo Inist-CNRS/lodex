@@ -56,6 +56,12 @@ export const PageSummary = ({ pageId, slug, fieldName }: PageSummaryProps) => {
                     component={Link}
                     to={`/${slug}`}
                     startIcon={<ArrowBackIcon />}
+                    // the arrow starts on the left edge of the field title:
+                    // its icon has 3px of blank space on the left
+                    sx={{
+                        paddingLeft: 0,
+                        '& .MuiButton-startIcon': { marginLeft: '-3px' },
+                    }}
                 >
                     {translate('back_to_summary')}
                 </Button>
