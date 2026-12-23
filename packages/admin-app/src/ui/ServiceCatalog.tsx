@@ -22,6 +22,7 @@ import {
     type CatalogCategory,
     type CatalogItem,
 } from './CatalogDialog';
+import { stackedLabelOffset } from './FormSection';
 
 // An entry of a web services catalog (src/app/custom/*/…-catalog.json)
 export type Service = {
@@ -133,8 +134,8 @@ export const ServiceCard = ({
                     variant="outlined"
                     startIcon={<ListAltIcon />}
                     onClick={onBrowse}
-                    // as high as the input, beside it
-                    sx={{ flexShrink: 0, height: 41 }}
+                    // as high as the input, beside it, below its label
+                    sx={{ flexShrink: 0, height: 41, mt: stackedLabelOffset }}
                 >
                     {translate('choose')}
                 </Button>

@@ -2,15 +2,23 @@ import { Box, Paper, Stack, Typography } from '@mui/material';
 import { useId, type ReactNode } from 'react';
 import { HelpTip } from './HelpTip';
 
+const LABEL_FONT_SIZE = 14;
+const LABEL_LINE_HEIGHT = 1.4;
+const LABEL_MARGIN_BOTTOM = 5;
+
+// The height of the label above an input, with its margin: what a button
+// beside the input must leave above it to line up with the input
+export const stackedLabelOffset = `${LABEL_FONT_SIZE * LABEL_LINE_HEIGHT + LABEL_MARGIN_BOTTOM}px`;
+
 // Fields of the redesign: the label above a compact input, not inside its border
 export const stackedFieldsSx = {
     '& .MuiInputLabel-root': {
         position: 'static',
         transform: 'none',
         maxWidth: 'none',
-        mb: 0.625,
-        fontSize: 14,
-        lineHeight: 1.4,
+        mb: `${LABEL_MARGIN_BOTTOM}px`,
+        fontSize: LABEL_FONT_SIZE,
+        lineHeight: LABEL_LINE_HEIGHT,
         color: 'text.secondary',
     },
     '& .MuiInputLabel-root.Mui-focused': { color: 'text.secondary' },
