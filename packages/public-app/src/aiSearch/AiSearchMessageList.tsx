@@ -1,6 +1,7 @@
 import { Box, Typography, alpha, type Theme } from '@mui/material';
 import type { AiSearchMessage } from '@lodex/common';
 import { AiSearchAnswer } from './AiSearchAnswer';
+import { AiSearchDebugCalls } from './AiSearchDebugCalls';
 import { AiSearchThinking } from './AiSearchThinking';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 
@@ -99,6 +100,9 @@ export const AiSearchMessageList = ({
                             animate={message.id === animateMessageId}
                             onTyped={onTyped}
                         />
+                    )}
+                    {message.debug && (
+                        <AiSearchDebugCalls debug={message.debug} />
                     )}
                 </Box>
             ))}

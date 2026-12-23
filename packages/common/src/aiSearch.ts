@@ -106,6 +106,13 @@ export type AiSearchDocument = {
     ref?: string;
 };
 
+// what the ai-search routine sent to each web service, and its raw answer
+// (an error is { error, status, responseText }), by service name
+export type AiSearchDebug = Record<
+    string,
+    { request?: unknown; response?: unknown }
+>;
+
 export type AiSearchMessage = {
     id: string;
     role: 'user' | 'assistant';
@@ -113,5 +120,7 @@ export type AiSearchMessage = {
     status?: 'pending' | 'done' | 'error';
     documents?: AiSearchDocument[];
     error?: string;
+    // only for an answer asked in debug mode, by an admin
+    debug?: AiSearchDebug;
     createdAt: Date | string; // Date in the API, ISO string once serialized to the front
 };

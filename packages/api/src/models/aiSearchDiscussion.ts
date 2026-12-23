@@ -1,6 +1,10 @@
 import { randomUUID } from 'crypto';
 import type { Db } from 'mongodb';
-import type { AiSearchDocument, AiSearchMessage } from '@lodex/common';
+import type {
+    AiSearchDebug,
+    AiSearchDocument,
+    AiSearchMessage,
+} from '@lodex/common';
 import { getCreatedCollection } from './utils';
 
 export type AiSearchDiscussion = {
@@ -37,9 +41,15 @@ export type AiSearchDiscussionRepository = {
         answer: {
             content: string;
             documents: AiSearchDocument[];
+            debug?: AiSearchDebug;
         },
     ): Promise<void>;
-    failAnswer(id: string, messageId: string, error: string): Promise<void>;
+    failAnswer(
+        id: string,
+        messageId: string,
+        error: string,
+        debug?: AiSearchDebug,
+    ): Promise<void>;
     // Turns pending assistant messages created before `before` into errors.
     expirePending(id: string, before: Date, error: string): Promise<void>;
 };
@@ -108,7 +118,7 @@ export default async (db: Db): Promise<AiSearchDiscussionRepository> => {
                 : null;
         },
 
-        async completeAnswer(id, messageId, { content, documents }) {
+        async completeAnswer(id, messageId, { content, documents, debug }) {
             // only a pending answer: an expired one stays an error
             await collection.updateOne(
                 {
@@ -122,13 +132,14 @@ export default async (db: Db): Promise<AiSearchDiscussionRepository> => {
                         'messages.$.content': content,
                         'messages.$.documents': documents,
                         'messages.$.status': 'done',
+                        ...(debug && { 'messages.$.debug': debug }),
                         updatedAt: new Date(),
                     },
                 },
             );
         },
 
-        async failAnswer(id, messageId, error) {
+        async failAnswer(id, messageId, error, debug) {
             // only a pending answer: a done or expired one is kept as is
             await collection.updateOne(
                 {
@@ -141,6 +152,7 @@ export default async (db: Db): Promise<AiSearchDiscussionRepository> => {
                     $set: {
                         'messages.$.status': 'error',
                         'messages.$.error': error,
+                        ...(debug && { 'messages.$.debug': debug }),
                         updatedAt: new Date(),
                     },
                 },
