@@ -2259,7 +2259,7 @@ https://api.openalex.org/works?filter=authorships.institutions.id:I1295345811,pu
 "no_field_title"	"No field yet"	"Aucun champ pour l'instant"
 "no_field_description"	"Add a field to compose this page."	"Ajoutez un champ pour composer cette page."
 "overview_dataset_card"	"Site title and description"	"Titre et description du site"
-"overview_dataset_hint"	"Choose, among the fields of the home page, the ones shown as the title and the description of the published site: home page, browser tab, exports. Not to be confused with the title of the PDF export, set in the configuration of the instance."	"Choisissez, parmi les champs de la page d'accueil, ceux affichés comme titre et description du site publié : page d'accueil, onglet du navigateur, exports. À ne pas confondre avec le titre de l'export PDF, réglé dans la configuration de l'instance."
+"overview_dataset_search_engines"	"This title and this description are what search engines show. They do not change how this site is displayed."	"Ce titre et cette description sont ceux visibles dans les moteurs de recherche. Ils n'ont pas d'impact sur l'affichage de ce site."
 "overview_subresource_card"	"Page title"	"Titre des pages"
 "overview_subresource_hint"	"The field shown as the title of each page of this subresource."	"Le champ affiché comme titre de chaque page de cette sous-ressource."
 "copy_field_identifier"	"Copy the field identifier"	"Copier l'identifiant du champ"
