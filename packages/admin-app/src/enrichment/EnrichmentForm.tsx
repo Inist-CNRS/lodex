@@ -397,7 +397,6 @@ export const EnrichmentForm = ({
                 </Stack>
 
                 <FormSections
-                    isNarrow
                     // the values of the chosen column, beside the settings
                     aside={
                         <ValuePreview

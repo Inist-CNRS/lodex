@@ -67,19 +67,11 @@ export const sectionCardSx = {
     backgroundColor: 'common.white',
 };
 
-// short values do not need inputs as wide as the page
-const narrowFieldsSx = {
-    '& .MuiFormControl-root, & .MuiAutocomplete-root': { maxWidth: 640 },
-};
-
 // A card holding the stacked sections of a form (enrichment, precomputed, config…)
 export const FormSections = ({
-    isNarrow = false,
     aside,
     children,
 }: {
-    // inputs capped to a readable width
-    isNarrow?: boolean;
     // a card on the right of the form, e.g. a preview of the values
     aside?: ReactNode;
     children: ReactNode;
@@ -90,7 +82,6 @@ export const FormSections = ({
             sx={{
                 ...sectionCardSx,
                 ...stackedFieldsSx,
-                ...(isNarrow ? narrowFieldsSx : {}),
                 minWidth: 0,
             }}
         >

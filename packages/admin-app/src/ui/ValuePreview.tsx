@@ -69,7 +69,7 @@ type ValuePreviewProps = PreviewProps & {
     // a heading, when the preview stands in the form and not in the dock
     title?: string;
     // under the values, what they are
-    description: string;
+    description?: string;
 };
 
 // The values of a form (enrichment, precomputed, field), in the open preview of
@@ -141,14 +141,16 @@ export const ValuePreview = ({
         ) : (
             <Status isPending={isPending} />
         )}
-        <Typography
-            sx={{
-                fontSize: 13,
-                color: 'text.secondary',
-                fontStyle: 'italic',
-            }}
-        >
-            {description}
-        </Typography>
+        {description && (
+            <Typography
+                sx={{
+                    fontSize: 13,
+                    color: 'text.secondary',
+                    fontStyle: 'italic',
+                }}
+            >
+                {description}
+            </Typography>
+        )}
     </Stack>
 );

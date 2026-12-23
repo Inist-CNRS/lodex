@@ -460,15 +460,17 @@ export const PrecomputedForm = ({
                 </Stack>
 
                 <FormSections
-                    isNarrow
                     // the values sent, beside the settings
                     aside={
                         <ValuePreview
-                            title={translate('value_preview_title')}
+                            title={
+                                sourceColumns?.length
+                                    ? translate('precomputed_preview_title', {
+                                          columns: sourceColumns.join(', '),
+                                      })
+                                    : translate('precomputed_preview_empty_title')
+                            }
                             lines={previewLines}
-                            description={translate(
-                                'precomputed_preview_description',
-                            )}
                         />
                     }
                 >
