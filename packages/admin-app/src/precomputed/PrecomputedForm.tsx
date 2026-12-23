@@ -466,7 +466,6 @@ export const PrecomputedForm = ({
                         <ValuePreview
                             title={translate('value_preview_title')}
                             lines={previewLines}
-                            sourceColumn={sourceColumns?.join(' | ')}
                             description={translate(
                                 'precomputed_preview_description',
                             )}
@@ -487,7 +486,6 @@ export const PrecomputedForm = ({
                             }}
                         />
                         <SourceColumnsField options={datasetFields} />
-                        <Hint>{translate('precomputed_sent_data_hint')}</Hint>
                         {/* in the same section: no title of its own */}
                         <ServiceCard
                             url={webServiceUrl}
@@ -502,11 +500,6 @@ export const PrecomputedForm = ({
                                 />
                             }
                         />
-                        <Hint>
-                            {translate('precomputed_callback_hint', {
-                                path: '/webhook/compute_webservice/',
-                            })}
-                        </Hint>
                         <ServiceCatalogDialog
                             isOpen={openCatalog}
                             handleClose={() => setOpenCatalog(false)}

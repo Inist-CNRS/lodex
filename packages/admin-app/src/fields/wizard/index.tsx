@@ -543,7 +543,6 @@ const FieldForm = ({
                         content: (
                             <ValuePreview
                                 lines={previewLines}
-                                sourceColumn={values.label}
                                 description={translate(
                                     'value_preview_description',
                                 )}

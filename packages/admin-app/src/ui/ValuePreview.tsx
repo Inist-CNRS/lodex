@@ -68,8 +68,6 @@ export const PreviewSummary = ({ isPending, lines }: PreviewProps) => {
 type ValuePreviewProps = PreviewProps & {
     // a heading, when the preview stands in the form and not in the dock
     title?: string;
-    // what the values come from (column(s), field), above them
-    sourceColumn?: string;
     // under the values, what they are
     description: string;
 };
@@ -80,7 +78,6 @@ export const ValuePreview = ({
     isPending,
     title,
     lines,
-    sourceColumn,
     description,
 }: ValuePreviewProps) => (
     <Stack id="value-preview" gap={1}>
@@ -92,22 +89,6 @@ export const ValuePreview = ({
                 {title}
             </Typography>
         )}
-        {sourceColumn && (
-            <Box
-                component="code"
-                sx={{
-                    ...mono,
-                    alignSelf: 'flex-start',
-                    color: 'primary.dark',
-                    px: 1,
-                    py: 0.25,
-                    borderRadius: 1,
-                    backgroundColor: 'action.hover',
-                }}
-            >
-                {sourceColumn}
-            </Box>
-        )}
         {lines.length > 0 ? (
             <Box
                 component="ol"
@@ -115,8 +96,6 @@ export const ValuePreview = ({
                     m: 0,
                     p: 0,
                     listStyle: 'none',
-                    display: 'grid',
-                    gap: 0.5,
                 }}
             >
                 {lines.map((line, index) => (
@@ -131,10 +110,8 @@ export const ValuePreview = ({
                             gap: 1.5,
                             px: 1,
                             py: 0.75,
-                            border: 1,
-                            borderColor: 'divider',
-                            borderRadius: 1,
-                            backgroundColor: 'common.white',
+                            // no frame: a line between the values
+                            '& + &': { borderTop: 1, borderColor: 'divider' },
                         }}
                     >
                         <Box

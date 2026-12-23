@@ -404,7 +404,6 @@ export const EnrichmentForm = ({
                             title={translate('value_preview_title')}
                             isPending={!!selectedColumn && isPreviewPending}
                             lines={selectedColumn ? previewLines : []}
-                            sourceColumn={selectedColumn?.name}
                             description={translate(
                                 'enrichment_preview_description',
                             )}
