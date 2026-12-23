@@ -1,5 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import fetch from '@lodex/frontend-common/fetch/fetch';
+import { Route } from 'react-router-dom';
 import { render, userEvent } from '../test-utils';
 import { PageList } from './PageList';
 
@@ -10,10 +11,15 @@ jest.mock('@lodex/frontend-common/fetch/fetch', () => ({
 // the grid draws no row in jsdom, which has no layout
 jest.mock('@mui/x-data-grid', () => ({
     ...jest.requireActual('@mui/x-data-grid'),
-    DataGrid: ({ rows }: { rows: { _id: string; name: string }[] }) => (
+    DataGrid: ({ rows, columns }: { rows: any[]; columns: any[] }) => (
         <ul>
-            {rows.map(({ _id, name }) => (
-                <li key={_id}>{name}</li>
+            {rows.map((row) => (
+                <li key={row._id}>
+                    {row.name}
+                    {columns
+                        .find(({ field }) => field === 'actions')
+                        ?.renderCell({ row })}
+                </li>
             ))}
         </ul>
     ),
@@ -53,5 +59,47 @@ describe('PageList', () => {
         expect(
             await screen.findByRole('link', { name: 'new_page' }),
         ).toHaveAttribute('href', '/display/pages/add');
+    });
+
+    it('should duplicate a page, reload the fields, then open the copy', async () => {
+        const fetchMock = fetch as unknown as jest.Mock;
+        fetchMock.mockImplementation(({ method }) =>
+            Promise.resolve({
+                response:
+                    method === 'POST'
+                        ? { _id: '2', name: 'Copy', slug: 'copy' }
+                        : [{ _id: '1', name: 'Océans', slug: 'mers' }],
+            }),
+        );
+        const user = userEvent.setup();
+        const screen = render(
+            <>
+                <PageList />
+                <Route
+                    path="/display/pages/:id"
+                    render={({ match }) => <p>edit {match.params.id}</p>}
+                />
+            </>,
+        );
+
+        await user.click(
+            await screen.findByRole('button', {
+                name: 'page_duplicate Océans',
+            }),
+        );
+
+        expect(await screen.findByText('edit 2')).toBeInTheDocument();
+        expect(fetchMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                url: '/api/page/1/duplicate',
+                method: 'POST',
+            }),
+        );
+        // the admin keeps the fields in memory: the copy needs them again
+        await waitFor(() =>
+            expect(fetchMock.mock.calls.map(([{ url }]) => url)).toContain(
+                '/api/field',
+            ),
+        );
     });
 });

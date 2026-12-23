@@ -2,7 +2,7 @@ import { MongoClient, ObjectId, type Db } from 'mongodb';
 import createAnnotationModel from '../../models/annotation';
 import createFieldModel from '../../models/field';
 import createPageModel from '../../models/page';
-import { deletePage, getPages, postPage, putPage } from './page';
+import { deletePage, duplicatePage, getPages, postPage, putPage } from './page';
 
 describe('page routes', () => {
     let connection: MongoClient;
@@ -185,5 +185,110 @@ describe('page routes', () => {
         expect(await repositories.page.findAll()).toEqual([]);
         const left = await db.collection('field').find({}).toArray();
         expect(left.map(({ name }) => name)).toEqual(['home']);
+    });
+
+    describe('duplicatePage', () => {
+        const duplicate = async (id: string, body: unknown) => {
+            const ctx = createCtx(body);
+            await duplicatePage(ctx, id);
+            return ctx;
+        };
+
+        it('should copy the page, hidden, with its fields and their links', async () => {
+            const { body: source } = await post({
+                name: 'Océans',
+                slug: 'oceans',
+                visible: true,
+                layout: 'summary',
+                searchAndFacets: true,
+            });
+            const pageId = source._id.toString();
+            await db.collection('field').insertMany([
+                { name: 'tit', scope: 'page', pageId, position: 3 },
+                {
+                    name: 'des',
+                    scope: 'page',
+                    pageId,
+                    position: 4,
+                    completes: 'tit',
+                },
+                {
+                    name: 'all',
+                    scope: 'page',
+                    pageId,
+                    position: 5,
+                    composedOf: { isComposedOf: true, fields: ['tit', 'des'] },
+                },
+                {
+                    name: 'cln',
+                    scope: 'page',
+                    pageId,
+                    position: 6,
+                    format: { name: 'fieldClone', args: { value: 'home' } },
+                },
+                { name: 'home', scope: 'dataset', position: 1 },
+            ]);
+
+            const ctx = await duplicate(pageId, { name: 'Copie de Océans' });
+
+            expect(ctx.body).toEqual({
+                _id: expect.any(ObjectId),
+                name: 'Copie de Océans',
+                slug: 'copie-de-oceans',
+                visible: false,
+                layout: 'summary',
+                searchAndFacets: true,
+            });
+            const copies = await db
+                .collection('field')
+                .find({ pageId: ctx.body._id.toString() })
+                .sort({ position: 1 })
+                .toArray();
+            const [tit, des, all, cln] = copies;
+            expect(copies.map(({ position }) => position)).toEqual([
+                3, 4, 5, 6,
+            ]);
+            expect(copies.map(({ name }) => name)).not.toContain('tit');
+            expect(des.completes).toBe(tit.name);
+            expect(all.composedOf.fields).toEqual([tit.name, des.name]);
+            // a field of another scope stays the one cloned
+            expect(cln.format.args.value).toBe('home');
+            // the source keeps its fields
+            expect(
+                await db.collection('field').countDocuments({ pageId }),
+            ).toBe(4);
+        });
+
+        it('should find a free slug', async () => {
+            const { body: source } = await post({
+                name: 'A',
+                slug: 'copy-of-a',
+            });
+            const id = source._id.toString();
+
+            expect((await duplicate(id, { name: 'Copy of A' })).body.slug).toBe(
+                'copy-of-a-2',
+            );
+            expect((await duplicate(id, { name: 'Copy of A' })).body.slug).toBe(
+                'copy-of-a-3',
+            );
+            expect((await duplicate(id, { name: 'Graph' })).body.slug).toBe(
+                'page',
+            );
+        });
+
+        it('should refuse an unknown page or a missing name', async () => {
+            const { body: source } = await post({ name: 'A', slug: 'a' });
+
+            const unknown = await duplicate(new ObjectId().toString(), {
+                name: 'B',
+            });
+            expect(unknown.status).toBe(404);
+            expect(unknown.body).toEqual({ error: 'page_not_found' });
+
+            const unnamed = await duplicate(source._id.toString(), {});
+            expect(unnamed.status).toBe(400);
+            expect(await repositories.page.findAll()).toHaveLength(1);
+        });
     });
 });

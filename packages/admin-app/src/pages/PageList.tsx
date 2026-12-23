@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import AddBoxIcon from '@mui/icons-material/AddBox';
-import { Box, Button, TextField } from '@mui/material';
+import FileCopyIcon from '@mui/icons-material/FileCopy';
+import { Box, Button, IconButton, TextField, Tooltip } from '@mui/material';
 import {
     DataGrid,
     GridToolbarColumnsButton,
@@ -11,7 +12,7 @@ import {
 import { Link, useHistory } from 'react-router-dom';
 import { slugify, type Page } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
-import { useGetPages } from './usePages';
+import { useDuplicatePage, useGetPages } from './usePages';
 
 const PageListToolbar = () => (
     <GridToolbarContainer>
@@ -31,6 +32,7 @@ export const PageList = () => {
     const { translate } = useTranslate();
     const history = useHistory();
     const { data: pages = [], isLoading } = useGetPages();
+    const duplicatePage = useDuplicatePage();
     const [search, setSearch] = useState('');
 
     // slugified: the search ignores the case and the accents
@@ -85,6 +87,30 @@ export const PageList = () => {
                         headerName: translate('page_visible'),
                         type: 'boolean',
                         width: 120,
+                    },
+                    {
+                        field: 'actions',
+                        headerName: '',
+                        width: 60,
+                        sortable: false,
+                        filterable: false,
+                        renderCell: ({ row }) => (
+                            <Tooltip title={translate('page_duplicate')}>
+                                <IconButton
+                                    aria-label={`${translate('page_duplicate')} ${row.name}`}
+                                    color="primary"
+                                    size="small"
+                                    disabled={duplicatePage.isLoading}
+                                    onClick={(event) => {
+                                        // not the click on the row, which opens the page
+                                        event.stopPropagation();
+                                        duplicatePage.mutate(row);
+                                    }}
+                                >
+                                    <FileCopyIcon fontSize="small" />
+                                </IconButton>
+                            </Tooltip>
+                        ),
                     },
                 ]}
                 rows={rows}
