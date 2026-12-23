@@ -11,6 +11,10 @@ module.exports = {
             // NODE_OPTIONS=--heapsnapshot-near-heap-limit=1 on the container.
             interpreter_args: `--enable-source-maps --max-http-header-size=32768 --report-on-fatalerror --diagnostic-dir=${require('os').tmpdir()}`,
             exec_mode: 'cluster',
+            // https://pm2.io/docs/runtime/reference/ecosystem-file/
+            // Number of instances to be started in cluster mode, default : 1
+            // one for the worker, one for redis
+            instances: -2,
             cwd: './packages/api',
             wait_ready: true,
             listen_timeout: 10000,
