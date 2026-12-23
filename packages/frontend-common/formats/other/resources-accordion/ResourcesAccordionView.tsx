@@ -2,7 +2,10 @@ import { useMemo } from 'react';
 import compose from 'recompose/compose';
 
 import injectData from '../../injectData';
-import { MinSimilaritySentence } from '../resources-common/SimilarityParts';
+import {
+    MinSimilaritySentence,
+    NoSimilarResources,
+} from '../resources-common/SimilarityParts';
 import { ResourcesLoadMore } from '../resources-common/ResourcesLoadMore';
 import { ResourceCards } from '../resources-common/ResourceCards';
 import { useResourcesPagination } from '../resources-common/useResourcesPagination';
@@ -93,6 +96,12 @@ export const ResourcesAccordionView = ({
                 classPrefix="resources-accordion"
                 isSimilarityMode={list.isSimilarityMode}
                 show={showMinSimilarity}
+                minSimilarity={params?.minSimilarity}
+            />
+            <NoSimilarResources
+                classPrefix="resources-accordion"
+                field={field}
+                isEmpty={!list.isLoading && list.data.length === 0}
                 minSimilarity={params?.minSimilarity}
             />
             <ResourcesLoadMore

@@ -2134,6 +2134,7 @@ https://api.openalex.org/works?filter=authorships.institutions.id:I1295345811,pu
 "similar_show_min_similarity"	"Show the minimum similarity degree"	"Afficher le degré de similarité minimum"
 "similarity_degree"	"Similarity degree: %{similarity}"	"Degré de similarité : %{similarity}"
 "min_similarity_sentence"	"The resources below have a similarity degree of at least"	"Les ressources ci-dessous ont un degré de similarité d'au moins"
+"no_similar_resources"	"No resource has a similarity degree greater than or equal to %{minSimilarity}."	"Aucune ressource ne présente un degré de similarité supérieur ou égal à %{minSimilarity}."
 "see_more_result_count"	"More results (%{shown}/%{total})"	"Plus de résultats (%{shown}/%{total})"
 "resources_export_menu_title"	"Export these resources as:"	"Exporter ces ressources en :"
 "resources_export_button_tooltip"	"Export these resources"	"Exporter ces ressources"
