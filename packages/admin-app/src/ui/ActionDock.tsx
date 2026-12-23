@@ -24,7 +24,7 @@ const pageWithDockSx = {
     flexDirection: 'column',
     minHeight: {
         xs: `calc(100vh - ${APPBAR_HEIGHT + 12}px)`,
-        md: `calc(100vh - ${APPBAR_HEIGHT + 20}px)`,
+        md: `calc(100vh - ${APPBAR_HEIGHT + 24}px)`,
     },
 };
 
@@ -33,11 +33,16 @@ const pageWithDockSx = {
 export const FormPage = ({
     dock,
     children,
+    fillHeight = false,
     ...props
-}: BoxProps<'form'> & { dock: ReactNode }) => (
+}: BoxProps<'form'> & {
+    dock: ReactNode;
+    // the content takes the height left above the dock, not a blank space
+    fillHeight?: boolean;
+}) => (
     <Box component="form" noValidate {...props} sx={pageWithDockSx}>
         {children}
-        <Box sx={{ flex: 1, minHeight: 16 }} />
+        <Box sx={{ flex: fillHeight ? 'none' : 1, minHeight: 16 }} />
         {dock}
     </Box>
 );

@@ -479,7 +479,6 @@ const FieldForm = ({
             icon: <TuneIcon />,
             content: (
                 <TabGeneral
-                    field={field}
                     subresourceUri={field.subresourceId}
                     arbitraryMode={[SCOPE_DATASET, SCOPE_GRAPHIC].includes(
                         // @ts-expect-error TS2345
@@ -533,6 +532,8 @@ const FieldForm = ({
             sx={{
                 borderRadius: 2.5,
                 overflow: 'hidden',
+                // as tall as the page, however little the section holds
+                alignSelf: 'stretch',
                 display: 'grid',
                 gridTemplateColumns: {
                     xs: 'minmax(0, 1fr)',
@@ -570,6 +571,7 @@ const FieldForm = ({
     return (
         <FormPage
             className="wizard"
+            fillHeight
             onSubmit={onSubmit}
             dock={
                 <ActionDock
@@ -664,30 +666,37 @@ const FieldForm = ({
                 )}
             </Stack>
 
-            {isFromColumns ? (
-                // the values of the column(s), beside the settings
-                <WithAside
-                    aside={
-                        <ValuePreview
-                            // the same title as for the precomputations
-                            title={
-                                sourceColumns.length
-                                    ? translate('precomputed_preview_title', {
-                                          columns: sourceColumns.join(', '),
-                                      })
-                                    : translate(
-                                          'precomputed_preview_empty_title',
-                                      )
-                            }
-                            lines={previewLines}
-                        />
-                    }
-                >
-                    {settings}
-                </WithAside>
-            ) : (
-                settings
-            )}
+            {/* the height left above the dock: one stretched row */}
+            <Box sx={{ flex: 1, display: 'grid', gridTemplateRows: '1fr' }}>
+                {isFromColumns ? (
+                    // the values of the column(s), beside the settings
+                    <WithAside
+                        aside={
+                            <ValuePreview
+                                // the same title as for the precomputations
+                                title={
+                                    sourceColumns.length
+                                        ? translate(
+                                              'precomputed_preview_title',
+                                              {
+                                                  columns:
+                                                      sourceColumns.join(', '),
+                                              },
+                                          )
+                                        : translate(
+                                              'precomputed_preview_empty_title',
+                                          )
+                                }
+                                lines={previewLines}
+                            />
+                        }
+                    >
+                        {settings}
+                    </WithAside>
+                ) : (
+                    settings
+                )}
+            </Box>
         </FormPage>
     );
 };
