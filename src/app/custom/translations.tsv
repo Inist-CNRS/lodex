@@ -155,7 +155,7 @@
 "select_a_format"	"Apply a format"	"Appliquer un format"
 "no_format"	"No format applied"	"Aucun format appliqué"
 "language"	"Language"	"Langue"
-"language_hint"	"Shown next to the value on the site. On a multilingual site, the field is only shown to visitors in this language."	"Affichée à côté de la valeur sur le site. Sur un site multilingue, le champ n’est montré qu’aux visiteurs dans cette langue."
+"language_help"	"The field is only shown to visitors browsing in the selected language. If no language is selected, it is shown to all visitors."	"Le champ n’est montré qu’aux visiteurs dans la langue sélectionnée. Si aucune langue n’est sélectionnée, il est affiché à tous les visiteurs."
 "close"	"close"	"fermer"
 "export_fields"	"Export model and theme"	"Exporter le modèle et le thème"
 "import_fields"	"Import a model"	"Importer un modèle"

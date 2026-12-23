@@ -2,14 +2,10 @@ import { Box, Stack } from '@mui/material';
 import { useId, useMemo } from 'react';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 
-import type {
-    Field,
-    Transformer,
-} from '@lodex/frontend-common/fields/types.ts';
+import type { Transformer } from '@lodex/frontend-common/fields/types.ts';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import FieldInternalName from '../FieldInternalName.tsx';
 import FieldLabelInput from '../FieldLabelInput.tsx';
-import FieldLanguageInput from '../FieldLanguageInput.tsx';
 import FieldToggleInternalScope from '../FieldToggleInternalScope.tsx';
 import SourceValueToggle from '../sourceValue/SourceValueToggle.tsx';
 import TransformerList from '../transformers/TransformerList.tsx';
@@ -34,11 +30,9 @@ export const groupTitleSx = {
 };
 
 export const TabGeneralComponent = ({
-    field,
     subresourceUri,
     arbitraryMode,
 }: {
-    field?: Field;
     subresourceUri?: string;
     arbitraryMode: boolean;
 }) => {
@@ -76,10 +70,6 @@ export const TabGeneralComponent = ({
                         labelId={scopeLabelId}
                     />
                 </Box>
-                {/* a subresource field has no language */}
-                {!subresourceUri && field && (
-                    <FieldLanguageInput field={field} />
-                )}
             </Stack>
             <SourceValueToggle
                 transformers={liveTransformers}

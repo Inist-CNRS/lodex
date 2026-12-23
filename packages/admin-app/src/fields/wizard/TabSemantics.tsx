@@ -4,6 +4,7 @@ import { useController } from 'react-hook-form';
 
 import type { Field } from '@lodex/frontend-common/fields/types.ts';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import FieldLanguageInput from '../FieldLanguageInput.tsx';
 import FieldSchemeInput from '../FieldSchemeInput.tsx';
 import { ToggleChip, ToggleChips } from '../../ui';
 
@@ -55,6 +56,7 @@ export const TabSemanticsComponent = ({
         <>
             <FieldSchemeInput />
             <SchemeSuggestions />
+            <FieldLanguageInput field={currentEditedField} />
         </>
     );
 };
