@@ -76,7 +76,7 @@ export const FieldToggleInternalScopeComponent = ({
     }, [field, matches]);
 
     const values: string[] = field.value ?? [];
-    // buttons side by side, each icon always shown, the chosen ones raised:
+    // buttons side by side, the icon above its label, the chosen ones raised:
     // the icon picked is the one seen in the lists
     return (
         <ToggleButtonGroup
@@ -85,11 +85,18 @@ export const FieldToggleInternalScopeComponent = ({
             onChange={(_, newValues: string[]) => field.onChange(newValues)}
             size="small"
             sx={{
+                display: 'flex',
                 flexWrap: 'wrap',
                 '& .MuiToggleButton-root': {
-                    gap: 0.75,
-                    px: 1.25,
-                    fontSize: 14,
+                    // they share the row; a label stays on its own line
+                    flex: '1 1 auto',
+                    flexDirection: 'column',
+                    gap: 0.25,
+                    px: 0.75,
+                    py: 0.75,
+                    lineHeight: 1.3,
+                    whiteSpace: 'nowrap',
+                    fontSize: 13,
                     textTransform: 'none',
                     color: 'text.secondary',
                 },
