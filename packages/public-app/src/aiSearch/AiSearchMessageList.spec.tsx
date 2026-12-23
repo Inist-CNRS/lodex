@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createMemoryHistory } from 'history';
 import { Router } from 'react-router-dom';
 import type { AiSearchMessage } from '@lodex/common';
@@ -163,5 +163,45 @@ describe('AiSearchMessageList', () => {
         expect(
             container.querySelector('[data-message-id="m1"]'),
         ).not.toHaveAttribute('data-highlighted');
+    });
+
+    it('shows the calls of a debug answer, without the services not called', () => {
+        renderList([
+            answer({
+                status: 'error',
+                debug: {
+                    rag: {
+                        request: { question: 'Saturne ?' },
+                        response: { error: 'Bad Request', status: 400 },
+                    },
+                    embeddingFallback: { request: null, response: null },
+                },
+            }),
+        ]);
+        expect(screen.getByText('ai_search_debug_calls')).toBeInTheDocument();
+        expect(screen.getByText('rag')).toBeInTheDocument();
+        expect(screen.getByText('"Saturne ?"')).toBeInTheDocument();
+        expect(screen.getByText('"Bad Request"')).toBeInTheDocument();
+        expect(screen.queryByText('embeddingFallback')).not.toBeInTheDocument();
+    });
+
+    it('folds the nested values of a call until they are unfolded', async () => {
+        renderList([
+            answer({
+                debug: {
+                    rerank: {
+                        request: { documents: [{ uri: 'uid:/a', title: 'A' }] },
+                    },
+                },
+            }),
+        ]);
+        expect(screen.getByText('[1]')).toBeInTheDocument();
+        expect(screen.queryByText('"uid:/a"')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByText('[1]'));
+        // {2}: the document, once its list is unfolded
+        fireEvent.click(await screen.findByText('{2}'));
+
+        expect(await screen.findByText('"uid:/a"')).toBeInTheDocument();
     });
 });

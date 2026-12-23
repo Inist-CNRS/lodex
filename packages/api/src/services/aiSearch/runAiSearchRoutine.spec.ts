@@ -157,7 +157,7 @@ describe('runAiSearchRoutine', () => {
         },
     );
 
-    it('says the rag did not answer, without its follow-up', async () => {
+    it('says the rag did not answer, with its follow-up apart', async () => {
         mockWorkers({
             items: [
                 {
@@ -174,6 +174,7 @@ describe('runAiSearchRoutine', () => {
         await expect(runAiSearchRoutine(input)).resolves.toEqual({
             answer: 'Les documents fournis ne permettent pas de répondre.',
             answered: false,
+            followup: 'Pouvez-vous reformuler votre question ?',
             documents: [{ uri: 'uid:/aaa', title: 'A', ref: 'uid:/aaa#0' }],
         });
     });
@@ -221,6 +222,7 @@ describe('runAiSearchRoutine', () => {
         await expect(runAiSearchRoutine(input)).resolves.toEqual({
             answer: '',
             answered: false,
+            followup: 'Pouvez-vous reformuler votre question ?',
             documents: [],
         });
     });

@@ -646,3 +646,44 @@ describe('ResourcesGridView load more modes', () => {
         });
     });
 });
+
+describe('no similar resource above the minimum', () => {
+    beforeEach(() => StyleSheetTestUtils.suppressStyleInjection());
+
+    const similar = {
+        transformers: [
+            {
+                operation: 'PRECOMPUTED',
+                args: [
+                    {
+                        name: 'routine',
+                        value: '/api/run/vsimilar-precomputed/',
+                    },
+                ],
+            },
+        ],
+    };
+    const message = () => screen.queryByText(/no_similar_resources/);
+
+    it('names the minimum when nothing reaches it', () => {
+        setup({ field: similar, params: { minSimilarity: 0.6 } });
+        expect(message()?.textContent).toContain('0,60');
+    });
+
+    it('says nothing while loading, with results, without minimum or for another source', () => {
+        setup({
+            field: similar,
+            params: { minSimilarity: 0.6 },
+            isLoading: true,
+        });
+        setup({
+            field: similar,
+            params: { minSimilarity: 0.6 },
+            data: makeItems(1, true),
+            total: 1,
+        });
+        setup({ field: similar, params: {} });
+        setup({ field: {}, params: { minSimilarity: 0.6 } });
+        expect(message()).not.toBeInTheDocument();
+    });
+});

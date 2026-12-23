@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+    Alert,
     Box,
     FormControl,
     FormControlLabel,
@@ -73,6 +74,8 @@ export const AiSearchConfigPage = () => {
     // a change before the config and the precomputed list are loaded would
     // save an incomplete config
     const disabled = isSaving || isLoading;
+    // nothing to choose: the AI search needs a precomputed of vectors
+    const noPrecomputed = !isLoading && precomputedNames.length === 0;
 
     const stored = toSettings(config);
     const [edits, setEdits] = useState<Edits>({});
@@ -122,7 +125,7 @@ export const AiSearchConfigPage = () => {
                                     ? settings.precomputedName
                                     : ''
                             }
-                            disabled={disabled}
+                            disabled={disabled || noPrecomputed}
                             onChange={(event) =>
                                 edit({ precomputedName: event.target.value })
                             }
@@ -134,6 +137,11 @@ export const AiSearchConfigPage = () => {
                             ))}
                         </Select>
                     </FormControl>
+                    {noPrecomputed && (
+                        <Alert severity="warning" sx={{ mt: 1 }}>
+                            {translate('ai_search_no_precomputed')}
+                        </Alert>
+                    )}
                     {AI_SEARCH_DESCRIPTION_LANGUAGES.map((language) => (
                         // the help in a "?", like the other settings
                         <Box

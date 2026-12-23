@@ -28,6 +28,9 @@ export const useSendAiSearchQuestion = (discussionId: string | null) => {
                     locale,
                     ...(discussionId ? { discussionId } : {}),
                     ...(reCaptchaToken ? { reCaptchaToken } : {}),
+                    // the answer keeps the calls to the web services: the
+                    // API only grants it to an admin
+                    debug: true,
                 },
             );
         },

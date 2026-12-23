@@ -26,6 +26,7 @@ import {
 } from '../../services/restoreModel';
 import { resetTheme, restoreFields } from '../../services/modelRestore';
 import { transformField } from './field.transformer';
+import { patchFieldVisibility } from './field.visibility';
 import getLogger from '../../services/logger';
 import { withoutHiddenPages } from '../../services/hiddenPages';
 
@@ -428,6 +429,7 @@ app.use(route.post('/duplicate', duplicateField));
 app.use(route.put('/reorder', reorderField));
 app.use(route.patch('/searchable', patchSearchableFields));
 app.use(route.patch('/overview', patchOverview));
+app.use(route.patch('/visibility', patchFieldVisibility));
 app.use(route.patch('/sort-field', patchSortField));
 app.use(route.patch('/sort-order', patchSortOrder));
 app.use(route.patch('/:id', patchField));

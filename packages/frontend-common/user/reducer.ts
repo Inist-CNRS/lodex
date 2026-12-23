@@ -321,6 +321,16 @@ export const getUpdateFieldRequest = (
         method: 'PATCH',
     });
 
+export const getPatchFieldVisibilityRequest = (
+    state: UserState,
+    body: { fieldIds: string[]; display: boolean },
+) =>
+    getRequest(state, {
+        url: '/api/field/visibility',
+        body,
+        method: 'PATCH',
+    });
+
 export const getPatchSearchableFieldsRequest = (
     state: UserState,
     fieldsData: RequestProps['body'],

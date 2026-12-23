@@ -116,6 +116,26 @@ const TRANSFORMERS_FORM_STATUS = new Map([
     ],
 ]);
 
+// Recognize the old workaround: a filter routine with only its field argument,
+// immediately followed by a SUFFIX containing one value. Leave other
+// transformation chains untouched.
+const getLegacyFilterValue = (transformers: Transformer[]) => {
+    const [routine, suffix] = transformers;
+    const url = routine?.args?.find((arg) => arg.name === 'value')?.value;
+    const argument = suffix?.args?.find((arg) => arg.name === 'with')?.value;
+    if (
+        routine?.operation !== 'ROUTINE' ||
+        suffix?.operation !== 'SUFFIX' ||
+        typeof url !== 'string' ||
+        !/^\/api\/run\/filter(?:-v2)?\/[^/?#]+$/.test(url) ||
+        typeof argument !== 'string' ||
+        !/^\/[^/?#]+\/?$/.test(argument)
+    ) {
+        return undefined;
+    }
+    return url + argument;
+};
+
 export const GET_SOURCE_VALUE_FROM_TRANSFORMERS = (
     transformers: Transformer[] | null,
     isSubresourceField: boolean = false,
@@ -167,7 +187,9 @@ export const GET_SOURCE_VALUE_FROM_TRANSFORMERS = (
         },
         ROUTINE: {
             source: 'routine',
-            value: transformers[0]?.args && transformers[0].args[0]?.value,
+            value:
+                getLegacyFilterValue(transformers) ??
+                transformers[0]?.args?.[0]?.value,
         },
         PRECOMPUTED: {
             source: 'precomputed',
@@ -281,6 +303,16 @@ export const SourceValueToggle = ({
             }
             if (currentSource === 'fromSubresource') {
                 defaultTransformersLength = 7;
+            }
+            // Fold the legacy suffix into the ROUTINE value only when a user
+            // edits that routine. Opening an existing configuration does not
+            // rewrite its saved transformers.
+            if (
+                currentSource === 'routine' &&
+                newTransformers[0]?.operation === 'ROUTINE' &&
+                getLegacyFilterValue(currentTransformers)
+            ) {
+                defaultTransformersLength = 2;
             }
             const nonDefaultTransformers = currentTransformers.slice(
                 defaultTransformersLength,
