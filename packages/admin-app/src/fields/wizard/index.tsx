@@ -5,6 +5,7 @@ import { compose, withProps } from 'recompose';
 import ChatBubbleIcon from '@mui/icons-material/ChatBubble';
 import HubIcon from '@mui/icons-material/Hub';
 import FileCopyOutlinedIcon from '@mui/icons-material/FileCopyOutlined';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import TuneIcon from '@mui/icons-material/Tune';
@@ -456,6 +457,8 @@ const FieldForm = ({
     const { translate } = useTranslate();
     const [currentSection, setCurrentSection] =
         useState<Section['key']>('general');
+    // closed at first: the settings get the whole width
+    const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const values = useWatch() as FieldValues;
     const summaries = getSectionSummaries(values, translate);
     const previewLines = useFieldPreviewLines(field.name, filter);
@@ -648,6 +651,29 @@ const FieldForm = ({
                         )}
                     </Stack>
                 </Breadcrumbs>
+                {isFromColumns && (
+                    <Button
+                        color="inherit"
+                        variant="outlined"
+                        size="small"
+                        startIcon={
+                            isPreviewOpen ? (
+                                <VisibilityOffIcon />
+                            ) : (
+                                <VisibilityIcon />
+                            )
+                        }
+                        aria-pressed={isPreviewOpen}
+                        onClick={() => setIsPreviewOpen(!isPreviewOpen)}
+                        sx={{ borderColor: 'divider', flexShrink: 0 }}
+                    >
+                        {translate(
+                            isPreviewOpen
+                                ? 'hide_data_preview'
+                                : 'show_data_preview',
+                        )}
+                    </Button>
+                )}
                 {field.name !== 'new' && (
                     <Button
                         color="inherit"
@@ -670,7 +696,7 @@ const FieldForm = ({
 
             {/* the height left above the dock: one stretched row */}
             <Box sx={{ flex: 1, display: 'grid', gridTemplateRows: '1fr' }}>
-                {isFromColumns ? (
+                {isFromColumns && isPreviewOpen ? (
                     // the values of the column(s), beside the settings
                     <WithAside
                         aside={
