@@ -13,7 +13,7 @@ import ParallelCoordinatesChart from './ParallelCoordinatesChart';
 const styles = stylesToClassname(
     {
         container: {
-            margin: '10px',
+            margin: '10px 0',
         },
     },
     'parallel-coordinates-chart-view',

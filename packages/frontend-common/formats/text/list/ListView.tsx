@@ -10,7 +10,8 @@ const styles = (bullet) =>
         {
             ordered: {
                 listStyleType: 'decimal',
-                marginLeft: '6px',
+                listStylePosition: 'inside',
+                paddingLeft: 0,
                 marginBottom: '12px',
             },
             ordered_li: {
@@ -18,6 +19,8 @@ const styles = (bullet) =>
             },
             unordered: {
                 listStyleType: bullet ? `"${bullet} "` : 'initial',
+                listStylePosition: 'inside',
+                paddingLeft: 0,
                 marginBottom: '12px',
             },
             unordered_li: {
@@ -25,6 +28,7 @@ const styles = (bullet) =>
             },
             unordered_without_bullet: {
                 listStyleType: 'none',
+                paddingLeft: 0,
                 marginBottom: '12px',
             },
             unordered_without_bullet_li: {
@@ -32,6 +36,7 @@ const styles = (bullet) =>
             },
             unordered_flat: {
                 listStyleType: 'none',
+                paddingLeft: 0,
             },
             unordered_flat_li: {
                 display: 'inline-block',

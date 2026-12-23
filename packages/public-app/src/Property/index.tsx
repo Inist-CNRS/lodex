@@ -96,9 +96,10 @@ const styles = {
     value: (dense, isListFormat) => ({
         flexGrow: 2,
         width: '100%',
+        // none on the sides: the format of the field decides
         padding: {
-            xs: dense ? '0' : '0.75rem 0.75rem 0.75rem 0',
-            sm: dense ? '0.5rem 0.5rem 0.5rem 0' : '0.75rem 0.75rem 0.75rem 0',
+            xs: dense ? '0' : '0.75rem 0',
+            sm: dense ? '0.5rem 0' : '0.75rem 0',
         },
         textAlign: isListFormat ? undefined : 'justify',
     }),

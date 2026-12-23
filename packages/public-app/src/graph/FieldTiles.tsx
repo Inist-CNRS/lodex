@@ -11,13 +11,17 @@ const styles = stylesToClassname(
     {
         container: {
             display: 'flex',
-            justifyContent: 'center',
         },
         links: {
             display: 'flex',
-            justifyContent: 'center',
+            justifyContent: 'flex-start',
             flexWrap: 'wrap',
-            margin: 20,
+            // between the tiles only: they start on the left of the page
+            gap: 10,
+            '@media (min-width: 992px)': {
+                gap: 20,
+            },
+            margin: '20px 0',
         },
         activeLink: {
             color: 'var(--secondary-main)',
@@ -51,7 +55,6 @@ const styles = stylesToClassname(
             display: 'flex',
             width: 130,
             height: 130,
-            margin: 5,
             flexDirection: 'column',
             textAlign: 'center',
             alignItems: 'center',
@@ -62,12 +65,10 @@ const styles = stylesToClassname(
             '@media (min-width: 768px)': {
                 width: 160,
                 height: 160,
-                margin: 5,
             },
             '@media (min-width: 992px)': {
                 width: 190,
                 height: 190,
-                margin: 10,
             },
         },
         icon: {

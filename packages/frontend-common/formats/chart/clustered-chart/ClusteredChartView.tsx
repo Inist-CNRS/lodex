@@ -53,7 +53,7 @@ const ClusteredChartView = ({
     }, [flipAxis, values]);
 
     return (
-        <div style={{ margin: '12px' }}>
+        <div style={{ margin: '12px 0' }}>
             <FormatFullScreenMode forceRerenderOnToggle>
                 <Grid
                     container
