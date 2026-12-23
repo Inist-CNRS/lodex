@@ -51,10 +51,13 @@ describe('field api', () => {
                 body: JSON.stringify({ fieldIds: ['1', '2'], display: false }),
             }),
         );
+        expect(store.dispatch).toHaveBeenCalledTimes(1);
+        expect(store.dispatch).toHaveBeenCalledWith(saveFieldSuccess());
     });
 
-    it('reports a failed visibility request', async () => {
+    it('reports a failed visibility request without triggering publication', async () => {
         expect(await fieldApi.patchFieldVisibility(['1'], true)).toBe(false);
+        expect(store.dispatch).not.toHaveBeenCalled();
     });
 
     it('patchSearchableFields returns null on error', async () => {

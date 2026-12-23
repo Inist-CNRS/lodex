@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Tab, Tabs, Box } from '@mui/material';
+import { Tab, Tabs, Box, Button } from '@mui/material';
+import { Deselect as DeselectIcon } from '@mui/icons-material';
 import { connect } from 'react-redux';
 
 import AddFromColumnDialog from './AddFromColumnDialog';
@@ -126,6 +127,16 @@ export const FieldsEditComponent = ({
                                 justifyContent: 'flex-end',
                             }}
                         >
+                            {selectedFields.length > 0 && (
+                                <Button
+                                    variant="text"
+                                    color="primary"
+                                    startIcon={<DeselectIcon />}
+                                    onClick={() => setSelectedFields([])}
+                                >
+                                    {translate('deselect_all_fields')}
+                                </Button>
+                            )}
                             <FieldVisibilityButtons
                                 selectedFields={selectedFields}
                                 filter={filter}

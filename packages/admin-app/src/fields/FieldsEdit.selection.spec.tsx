@@ -77,4 +77,22 @@ describe('FieldsEdit selection', () => {
         rerender(page(SCOPE_DATASET));
         expect(screen.getByRole('status')).toHaveTextContent('field');
     });
+
+    it('clears the selection with the deselect all button', async () => {
+        render(page(SCOPE_DATASET));
+        expect(
+            screen.queryByRole('button', { name: 'deselect_all_fields' }),
+        ).not.toBeInTheDocument();
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Select field' }),
+        );
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'deselect_all_fields' }),
+        );
+        expect(screen.getByRole('status')).toBeEmptyDOMElement();
+        expect(
+            screen.queryByRole('button', { name: 'deselect_all_fields' }),
+        ).not.toBeInTheDocument();
+    });
 });

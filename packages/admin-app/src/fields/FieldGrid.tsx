@@ -1,7 +1,7 @@
 import { Box, IconButton, Stack, Tooltip } from '@mui/material';
 import copy from 'copy-to-clipboard';
 import compose from 'lodash/flowRight';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import GridLayout from 'react-grid-layout';
 // @ts-expect-error TS7016
 import 'react-grid-layout/css/styles.css';
@@ -11,6 +11,8 @@ import { useMeasure } from 'react-use';
 import {
     FileCopy as FileCopyIcon,
     Settings as SettingsIcon,
+    Visibility as VisibilityIcon,
+    VisibilityOff as VisibilityOffIcon,
 } from '@mui/icons-material';
 
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
@@ -149,6 +151,7 @@ type FieldGridItemProps = {
         name: string;
         label: string;
         _id: string;
+        display?: boolean;
     };
     completedField?: {
         name: string;
@@ -158,6 +161,7 @@ type FieldGridItemProps = {
     isFieldSelected: boolean;
     handleToggleSelectedField(...args: unknown[]): unknown;
     handleDuplicateField(...args: unknown[]): unknown;
+    handleToggleFieldVisibility(...args: unknown[]): unknown;
 };
 
 const FieldGridItem = connect(
@@ -178,6 +182,7 @@ const FieldGridItem = connect(
     isFieldSelected,
     handleToggleSelectedField,
     handleDuplicateField,
+    handleToggleFieldVisibility,
 }: FieldGridItemProps) => {
     const { translate } = useTranslate();
     const rowCount = useMemo(() => {
@@ -283,6 +288,27 @@ const FieldGridItem = connect(
                         <FileCopyIcon />
                     </IconButton>
                 </Tooltip>
+                <Tooltip
+                    title={translate(
+                        field.display ? 'hide_field' : 'show_field',
+                    )}
+                >
+                    <IconButton
+                        sx={styles.otherIcon}
+                        onClick={handleToggleFieldVisibility}
+                        aria-label={`${field.display ? 'hide' : 'show'}-${field.label}`}
+                        disabled={isFieldsLoading}
+                        color="primary"
+                        size="small"
+                        disableRipple
+                    >
+                        {field.display ? (
+                            <VisibilityIcon />
+                        ) : (
+                            <VisibilityOffIcon />
+                        )}
+                    </IconButton>
+                </Tooltip>
                 <Tooltip title={translate('setting_field_tooltip')}>
                     <IconButton
                         sx={styles.otherIcon}
@@ -314,6 +340,7 @@ interface DraggableItemGridProps {
     onChangePositions(...args: unknown[]): unknown;
     allowResize?: boolean;
     fields: {
+        _id: string;
         name: string;
         label: string;
         width?: string;
@@ -423,6 +450,23 @@ const DraggableItemGrid = compose(
         });
     };
 
+    const handleToggleFieldVisibility = async (
+        event: MouseEvent,
+        field: { _id: string; display?: boolean },
+    ) => {
+        event.stopPropagation();
+        event.preventDefault();
+
+        const success = await fieldApi.patchFieldVisibility(
+            [field._id],
+            !field.display,
+        );
+        if (!success) {
+            toast(translate('field_visibility_error'), { type: 'error' });
+        }
+        loadField();
+    };
+
     return (
         <Box sx={styles.layoutContainer} ref={gridLayoutRef} role="grid">
             <GridLayout
@@ -455,7 +499,6 @@ const DraggableItemGrid = compose(
                         }
                     >
                         <FieldGridItem
-                            // @ts-expect-error TS2322
                             field={field}
                             isFieldsLoading={isFieldsLoading}
                             isFieldSelected={selectedFields.includes(
@@ -466,6 +509,9 @@ const DraggableItemGrid = compose(
                             }
                             handleDuplicateField={(e) =>
                                 handleDuplicateField(e, field)
+                            }
+                            handleToggleFieldVisibility={(e: MouseEvent) =>
+                                handleToggleFieldVisibility(e, field)
                             }
                         />
                     </Box>

@@ -3,10 +3,7 @@ import { Provider } from 'react-redux';
 import { createStore } from 'redux';
 import { TestI18N } from '@lodex/frontend-common/i18n/I18NContext';
 import userEvent from '@testing-library/user-event';
-import {
-    loadField,
-    saveFieldSuccess,
-} from '@lodex/frontend-common/fields/reducer';
+import { loadField } from '@lodex/frontend-common/fields/reducer';
 import { toast } from '@lodex/common';
 import fieldApi from '../api/field';
 import { FieldVisibilityButtons } from './FieldVisibilityButtons';
@@ -67,13 +64,15 @@ describe('FieldVisibilityButtons', () => {
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
-    it('disables the action that would not change the selection', () => {
+    it('only displays the action that would change the selection', () => {
         setup(['title', 'type']);
         expect(hide()).toBeEnabled();
-        expect(show()).toBeDisabled();
+        expect(
+            screen.queryByRole('button', { name: 'show_selected_fields' }),
+        ).not.toBeInTheDocument();
     });
 
-    it('hides only the selected visible fields with one request and one save notification', async () => {
+    it('hides only the selected visible fields with one request', async () => {
         const dispatch = setup(['title', 'year', 'type', 'other']);
 
         await userEvent.click(hide());
@@ -84,14 +83,8 @@ describe('FieldVisibilityButtons', () => {
                 ['1', '3'],
                 false,
             );
-            expect(dispatch).toHaveBeenCalledWith(saveFieldSuccess());
             expect(dispatch).toHaveBeenCalledWith(loadField());
         });
-        expect(
-            dispatch.mock.calls.filter(
-                ([action]) => action.type === saveFieldSuccess().type,
-            ),
-        ).toHaveLength(1);
     });
 
     it('shows only selected hidden fields', async () => {
@@ -125,7 +118,7 @@ describe('FieldVisibilityButtons', () => {
         await waitFor(() => expect(hide()).toBeEnabled());
     });
 
-    it('reports an error and does not trigger publication when the update fails', async () => {
+    it('reports an error and reloads the fields when the update fails', async () => {
         jest.mocked(fieldApi.patchFieldVisibility).mockResolvedValue(false);
         const dispatch = setup(['title']);
 
@@ -137,6 +130,5 @@ describe('FieldVisibilityButtons', () => {
             });
             expect(dispatch).toHaveBeenCalledWith(loadField());
         });
-        expect(dispatch).not.toHaveBeenCalledWith(saveFieldSuccess());
     });
 });

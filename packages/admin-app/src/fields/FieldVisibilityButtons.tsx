@@ -6,10 +6,7 @@ import { toast } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 import type { SharedState } from '@lodex/frontend-common/sharedReducers';
-import {
-    loadField,
-    saveFieldSuccess,
-} from '@lodex/frontend-common/fields/reducer';
+import { loadField } from '@lodex/frontend-common/fields/reducer';
 import type { Field } from '@lodex/frontend-common/fields/types';
 import fieldApi from '../api/field';
 
@@ -45,7 +42,6 @@ export const FieldVisibilityButtons = ({
         if (disabled) return;
 
         const changedFields = display ? hidden : visible;
-        if (changedFields.length === 0) return;
 
         setIsSaving(true);
         try {
@@ -55,10 +51,7 @@ export const FieldVisibilityButtons = ({
             );
             if (!success) {
                 toast(translate('field_visibility_error'), { type: 'error' });
-                return;
             }
-            // Trigger the usual publication flow once for the whole selection.
-            dispatch(saveFieldSuccess());
         } catch {
             toast(translate('field_visibility_error'), { type: 'error' });
         } finally {
@@ -68,28 +61,31 @@ export const FieldVisibilityButtons = ({
         }
     };
 
-    if (selected.length === 0) return null;
-
+    // Only the actions that would change something: no disabled button to explain
     return (
         <>
-            <Button
-                variant="outlined"
-                color="primary"
-                startIcon={<VisibilityOff />}
-                disabled={disabled || visible.length === 0}
-                onClick={() => changeVisibility(false)}
-            >
-                {translate('hide_selected_fields')}
-            </Button>
-            <Button
-                variant="outlined"
-                color="primary"
-                startIcon={<Visibility />}
-                disabled={disabled || hidden.length === 0}
-                onClick={() => changeVisibility(true)}
-            >
-                {translate('show_selected_fields')}
-            </Button>
+            {visible.length > 0 && (
+                <Button
+                    variant="outlined"
+                    color="primary"
+                    startIcon={<VisibilityOff />}
+                    disabled={disabled}
+                    onClick={() => changeVisibility(false)}
+                >
+                    {translate('hide_selected_fields')}
+                </Button>
+            )}
+            {hidden.length > 0 && (
+                <Button
+                    variant="outlined"
+                    color="primary"
+                    startIcon={<Visibility />}
+                    disabled={disabled}
+                    onClick={() => changeVisibility(true)}
+                >
+                    {translate('show_selected_fields')}
+                </Button>
+            )}
         </>
     );
 };

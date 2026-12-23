@@ -60,7 +60,11 @@ const patchFieldVisibility = async (fieldIds: string[], display: boolean) => {
         { fieldIds, display },
     );
     const { response, error } = await fetch(request);
-    return !error && response?.ok === true;
+    if (error || response?.ok !== true) {
+        return false;
+    }
+    store.dispatch(saveFieldSuccess());
+    return true;
 };
 
 // @ts-expect-error TS7006
