@@ -38,7 +38,7 @@ export const getUser = async (cookie, ip) => {
     }
 
     // Interrogation authFede
-    const request = fetch(config.get('forwardAuth.url'), {
+    const request = fetch(`${config.get('forwardAuth.url')}/`, {
         headers: {
             Cookie: cookie,
             'X-Forwarded-For': ip,
