@@ -425,12 +425,6 @@ export const PrecomputedForm = ({
                                     {translate('see_data')}
                                 </Button>
                             )}
-                            <RunButton
-                                handleLaunchPrecomputed={
-                                    handleLaunchPrecomputed
-                                }
-                                precomputedStatus={precomputedStatus}
-                            />
                             {/* the result: download it, or import one computed elsewhere */}
                             {precomputedStatus === TaskStatus.FINISHED && (
                                 <DownloadPrecomputedResultButton
@@ -449,6 +443,14 @@ export const PrecomputedForm = ({
                                 confirmDescription={translate(
                                     'confirm_precomputed_deletion_description',
                                 )}
+                            />
+                            {/* the main action of the page, last on the right */}
+                            <RunButton
+                                handleLaunchPrecomputed={
+                                    handleLaunchPrecomputed
+                                }
+                                precomputedStatus={precomputedStatus}
+                                variant="contained"
                             />
                             <PrecomputedFormLogsDialogComponent
                                 isOpen={openPrecomputedLogs}
