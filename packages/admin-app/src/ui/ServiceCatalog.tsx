@@ -122,7 +122,7 @@ export const ServiceCard = ({
     const { translate } = useTranslate();
     // the URL of the form: emptied to leave the chosen service
     const { field } = useController({ name: 'webServiceUrl' });
-    const { items, categories } = catalog;
+    const { items } = catalog;
     const service = url ? items.find((item) => item.id === url) : undefined;
 
     // no service of the catalog: the URL, to type or complete, and the catalog
@@ -189,15 +189,6 @@ export const ServiceCard = ({
                         >
                             {service.description}
                         </Typography>
-                        <Typography
-                            sx={{ fontSize: 13, color: 'text.secondary' }}
-                        >
-                            {
-                                categories.find(
-                                    ({ id }) => id === service.category,
-                                )?.label
-                            }
-                        </Typography>
                     </Stack>
                     <Box
                         component="code"
@@ -230,10 +221,14 @@ export const ServiceCard = ({
                     <Button
                         color="inherit"
                         variant="outlined"
-                        size="small"
                         startIcon={<SwapHorizIcon />}
                         onClick={onBrowse}
-                        sx={{ borderColor: 'divider' }}
+                        // the size of the "Choisir" button
+                        sx={{
+                            flexShrink: 0,
+                            height: 41,
+                            borderColor: 'divider',
+                        }}
                     >
                         {translate('change')}
                     </Button>
