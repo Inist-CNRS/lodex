@@ -2,6 +2,7 @@ import { shallow } from 'enzyme';
 
 import { FieldsEditComponent as FieldsEdit } from './FieldsEdit';
 import { FieldGrid } from './FieldGrid';
+import { FieldVisibilityButtons } from './FieldVisibilityButtons';
 import PublicationPreview from '../preview/publication/PublicationPreview';
 import { SCOPE_DOCUMENT } from '@lodex/common';
 import FieldAddDropdownButton from './FieldAddDropdownButton';
@@ -23,6 +24,30 @@ describe('<FieldsEdit />', () => {
         );
 
         expect(wrapper.find(FieldGrid).exists()).toBeTruthy();
+    });
+
+    it('passes the existing field selection to the visibility actions', () => {
+        const wrapper = shallow(
+            <FieldsEdit
+                showAddFromColumn={false}
+                hideAddColumns={() => {}}
+                filter={SCOPE_DOCUMENT}
+            />,
+        );
+
+        expect(
+            wrapper.find(FieldVisibilityButtons).prop('selectedFields'),
+        ).toEqual([]);
+
+        const toggle = wrapper.find(FieldGrid).prop('toggleSelectedField') as (
+            fieldName: string,
+        ) => void;
+        toggle('title');
+        toggle('year');
+
+        expect(
+            wrapper.find(FieldVisibilityButtons).prop('selectedFields'),
+        ).toEqual(['title', 'year']);
     });
 
     it('should display published tab (PublicationPreview) with published defaultTab prop', () => {

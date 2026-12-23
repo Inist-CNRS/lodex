@@ -37,6 +37,29 @@ describe('field api', () => {
         ).toBeNull();
     });
 
+    it('sends a single visibility request with the selected field IDs', async () => {
+        jest.mocked(fetch).mockResolvedValue({ response: { ok: true } });
+
+        expect(await fieldApi.patchFieldVisibility(['1', '2'], false)).toBe(
+            true,
+        );
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(fetch).toHaveBeenCalledWith(
+            expect.objectContaining({
+                url: '/api/field/visibility',
+                method: 'PATCH',
+                body: JSON.stringify({ fieldIds: ['1', '2'], display: false }),
+            }),
+        );
+        expect(store.dispatch).toHaveBeenCalledTimes(1);
+        expect(store.dispatch).toHaveBeenCalledWith(saveFieldSuccess());
+    });
+
+    it('reports a failed visibility request without triggering publication', async () => {
+        expect(await fieldApi.patchFieldVisibility(['1'], true)).toBe(false);
+        expect(store.dispatch).not.toHaveBeenCalled();
+    });
+
     it('patchSearchableFields returns null on error', async () => {
         expect(await fieldApi.patchSearchableFields([])).toBeNull();
     });

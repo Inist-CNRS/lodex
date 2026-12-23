@@ -23,6 +23,7 @@ import {
     getAiSearchPendingTimeout,
     runAiSearchRoutine,
     toTitle,
+    type AiSearchRoutineError,
 } from '../../services/aiSearch/runAiSearchRoutine';
 import {
     resolveCitations,
@@ -124,8 +125,10 @@ type ProcessQuestionInput = {
     previousDocuments: AiSearchDocument[];
     findPublished: FindPublishedDocuments;
     // stored instead of the answer when the rag could not answer from the
-    // documents
+    // documents and wrote no follow-up asking to rephrase
     outOfScopeAnswer: string;
+    // stores the calls to the web services with the answer (admins only)
+    debug?: boolean;
 };
 
 // The documents of the published resources of these uris, with their title.
@@ -172,6 +175,7 @@ export const processQuestion = async ({
     previousDocuments,
     findPublished,
     outOfScopeAnswer,
+    debug = false,
 }: ProcessQuestionInput): Promise<void> => {
     // the discussion id is its access secret: only the message id is logged
     const logger = getLogger(tenant);
@@ -182,12 +186,21 @@ export const processQuestion = async ({
             question,
             history,
             textFields,
+            debug,
         });
-        // nothing in the out-of-scope answer cites the documents
+        // the answer of the rag is replaced by its follow-up, in the language
+        // of the question, else by the out-of-scope answer: neither cites the
+        // documents
         if (!result.answered) {
+            const content = result.followup || outOfScopeAnswer;
             await repository.completeAnswer(discussionId, messageId, {
-                content: outOfScopeAnswer,
+                content,
                 documents: [],
+                // shows what the visitor got instead of the answer of the rag
+                debug: result.debug && {
+                    ...result.debug,
+                    outOfScopeAnswer: { response: content },
+                },
             });
             return;
         }
@@ -209,13 +222,19 @@ export const processQuestion = async ({
         await repository.completeAnswer(discussionId, messageId, {
             content: resolved.answer,
             documents: resolved.documents,
+            debug: result.debug,
         });
     } catch (error) {
         logger.error(
             `AI search answer ${messageId} failed: ${errorMessage(error)}`,
         );
         try {
-            await repository.failAnswer(discussionId, messageId, ANSWER_ERROR);
+            await repository.failAnswer(
+                discussionId,
+                messageId,
+                ANSWER_ERROR,
+                (error as AiSearchRoutineError)?.debug,
+            );
         } catch (failError) {
             logger.error(
                 `AI search answer ${messageId} could not be marked as failed: ${errorMessage(failError)}`,
@@ -264,7 +283,7 @@ const getRefusal = (
 export const postMessage = async (ctx: any) => {
     const { maxQuestionLength, maxMessages, maxHistoryTurns } = getSettings();
     const repository: AiSearchDiscussionRepository = ctx.aiSearchDiscussion;
-    const { discussionId, question, reCaptchaToken, locale } =
+    const { discussionId, question, reCaptchaToken, locale, debug } =
         ctx.request.body ?? {};
 
     const precomputedName = getPrecomputedName(ctx);
@@ -371,6 +390,8 @@ export const postMessage = async (ctx: any) => {
         ),
         findPublished: findPublishedDocuments(ctx.publishedDataset, fields),
         outOfScopeAnswer,
+        // the calls show the internal answers of the services: admins only
+        debug: debug === true && !!ctx.state?.isAdmin,
     });
 };
 

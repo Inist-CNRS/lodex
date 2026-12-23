@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Tab, Tabs, Box } from '@mui/material';
+import { Tab, Tabs, Box, Button } from '@mui/material';
+import { Deselect as DeselectIcon } from '@mui/icons-material';
 import { connect } from 'react-redux';
 
 import AddFromColumnDialog from './AddFromColumnDialog';
@@ -14,6 +15,7 @@ import SubresourceOverviewSelect from './SubresourceOverviewSelect';
 import FieldAddDropdownButtonConnected from './FieldAddDropdownButton';
 import { AddFieldButton } from './AddFieldButton';
 import { DeleteFieldsButton } from './DeleteFieldsButton';
+import { FieldVisibilityButtons } from './FieldVisibilityButtons';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 
 interface FieldsEditComponentProps {
@@ -42,7 +44,12 @@ export const FieldsEditComponent = ({
     const { translate } = useTranslate();
     const [tab, setTab] = useState(defaultTab);
     const [showAddFromColumnDialog, setAddFromColumnDialog] = useState(false);
-    const [selectedFields, setSelectedFields] = useState([]);
+    const [selectedFields, setSelectedFields] = useState<string[]>([]);
+
+    // A selection belongs to the current page or subresource only.
+    useEffect(() => {
+        setSelectedFields([]);
+    }, [filter, subresourceId, pageId]);
 
     useEffect(() => {
         if (showAddFromColumn) {
@@ -57,11 +64,8 @@ export const FieldsEditComponent = ({
         setAddFromColumnDialog(false);
     };
 
-    // @ts-expect-error TS7006
-    const handleToggleSelectedField = (fieldName) => {
-        // @ts-expect-error TS2345
+    const handleToggleSelectedField = (fieldName: string) => {
         setSelectedFields((prev) =>
-            // @ts-expect-error TS2345
             prev.includes(fieldName)
                 ? prev.filter((item) => item !== fieldName)
                 : [...prev, fieldName],
@@ -69,7 +73,30 @@ export const FieldsEditComponent = ({
     };
 
     const actions = (
-        <Box sx={{ display: 'flex', gap: 2 }}>
+        <Box
+            sx={{
+                display: 'flex',
+                gap: 2,
+                flexWrap: 'wrap',
+                justifyContent: 'flex-end',
+            }}
+        >
+            {selectedFields.length > 0 && (
+                <Button
+                    variant="text"
+                    color="primary"
+                    startIcon={<DeselectIcon />}
+                    onClick={() => setSelectedFields([])}
+                >
+                    {translate('deselect_all_fields')}
+                </Button>
+            )}
+            <FieldVisibilityButtons
+                selectedFields={selectedFields}
+                filter={filter}
+                subresourceId={subresourceId}
+                pageId={pageId}
+            />
             <DeleteFieldsButton
                 // @ts-expect-error TS2322
                 selectedFields={selectedFields}

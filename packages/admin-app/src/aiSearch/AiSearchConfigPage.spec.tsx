@@ -142,6 +142,32 @@ describe('AiSearchConfigPage', () => {
         expect(within(listbox).queryByText('other')).toBeNull();
     });
 
+    it('disables the select with a warning when there is no precomputed of vectors', async () => {
+        setup(
+            stored({ enabled: true, precomputedName: null }, []),
+            Promise.resolve({
+                response: [{ name: 'other', webServiceUrl: 'https://lda' }],
+            }),
+        );
+        expect(
+            await screen.findByText('ai_search_no_precomputed'),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('combobox')).toHaveAttribute(
+            'aria-disabled',
+            'true',
+        );
+    });
+
+    it('shows no warning when a precomputed of vectors exists', async () => {
+        setup(stored({ enabled: true, precomputedName: null }, []));
+        await waitFor(() =>
+            expect(screen.getByRole('combobox')).not.toHaveAttribute(
+                'aria-disabled',
+            ),
+        );
+        expect(screen.queryByText('ai_search_no_precomputed')).toBeNull();
+    });
+
     it('adds the menu item the first time the AI search is enabled', async () => {
         setup(stored(null, [menuItem('home'), menuItem('admin', 'advanced')]));
         fireEvent.click(await screen.findByRole('checkbox'));

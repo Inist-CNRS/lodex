@@ -220,7 +220,27 @@ describe('aiSearch controller', () => {
                 question: 'Hello?',
                 history: [],
                 textFields: TEXT_FIELDS,
+                debug: false,
             });
+        });
+
+        it('keeps the calls to the web services for an admin only', async () => {
+            for (const [isAdmin, expected] of [
+                [false, false],
+                [true, true],
+            ]) {
+                const ctx = {
+                    ...createContext({
+                        body: { question: 'Hello?', debug: true },
+                    }),
+                    state: { isAdmin },
+                };
+                await postMessage(ctx);
+                expect(ctx.status).toBe(202);
+                expect(runAiSearchRoutine).toHaveBeenLastCalledWith(
+                    expect.objectContaining({ debug: expected }),
+                );
+            }
         });
 
         // the exact sentences are checked in outOfScopeAnswer.spec.ts
@@ -537,7 +557,28 @@ describe('aiSearch controller', () => {
             );
         });
 
-        it('stores the out-of-scope answer, without documents, when the rag did not answer', async () => {
+        it('stores the follow-up of the rag, without documents, when it did not answer', async () => {
+            jest.mocked(runAiSearchRoutine).mockResolvedValue({
+                answer: 'Les documents ne permettent pas de répondre [uid:/1].',
+                answered: false,
+                followup: 'Can you rephrase your question?',
+                documents: [{ uri: 'uid:/1', title: 'One', ref: 'uid:/1' }],
+            });
+            const { discussionId, messageId } = await ask();
+
+            await process({ discussionId, messageId });
+
+            const discussion = await repository.findById(discussionId);
+            expect(discussion?.messages[1]).toEqual(
+                expect.objectContaining({
+                    status: 'done',
+                    content: 'Can you rephrase your question?',
+                    documents: [],
+                }),
+            );
+        });
+
+        it('stores the out-of-scope answer, without documents, when the rag did not answer nor follow up', async () => {
             jest.mocked(runAiSearchRoutine).mockResolvedValue({
                 answer: 'Les documents ne permettent pas de répondre [uid:/1].',
                 answered: false,
@@ -661,6 +702,7 @@ describe('aiSearch controller', () => {
                     { role: 'assistant', content: 'First answer' },
                 ],
                 textFields: TEXT_FIELDS,
+                debug: false,
             });
         });
 
@@ -740,6 +782,40 @@ describe('aiSearch controller', () => {
                 }),
             );
             expect(getLogger('test').error).toHaveBeenCalled();
+        });
+
+        it('processQuestion keeps the calls of a failed routine, in debug mode', async () => {
+            const debug = { rag: { request: { question: 'Hello?' } } };
+            jest.mocked(runAiSearchRoutine).mockRejectedValue(
+                Object.assign(new Error('no answer'), { debug }),
+            );
+            const { discussionId, messageId } = await ask();
+
+            await process({ discussionId, messageId }, { debug: true });
+
+            const discussion = await repository.findById(discussionId);
+            expect(discussion?.messages[1]).toEqual(
+                expect.objectContaining({ status: 'error', debug }),
+            );
+        });
+
+        it('processQuestion adds the out-of-scope answer to the calls, in debug mode', async () => {
+            const debug = { rag: { response: { answered: false } } };
+            jest.mocked(runAiSearchRoutine).mockResolvedValue({
+                answer: 'Pas de réponse',
+                answered: false,
+                documents: [],
+                debug,
+            });
+            const { discussionId, messageId } = await ask();
+
+            await process({ discussionId, messageId }, { debug: true });
+
+            const discussion = await repository.findById(discussionId);
+            expect(discussion?.messages[1].debug).toEqual({
+                ...debug,
+                outOfScopeAnswer: { response: 'Hors sujet' },
+            });
         });
 
         it('processQuestion logs the cause the workers answered', async () => {
