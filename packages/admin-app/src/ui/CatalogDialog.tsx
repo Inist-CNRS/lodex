@@ -35,15 +35,17 @@ export type CatalogItem = {
 
 export type CatalogCategory = { id: string; label: string; icon?: ReactNode };
 
-// room for the links of a service (documentation, ISTEX TDM, swagger): three
-// small icon buttons of 30px and their gaps
-const LINKS_COLUMN_WIDTH = 3 * 30 + 2 * 2;
+// room for the links of an item (documentation, ISTEX TDM, swagger): small
+// icon buttons of 30px and their gaps
+const linksColumnWidth = (count: number) => count * 30 + (count - 1) * 2;
 
 type CatalogCardProps = {
     item: CatalogItem;
     category?: string;
     isSelected: boolean;
     onSelect(): void;
+    // as wide on every card: for the most links of the catalog
+    linksWidth: number;
 };
 
 const CatalogCard = ({
@@ -51,6 +53,7 @@ const CatalogCard = ({
     category,
     isSelected,
     onSelect,
+    linksWidth,
 }: CatalogCardProps) => {
     const { translate } = useTranslate();
     return (
@@ -181,7 +184,7 @@ const CatalogCard = ({
                         // the whole height, over the padding of the card
                         my: -1.25,
                         // as wide on every card, whatever its number of links
-                        width: LINKS_COLUMN_WIDTH,
+                        width: linksWidth,
                     }}
                 >
                     {item.links.map((link) => (
@@ -264,6 +267,11 @@ export const CatalogDialog = ({
     const [query, setQuery] = useState('');
     const [category, setCategory] = useState(
         suggestedIds.length ? SUGGESTED : ALL,
+    );
+
+    // the links column fits the item with the most links, the same for all
+    const linksWidth = linksColumnWidth(
+        Math.max(1, ...items.map(({ links }) => links?.length ?? 0)),
     );
 
     const shown = useMemo(() => {
@@ -513,6 +521,7 @@ export const CatalogDialog = ({
                                 }
                                 isSelected={item.id === selectedId}
                                 onSelect={() => onSelect(item.id)}
+                                linksWidth={linksWidth}
                             />
                         ))}
                     </Box>
