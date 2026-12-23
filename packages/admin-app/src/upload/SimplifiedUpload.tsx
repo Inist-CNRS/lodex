@@ -23,16 +23,26 @@ import {
     getModelAcceptedFiles,
     type DatasetSourceTab,
 } from './DatasetSourceInput';
-import { importPageStyles, OpenWizardCard } from './importPage';
+import {
+    ImportOrDivider,
+    importPageStyles,
+    OpenClassicImportCard,
+    OpenWizardCard,
+} from './importPage';
 import { SimplifiedUploadConfirm } from './SimplifiedUploadConfirm';
 import { useSiteModelLaunch } from './useSiteModelLaunch';
 
 const SUCCESS_PATH = '/data/existing';
 
+const styles = {
+    cards: { display: 'flex', flexDirection: 'column', gap: 2 },
+};
+
 type SimplifiedUploadProps = {
     model: CatalogModel;
     hasData: boolean;
     onOpenWizard?: () => void;
+    onOpenClassicImport: () => void;
 };
 
 // the translations mark the model name in bold with **
@@ -49,6 +59,7 @@ export const SimplifiedUpload = ({
     model,
     hasData,
     onOpenWizard,
+    onOpenClassicImport,
 }: SimplifiedUploadProps) => {
     const { translate } = useTranslate();
     const {
@@ -181,7 +192,11 @@ export const SimplifiedUpload = ({
                     {translate('upload_data')}
                 </Button>
             </Box>
-            {onOpenWizard && <OpenWizardCard onOpen={onOpenWizard} />}
+            <ImportOrDivider />
+            <Box sx={styles.cards}>
+                {onOpenWizard && <OpenWizardCard onOpen={onOpenWizard} />}
+                <OpenClassicImportCard onOpen={onOpenClassicImport} />
+            </Box>
             <SimplifiedUploadConfirm
                 isOpen={isConfirmOpen}
                 hasData={hasData}

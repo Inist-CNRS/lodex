@@ -41,7 +41,8 @@ export type ResourcesListArgs = {
         minValue?: number;
         orderBy?: string;
         maxResources?: number;
-        minSimilarity?: number;
+        // null: cleared by the admin (see similarityInitialArgs)
+        minSimilarity?: number | null;
         // Fields sent to the routine when useSearchSyndication is false
         // ('' displays nothing). See displayedInfo.ts.
         titleField?: string;

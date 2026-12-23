@@ -52,7 +52,8 @@ export default handleActions(
             ...state,
             loading: false,
             initialized: true,
-            allowUpload: true,
+            // a failed reload says nothing about the data: keep the screen
+            allowUpload: !state.initialized || state.allowUpload,
             error: payload,
         }),
         LOAD_PARSING_RESULT_SUCCESS: (state, { payload }) => ({
@@ -91,7 +92,10 @@ export const getExcerptLines = ({ excerptLines }: ParsingState) =>
 
 export const getParsedExcerptColumns = createSelector(
     getExcerptLines,
-    (lines) => Object.keys(lines[0] || {}).filter((key) => key !== '_id'),
+    (lines) =>
+        [...new Set(lines.flatMap((line) => Object.keys(line)))].filter(
+            (key) => key !== '_id',
+        ),
 );
 
 export const hasUploadedFile = ({ totalLoadedLines }: ParsingState) =>

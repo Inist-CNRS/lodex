@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
     Box,
-    Button,
     FormControl,
     FormControlLabel,
     InputLabel,
@@ -18,6 +17,7 @@ import {
     type AiSearchConfig,
 } from '@lodex/common';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { SaveButton } from '@lodex/frontend-common/components/SaveButton';
 import { useAiSearchConfig } from './useAiSearchConfig';
 
 type Language = (typeof AI_SEARCH_DESCRIPTION_LANGUAGES)[number];
@@ -89,6 +89,7 @@ export const AiSearchConfigPage = () => {
         });
     const change = toChange(settings, stored);
 
+    const isModified = Object.keys(change).length > 0;
     const handleSave = () => save(change, { onSuccess: () => setEdits({}) });
 
     return (
@@ -180,13 +181,11 @@ export const AiSearchConfigPage = () => {
                 </>
             )}
             <Box sx={{ mt: 3 }}>
-                <Button
-                    variant="contained"
-                    disabled={disabled || Object.keys(change).length === 0}
+                <SaveButton
+                    isFormModified={isModified}
+                    disabled={disabled || !isModified}
                     onClick={handleSave}
-                >
-                    {translate('save')}
-                </Button>
+                />
             </Box>
         </Box>
     );

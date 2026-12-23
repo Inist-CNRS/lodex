@@ -200,7 +200,9 @@ describe('useExportDiscussion', () => {
     });
 
     it('says when the file cannot be saved', async () => {
-        mockDownloadFile.mockRejectedValueOnce(new Error('chunk load failed'));
+        mockDownloadFile.mockImplementationOnce(() => {
+            throw new Error('no object url');
+        });
         const { result } = renderExport();
 
         await result.current(discussion('Saturne'));

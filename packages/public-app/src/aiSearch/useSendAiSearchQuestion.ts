@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
+import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import { useReCaptcha } from '../annotation/useReCaptacha';
 import { aiSearchRequest, type AiSearchError } from './aiSearchRequest';
 import {
@@ -12,6 +13,9 @@ const DEFAULT_ERROR = 'ai_search_answer_error';
 export const useSendAiSearchQuestion = (discussionId: string | null) => {
     const queryClient = useQueryClient();
     const { requestReCaptchaToken } = useReCaptcha();
+    // the language the site is shown in, which the visitor may have switched:
+    // the API answers an out-of-scope question in it
+    const { locale } = useTranslate();
 
     const mutation = useMutation({
         mutationFn: async (question: string) => {
@@ -21,6 +25,7 @@ export const useSendAiSearchQuestion = (discussionId: string | null) => {
                 'POST',
                 {
                     question,
+                    locale,
                     ...(discussionId ? { discussionId } : {}),
                     ...(reCaptchaToken ? { reCaptchaToken } : {}),
                 },

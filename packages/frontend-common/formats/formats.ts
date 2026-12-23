@@ -47,14 +47,22 @@ import pdf from './url/pdf';
 import redirect from './url/redirect';
 import uri from './url/uri';
 import vegaLite from './vega-lite';
+import multiBarChart from './vega-lite/component/multi-bar-chart';
 import globalBarchart from './vega-lite/component/bar-chart';
+import boxPlot from './vega-lite/component/box-plot';
 import bubblePlot from './vega-lite/component/bubble-plot';
+import donut from './vega-lite/component/donut';
 import cartography from './vega-lite/component/cartography';
+import concentricRings from './vega-lite/component/concentric-rings';
 import heatmap from './vega-lite/component/heatmap';
+import lineChart from './vega-lite/component/line-chart';
 import globalPiechart from './vega-lite/component/pie-chart';
 import flowMap from './vega/component/flow-map';
+import combinedChart from './vega-lite/component/combined-chart';
 import globalRadarchart from './vega/component/radar-chart';
+import sankey from './vega/component/sankey';
 import TreeMap from './vega/component/tree-map';
+import wordCloud from './vega/component/word-cloud';
 
 export const FORMATS_CATALOG = [
     {
@@ -88,6 +96,26 @@ export const FORMATS_CATALOG = [
         isUrlValue: false,
     },
     {
+        name: 'formatMultiBarChart',
+        description: 'formatMultiBarChartDescription',
+        componentName: 'multiBarChart',
+        component: multiBarChart,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
+        isUrlValue: false,
+    },
+    {
+        name: 'formatConcentricRings',
+        description: 'formatConcentricRingsDescription',
+        componentName: 'concentricRings',
+        component: concentricRings,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
+        isUrlValue: false,
+    },
+    {
         name: 'formatGlobalPiechart',
         description: 'formatGlobalPiechartDescription',
         componentName: 'globalPiechart',
@@ -108,6 +136,26 @@ export const FORMATS_CATALOG = [
         isUrlValue: false,
     },
     {
+        name: 'formatSankey',
+        description: 'formatSankeyDescription',
+        componentName: 'sankey',
+        component: sankey,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
+        isUrlValue: false,
+    },
+    {
+        name: 'formatDonut',
+        description: 'formatDonutDescription',
+        componentName: 'donut',
+        component: donut,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
+        isUrlValue: false,
+    },
+    {
         name: 'formatTreemap',
         description: 'formatTreemapDescription',
         componentName: 'Treemap',
@@ -115,6 +163,16 @@ export const FORMATS_CATALOG = [
         type: 'chart',
         isValueAnnotable: false,
         docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/#graphique-graphique-hi%C3%A9rarchique',
+        isUrlValue: false,
+    },
+    {
+        name: 'formatWordCloud',
+        description: 'formatWordCloudDescription',
+        componentName: 'wordCloud',
+        component: wordCloud,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
         isUrlValue: false,
     },
     {
@@ -408,6 +466,26 @@ export const FORMATS_CATALOG = [
         isUrlValue: true,
     },
     {
+        name: 'formatLineChart',
+        description: 'formatLineChartDescription',
+        componentName: 'lineChart',
+        component: lineChart,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
+        isUrlValue: false,
+    },
+    {
+        name: 'formatBoxPlot',
+        description: 'formatBoxPlotDescription',
+        componentName: 'boxPlot',
+        component: boxPlot,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
+        isUrlValue: false,
+    },
+    {
         name: 'formatBubblePlot',
         description: 'formatBubblePlotDescription',
         componentName: 'bubblePlot',
@@ -425,6 +503,16 @@ export const FORMATS_CATALOG = [
         type: 'chart',
         isValueAnnotable: false,
         docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/#graphique-cartographie',
+        isUrlValue: false,
+    },
+    {
+        name: 'formatCombinedChart',
+        description: 'formatCombinedChartDescription',
+        componentName: 'combinedChart',
+        component: combinedChart,
+        type: 'chart',
+        isValueAnnotable: false,
+        docUrl: 'https://www.lodex.fr/docs/documentation/principales-fonctionnalites-disponibles/appliquer-un-format/',
         isUrlValue: false,
     },
     {

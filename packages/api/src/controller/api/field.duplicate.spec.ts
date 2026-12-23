@@ -27,7 +27,7 @@ describe('duplicateField', () => {
         jest.clearAllMocks();
     });
 
-    it('duplicates the field and publishes with a resource title', async () => {
+    it('duplicates the field without publishing with a resource title', async () => {
         const ctx = ctxWith({ name: 'title', overview: 1 });
 
         await duplicateField(ctx);
@@ -36,8 +36,8 @@ describe('duplicateField', () => {
         expect(ctx.body).toEqual(
             expect.objectContaining({ label: 'Titre_copy', name: 'newName' }),
         );
-        expect(getOrCreateWorkerQueue).toHaveBeenCalledWith('lodex_test', 1);
-        expect(mockAdd).toHaveBeenCalled();
+        expect(getOrCreateWorkerQueue).not.toHaveBeenCalled();
+        expect(mockAdd).not.toHaveBeenCalled();
     });
 
     it('duplicates the field without publishing without a resource title', async () => {

@@ -63,6 +63,19 @@ describe('parsing reducer', () => {
         });
     });
 
+    it('should keep the data screen when a reload fails on a dataset with data', () => {
+        const loaded = reducer(
+            defaultState,
+            loadParsingResultSuccess({ totalLoadedLines: 10 }),
+        );
+        const state = reducer(
+            reducer(loaded, loadParsingResult()),
+            loadParsingResultError('foo'),
+        );
+        expect(state.allowUpload).toBe(false);
+        expect(state.error).toBe('foo');
+    });
+
     it('should handle the LOAD_PARSING_RESULT_SUCCESS action', () => {
         const state = reducer(
             { ...defaultState, loading: true },
@@ -116,6 +129,18 @@ describe('parsing reducer', () => {
                             key2: 'key2_value',
                             key3: 'key3_value',
                         },
+                    ],
+                }),
+            ).toEqual(['key1', 'key2', 'key3']);
+        });
+
+        it('should include columns missing from the first line', () => {
+            expect(
+                getParsedExcerptColumns({
+                    ...defaultState,
+                    excerptLines: [
+                        { _id: '1', key1: 'a', key2: 'b' },
+                        { _id: '2', key1: 'c', key3: 'd' },
                     ],
                 }),
             ).toEqual(['key1', 'key2', 'key3']);

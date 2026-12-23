@@ -1,10 +1,13 @@
 import { MongoClient } from 'mongodb';
-import { AI_SEARCH_MAX_DISCUSSION_IDS } from '@lodex/common';
+import { AI_SEARCH_MAX_DISCUSSION_IDS, Overview } from '@lodex/common';
 import createAiSearchDiscussionModel, {
     type AiSearchDiscussionRepository,
 } from '../../models/aiSearchDiscussion';
 import { checkAiSearchRateLimit } from '../../services/aiSearch/rateLimit';
-import { runAiSearchRoutine } from '../../services/aiSearch/runAiSearchRoutine';
+import {
+    getAiSearchPendingTimeout,
+    runAiSearchRoutine,
+} from '../../services/aiSearch/runAiSearchRoutine';
 import getLogger from '../../services/logger';
 import {
     deleteDiscussion,
@@ -14,12 +17,23 @@ import {
     postMessage,
     processQuestion,
 } from './aiSearch';
+import { getOutOfScopeAnswer } from '../../services/aiSearch/outOfScopeAnswer';
 import { verifyReCaptchaToken } from './recaptcha';
 
 jest.mock('../../services/aiSearch/runAiSearchRoutine', () => ({
     ...jest.requireActual('../../services/aiSearch/runAiSearchRoutine'),
     runAiSearchRoutine: jest.fn(),
 }));
+
+jest.mock('../../services/aiSearch/outOfScopeAnswer', () => {
+    const actual = jest.requireActual(
+        '../../services/aiSearch/outOfScopeAnswer',
+    );
+    return {
+        ...actual,
+        getOutOfScopeAnswer: jest.fn(actual.getOutOfScopeAnswer),
+    };
+});
 
 jest.mock('../../services/aiSearch/rateLimit', () => ({
     checkAiSearchRateLimit: jest.fn(),
@@ -53,29 +67,43 @@ describe('aiSearch controller', () => {
         transformers: [{ operation: 'COLUMN' }],
     };
     const TEXT_FIELDS = [{ name: 'B2m1', label: 'Résumé' }];
+    const DATASET_TITLE_FIELD = {
+        name: 'title',
+        label: 'Titre',
+        scope: 'dataset',
+        overview: Overview.DATASET_TITLE,
+    };
 
     const createContext = ({
         body = {},
         aiSearch = { enabled: true, precomputedName: 'vectors' },
         antispamFilter = { active: false },
-        findFields = async () => [RESUME_FIELD],
+        findFields = async () => [RESUME_FIELD, DATASET_TITLE_FIELD],
         publishedResources = [],
+        acceptsLanguages = () => 'fr',
+        datasetTitle = 'Mon corpus',
     }: {
         body?: any;
         aiSearch?: any;
         antispamFilter?: any;
         findFields?: () => Promise<object[]>;
         publishedResources?: any[];
+        acceptsLanguages?: () => string | false;
+        datasetTitle?: unknown;
     } = {}) => {
         const headers: Record<string, string> = {};
         return {
             tenant: 'test',
             ip: '1.2.3.4',
             request: { body },
-            configTenant: { aiSearch, antispamFilter },
+            configTenant: { aiSearch, antispamFilter, front: { theme: {} } },
+            acceptsLanguages,
             aiSearchDiscussion: repository,
             field: {
                 findAll: findFields,
+            },
+            publishedCharacteristic: {
+                findLastVersion: async () => ({ title: datasetTitle }),
             },
             publishedDataset: {
                 findManyByUris: async (uris: string[]) =>
@@ -195,6 +223,50 @@ describe('aiSearch controller', () => {
             });
         });
 
+        // the exact sentences are checked in outOfScopeAnswer.spec.ts
+        it.each<[string, unknown, string | false, RegExp]>([
+            ['the browser', undefined, 'fr', /^Je n'ai trouvé/],
+            ['the site, over the browser', 'en', 'fr', /^I found/],
+            [
+                'the browser, for a site language "de"',
+                'de',
+                'fr',
+                /^Je n'ai trouvé/,
+            ],
+            [
+                'the browser, for a site language 42',
+                42,
+                'fr',
+                /^Je n'ai trouvé/,
+            ],
+            [
+                'English, for another browser language',
+                undefined,
+                false,
+                /^I found/,
+            ],
+        ])(
+            'answers an out-of-scope question in the language of %s, with the site name',
+            async (_, locale, browserLanguage, sentence) => {
+                jest.mocked(runAiSearchRoutine).mockResolvedValue({
+                    answer: 'Non',
+                    answered: false,
+                    documents: [],
+                });
+                const ctx = createContext({
+                    body: { question: 'Recette de tarte ?', locale },
+                    acceptsLanguages: () => browserLanguage,
+                });
+
+                await postMessage(ctx);
+
+                const discussion = await waitForAnswer(ctx.body.discussionId);
+                const content = discussion?.messages[1].content;
+                expect(content).toMatch(sentence);
+                expect(content).toContain('**Mon corpus**');
+            },
+        );
+
         it('creates a new discussion when the discussion id is unknown', async () => {
             const ctx = createContext({
                 body: { discussionId: 'unknown', question: 'Hello?' },
@@ -280,6 +352,23 @@ describe('aiSearch controller', () => {
             });
 
             await expect(postMessage(ctx)).rejects.toThrow('MongoDB is down');
+
+            expect(
+                (await repository.findById(discussion._id))?.messages,
+            ).toEqual([]);
+            expect(runAiSearchRoutine).not.toHaveBeenCalled();
+        });
+
+        it('stores no question when the out-of-scope answer cannot be written', async () => {
+            jest.mocked(getOutOfScopeAnswer).mockImplementationOnce(() => {
+                throw new Error('No translations');
+            });
+            const discussion = await repository.create();
+            const ctx = createContext({
+                body: { discussionId: discussion._id, question: 'Hello?' },
+            });
+
+            await expect(postMessage(ctx)).rejects.toThrow('No translations');
 
             expect(
                 (await repository.findById(discussion._id))?.messages,
@@ -423,6 +512,7 @@ describe('aiSearch controller', () => {
                 textFields: TEXT_FIELDS,
                 previousDocuments: [],
                 findPublished: async () => [],
+                outOfScopeAnswer: 'Hors sujet',
                 ...ids,
                 ...overrides,
             });
@@ -430,6 +520,7 @@ describe('aiSearch controller', () => {
         it('processQuestion stores the answer and its documents', async () => {
             jest.mocked(runAiSearchRoutine).mockResolvedValue({
                 answer: 'The answer [1]',
+                answered: true,
                 documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
             });
             const { discussionId, messageId } = await ask();
@@ -446,9 +537,32 @@ describe('aiSearch controller', () => {
             );
         });
 
+        it('stores the out-of-scope answer, without documents, when the rag did not answer', async () => {
+            jest.mocked(runAiSearchRoutine).mockResolvedValue({
+                answer: 'Les documents ne permettent pas de répondre [uid:/1].',
+                answered: false,
+                documents: [{ uri: 'uid:/1', title: 'One', ref: 'uid:/1' }],
+            });
+            const findPublished = jest.fn(async () => []);
+            const { discussionId, messageId } = await ask();
+
+            await process({ discussionId, messageId }, { findPublished });
+
+            const discussion = await repository.findById(discussionId);
+            expect(discussion?.messages[1]).toEqual(
+                expect.objectContaining({
+                    status: 'done',
+                    content: 'Hors sujet',
+                    documents: [],
+                }),
+            );
+            expect(findPublished).not.toHaveBeenCalled();
+        });
+
         it('gives an answer the documents of the earlier answers it cites', async () => {
             jest.mocked(runAiSearchRoutine).mockResolvedValueOnce({
                 answer: 'First [uid:/old]',
+                answered: true,
                 documents: [{ uri: 'uid:/old', title: 'Old', ref: '7' }],
             });
             const first = createContext({ body: { question: 'First?' } });
@@ -458,6 +572,7 @@ describe('aiSearch controller', () => {
 
             jest.mocked(runAiSearchRoutine).mockResolvedValueOnce({
                 answer: 'Second [uid:/old]',
+                answered: true,
                 documents: [],
             });
             const second = createContext({
@@ -477,6 +592,7 @@ describe('aiSearch controller', () => {
         it('gives an answer the title of the published resources it cites, not of the removed ones', async () => {
             jest.mocked(runAiSearchRoutine).mockResolvedValueOnce({
                 answer: 'See [uid:/1], [uid:/pub], [uid:/sub] and [uid:/gone]',
+                answered: true,
                 documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
             });
             const context = createContext({
@@ -522,6 +638,7 @@ describe('aiSearch controller', () => {
         it('sends the answered turns of the discussion as the history', async () => {
             jest.mocked(runAiSearchRoutine).mockResolvedValueOnce({
                 answer: 'First answer',
+                answered: true,
                 documents: [],
             });
             const first = createContext({ body: { question: 'First?' } });
@@ -550,6 +667,7 @@ describe('aiSearch controller', () => {
         it('processQuestion stores the cited resources and removes the unknown citations', async () => {
             jest.mocked(runAiSearchRoutine).mockResolvedValue({
                 answer: 'A [uid:/1] B [uid:/old] C [uid:/x].',
+                answered: true,
                 documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
             });
             const { discussionId, messageId } = await ask();
@@ -579,6 +697,7 @@ describe('aiSearch controller', () => {
         it("processQuestion stores the routine's answer when the lookup of the citations fails", async () => {
             jest.mocked(runAiSearchRoutine).mockResolvedValue({
                 answer: 'A [uid:/x].',
+                answered: true,
                 documents: [{ uri: 'uid:/1', title: 'One', ref: '1' }],
             });
             const { discussionId, messageId } = await ask();
@@ -621,6 +740,35 @@ describe('aiSearch controller', () => {
                 }),
             );
             expect(getLogger('test').error).toHaveBeenCalled();
+        });
+
+        it('processQuestion logs the cause the workers answered', async () => {
+            const badRequest = Object.assign(new Error('Bad Request'), {
+                status: 400,
+                responseText: JSON.stringify({
+                    message: 'item #1 [delegate] <Error: …>',
+                    stack: 'Error: …',
+                    sourceError: {
+                        message: 'No query vector',
+                        stack: 'Error: No query vector',
+                    },
+                }),
+            });
+            jest.mocked(runAiSearchRoutine).mockRejectedValue(
+                Object.assign(
+                    new Error('item #1 [URLConnect] <Error: Bad Request>'),
+                    { sourceError: badRequest },
+                ),
+            );
+            const { discussionId, messageId } = await ask();
+
+            await process({ discussionId, messageId });
+
+            expect(getLogger('test').error).toHaveBeenCalledWith(
+                expect.stringContaining(
+                    '[URLConnect] <Error: Bad Request> (cause: No query vector)',
+                ),
+            );
         });
 
         it('processQuestion never rejects, even when the database fails', async () => {
@@ -666,9 +814,8 @@ describe('aiSearch controller', () => {
                 { _id: discussionId },
                 {
                     $set: {
-                        // older than getAiSearchPendingTimeout (~5.5 minutes)
                         'messages.$[].createdAt': new Date(
-                            Date.now() - 6 * 60 * 1000,
+                            Date.now() - getAiSearchPendingTimeout() - 1000,
                         ),
                     },
                 },

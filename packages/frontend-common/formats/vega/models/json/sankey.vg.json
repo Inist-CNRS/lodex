@@ -1,0 +1,859 @@
+{
+    "$schema": "https://vega.github.io/schema/vega/v5.json",
+    "description": "Hierarchical Sankey – hierarchical-paths-by",
+    "width": "{|__LODEX_WIDTH__|}",
+    "height": 800,
+    "padding": {
+        "top": 74,
+        "left": 4,
+        "right": 4,
+        "bottom": 85
+    },
+    "autosize": "none",
+    "config": {
+        "text": {
+            "font": "Inter, 'Segoe UI', Roboto, system-ui, sans-serif"
+        },
+        "legend": {
+            "labelFont": "Inter, 'Segoe UI', Roboto, system-ui, sans-serif",
+            "titleFont": "Inter, 'Segoe UI', Roboto, system-ui, sans-serif",
+            "labelColor": "#475569",
+            "titleColor": "#94A3B8",
+            "titleFontSize": 10,
+            "titleFontWeight": 600,
+            "labelFontSize": 11,
+            "symbolType": "circle",
+            "symbolSize": 120,
+            "columnPadding": 18
+        }
+    },
+    "signals": [
+        {
+            "name": "titles",
+            "value": []
+        },
+        {
+            "name": "levelTitle",
+            "value": "Level"
+        },
+        {
+            "name": "items",
+            "value": "items"
+        },
+        {
+            "name": "tips",
+            "value": true
+        },
+        {
+            "name": "labels",
+            "value": true
+        },
+        {
+            "name": "pad",
+            "value": 2
+        },
+        {
+            "name": "labelSpace",
+            "update": "min(240, width * 0.26)"
+        },
+        {
+            "name": "ink",
+            "value": "#1E293B"
+        },
+        {
+            "name": "muted",
+            "value": "#64748B"
+        },
+        {
+            "name": "hover",
+            "value": null,
+            "on": [
+                {
+                    "events": "@nodeMark:mouseover, @label:mouseover",
+                    "update": "{level: datum.level, name: datum.name, path: datum.path}"
+                },
+                {
+                    "events": "@nodeMark:mouseout, @label:mouseout",
+                    "update": "null"
+                }
+            ]
+        },
+        {
+            "name": "sel",
+            "value": null,
+            "on": [
+                {
+                    "events": "@nodeMark:click!, @label:click!",
+                    "update": "{level: datum.level, name: datum.name, path: datum.path}"
+                },
+                {
+                    "events": [
+                        {
+                            "type": "click",
+                            "markname": "resetBtn"
+                        },
+                        {
+                            "type": "dblclick"
+                        }
+                    ],
+                    "update": "null"
+                }
+            ]
+        },
+        {
+            "name": "nodeWidth",
+            "value": 15
+        },
+        {
+            "name": "fontSize",
+            "value": 12
+        },
+        {
+            "name": "centered",
+            "value": false
+        },
+        {
+            "name": "flowOpacity",
+            "value": 0.3
+        },
+        {
+            "name": "unavailable",
+            "value": "Unavailable"
+        },
+        {
+            "name": "barWidth",
+            "update": "min(nodeWidth, (width - labelSpace) / max(1, length(data('levelHeaders'))) * 0.65)"
+        }
+    ],
+    "data": [
+        {
+            "name": "table",
+            "values": []
+        },
+        {
+            "name": "paths",
+            "source": "table",
+            "transform": [
+                {
+                    "type": "formula",
+                    "as": "dom",
+                    "expr": "datum.id[0]"
+                },
+                {
+                    "type": "formula",
+                    "as": "path",
+                    "expr": "join(datum.id, '\u001f')"
+                },
+                {
+                    "type": "formula",
+                    "as": "parentPath",
+                    "expr": "datum.parent == null ? null : join(datum.parent, '\u001f')"
+                }
+            ]
+        },
+        {
+            "name": "selectedNode",
+            "source": "paths",
+            "transform": [
+                {
+                    "type": "filter",
+                    "expr": "sel && datum.path == sel.path"
+                },
+                {
+                    "type": "formula",
+                    "as": "selectionKey",
+                    "expr": "1"
+                }
+            ]
+        },
+        {
+            "name": "rawData",
+            "source": "paths",
+            "transform": [
+                {
+                    "type": "filter",
+                    "expr": "!sel || indexof(datum.path + '\u001f', sel.path + '\u001f') == 0 || indexof(sel.path + '\u001f', datum.path + '\u001f') == 0"
+                },
+                {
+                    "type": "formula",
+                    "as": "selectionKey",
+                    "expr": "1"
+                },
+                {
+                    "type": "lookup",
+                    "from": "selectedNode",
+                    "key": "selectionKey",
+                    "fields": [
+                        "selectionKey"
+                    ],
+                    "as": [
+                        "selected"
+                    ]
+                },
+                {
+                    "type": "formula",
+                    "as": "size",
+                    "expr": "sel && datum.level < sel.level && datum.selected ? datum.selected.value : datum.value"
+                },
+                {
+                    "type": "formula",
+                    "as": "visibleDocumentCount",
+                    "expr": "sel && datum.level < sel.level && datum.selected ? datum.selected.documentCount : datum.documentCount"
+                }
+            ]
+        },
+        {
+            "name": "nodes",
+            "source": "rawData",
+            "transform": [
+                {
+                    "type": "formula",
+                    "as": "name",
+                    "expr": "datum.label"
+                },
+                {
+                    "type": "formula",
+                    "as": "total",
+                    "expr": "datum.size"
+                },
+                {
+                    "type": "formula",
+                    "as": "nodeId",
+                    "expr": "datum.path"
+                },
+                {
+                    "type": "stack",
+                    "groupby": [
+                        "level"
+                    ],
+                    "sort": {
+                        "field": "path"
+                    },
+                    "field": "total"
+                },
+                {
+                    "type": "window",
+                    "groupby": [
+                        "level"
+                    ],
+                    "sort": {
+                        "field": "path"
+                    },
+                    "ops": [
+                        "row_number"
+                    ],
+                    "as": [
+                        "idx"
+                    ]
+                },
+                {
+                    "type": "joinaggregate",
+                    "groupby": [
+                        "level"
+                    ],
+                    "ops": [
+                        "count"
+                    ],
+                    "fields": [
+                        null
+                    ],
+                    "as": [
+                        "nLevel"
+                    ]
+                },
+                {
+                    "type": "joinaggregate",
+                    "ops": [
+                        "max",
+                        "max"
+                    ],
+                    "fields": [
+                        "nLevel",
+                        "y1"
+                    ],
+                    "as": [
+                        "maxN",
+                        "grand"
+                    ]
+                },
+                {
+                    "type": "formula",
+                    "as": "k",
+                    "expr": "(height - min(pad, height / (2 * datum.maxN)) * (datum.maxN - 1)) / datum.grand"
+                },
+                {
+                    "type": "formula",
+                    "as": "py0",
+                    "expr": "min(pad, height / (2 * datum.maxN)) * ((centered ? (datum.maxN - datum.nLevel) / 2 : 0) + datum.idx - 1) + datum.y0 * datum.k"
+                },
+                {
+                    "type": "formula",
+                    "as": "py1",
+                    "expr": "datum.py0 + max(1, datum.total * datum.k)"
+                },
+                {
+                    "type": "formula",
+                    "as": "pct",
+                    "expr": "datum.total / datum.grand"
+                },
+                {
+                    "type": "formula",
+                    "as": "related",
+                    "expr": "!hover || indexof(datum.path + '\u001f', hover.path + '\u001f') == 0 || indexof(hover.path + '\u001f', datum.path + '\u001f') == 0"
+                }
+            ]
+        },
+        {
+            "name": "links",
+            "source": "rawData",
+            "transform": [
+                {
+                    "type": "filter",
+                    "expr": "datum.level > 0"
+                },
+                {
+                    "type": "formula",
+                    "as": "stage",
+                    "expr": "datum.level - 1"
+                },
+                {
+                    "type": "formula",
+                    "as": "src",
+                    "expr": "datum.parent[datum.level - 1]"
+                },
+                {
+                    "type": "formula",
+                    "as": "tgt",
+                    "expr": "datum.label"
+                },
+                {
+                    "type": "formula",
+                    "as": "srcPath",
+                    "expr": "datum.parentPath"
+                },
+                {
+                    "type": "formula",
+                    "as": "tgtPath",
+                    "expr": "datum.path"
+                },
+                {
+                    "type": "formula",
+                    "as": "srcId",
+                    "expr": "datum.srcPath"
+                },
+                {
+                    "type": "formula",
+                    "as": "tgtId",
+                    "expr": "datum.tgtPath"
+                },
+                {
+                    "type": "stack",
+                    "groupby": [
+                        "srcId"
+                    ],
+                    "sort": {
+                        "field": "tgtPath"
+                    },
+                    "field": "size",
+                    "as": [
+                        "sy0",
+                        "sy1"
+                    ]
+                },
+                {
+                    "type": "stack",
+                    "groupby": [
+                        "tgtId"
+                    ],
+                    "sort": {
+                        "field": "srcPath"
+                    },
+                    "field": "size",
+                    "as": [
+                        "ty0",
+                        "ty1"
+                    ]
+                },
+                {
+                    "type": "lookup",
+                    "from": "nodes",
+                    "key": "nodeId",
+                    "fields": [
+                        "srcId",
+                        "tgtId"
+                    ],
+                    "as": [
+                        "sn",
+                        "tn"
+                    ]
+                },
+                {
+                    "type": "linkpath",
+                    "orient": "horizontal",
+                    "shape": "diagonal",
+                    "sourceX": {
+                        "expr": "scale('x', datum.stage) + barWidth"
+                    },
+                    "sourceY": {
+                        "expr": "datum.sn.py0 + (datum.sy0 + datum.sy1) / 2 * datum.sn.k"
+                    },
+                    "targetX": {
+                        "expr": "scale('x', datum.stage + 1)"
+                    },
+                    "targetY": {
+                        "expr": "datum.tn.py0 + (datum.ty0 + datum.ty1) / 2 * datum.tn.k"
+                    }
+                },
+                {
+                    "type": "formula",
+                    "as": "strokeWidth",
+                    "expr": "max(1, datum.size * datum.sn.k)"
+                },
+                {
+                    "type": "formula",
+                    "as": "pct",
+                    "expr": "datum.size / datum.sn.grand"
+                },
+                {
+                    "type": "formula",
+                    "as": "related",
+                    "expr": "hover && (indexof(datum.srcPath + '\u001f', hover.path + '\u001f') == 0 || indexof(hover.path + '\u001f', datum.tgtPath + '\u001f') == 0)"
+                }
+            ]
+        },
+        {
+            "name": "levelHeaders",
+            "source": "nodes",
+            "transform": [
+                {
+                    "type": "aggregate",
+                    "groupby": [
+                        "level"
+                    ],
+                    "ops": [
+                        "count"
+                    ],
+                    "fields": [
+                        null
+                    ],
+                    "as": [
+                        "n"
+                    ]
+                },
+                {
+                    "type": "formula",
+                    "as": "label",
+                    "expr": "titles[datum.level] || levelTitle + ' ' + (datum.level + 1)"
+                }
+            ]
+        }
+    ],
+    "marks": [
+        {
+            "type": "text",
+            "from": {
+                "data": "levelHeaders"
+            },
+            "interactive": false,
+            "encode": {
+                "update": {
+                    "x": {
+                        "signal": "scale('x', datum.level)"
+                    },
+                    "y": {
+                        "value": -32
+                    },
+                    "baseline": {
+                        "value": "top"
+                    },
+                    "text": {
+                        "field": "label"
+                    },
+                    "fill": {
+                        "signal": "ink"
+                    },
+                    "fontSize": {
+                        "value": 11
+                    },
+                    "fontWeight": {
+                        "value": 700
+                    }
+                }
+            }
+        },
+        {
+            "type": "text",
+            "from": {
+                "data": "levelHeaders"
+            },
+            "interactive": false,
+            "encode": {
+                "update": {
+                    "x": {
+                        "signal": "scale('x', datum.level)"
+                    },
+                    "y": {
+                        "value": -18
+                    },
+                    "baseline": {
+                        "value": "top"
+                    },
+                    "text": {
+                        "signal": "datum.n + ' ' + items"
+                    },
+                    "fill": {
+                        "signal": "muted"
+                    },
+                    "fontSize": {
+                        "value": 10
+                    }
+                }
+            }
+        },
+        {
+            "type": "path",
+            "name": "linkMark",
+            "from": {
+                "data": "links"
+            },
+            "encode": {
+                "enter": {
+                    "strokeCap": {
+                        "value": "butt"
+                    }
+                },
+                "update": {
+                    "path": {
+                        "field": "path"
+                    },
+                    "stroke": {
+                        "scale": "color",
+                        "field": "dom"
+                    },
+                    "strokeWidth": {
+                        "field": "strokeWidth"
+                    },
+                    "strokeOpacity": {
+                        "signal": "!hover ? flowOpacity : datum.related ? max(0.6, flowOpacity) : min(0.06, flowOpacity)"
+                    },
+                    "zindex": {
+                        "signal": "datum.related ? 1 : 0"
+                    },
+                    "tooltip": {
+                        "signal": "tips ? {title: datum.src + ' → ' + datum.tgt, 'Occurrences': format(datum.size, ',.0f'), 'Documents': datum.visibleDocumentCount == null ? unavailable : format(datum.visibleDocumentCount, ',.0f'), 'Share': format(datum.pct, '.1%')} : null"
+                    }
+                },
+                "hover": {
+                    "strokeOpacity": {
+                        "value": 0.75
+                    }
+                }
+            }
+        },
+        {
+            "type": "rect",
+            "name": "nodeMark",
+            "from": {
+                "data": "nodes"
+            },
+            "encode": {
+                "enter": {
+                    "cornerRadius": {
+                        "value": 2
+                    },
+                    "cursor": {
+                        "value": "pointer"
+                    }
+                },
+                "update": {
+                    "x": {
+                        "scale": "x",
+                        "field": "level"
+                    },
+                    "width": {
+                        "signal": "barWidth"
+                    },
+                    "y": {
+                        "field": "py0"
+                    },
+                    "y2": {
+                        "field": "py1"
+                    },
+                    "fill": {
+                        "scale": "color",
+                        "field": "dom"
+                    },
+                    "fillOpacity": {
+                        "signal": "datum.related ? 1 : 0.25"
+                    },
+                    "tooltip": {
+                        "signal": "tips ? {title: datum.name, 'Occurrences': format(datum.total, ',.0f'), 'Documents': datum.visibleDocumentCount == null ? unavailable : format(datum.visibleDocumentCount, ',.0f'), 'Share': format(datum.pct, '.1%')} : null"
+                    }
+                }
+            }
+        },
+        {
+            "type": "text",
+            "name": "labelHalo",
+            "from": {
+                "data": "nodes"
+            },
+            "interactive": false,
+            "encode": {
+                "update": {
+                    "x": {
+                        "signal": "scale('x', datum.level) + barWidth + 6"
+                    },
+                    "yc": {
+                        "signal": "(datum.py0 + datum.py1) / 2"
+                    },
+                    "baseline": {
+                        "value": "middle"
+                    },
+                    "fontSize": {
+                        "signal": "fontSize"
+                    },
+                    "fontWeight": {
+                        "signal": "datum.level == 0 ? 700 : datum.level == 1 ? 600 : 400"
+                    },
+                    "text": {
+                        "signal": "labels && datum.py1 - datum.py0 >= fontSize ? toString(datum.name) : ''"
+                    },
+                    "fill": {
+                        "value": "#FFFFFF"
+                    },
+                    "stroke": {
+                        "value": "#FFFFFF"
+                    },
+                    "strokeWidth": {
+                        "value": 3
+                    },
+                    "strokeJoin": {
+                        "value": "round"
+                    },
+                    "opacity": {
+                        "signal": "datum.related ? 0.9 : 0"
+                    },
+                    "limit": {
+                        "signal": "max(1, (datum.level == length(data('levelHeaders')) - 1 ? labelSpace : scale('x', 1) - scale('x', 0) - barWidth) - 12)"
+                    }
+                }
+            }
+        },
+        {
+            "type": "text",
+            "name": "label",
+            "from": {
+                "data": "nodes"
+            },
+            "interactive": true,
+            "encode": {
+                "update": {
+                    "cursor": {
+                        "value": "pointer"
+                    },
+                    "tooltip": {
+                        "signal": "tips ? {title: datum.name, 'Occurrences': format(datum.total, ',.0f'), 'Documents': datum.visibleDocumentCount == null ? unavailable : format(datum.visibleDocumentCount, ',.0f'), 'Share': format(datum.pct, '.1%')} : null"
+                    },
+                    "x": {
+                        "signal": "scale('x', datum.level) + barWidth + 6"
+                    },
+                    "yc": {
+                        "signal": "(datum.py0 + datum.py1) / 2"
+                    },
+                    "baseline": {
+                        "value": "middle"
+                    },
+                    "fontSize": {
+                        "signal": "fontSize"
+                    },
+                    "fontWeight": {
+                        "signal": "datum.level == 0 ? 700 : datum.level == 1 ? 600 : 400"
+                    },
+                    "text": {
+                        "signal": "labels && datum.py1 - datum.py0 >= fontSize ? toString(datum.name) : ''"
+                    },
+                    "fill": {
+                        "signal": "datum.level <= 1 ? ink : '#334155'"
+                    },
+                    "opacity": {
+                        "signal": "datum.related ? 1 : 0.25"
+                    },
+                    "limit": {
+                        "signal": "max(1, (datum.level == length(data('levelHeaders')) - 1 ? labelSpace : scale('x', 1) - scale('x', 0) - barWidth) - 12)"
+                    }
+                }
+            }
+        },
+        {
+            "type": "group",
+            "data": [
+                {
+                    "name": "resetData",
+                    "values": [
+                        {}
+                    ],
+                    "transform": [
+                        {
+                            "type": "filter",
+                            "expr": "sel"
+                        }
+                    ]
+                }
+            ],
+            "encode": {
+                "update": {
+                    "x": {
+                        "signal": "width - 150"
+                    },
+                    "y": {
+                        "value": -70
+                    },
+                    "width": {
+                        "value": 150
+                    },
+                    "height": {
+                        "value": 28
+                    }
+                }
+            },
+            "marks": [
+                {
+                    "type": "group",
+                    "name": "resetBtn",
+                    "from": {
+                        "data": "resetData"
+                    },
+                    "encode": {
+                        "enter": {
+                            "cornerRadius": {
+                                "value": 14
+                            },
+                            "fill": {
+                                "signal": "ink"
+                            },
+                            "height": {
+                                "field": {
+                                    "group": "height"
+                                }
+                            },
+                            "width": {
+                                "field": {
+                                    "group": "width"
+                                }
+                            },
+                            "cursor": {
+                                "value": "pointer"
+                            }
+                        },
+                        "update": {
+                            "opacity": {
+                                "value": 1
+                            }
+                        },
+                        "hover": {
+                            "opacity": {
+                                "value": 0.85
+                            }
+                        }
+                    },
+                    "marks": [
+                        {
+                            "type": "text",
+                            "interactive": false,
+                            "encode": {
+                                "update": {
+                                    "xc": {
+                                        "field": {
+                                            "group": "width"
+                                        },
+                                        "mult": 0.5
+                                    },
+                                    "yc": {
+                                        "field": {
+                                            "group": "height"
+                                        },
+                                        "mult": 0.5
+                                    },
+                                    "align": {
+                                        "value": "center"
+                                    },
+                                    "baseline": {
+                                        "value": "middle"
+                                    },
+                                    "fill": {
+                                        "value": "#FFFFFF"
+                                    },
+                                    "fontSize": {
+                                        "value": 11
+                                    },
+                                    "fontWeight": {
+                                        "value": 600
+                                    },
+                                    "text": {
+                                        "signal": "'✕  ' + truncate(sel ? toString(sel.name) : '', 18)"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scales": [
+        {
+            "name": "x",
+            "type": "point",
+            "domain": {
+                "data": "levelHeaders",
+                "field": "level",
+                "sort": true
+            },
+            "range": [
+                0,
+                {
+                    "signal": "length(data('levelHeaders')) == 1 ? 0 : width - labelSpace - barWidth"
+                }
+            ]
+        },
+        {
+            "name": "color",
+            "type": "ordinal",
+            "domain": {
+                "data": "paths",
+                "field": "dom",
+                "sort": true
+            },
+            "range": [
+                "#6366F1",
+                "#10B981",
+                "#F59E0B",
+                "#EC4899",
+                "#0EA5E9",
+                "#8B5CF6",
+                "#EF4444",
+                "#14B8A6"
+            ]
+        }
+    ],
+    "legends": [
+        {
+            "fill": "color",
+            "orient": "bottom",
+            "direction": "horizontal",
+            "title": "Occurrences",
+            "offset": 16,
+            "encode": {
+                "symbols": {
+                    "update": {
+                        "strokeWidth": {
+                            "value": 0
+                        }
+                    }
+                }
+            },
+            "columns": 4
+        }
+    ]
+}
