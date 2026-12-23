@@ -88,7 +88,7 @@ async function LodexRunQueryPrecomputed(this: any, data: any, feed: any) {
             },
         });
     }
-    debug('ezs:info')(
+    debug('ezs:debug')(
         `collection.aggregate(${JSON.stringify(aggregatePipeline)})`,
     );
     const cursor = collection.aggregate(

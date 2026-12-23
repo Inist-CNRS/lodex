@@ -119,7 +119,7 @@ export default async function LodexRunVSearchPrecomputed(
         minSimilarity,
         withSimilarity,
     });
-    debug('ezs:info')(
+    debug('ezs:debug')(
         `collection.aggregate(${JSON.stringify(aggregatePipeline)})`,
     );
     const cursor = collection.aggregate(
