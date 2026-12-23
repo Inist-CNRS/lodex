@@ -172,7 +172,6 @@ interface MenuItemProps {
         suppressEvent?: boolean,
     ): (event: ChangeEvent<any>) => void;
     graphDrawer?: 'open' | 'closing' | 'closed';
-    searchDrawer?: 'open' | 'closing' | 'closed';
     advancedDrawer?: 'open' | 'closing' | 'closed';
     role: Role;
     canBeSearched: boolean;
@@ -183,7 +182,6 @@ const MenuItem = ({
     config,
     hasGraph,
     graphDrawer,
-    searchDrawer,
     advancedDrawer,
     canBeSearched,
     role,
@@ -213,7 +211,6 @@ const MenuItem = ({
                         if (
                             !match ||
                             graphDrawer === 'open' ||
-                            searchDrawer === 'open' ||
                             advancedDrawer === 'open'
                         ) {
                             return false;
@@ -280,22 +277,14 @@ const MenuItem = ({
                 canBeSearched && (
                     <NavLink
                         to="/search"
-                        onClick={onClick(config.role, true)}
+                        onClick={onClick(config.role)}
                         className={classnames(
                             'nav-item',
                             // @ts-expect-error TS2339
                             styles.menuItem,
                             // @ts-expect-error TS2339
                             styles.link,
-                            {
-                                // @ts-expect-error TS2339
-                                [styles.active]: searchDrawer === 'open',
-                            },
                         )}
-                        isActive={(location, params) =>
-                            get(location, 'url') === '/search' &&
-                            get(params, 'pathname') !== '/search'
-                        }
                         // @ts-expect-error TS2339
                         activeClassName={styles.active}
                     >

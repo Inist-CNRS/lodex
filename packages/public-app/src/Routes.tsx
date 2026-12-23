@@ -19,6 +19,7 @@ import GraphPage from './graph/GraphPage';
 import { default as NavBar } from './menu/NavBar';
 import { loadMenu } from './menu/reducer';
 import Resource from './resource/Resource';
+import { SearchPage } from './search/SearchPage';
 import { fromMenu } from './selectors';
 
 const notLogin = new RegExp('^(?!.*(/login)).*$');
@@ -84,6 +85,12 @@ const Routes = (props: RoutesProps) => {
                         render={(props: any) => (
                             <GraphPage {...props} tenant={tenant} />
                         )}
+                    />
+
+                    <Route
+                        exact
+                        path="/search"
+                        render={() => <SearchPage tenant={tenant} />}
                     />
 
                     <Route exact path="/ai-search" component={AiSearchPage} />

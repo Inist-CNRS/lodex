@@ -37,7 +37,7 @@ type SearchResultProps = {
         detail3?: string;
     };
     result: { uri: string; [key: string]: any };
-    closeDrawer(): void;
+    closeDrawer?(): void;
 };
 
 const SearchResult = ({

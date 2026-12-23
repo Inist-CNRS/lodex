@@ -3,13 +3,14 @@ import { connect } from 'react-redux';
 import compose from 'recompose/compose';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import classnames from 'classnames';
-import { CircularProgress, Button } from '@mui/material';
+import { Box, CircularProgress, Button } from '@mui/material';
 
 import {
     facetActions,
     search as searchAction,
     sort as sortAction,
     loadMore as loadMoreAction,
+    triggerSearch as triggerSearchAction,
 } from './reducer';
 import { preLoadPublication as preLoadPublicationAction } from '@lodex/frontend-common/fields/reducer';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
@@ -22,38 +23,14 @@ import SearchResultList from './SearchResultList';
 import SearchResultSort from './SearchResultSort';
 import SearchSearchBar from './SearchSearchBar';
 import SearchResultHeader from './SearchResultHeader';
+import { PageSearchAndFacets } from '../PageSearchAndFacets';
 import type { Field } from '@lodex/frontend-common/fields/types';
 
 const styles = stylesToClassname(
     {
-        container: {
-            margin: '0 auto',
-        },
-        header: {
-            display: 'flex',
-            flexDirection: 'column',
-            marginBottom: '15px',
-            gap: '1rem',
-        },
-        advanced: {
-            display: 'flex',
-            flex: '0 0 auto',
-            flexDirection: 'column',
-        },
-        content: {
-            backgroundColor: 'var(--neutral-dark-very-light)',
-            '@media (min-width: 992px)': {
-                display: 'flex',
-            },
-        },
         results: {
             opacity: '1',
             transition: 'opacity 300ms ease-in-out',
-            '@media (min-width: 992px)': {
-                padding: '0rem calc(1rem + 12px)',
-                minWidth: '600px',
-                flex: 3,
-            },
         },
         resultsOpening: {
             opacity: '0',
@@ -92,9 +69,12 @@ type SearchProps = {
     fields: Field[];
     loadMore(...args: unknown[]): unknown;
     total: number;
-    closeDrawer(...args: unknown[]): unknown;
+    closeDrawer?(): void;
     withFacets: boolean;
-    withDataset: boolean;
+    withDataset?: boolean;
+    visitedFilter?: unknown;
+    annotationsFilter?: unknown;
+    triggerSearch(): void;
     setFacets(...args: unknown[]): unknown;
     datasetSearchTerm?: string;
     datasetFacetsValues?: object;
@@ -126,6 +106,9 @@ const Search = ({
     datasetAppliedFacets,
     datasetInvertedFacets,
     datasetOpenedFacets,
+    visitedFilter,
+    annotationsFilter,
+    triggerSearch,
 }: SearchProps) => {
     const [opening, setOpening] = useState(true);
     const [showFacets, setShowFacets] = useState(false);
@@ -145,6 +128,9 @@ const Search = ({
         } else if (!results || results.length === 0) {
             preLoadPublication();
             search({ query: searchQuery || '' });
+        } else if (visitedFilter || annotationsFilter) {
+            // the visited resources and the annotations may have changed since the last search
+            triggerSearch();
         }
 
         const timer = setTimeout(() => {
@@ -217,30 +203,33 @@ const Search = ({
     const everythingIsOk = !noOverviewField && !noResults;
     const canLoadMore = everythingIsOk && results.length < total;
 
-    return (
-        // @ts-expect-error TS2339
-        <div className={classnames(className, styles.container)}>
-            {/*
-             // @ts-expect-error TS2339 */}
-            <div className={styles.header}>
+    const filters = (
+        <>
+            {/* over the margin the themes give the former header of the search */}
+            <Box className="search-header" sx={{ margin: '0 !important' }}>
                 {/*
                  // @ts-expect-error TS2741 */}
                 <SearchSearchBar
                     withFacets={withFacets}
                     onToggleFacets={handleToggleFacets}
                 />
-            </div>
+            </Box>
             {withFacets && <AppliedFacetList />}
-            {/*
-             // @ts-expect-error TS2339 */}
-            <div className={styles.content}>
-                {withFacets && (
-                    <FacetList
-                        className="search-facets"
-                        page="search"
-                        open={showFacets}
-                    />
-                )}
+            {withFacets && (
+                <FacetList
+                    className={classnames('search-facets', 'page-facets', {
+                        'page-facets-open': showFacets,
+                    })}
+                    page="search"
+                    open={showFacets}
+                />
+            )}
+        </>
+    );
+
+    return (
+        <div className={className}>
+            <PageSearchAndFacets title="search_filters_title" filters={filters}>
                 <div
                     // @ts-expect-error TS2339
                     className={classnames(styles.results, {
@@ -276,7 +265,7 @@ const Search = ({
                     )}
                     {canLoadMore && renderLoadMore()}
                 </div>
-            </div>
+            </PageSearchAndFacets>
         </div>
     );
 };
@@ -299,6 +288,8 @@ const mapStateToProps = (state) => {
         datasetAppliedFacets: fromDataset.getAppliedFacets(state),
         datasetInvertedFacets: fromDataset.getInvertedFacets(state),
         datasetOpenedFacets: fromDataset.getOpenedFacets(state),
+        visitedFilter: fromSearch.getVisitedFilter(state),
+        annotationsFilter: fromSearch.getAnnotationsFilter(state),
     };
 };
 
@@ -308,6 +299,7 @@ const mapDispatchToProps = {
     preLoadPublication: preLoadPublicationAction,
     loadMore: loadMoreAction,
     setFacets: facetActions.setFacets,
+    triggerSearch: triggerSearchAction,
 };
 
 export default compose<
@@ -332,5 +324,8 @@ export default compose<
         | 'datasetAppliedFacets'
         | 'datasetInvertedFacets'
         | 'datasetOpenedFacets'
+        | 'visitedFilter'
+        | 'annotationsFilter'
+        | 'triggerSearch'
     >
 >(connect(mapStateToProps, mapDispatchToProps))(Search);

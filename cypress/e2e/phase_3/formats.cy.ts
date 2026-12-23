@@ -28,7 +28,7 @@ describe('Transformers & Formats', () => {
             datasetImportPage.publish();
 
             datasetImportPage.goToPublishedResources();
-            menu.openSearchDrawer();
+            menu.openSearchPage();
 
             cy.contains('Row 1').should('be.visible');
             cy.contains('Row 2').should('be.visible');

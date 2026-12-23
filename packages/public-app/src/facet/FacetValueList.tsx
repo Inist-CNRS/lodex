@@ -9,15 +9,21 @@ import { connect } from 'react-redux';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
 import compose from 'recompose/compose';
 import {
+    Box,
+    Divider,
     TextField,
     Checkbox,
     FormControlLabel,
     InputAdornment,
     CircularProgress,
 } from '@mui/material';
+import SearchIcon from '@mui/icons-material/Search';
 
 import { fromFacet } from '../selectors';
-import FacetValueItem from './FacetValueItem';
+import FacetValueItem, {
+    facetCheckboxLabelSx,
+    facetCheckboxSx,
+} from './FacetValueItem';
 import Pagination from '@lodex/frontend-common/components/Pagination';
 import SortButton from '@lodex/frontend-common/components/SortButton';
 import FacetActionsContext from './FacetActionsContext';
@@ -26,20 +32,37 @@ import FacetValueAll from './FacetValueAll';
 const DEBOUNCE_DELAY = 300;
 const LOADING_DELAY = 200;
 
+// checkbox: 20px icon + 2 × 4px padding, then the 8px gap
+const LABEL_OFFSET = '36px';
+
 const styles = {
     list: {
         padding: '1rem',
+    },
+    filter: {
+        marginBottom: '4px',
+        '& .MuiOutlinedInput-root': {
+            borderRadius: '8px',
+            backgroundColor: 'var(--background-default)',
+        },
     },
     listHeader: {
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
-    },
-    valueHeader: {
-        marginLeft: '24px',
-    },
-    totalHeader: {
-        marginLeft: 'auto',
+        paddingLeft: LABEL_OFFSET,
+        '& .MuiButton-root': {
+            minWidth: 0,
+            padding: '2px 0',
+            fontSize: '0.75rem',
+            fontWeight: 600,
+            letterSpacing: '0.04em',
+            color: 'text.secondary',
+        },
+        '& .MuiButton-root .MuiSvgIcon-root': {
+            fontSize: '0.9rem',
+            marginLeft: '2px',
+        },
     },
 };
 
@@ -216,25 +239,19 @@ export const FacetValueList = ({
 
     return (
         <div className="facet-value-list" style={styles.list}>
-            <FormControlLabel
-                // @ts-expect-error TS2322
-                fullWidth
-                control={
-                    <Checkbox
-                        checked={inverted}
-                        onChange={onInvertChange(invertFacet, name)}
-                        className="exclude-facet"
-                    />
-                }
-                label={translate('exclude')}
-            />
             <TextField
                 placeholder={translate('filter_value', { field: label })}
                 value={localFilter}
                 fullWidth
+                size="small"
                 onChange={handleFilterChange}
-                variant="standard"
+                sx={styles.filter}
                 InputProps={{
+                    startAdornment: (
+                        <InputAdornment position="start">
+                            <SearchIcon fontSize="small" />
+                        </InputAdornment>
+                    ),
                     endAdornment: isSearching && (
                         <InputAdornment position="end">
                             <CircularProgress size={16} />
@@ -242,29 +259,40 @@ export const FacetValueList = ({
                     ),
                 }}
             />
+            <FormControlLabel
+                sx={facetCheckboxLabelSx}
+                control={
+                    <Checkbox
+                        size="small"
+                        sx={facetCheckboxSx}
+                        checked={inverted}
+                        onChange={onInvertChange(invertFacet, name)}
+                        className="exclude-facet"
+                    />
+                }
+                label={translate('exclude')}
+            />
+            {/* !important: the themes reset the margins of the hr */}
+            <Divider sx={{ margin: '8px 0 !important' }} />
             <div>
-                <div style={styles.listHeader}>
-                    <div style={styles.valueHeader}>
-                        <SortButton
-                            name="value"
-                            sortDir={sort.sortDir}
-                            sortBy={sort.sortBy}
-                            sort={onSortChange(sortFacetValue, name)}
-                        >
-                            {translate('value')}
-                        </SortButton>
-                    </div>
-                    <div style={styles.totalHeader}>
-                        <SortButton
-                            name="count"
-                            sortDir={sort.sortDir}
-                            sortBy={sort.sortBy}
-                            sort={onSortChange(sortFacetValue, name)}
-                        >
-                            {translate('count')}
-                        </SortButton>
-                    </div>
-                </div>
+                <Box sx={styles.listHeader}>
+                    <SortButton
+                        name="value"
+                        sortDir={sort.sortDir}
+                        sortBy={sort.sortBy}
+                        sort={onSortChange(sortFacetValue, name)}
+                    >
+                        {translate('value')}
+                    </SortButton>
+                    <SortButton
+                        name="count"
+                        sortDir={sort.sortDir}
+                        sortBy={sort.sortBy}
+                        sort={onSortChange(sortFacetValue, name)}
+                    >
+                        {translate('count')}
+                    </SortButton>
+                </Box>
                 <div>
                     {/* @ts-expect-error TS2322 */}
                     {filter && <FacetValueAll name={name} page={page} />}

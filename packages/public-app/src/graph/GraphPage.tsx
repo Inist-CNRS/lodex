@@ -8,6 +8,7 @@ import getTitle from '@lodex/frontend-common/utils/getTitle';
 import { Stack } from '@mui/material';
 import { SearchResultPane } from '../search/SearchResultPane';
 import { preLoadExporters } from '../export';
+import { BrowseResult } from './BrowseResult';
 import Graph from './Graph';
 
 type GraphPageProps = {
@@ -26,7 +27,14 @@ const GraphPage = ({ name, tenant }: GraphPageProps) => {
             <Helmet>
                 <title>{getTitle(tenant, 'Resources')}</title>
             </Helmet>
-            <SearchPaneContextProvider resultsPane={<SearchResultPane />}>
+            <SearchPaneContextProvider
+                resultsPane={
+                    <>
+                        <SearchResultPane />
+                        <BrowseResult />
+                    </>
+                }
+            >
                 <Stack direction="row" sx={{ width: '100%' }}>
                     <Graph className="graph-page" name={name} />
                 </Stack>

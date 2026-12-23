@@ -3,13 +3,14 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Button, Card, CardHeader, IconButton, Stack } from '@mui/material';
 import { grey } from '@mui/material/colors';
 import classnames from 'classnames';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { connect } from 'react-redux';
 import compose from 'recompose/compose';
 
 import { preLoadPublication } from '@lodex/frontend-common/fields/reducer';
 import type { Field } from '@lodex/frontend-common/fields/types';
 import { useTranslate } from '@lodex/frontend-common/i18n/I18NContext';
+import { useSearchPaneContext } from '@lodex/frontend-common/search/useSearchPaneContext';
 import {
     fromCharacteristic,
     fromFields,
@@ -19,13 +20,11 @@ import stylesToClassname from '@lodex/frontend-common/utils/stylesToClassName';
 import { Settings } from '@mui/icons-material';
 import { CreateAnnotationButton } from '../annotation/CreateAnnotationButton';
 import { preLoadDatasetPage as preLoadDatasetPageAction } from '../dataset';
-import Drawer, { DRAWER_CLOSED, DRAWER_CLOSING, DRAWER_OPEN } from '../Drawer';
 import Format from '../Format';
 import { getEditFieldRedirectUrl } from '../Property';
 import CompositeProperty from '../Property/CompositeProperty';
 import PropertyLinkedFields from '../Property/PropertyLinkedFields';
 import { PageSearchAndFacets } from '../PageSearchAndFacets';
-import BrowseResult from './BrowseResult';
 import { GraphContextProvider } from './GraphContext';
 
 const styles = stylesToClassname(
@@ -71,8 +70,7 @@ const Graph = ({
     isAdmin,
 }: GraphProps) => {
     const { translate } = useTranslate();
-    const [browseResultDrawerStatus, setBrowseResultDrawerStatus] =
-        useState(DRAWER_CLOSED);
+    const { browse } = useSearchPaneContext();
 
     useEffect(() => {
         preLoadPublication();
@@ -81,7 +79,6 @@ const Graph = ({
 
     useEffect(() => {
         preLoadDatasetPage();
-        setBrowseResultDrawerStatus(DRAWER_CLOSED);
     }, [name, preLoadDatasetPage]); // Run when name changes
 
     // @ts-expect-error TS7006
@@ -180,9 +177,7 @@ const Graph = ({
                         <Button
                             variant="contained"
                             className="browse-result"
-                            onClick={() =>
-                                setBrowseResultDrawerStatus(DRAWER_OPEN)
-                            }
+                            onClick={browse}
                             color="primary"
                             fullWidth
                             startIcon={
@@ -194,18 +189,6 @@ const Graph = ({
                     </div>
                 </PageSearchAndFacets>
             </div>
-
-            <Drawer
-                status={browseResultDrawerStatus}
-                onClose={() => setBrowseResultDrawerStatus(DRAWER_CLOSING)}
-            >
-                <BrowseResult
-                    className="browse-result-drawer"
-                    closeDrawer={() =>
-                        setBrowseResultDrawerStatus(DRAWER_CLOSING)
-                    }
-                />
-            </Drawer>
         </GraphContextProvider>
     );
 };

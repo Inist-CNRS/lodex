@@ -59,7 +59,59 @@ function TestResultsPane() {
     );
 }
 
+function BrowseContent() {
+    const { browse, browsing, filters, selectOne } = useSearchPaneContext();
+    const history = useHistory();
+
+    return (
+        <>
+            <button type="button" onClick={browse}>
+                Browse
+            </button>
+            <button
+                type="button"
+                onClick={() =>
+                    selectOne({ fieldName: 'testColumn', value: 'testValue' })
+                }
+            >
+                Set Filter
+            </button>
+            <button type="button" onClick={() => history.push('/page2')}>
+                Navigate to /page2
+            </button>
+            <output>
+                {browsing ? 'browsing' : `${filters.length} filters`}
+            </output>
+        </>
+    );
+}
+
 describe('SearchPaneContext', () => {
+    it('should browse until a filter is selected or the page changes', () => {
+        const screen = render(
+            <MemoryRouter initialEntries={['/page1']}>
+                <SearchPaneContextProvider resultsPane={<></>}>
+                    <BrowseContent />
+                </SearchPaneContextProvider>
+            </MemoryRouter>,
+        );
+        const output = screen.getByRole('status');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Browse' }));
+        expect(output).toHaveTextContent('browsing');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Set Filter' }));
+        expect(output).toHaveTextContent('1 filters');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Browse' }));
+        expect(output).toHaveTextContent('browsing');
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Navigate to /page2' }),
+        );
+        expect(output).toHaveTextContent('0 filters');
+    });
+
     it('should not render the resultsPane when filters is empty', () => {
         const screen = render(
             <MemoryRouter>

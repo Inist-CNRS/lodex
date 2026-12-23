@@ -519,7 +519,7 @@ describe('Dataset Publication', () => {
 
             datasetImportPage.publish();
             datasetImportPage.goToPublishedResources();
-            menu.openSearchDrawer();
+            menu.openSearchPage();
 
             cy.get('.search-result-title')
                 .contains('Row 1')
@@ -558,7 +558,7 @@ describe('Dataset Publication', () => {
             datasetImportPage.goToPublishedResources();
 
             cy.log('Open searchDrawer');
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             cy.get('.search-result-link').should('have.length', 4);
         });
     });
@@ -572,7 +572,7 @@ describe('Dataset Publication', () => {
             datasetImportPage.publish();
 
             datasetImportPage.goToPublishedResources();
-            menu.openSearchDrawer();
+            menu.openSearchPage();
 
             cy.contains('Affiliation(s)').click();
             cy.get('.search-facets')
@@ -592,7 +592,7 @@ describe('Dataset Publication', () => {
             datasetImportPage.publish();
 
             datasetImportPage.goToPublishedResources();
-            menu.openSearchDrawer();
+            menu.openSearchPage();
 
             cy.contains('Affiliation(s)').click();
             cy.get('.search-facets')

@@ -21,7 +21,7 @@ describe('hiding null value to user', () => {
     });
 
     it('admin should be able hide field to user by setting it to null', () => {
-        menu.openSearchDrawer();
+        menu.openSearchPage();
         searchDrawer.goToResourceNumber(1);
         cy.get('.detail').find('.property').should('have.length', 2);
 
@@ -44,7 +44,7 @@ describe('hiding null value to user', () => {
         cy.get('.wizard').should('not.exist');
 
         logoutAndLoginAs('user');
-        menu.openSearchDrawer();
+        menu.openSearchPage();
         searchDrawer.goToResourceNumber(1);
         cy.get('.detail').find('.property').should('have.length', 1);
 

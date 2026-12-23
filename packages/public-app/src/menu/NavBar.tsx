@@ -1,4 +1,4 @@
-import { useCallback, type ChangeEvent } from 'react';
+import { type ChangeEvent } from 'react';
 import { connect } from 'react-redux';
 import { config } from '@fortawesome/fontawesome-svg-core';
 import { translate } from '@lodex/frontend-common/i18n/I18NContext';
@@ -9,7 +9,6 @@ import { fromUser, fromFields } from '@lodex/frontend-common/sharedSelectors';
 import { fromDisplayConfig, fromMenu } from '../selectors';
 import { logout } from '@lodex/frontend-common/user/reducer';
 import Drawer, { useDrawer, DRAWER_CLOSED } from '../Drawer';
-import Search from '../search/Search';
 import GraphSummary from '../graph/GraphSummary';
 import AdvancedPage from './AdvancedPage';
 import Favicon from '../Favicon';
@@ -92,7 +91,6 @@ type NavBarProps = {
         };
         icon: string;
     };
-    hasFacetFields: boolean;
     isMultilingual: boolean;
 };
 
@@ -105,11 +103,8 @@ export const NavBar = ({
     rightMenu,
     advancedMenu,
     advancedMenuButton,
-    hasFacetFields,
     isMultilingual,
 }: NavBarProps) => {
-    const [searchDrawer, toggleSearchDrawer, closeSearchDrawer] =
-        useDrawer(DRAWER_CLOSED);
     const [graphDrawer, toggleGraphDrawer, closeGraphDrawer] =
         useDrawer(DRAWER_CLOSED);
     const [
@@ -118,29 +113,15 @@ export const NavBar = ({
         closeAdvancedMenuDrawer,
     ] = useDrawer(DRAWER_CLOSED);
 
-    const toggleSearch = useCallback(() => {
-        // @ts-expect-error TS2349
-        closeAdvancedMenuDrawer();
-        // @ts-expect-error TS2349
-        closeGraphDrawer();
-
-        // @ts-expect-error TS2349
-        toggleSearchDrawer();
-    }, [closeAdvancedMenuDrawer, closeGraphDrawer, toggleSearchDrawer]);
-
     const toggleGraph = () => {
         // @ts-expect-error TS2349
         closeAdvancedMenuDrawer();
-        // @ts-expect-error TS2349
-        closeSearchDrawer();
 
         // @ts-expect-error TS2349
         toggleGraphDrawer();
     };
 
     const toggleAdvancedMenu = () => {
-        // @ts-expect-error TS2349
-        closeSearchDrawer();
         // @ts-expect-error TS2349
         closeGraphDrawer();
 
@@ -151,8 +132,6 @@ export const NavBar = ({
     const closeAll = () => {
         // @ts-expect-error TS2349
         closeAdvancedMenuDrawer();
-        // @ts-expect-error TS2349
-        closeSearchDrawer();
         // @ts-expect-error TS2349
         closeGraphDrawer();
     };
@@ -167,9 +146,6 @@ export const NavBar = ({
             switch (role) {
                 case 'graphs':
                     toggleGraph();
-                    break;
-                case 'search':
-                    toggleSearch();
                     break;
                 case 'sign-out':
                     logout();
@@ -193,8 +169,7 @@ export const NavBar = ({
                 // @ts-expect-error TS2339
                 className={classnames(styles.menu, {
                     // @ts-expect-error TS2339
-                    [styles.menuWithDrawer]:
-                        searchDrawer === 'open' || graphDrawer === 'open',
+                    [styles.menuWithDrawer]: graphDrawer === 'open',
                 })}
             >
                 <Container
@@ -219,8 +194,6 @@ export const NavBar = ({
                                 // @ts-expect-error TS2322
                                 graphDrawer={graphDrawer}
                                 // @ts-expect-error TS2322
-                                searchDrawer={searchDrawer}
-                                // @ts-expect-error TS2322
                                 advancedDrawer={advancedMenuDrawer}
                             />
                         ))}
@@ -238,8 +211,6 @@ export const NavBar = ({
                                 onClick={handleMenuItemClick}
                                 // @ts-expect-error TS2322
                                 graphDrawer={graphDrawer}
-                                // @ts-expect-error TS2322
-                                searchDrawer={searchDrawer}
                                 // @ts-expect-error TS2322
                                 advancedDrawer={advancedMenuDrawer}
                             />
@@ -259,18 +230,11 @@ export const NavBar = ({
                             // @ts-expect-error TS2322
                             graphDrawer={graphDrawer}
                             // @ts-expect-error TS2322
-                            searchDrawer={searchDrawer}
-                            // @ts-expect-error TS2322
                             advancedDrawer={advancedMenuDrawer}
                         />
                     )}
                 </Container>
             </nav>
-            <Drawer status={searchDrawer} onClose={toggleSearch}>
-                {/*
-                 // @ts-expect-error TS2322 */}
-                <Search className="search" withFacets={hasFacetFields} />
-            </Drawer>
             <Drawer status={graphDrawer} onClose={toggleGraph}>
                 {/*
                  // @ts-expect-error TS2322 */}
@@ -301,7 +265,6 @@ const mapStateToProps = (state) => ({
     rightMenu: fromMenu.getRightMenu(state),
     advancedMenu: fromMenu.getAdvancedMenu(state),
     advancedMenuButton: fromMenu.getAdvancedMenuButton(state),
-    hasFacetFields: fromFields.hasFacetFields(state),
     isMultilingual: fromDisplayConfig.isMultilingual(state),
 });
 

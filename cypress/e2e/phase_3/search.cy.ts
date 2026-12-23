@@ -23,13 +23,13 @@ describe('Search', () => {
         beforeEach(initSearchDataset());
 
         it('should have the right information in the search results', () => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             searchDrawer.checkResultsCount(10);
             searchDrawer.checkMoreResultsCount(10, 13);
         });
 
         it('should export the dataset', () => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             searchDrawer.checkResultsCount(10);
             cy.get('.export').click();
             cy.wait(300);
@@ -40,7 +40,7 @@ describe('Search', () => {
         });
 
         it('should do a search, and its result redirect to a resource', () => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             searchDrawer.search('Annals of the rheumatic');
 
             searchDrawer
@@ -55,7 +55,7 @@ describe('Search', () => {
         });
 
         it('should be able to load more search results several times', () => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
 
             searchDrawer.checkStatsCount(13, 13);
             searchDrawer.checkResultsCount(10);
@@ -79,7 +79,7 @@ describe('Search', () => {
         });
 
         it('should mark active resource on the result list', () => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             searchDrawer.search('Annals of the rheumatic');
 
             searchDrawer
@@ -89,14 +89,14 @@ describe('Search', () => {
             cy.url().should('contain', '/uid');
             cy.get('.loading').should('not.exist');
             cy.wait(100);
-            menu.openSearchDrawer();
+            menu.openSearchPage();
 
             cy.get('.search-result-link[class*=active]').should('exist');
         });
 
         it('should keep track of the current search after changing page', () => {
             const query = 'Annals of the rheumatic';
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             searchDrawer.search(query);
             searchDrawer.checkResultsCount(1);
 
@@ -107,14 +107,14 @@ describe('Search', () => {
             cy.url().should('contain', '/uid');
             cy.get('.loading').should('not.exist');
             cy.wait(100);
-            menu.openSearchDrawer();
+            menu.openSearchPage();
 
             searchDrawer.checkResultsCount(1);
             searchDrawer.searchInput().should('have.value', query);
         });
 
         it.skip('should sort result by pertinence', () => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             searchDrawer.search('medicine');
             searchDrawer.checkStatsCount(2, 13);
             searchDrawer.checkResultsCount(2);
@@ -140,7 +140,7 @@ describe('Search', () => {
         beforeEach(initSearchDataset());
 
         it('should filter search results by facets', () => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             searchDrawer.checkResultsCount(10);
 
             searchDrawer.setFacet('Dernière mise en ligne en', '2014');
@@ -148,7 +148,7 @@ describe('Search', () => {
         });
 
         it('should allow to clear facets from the search results', () => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             searchDrawer.setFacet('Dernière mise en ligne en', '2014');
             searchDrawer.checkResultsCount(1);
 
@@ -157,7 +157,7 @@ describe('Search', () => {
         });
 
         it('should allow to filter search results by multiple facets', () => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             searchDrawer.getFacet('Première mise en ligne en').click();
             cy.wait(500);
             cy.get('[data-testid="ChevronRightIcon"]').click();
@@ -166,7 +166,7 @@ describe('Search', () => {
         });
 
         it('should only show facets that are available on user language', () => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
 
             cy.contains('Première mise en ligne').should('exist');
             cy.contains('Dernière mise en ligne').should('exist');
@@ -185,7 +185,7 @@ describe('Search', () => {
             fields.setFieldLanguage('Type', 'fr');
 
             datasetImportPage.goToPublishedResources();
-            menu.openSearchDrawer();
+            menu.openSearchPage();
 
             cy.contains('Première mise en ligne').should('exist');
             cy.contains('Dernière mise en ligne').should('exist');
@@ -205,7 +205,7 @@ describe('Search', () => {
         });
 
         it.skip('should allow to sort facet', () => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             searchDrawer.getFacet('Première mise en ligne en').click();
             cy.wait(500);
             searchDrawer.checkFacetsItem('Première mise en ligne en (10)', [
@@ -276,7 +276,7 @@ describe('Search', () => {
         });
 
         it('should reset facets filter when clearing all facets', () => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             searchDrawer.getFacet('Première mise en ligne en').click();
             searchDrawer.filterFacet('Première mise en ligne en', '1926');
 
@@ -316,7 +316,7 @@ describe('Search', () => {
         });
 
         it('should only reset the target facet filter when clearing one facet', () => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             searchDrawer.getFacet('Première mise en ligne en').click();
             searchDrawer.filterFacet('Première mise en ligne en', '1926');
 
@@ -398,7 +398,7 @@ describe('Search', () => {
     describe('Visited Resources search', () => {
         beforeEach(initSearchDataset());
         it('should filter search results by visited resources', () => {
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             cy.findByText('Sort | Ascending').click();
             cy.findByRole('menuitem', { name: 'Title' }).click();
             cy.waitForNetworkIdle(500);
@@ -415,7 +415,7 @@ describe('Search', () => {
             cy.findByTitle('Acupuncture in medicine').click();
             cy.waitForNetworkIdle(500);
 
-            menu.openSearchDrawer();
+            menu.openSearchPage();
             cy.findByText('Found 12 on 13').should('exist');
 
             searchDrawer.filterShowVisitedResources();
@@ -435,13 +435,13 @@ describe('Search', () => {
     //     );
 
     //     it('should have a diacritic insensible text-based search', () => {
-    //         menu.openSearchDrawer();
+    //         menu.openSearchPage();
     //         searchDrawer.search('sirene');
     //         searchDrawer.checkResultsCount(1);
     //     });
 
     //     it('should allow to search for long sentences or descriptions', () => {
-    //         menu.openSearchDrawer();
+    //         menu.openSearchPage();
     //         searchDrawer.search('Lorem ipsum');
     //         searchDrawer.checkResultsCount(1);
     //     });

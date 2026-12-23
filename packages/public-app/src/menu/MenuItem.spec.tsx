@@ -14,7 +14,6 @@ describe('MenuItem', () => {
         config: {},
         hasGraph: false,
         graphDrawer: 'closed' as const,
-        searchDrawer: 'closed' as const,
         canBeSearched: false,
         role: 'not logged' as const,
         onClick: jest.fn(() => onClick),
@@ -157,7 +156,7 @@ describe('MenuItem', () => {
     });
 
     describe('role: search', () => {
-        it('should render MenuItem to open searchDrawer', () => {
+        it('should render MenuItem linking to the search page', () => {
             render(
                 <MemoryRouter>
                     <MenuItem

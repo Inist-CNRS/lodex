@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { connect } from 'react-redux';
 
-import { Box, Grid, useMediaQuery } from '@mui/material';
+import { Box, Stack, useMediaQuery } from '@mui/material';
 import SearchBar from '../searchbar/SearchBar';
 import ToggleFacetsButton from '../searchbar/ToggleFacetsButton';
 import useSearchBar from '../searchbar/useSearchBar';
@@ -65,19 +65,11 @@ export const SearchSearchBarComponent = ({
         return null;
     }
 
+    // stacked: it sits in the narrow filters panel of the search page
     return (
-        <Box
-            sx={{
-                paddingInlineStart: 2.5,
-                paddingInlineEnd: 3,
-            }}
-        >
-            <Grid container spacing="2rem">
-                <Grid
-                    item
-                    xs={showToggleFacetButton ? 11 : 12}
-                    lg={canAnnotate ? 6 : 9}
-                >
+        <Stack sx={{ gap: '12px' }}>
+            <Stack direction="row" sx={{ alignItems: 'center', gap: '8px' }}>
+                <Box sx={{ flex: 1 }}>
                     <SearchBar
                         // @ts-expect-error TS2322
                         className="search-searchbar"
@@ -86,36 +78,18 @@ export const SearchSearchBarComponent = ({
                         onChange={(e) => handleSearch(e.target.value)}
                         onClear={handleClearSearch}
                     />
-                </Grid>
-
+                </Box>
                 {showToggleFacetButton && (
-                    <Grid
-                        item
-                        xs={1}
-                        sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                        }}
-                    >
-                        <ToggleFacetsButton
-                            onChange={onToggleFacets}
-                            // @ts-expect-error TS2339
-                            className={styles.toggleFacetsButton}
-                        />
-                    </Grid>
+                    <ToggleFacetsButton
+                        onChange={onToggleFacets}
+                        // @ts-expect-error TS2339
+                        className={styles.toggleFacetsButton}
+                    />
                 )}
-
-                <Grid item xs={12} md={canAnnotate ? 6 : 12} lg={3}>
-                    <VisitedResourcesFilter />
-                </Grid>
-                {canAnnotate && (
-                    <Grid item xs={12} md={6} lg={3}>
-                        <AnnotationsFilter />
-                    </Grid>
-                )}
-            </Grid>
-        </Box>
+            </Stack>
+            <VisitedResourcesFilter />
+            {canAnnotate && <AnnotationsFilter />}
+        </Stack>
     );
 };
 

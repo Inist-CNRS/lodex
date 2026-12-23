@@ -49,31 +49,52 @@ const panelSx = {
     },
     '& > .MuiGrid-container > .MuiGrid-item:first-of-type': { flex: 1 },
     // a compact search field, in the radius of the panel
-    '& .dataset-searchbar .MuiOutlinedInput-root': {
+    '& :is(.dataset-searchbar, .search-searchbar) .MuiOutlinedInput-root': {
         borderRadius: '8px',
         backgroundColor: 'var(--background-default)',
         fontSize: '0.9rem',
     },
-    '& .dataset-searchbar .MuiOutlinedInput-input': {
+    '& :is(.dataset-searchbar, .search-searchbar) .MuiOutlinedInput-input': {
         paddingTop: '10px',
         paddingBottom: '10px',
     },
-    '& .dataset-searchbar .MuiIcon-root': { marginRight: '8px' },
+    '& :is(.dataset-searchbar, .search-searchbar) .MuiIcon-root': {
+        marginRight: '8px',
+    },
     '& .stats': {
         // over the inline style of the stats
         height: 'auto !important',
         lineHeight: '1.4 !important',
         fontWeight: 'normal !important',
         fontSize: '0.8rem',
-        color: 'var(--neutral-dark-light)',
+        // --neutral-dark-light is almost white in some themes (istex)
+        color: 'text.secondary',
     },
     '& .applied-facet-container > div': { margin: 0 },
     // the facets fill the panel: no minimum width, no inner scroll
-    '& .page-facets': {
-        minWidth: 0,
+    // !important: the themes style .facets-list for the former wide list
+    // (istex: min-width 370px, padding, background, borders between the facets)
+    // ul.MuiList-root: over the specificity of the themes' ul.MuiList-root.facets-list
+    '& ul.MuiList-root.page-facets': {
+        minWidth: '0 !important',
         maxHeight: 'none',
         marginLeft: '-8px',
         marginRight: '-8px',
+        padding: '0 !important',
+        backgroundColor: 'transparent',
+        borderRadius: 0,
+    },
+    '& ul.MuiList-root.page-facets > li': {
+        borderBottom: 'none',
+        backgroundColor: 'transparent',
+    },
+    '& .page-facets .facet-value-list': {
+        // over the inline padding of the values
+        padding: '4px 8px 8px !important',
+        backgroundColor: 'transparent !important',
+    },
+    '& .page-facets .facet-value-list :is(.MuiTypography-root, input)': {
+        fontSize: '0.875rem !important',
     },
     '& .page-facets-open .facet-item': { padding: '2px 0' },
     '& .page-facets .facet-item .MuiListItemText-root': { margin: 0 },
@@ -85,28 +106,53 @@ const panelSx = {
             gap: '8px',
             padding: '6px 8px',
             borderRadius: '8px',
-            fontSize: '0.95rem',
+            fontSize: '0.95rem !important',
             fontWeight: 500,
             color: 'var(--text-main)',
             transition: 'background-color 150ms ease-out',
         },
-    '& .page-facets .facet-item .MuiSvgIcon-root': {
-        display: 'block',
-        color: 'var(--neutral-dark-light)',
-    },
+    // the chevron of the facet, not the checkboxes of its values
+    '& .page-facets .facet-item .MuiListItemText-primary > div > .MuiGrid-container .MuiSvgIcon-root':
+        {
+            display: 'block',
+            color: 'var(--neutral-dark-light)',
+        },
+};
+
+/** The search bar, the stats and the facets of the dataset */
+const DatasetFilters = () => {
+    const [showFacets, setShowFacets] = useState(false);
+
+    return (
+        <>
+            <DatasetSearchBar
+                // @ts-expect-error TS2322
+                onToggleFacets={() => setShowFacets(!showFacets)}
+            />
+            <DatasetStats />
+            <AppliedFacetList />
+            <FacetList
+                className={`page-facets${showFacets ? ' page-facets-open' : ''}`}
+                page="dataset"
+                open={showFacets}
+            />
+        </>
+    );
 };
 
 /** The search bar above the facets, beside the content of the page they filter */
 export const PageSearchAndFacets = ({
     title = 'page_filters_title',
+    filters = <DatasetFilters />,
     children,
 }: {
     /** translation key of the title of the panel */
     title?: string;
+    /** the content of the panel, under its title */
+    filters?: ReactNode;
     children: ReactNode;
 }) => {
     const { translate } = useTranslate();
-    const [showFacets, setShowFacets] = useState(false);
 
     return (
         <Box
@@ -129,21 +175,18 @@ export const PageSearchAndFacets = ({
                 <Typography
                     id="page-filters-title"
                     component="h2"
-                    sx={{ fontSize: '1rem', fontWeight: 600 }}
+                    // !important: over the headings of the themes (#content h2)
+                    sx={{
+                        fontSize: '1rem !important',
+                        lineHeight: '1.4 !important',
+                        fontWeight: 600,
+                        margin: '0 !important',
+                        padding: '0 !important',
+                    }}
                 >
                     {translate(title)}
                 </Typography>
-                <DatasetSearchBar
-                    // @ts-expect-error TS2322
-                    onToggleFacets={() => setShowFacets(!showFacets)}
-                />
-                <DatasetStats />
-                <AppliedFacetList />
-                <FacetList
-                    className={`page-facets${showFacets ? ' page-facets-open' : ''}`}
-                    page="dataset"
-                    open={showFacets}
-                />
+                {filters}
             </Box>
             <Box sx={{ minWidth: 0, [DESKTOP]: { paddingTop: '16px' } }}>
                 {children}
