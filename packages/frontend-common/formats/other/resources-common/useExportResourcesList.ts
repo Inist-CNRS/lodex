@@ -1,5 +1,4 @@
 import { useStore } from 'react-redux';
-import { useLocation } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
 import { MAX_EXPORTED_RESOURCES, isSiteScope, toast } from '@lodex/common';
 
@@ -15,7 +14,7 @@ import {
     getFacetedFormatDataUrl,
     getFormatDataUrl,
 } from '../../formatDataRequest';
-import { isHomePage } from '../../injectData';
+import { useWithFacets } from '../../injectData';
 import { getResourcesLimit } from './resourcesLimit';
 import { hasSimilarity } from './useResourcesPagination';
 import type { Resource, ResourcesField, SourceResource } from './types';
@@ -157,7 +156,7 @@ export const useExportResourcesList = ({
 }: UseExportResourcesListArgs) => {
     const { translate } = useTranslate();
     const store = useStore<State>();
-    const location = useLocation();
+    const withFacets = useWithFacets();
     const isDatasetField = isSiteScope(field.scope);
 
     const mutation = useMutation({
@@ -182,7 +181,7 @@ export const useExportResourcesList = ({
                       field,
                       resource,
                       total: limit,
-                      withFacets: isDatasetField && !isHomePage(location),
+                      withFacets: isDatasetField && withFacets,
                       token,
                   })
                 : data;

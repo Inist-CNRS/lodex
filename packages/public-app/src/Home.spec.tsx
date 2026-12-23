@@ -1,6 +1,7 @@
 import { HomeComponent as Home } from './Home';
 import Loading from '@lodex/frontend-common/components/Loading';
 import NoDataset from './NoDataset';
+import { PageSearchAndFacets } from './PageSearchAndFacets';
 import { render } from './test-utils';
 import { shallow } from 'enzyme';
 
@@ -57,4 +58,32 @@ describe('<Home />', () => {
         const component = wrapper.find(NoDataset);
         expect(component).toHaveLength(1);
     });
+
+    it.each([
+        [true, 1],
+        [false, 0],
+    ])(
+        'should show the search and the facets when the page asks for it: %s',
+        (searchAndFacets, expected) => {
+            const wrapper = shallow(
+                <Home
+                    loading={false}
+                    hasPublishedDataset
+                    page={{
+                        _id: 'p1',
+                        name: 'Animaux',
+                        slug: 'animaux',
+                        visible: true,
+                        searchAndFacets,
+                    }}
+                    preLoadPublication={() => {}}
+                    preLoadDatasetPage={() => {}}
+                    preLoadExporters={() => {}}
+                    navigateTo={() => {}}
+                />,
+            );
+
+            expect(wrapper.find(PageSearchAndFacets)).toHaveLength(expected);
+        },
+    );
 });

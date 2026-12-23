@@ -1,5 +1,13 @@
 import get from 'lodash/get';
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+    createContext,
+    memo,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useState,
+} from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router';
 
@@ -82,6 +90,15 @@ const getCreateUrl = (url) => {
 // @ts-expect-error TS7006
 export const isHomePage = (location) => get(location, 'pathname', '') === '/';
 
+/** Whether the search and the facets filter the charts: a page says so, elsewhere every route but the home */
+export const WithFacetsContext = createContext<boolean | undefined>(undefined);
+
+export const useWithFacets = () => {
+    const location = useLocation();
+    const withFacets = useContext(WithFacetsContext);
+    return withFacets ?? !isHomePage(location);
+};
+
 interface GraphItemProps {
     field: Field;
     resource: object;
@@ -92,7 +109,7 @@ export default (url = null, checkFormatLoaded = null, withUri = false) =>
     (FormatView) => {
         const createUrl = getCreateUrl(url);
         const GraphItem = (props: GraphItemProps) => {
-            const location = useLocation();
+            const withFacets = useWithFacets();
             const dispatch = useDispatch();
             const inputValue = createUrl(props);
             const formatState = useSelector(
@@ -138,7 +155,6 @@ export default (url = null, checkFormatLoaded = null, withUri = false) =>
                     if (!inputValue) {
                         return;
                     }
-                    const withFacets = !isHomePage(location);
                     dispatch(
                         loadFormatDataAction({
                             field: props.field,
@@ -150,7 +166,7 @@ export default (url = null, checkFormatLoaded = null, withUri = false) =>
                         }),
                     );
                 },
-                [dispatch, props, location],
+                [dispatch, props, withFacets],
             );
 
             const filterFormatData = useCallback(

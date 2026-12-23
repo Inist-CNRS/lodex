@@ -46,6 +46,7 @@ describe('PageForm', () => {
             slug: 'chiffres-cles',
             visible: false,
             layout: 'classic',
+            searchAndFacets: false,
         });
     });
 
@@ -85,7 +86,17 @@ describe('PageForm', () => {
             slug: 'animaux-marins',
             visible: false,
             layout: 'classic',
+            searchAndFacets: false,
         });
+    });
+
+    it('should save the search and facets option of the page', async () => {
+        const { user, save, screen, onSubmit } = setup({ page: marine });
+        await user.click(screen.getByLabelText('page_search_and_facets'));
+        await user.click(save());
+        expect(onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({ searchAndFacets: true }),
+        );
     });
 
     it('should save the layout of the page', async () => {

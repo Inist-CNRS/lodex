@@ -19,15 +19,12 @@ import stylesToClassname from '@lodex/frontend-common/utils/stylesToClassName';
 import { Settings } from '@mui/icons-material';
 import { CreateAnnotationButton } from '../annotation/CreateAnnotationButton';
 import { preLoadDatasetPage as preLoadDatasetPageAction } from '../dataset';
-import AppliedFacetList from '../dataset/AppliedDatasetFacetList';
-import DatasetSearchBar from '../dataset/DatasetSearchBar';
-import DatasetStats from '../dataset/DatasetStats';
 import Drawer, { DRAWER_CLOSED, DRAWER_CLOSING, DRAWER_OPEN } from '../Drawer';
-import FacetList from '../facet/FacetList';
 import Format from '../Format';
 import { getEditFieldRedirectUrl } from '../Property';
 import CompositeProperty from '../Property/CompositeProperty';
 import PropertyLinkedFields from '../Property/PropertyLinkedFields';
+import { PageSearchAndFacets } from '../PageSearchAndFacets';
 import BrowseResult from './BrowseResult';
 import { GraphContextProvider } from './GraphContext';
 
@@ -36,44 +33,6 @@ const styles = stylesToClassname(
         container: {
             marginBottom: '30px',
             width: '100%',
-        },
-        header: {
-            gridColumn: 'span 2',
-            position: 'sticky',
-            top: '0',
-            paddingTop: '30px!important',
-            display: 'flex',
-            flexDirection: 'column',
-            backgroundColor: 'var(--background-default)',
-            zIndex: 1001,
-        },
-        advanced: {
-            display: 'flex',
-            flex: '0 0 auto',
-            flexDirection: 'column',
-            maxWidth: '400px',
-            justifyContent: 'center',
-        },
-        content: {
-            width: '100%',
-            '@media (min-width: 992px)': {
-                display: 'grid',
-                gridTemplateColumns: '1fr 3fr',
-            },
-        },
-        results: {
-            '@media (min-width: 992px)': {
-                minWidth: '600px',
-                maxWidth: '100%',
-                flex: 3,
-                padding: '0rem calc(1rem + 12px)',
-            },
-        },
-        facets: {
-            backgroundColor: 'var(--background-default)',
-            position: 'sticky',
-            top: '8rem',
-            zIndex: 1,
         },
     },
     'graph',
@@ -112,7 +71,6 @@ const Graph = ({
     isAdmin,
 }: GraphProps) => {
     const { translate } = useTranslate();
-    const [showFacets, setShowFacets] = useState(false);
     const [browseResultDrawerStatus, setBrowseResultDrawerStatus] =
         useState(DRAWER_CLOSED);
 
@@ -125,10 +83,6 @@ const Graph = ({
         preLoadDatasetPage();
         setBrowseResultDrawerStatus(DRAWER_CLOSED);
     }, [name, preLoadDatasetPage]); // Run when name changes
-
-    const handleToggleFacets = () => {
-        setShowFacets(!showFacets);
-    };
 
     // @ts-expect-error TS7006
     const handleEditField = (field) => {
@@ -150,32 +104,8 @@ const Graph = ({
             {/* // 
             @ts-expect-error TS2339 */}
             <div className={classnames(className, styles.container)}>
-                {/*
-             // @ts-expect-error TS2339 */}
-                <div className={styles.content}>
-                    {/*
-             // @ts-expect-error TS2339 */}
-                    <div className={styles.header}>
-                        <DatasetSearchBar
-                            // @ts-expect-error TS2339
-                            onToggleFacets={handleToggleFacets}
-                        />
-                        {/* 
-                    // @ts-expect-error TS2339 */}
-                        <div className={classnames(styles.advanced)}>
-                            <DatasetStats />
-                        </div>
-                        <AppliedFacetList />
-                    </div>
-                    <FacetList
-                        // @ts-expect-error TS2339
-                        className={classnames('graph-facets', styles.facets)}
-                        page="dataset"
-                        open={showFacets}
-                    />
-                    {/*
-                 // @ts-expect-error TS2339 */}
-                    <div className={styles.results}>
+                <PageSearchAndFacets title="graph_filters_title">
+                    <div className="graph-results">
                         {graphField && (
                             <Card
                                 className="graph"
@@ -262,7 +192,7 @@ const Graph = ({
                             {translate('browse_results')}
                         </Button>
                     </div>
-                </div>
+                </PageSearchAndFacets>
             </div>
 
             <Drawer

@@ -56,6 +56,7 @@ describe('page routes', () => {
             slug: 'animaux-marins',
             visible: false,
             layout: 'classic',
+            searchAndFacets: false,
         });
         const listCtx = createCtx();
         await getPages(listCtx);
@@ -98,6 +99,7 @@ describe('page routes', () => {
             slug: 'a',
             visible: true,
             layout: 'classic',
+            searchAndFacets: false,
         });
     });
 
@@ -108,6 +110,22 @@ describe('page routes', () => {
         const { body } = await post({ name: 'A', slug: 'a', layout });
         expect(body.layout).toBe(expected);
     });
+
+    it.each([
+        [true, true],
+        ['true', false],
+        [undefined, false],
+    ])(
+        'should save the search and facets option %j as %j',
+        async (searchAndFacets, expected) => {
+            const { body } = await post({
+                name: 'A',
+                slug: 'a',
+                searchAndFacets,
+            });
+            expect(body.searchAndFacets).toBe(expected);
+        },
+    );
 
     it('should move the annotations of a page to its new slug', async () => {
         const { body } = await post({ name: 'A', slug: 'a' });
