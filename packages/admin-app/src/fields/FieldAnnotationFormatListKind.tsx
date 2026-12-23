@@ -45,7 +45,7 @@ export function FieldAnnotationFormatListKind() {
     }
 
     return (
-        <Stack gap={0.75}>
+        <Stack gap={0.375}>
             <Typography
                 id={labelId}
                 sx={{ fontSize: 14, color: 'text.secondary' }}

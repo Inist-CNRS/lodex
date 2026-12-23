@@ -374,7 +374,9 @@ export const SourceValueToggle = ({
         <Stack gap={1.5} sx={{ mt: 1 }}>
             <Typography
                 id={labelId}
-                sx={{ fontSize: 14, color: 'text.secondary' }}
+                // as close to its buttons as the other labels (3px), the
+                // stack keeps its gap below them
+                sx={{ fontSize: 14, color: 'text.secondary', mb: -1.125 }}
             >
                 {translate('source_value')}
             </Typography>
