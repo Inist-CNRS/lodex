@@ -1,6 +1,7 @@
 import { Box, Stack, Typography } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 import { HelpTip } from './HelpTip';
+import { topBarActionsSx } from './topBarActionsSx';
 
 type PageHeaderProps = {
     icon: ReactElement;
@@ -67,6 +68,7 @@ export const PageHeader = ({
                     alignItems: 'center',
                     flexWrap: 'wrap',
                     gap: 1,
+                    ...topBarActionsSx,
                 }}
             >
                 {actions}

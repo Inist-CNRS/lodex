@@ -48,6 +48,7 @@ import {
     ServiceCatalogDialog,
     useServiceCatalog,
     ValuePreview,
+    topBarActionsSx,
 } from '../ui';
 
 const SourceColumnsField = ({ options }: { options: string[] }) => {
@@ -384,6 +385,7 @@ export const PrecomputedForm = ({
                             alignItems="center"
                             flexWrap="wrap"
                             gap={1}
+                            sx={topBarActionsSx}
                         >
                             <PrecomputedStatus
                                 status={precomputedStatus}

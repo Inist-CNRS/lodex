@@ -22,6 +22,7 @@ export {
 } from './FormSection';
 export { HelpTip, LabelWithHelp } from './HelpTip';
 export { iconToggleGroupSx } from './iconToggleGroupSx';
+export { topBarActionsSx } from './topBarActionsSx';
 export { PageHeader } from './PageHeader';
 export {
     ServiceCard,

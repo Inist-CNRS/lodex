@@ -44,6 +44,7 @@ import {
     FormSections,
     ServiceCard,
     ValuePreview,
+    topBarActionsSx,
 } from '../ui';
 import { DeleteEnrichmentButton } from './DeleteEnrichmentButton';
 import EnrichmentCatalogConnected, {
@@ -354,6 +355,7 @@ export const EnrichmentForm = ({
                             alignItems="center"
                             flexWrap="wrap"
                             gap={1}
+                            sx={topBarActionsSx}
                         >
                             <EnrichmentStatus id={enrichmentId} />
                             {!!initialValues.errorCount && (

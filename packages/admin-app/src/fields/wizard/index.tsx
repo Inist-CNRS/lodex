@@ -64,6 +64,7 @@ import {
     stackedFieldsSx,
     ValuePreview,
     WithAside,
+    topBarActionsSx,
 } from '../../ui';
 import { GET_SOURCE_VALUE_FROM_TRANSFORMERS } from '../sourceValue/SourceValueToggle';
 
@@ -601,6 +602,7 @@ const FieldForm = ({
                 flexWrap="wrap"
                 gap={1.5}
                 mb={2}
+                sx={topBarActionsSx}
             >
                 <Breadcrumbs
                     separator={<NavigateNextIcon fontSize="small" />}

@@ -9,6 +9,7 @@ import {
 } from '@mui/x-data-grid';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { topBarActionsSx } from './topBarActionsSx';
 
 type DataGridToolbarProps = {
     // route of the "Ajouter" button, none when absent
@@ -48,7 +49,12 @@ export const DataGridToolbar = ({
             </Tooltip>
             {actions}
             <Box sx={{ flex: 1 }} />
-            <Stack direction="row" gap={1} alignItems="center">
+            <Stack
+                direction="row"
+                gap={1}
+                alignItems="center"
+                sx={topBarActionsSx}
+            >
                 {endActions}
                 {addTo && (
                     // the main action of the list: plain and at the end, not one
