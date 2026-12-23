@@ -2,7 +2,11 @@ import { PassThrough } from 'stream';
 import config from 'config';
 // @ts-expect-error TS(2792): Cannot find module '@ezs/core'.
 import ezs from '@ezs/core';
-import { cleanHost, type AiSearchDocument } from '@lodex/common';
+import {
+    cleanHost,
+    type AiSearchDebug,
+    type AiSearchDocument,
+} from '@lodex/common';
 import { mongoConnectionString } from '../mongoClient';
 import type { RagTurn } from './ragHistory';
 import type { AiSearchTextField } from './aiSearchTextFields';
@@ -16,6 +20,8 @@ export type AiSearchRoutineInput = {
     // the fields whose values make the text of each document sent to the
     // rerank and rag services, with their headings
     textFields: AiSearchTextField[];
+    // keeps the calls to the web services in the result (or the error)
+    debug?: boolean;
 };
 
 export type AiSearchRoutineResult = {
@@ -23,7 +29,14 @@ export type AiSearchRoutineResult = {
     documents: AiSearchDocument[];
     // false when the rag could not answer from the documents
     answered: boolean;
+    // without an answer: the sentence of the rag asking to rephrase, in the
+    // language of the question, shown instead of its answer
+    followup?: string;
+    debug?: AiSearchDebug;
 };
+
+// an error of the routine, with the calls made before it, in debug mode
+export type AiSearchRoutineError = Error & { debug?: AiSearchDebug };
 
 const ROUTINE_NAME = 'ai-search';
 const MAX_DOCUMENTS = 10;
@@ -106,13 +119,19 @@ const toResult = (item: unknown): AiSearchRoutineResult => {
     // the sentence inviting the visitor to go on, written by the rag in the
     // language of the question: part of the answer, so that the history sent
     // with the next question holds it and a "yes" answers it. Without an
-    // answer, it asks to rephrase: the out-of-scope answer replacing this one
-    // asks its own question
-    const followupText =
-        isAnswered && typeof followup === 'string' ? followup.trim() : '';
+    // answer, it asks to rephrase: it replaces the answer
+    const followupText = typeof followup === 'string' ? followup.trim() : '';
+    if (!isAnswered) {
+        return {
+            answer,
+            answered: false,
+            documents: toDocuments(documents),
+            ...(followupText && { followup: followupText }),
+        };
+    }
     return {
         answer: followupText ? `${answer}\n\n${followupText}` : answer,
-        answered: isAnswered,
+        answered: true,
         documents: toDocuments(documents),
     };
 };
@@ -127,6 +146,7 @@ export const runAiSearchRoutine = ({
     question,
     history,
     textFields,
+    debug = false,
 }: AiSearchRoutineInput): Promise<AiSearchRoutineResult> =>
     new Promise((resolve, reject) => {
         const timeout = getAiSearchRoutineTimeout();
@@ -159,10 +179,14 @@ export const runAiSearchRoutine = ({
             })
             .on('end', () => {
                 clearTimeout(timer);
+                // the routine always returns its calls: kept only when asked
+                const calls = debug
+                    ? (items[0] as { debug?: AiSearchDebug })?.debug
+                    : undefined;
                 try {
-                    resolve(toResult(items[0]));
+                    resolve({ ...toResult(items[0]), debug: calls });
                 } catch (error) {
-                    reject(error);
+                    reject(Object.assign(error as Error, { debug: calls }));
                 }
             });
 
