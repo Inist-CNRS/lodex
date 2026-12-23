@@ -2270,3 +2270,7 @@ https://api.openalex.org/works?filter=authorships.institutions.id:I1295345811,pu
 "page_not_found"	"This page no longer exists"	"Cette page n’existe plus"
 "page_delete_confirm"	"Delete this page?"	"Supprimer cette page ?"
 "page_delete_confirm_details"	"All its fields will be deleted with it. This cannot be undone."	"Tous ses champs seront supprimés avec elle. Cette action est irréversible."
+"page_duplicate"	"Duplicate the page"	"Dupliquer la page"
+"page_copy_name"	"Copy of %{name}"	"Copie de %{name}"
+"page_duplicated"	"Page duplicated, hidden until you make it visible"	"Page dupliquée, masquée tant que vous ne la rendez pas visible"
+"page_duplicate_error"	"The page could not be duplicated"	"La page n’a pas pu être dupliquée"
