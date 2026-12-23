@@ -169,10 +169,7 @@ export const ChoiceCard = ({
                                     }
                                     onClick={onRemove}
                                 >
-                                    <DeleteIcon
-                                        fontSize="small"
-                                        color="error"
-                                    />
+                                    <DeleteIcon fontSize="small" />
                                 </IconButton>
                             </Tooltip>
                         )}

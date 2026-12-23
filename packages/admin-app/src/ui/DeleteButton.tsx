@@ -32,12 +32,12 @@ export const DeleteButton = ({
                         aria-label={translate('delete')}
                         onClick={() => setIsConfirmOpen(true)}
                         disabled={disabled}
-                        // neutral, as the other actions; the bin in red
+                        // neutral, as the other actions, the bin included
                         sx={{ minWidth: 0, px: 0.75, borderColor: 'divider' }}
                     >
                         <DeleteIcon
                             fontSize="small"
-                            color={disabled ? 'disabled' : 'error'}
+                            color={disabled ? 'disabled' : 'action'}
                         />
                     </Button>
                 </span>
