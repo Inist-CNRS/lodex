@@ -132,13 +132,6 @@ const CatalogCard = ({
                             </Box>
                         )}
                     </Box>
-                    {isSelected && (
-                        <CheckCircleIcon
-                            color="primary"
-                            fontSize="small"
-                            titleAccess={translate('catalog_current')}
-                        />
-                    )}
                 </ButtonBase>
                 {item.description && (
                     <Typography
@@ -209,6 +202,21 @@ const CatalogCard = ({
                         </Tooltip>
                     ))}
                 </Stack>
+            )}
+            {isSelected && (
+                // in the top right corner of the card: the links keep their
+                // place, as on the other cards
+                <CheckCircleIcon
+                    color="primary"
+                    fontSize="small"
+                    titleAccess={translate('catalog_current')}
+                    sx={{
+                        position: 'absolute',
+                        top: 10,
+                        right: 12,
+                        pointerEvents: 'none',
+                    }}
+                />
             )}
         </Box>
     );
