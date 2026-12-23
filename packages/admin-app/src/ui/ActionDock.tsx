@@ -210,7 +210,14 @@ export const ActionDock = ({
                     alignItems="center"
                     flexWrap="wrap"
                     gap={1}
-                    sx={{ px: 2, py: 1 }}
+                    sx={{
+                        px: 2,
+                        py: 1,
+                        // as high with only "No changes" as with the save
+                        // buttons (36.5px): the bar does not grow on a change
+                        minHeight: 'calc(36.5px + 16px)',
+                        boxSizing: 'border-box',
+                    }}
                 >
                     {start}
                     {preview && (

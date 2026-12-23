@@ -1378,7 +1378,7 @@
 "search_menu_result_summary"	"%{count} fields · sort: %{sort}"	"%{count} champs · tri : %{sort}"
 "resource_sort_hint"	"The sort uses one of the fields displayed above."	"Le tri se fait sur l'un des champs affichés ci-dessus."
 "result_preview"	"Preview with your data"	"Aperçu avec vos données"
-"result_preview_example"	"Example %{index} · dataset row"	"Exemple %{index} · ligne du jeu de données"
+"result_preview_example"	"Example %{index}"	"Exemple %{index}"
 "result_preview_no_data"	"No imported data: slots are shown instead."	"Sans données importées : schéma des emplacements."
 "resource_title"	"Resource title"	"Titre de la ressource"
 "resource_description"	"Resource description"	"Description de la ressource"

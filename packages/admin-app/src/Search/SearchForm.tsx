@@ -4,7 +4,7 @@ import ManageSearchIcon from '@mui/icons-material/ManageSearch';
 
 import {
     ButtonBase,
-    Paper,
+    Stack,
     ToggleButton,
     ToggleButtonGroup,
     Typography,
@@ -17,7 +17,7 @@ import { loadField } from '@lodex/frontend-common/fields/reducer';
 import { fromFields } from '@lodex/frontend-common/sharedSelectors';
 
 import { Overview, getFieldForSpecificScope, toast } from '@lodex/common';
-import { ActionDock, DockPage, PageHeader, sectionCardSx } from '../ui';
+import { ActionDock, DockPage, HelpTip, PageHeader } from '../ui';
 import { APPBAR_HEIGHT } from '../ui/layout';
 import withInitialData from '../withInitialData';
 import SearchFieldsTable, { type SearchField } from './SearchFieldsTable';
@@ -197,18 +197,17 @@ const SlotLabel = ({
     </Typography>
 );
 
+// a section title, its help in a "?" beside it
 const SectionHeading = ({ title, help }: { title: string; help: string }) => (
-    <Box mb={1.5}>
+    <Stack direction="row" alignItems="center" gap={0.5} mb={1.5}>
         <Typography
             component="h2"
             sx={{ fontSize: 18, fontWeight: 600, color: 'text.primary' }}
         >
             {title}
         </Typography>
-        <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
-            {help}
-        </Typography>
-    </Box>
+        <HelpTip>{help}</HelpTip>
+    </Stack>
 );
 
 export type SearchFormProps = {
@@ -580,10 +579,7 @@ export const SearchForm = ({
                             title={translate('result_display_section')}
                             help={translate('result_display_help')}
                         />
-                        <Paper
-                            variant="outlined"
-                            sx={{ ...sectionCardSx, padding: 2 }}
-                        >
+                        <Box>
                             <Box
                                 display="grid"
                                 // label, selector, then its lines or order:
@@ -712,7 +708,7 @@ export const SearchForm = ({
                                     slotLines={slotLines}
                                 />
                             </Box>
-                        </Paper>
+                        </Box>
                     </Box>
                 </Box>
             </Box>

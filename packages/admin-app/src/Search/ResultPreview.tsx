@@ -119,6 +119,7 @@ export function ResultPreview({
                 <Box display="flex" alignItems="center" gap={1} mb={1}>
                     <IconButton
                         size="small"
+                        color="primary"
                         aria-label={translate('previous')}
                         disabled={current === 0}
                         onClick={() => setIndex(current - 1)}
@@ -132,6 +133,7 @@ export function ResultPreview({
                     </Typography>
                     <IconButton
                         size="small"
+                        color="primary"
                         aria-label={translate('next')}
                         disabled={current >= lines.length - 1}
                         onClick={() => setIndex(current + 1)}
