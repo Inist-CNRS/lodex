@@ -11,17 +11,6 @@ import SourceValueToggle from '../sourceValue/SourceValueToggle.tsx';
 import TransformerList from '../transformers/TransformerList.tsx';
 import { LabelWithHelp } from '../../ui';
 
-// two fields side by side, stacked on a phone
-export const twoColumnsSx = {
-    display: 'grid',
-    gridTemplateColumns: {
-        xs: 'minmax(0, 1fr)',
-        sm: 'repeat(2, minmax(0, 1fr))',
-    },
-    gap: 2,
-    alignItems: 'end',
-};
-
 // the title of a group of inputs in a tab, under the tab's own title
 export const groupTitleSx = {
     fontSize: 16,

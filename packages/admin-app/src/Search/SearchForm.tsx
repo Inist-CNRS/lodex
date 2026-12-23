@@ -571,7 +571,8 @@ export const SearchForm = ({
                     <Box
                         component="section"
                         id="result-display"
-                        sx={{ scrollMarginTop: SECTION_OFFSET }}
+                        // set apart from the fields: no card shows the cut
+                        sx={{ scrollMarginTop: SECTION_OFFSET, mt: 3 }}
                     >
                         <SectionHeading
                             title={translate('result_display_section')}

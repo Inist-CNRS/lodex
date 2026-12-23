@@ -6,7 +6,7 @@ import FieldComposedOf from '../FieldComposedOf';
 import FieldDisplayInput from '../FieldDisplay';
 import FieldFormatInput from '../FieldFormatInput';
 import FieldWidthInput from '../FieldWidthInput';
-import { groupTitleSx, twoColumnsSx } from './TabGeneral';
+import { groupTitleSx } from './TabGeneral';
 
 interface TabDisplayComponentProps {
     keepMeta?: boolean;
@@ -27,9 +27,7 @@ export const TabDisplayComponent = ({
         <>
             {/* the visibility first, on its own: the width is another matter */}
             {keepMeta && <FieldDisplayInput />}
-            <Box sx={twoColumnsSx}>
-                <FieldWidthInput />
-            </Box>
+            <FieldWidthInput />
             {/* the groups are told apart by a larger gap than their inputs */}
             <Stack
                 component="section"
