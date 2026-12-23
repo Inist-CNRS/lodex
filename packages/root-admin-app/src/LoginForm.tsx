@@ -90,7 +90,7 @@ const LoginForm = () => {
                         Se connecter
                     </Typography>
                     <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-                        à la gestion des instances.
+                        Gestion des instances
                     </Typography>
                 </Box>
                 {error && <Alert severity="error">{error}</Alert>}
