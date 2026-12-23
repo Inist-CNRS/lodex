@@ -5,6 +5,11 @@ import { render, userEvent } from '../test-utils';
 import configTenant from '../../../../configTenant.json';
 import { fireEvent, waitFor, within } from '@testing-library/dom';
 
+// the site title and description section saves through the fields API
+jest.mock('../api/field', () => ({
+    patchOverview: jest.fn(),
+}));
+
 // @ts-expect-error TS7006
 function TestConfigTenantFormView(props) {
     return (

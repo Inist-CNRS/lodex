@@ -123,17 +123,9 @@ describe('<FieldsEdit />', () => {
         });
     });
 
-    it('shows the site title and description card on the home page only', () => {
-        const { unmount } = render(<FieldsEdit filter={SCOPE_DATASET} />, {
+    it('leaves the site title and description to the configuration page', () => {
+        render(<FieldsEdit filter={SCOPE_DATASET} />, {
             initialState: withFields(field('a', SCOPE_DATASET)),
-        });
-        expect(
-            screen.getByRole('heading', { name: 'overview_dataset_card' }),
-        ).toBeInTheDocument();
-        unmount();
-
-        render(<FieldsEdit filter={SCOPE_GRAPHIC} />, {
-            initialState: withFields(field('a', SCOPE_GRAPHIC)),
         });
         expect(
             screen.queryByRole('heading', { name: 'overview_dataset_card' }),
