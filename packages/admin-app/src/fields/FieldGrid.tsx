@@ -840,9 +840,7 @@ const FieldGridComponent = ({
                 fields={fields}
                 onChangeWidth={handleChangeWidth}
                 onChangePositions={handleChangePositions}
-                // resized cards jumped back to another width once dropped:
-                // the width is set in the display settings of the field
-                allowResize={false}
+                allowResize
                 filter={filter}
                 isFieldsLoading={isFieldsLoading}
                 subresourceId={subresourceId}
