@@ -388,6 +388,8 @@ export const SourceValueToggle = ({
                 sx={{
                     ...iconToggleGroupSx,
                     flexWrap: 'nowrap',
+                    // as wide as the field scopes above
+                    maxWidth: 640,
                     '& .MuiToggleButton-root': {
                         ...iconToggleGroupSx['& .MuiToggleButton-root'],
                         flex: '1 1 0',
