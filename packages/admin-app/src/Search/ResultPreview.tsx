@@ -27,22 +27,14 @@ export const toText = (value: unknown): string => {
     return String(value);
 };
 
-// The slot names are drawn before each value, on the class names the public
-// search result uses, so the card itself stays the one of the site.
+// The class names the public search result uses: the card stays the one of
+// the site.
 const slotClassNames: Record<Slot, string> = {
     title: 'search-result-title',
     subtitle: 'search-result-detail-3',
     description: 'search-result-description',
     detail1: 'search-result-detail1',
     detail2: 'search-result-detail2',
-};
-
-const slotLabelKeys: Record<Slot, string> = {
-    title: 'slot_title',
-    subtitle: 'slot_subtitle',
-    description: 'slot_description',
-    detail1: 'slot_detail_1',
-    detail2: 'slot_detail_2',
 };
 
 const detailSx = {
@@ -83,27 +75,6 @@ export function ResultPreview({
     const subtitle = textOf('subtitle');
     const detail1 = textOf('detail1');
     const detail2 = textOf('detail2');
-
-    const tagsSx = Object.fromEntries(
-        (Object.keys(slotClassNames) as Slot[]).map((slot) => [
-            `& .${slotClassNames[slot]}::before`,
-            {
-                content: JSON.stringify(translate(slotLabelKeys[slot])),
-                display: 'inline-block',
-                marginRight: 1,
-                paddingX: 0.5,
-                borderRadius: 0.5,
-                // neutral: the slot names must not look like the content
-                backgroundColor: 'grey.200',
-                color: 'text.secondary',
-                fontSize: '0.65rem',
-                fontStyle: 'normal',
-                fontWeight: 'bold',
-                textTransform: 'uppercase',
-                verticalAlign: 'middle',
-            },
-        ]),
-    );
 
     return (
         <Box>
@@ -146,7 +117,6 @@ export function ResultPreview({
             <Box
                 maxWidth={600}
                 sx={{
-                    ...tagsSx,
                     ...(line
                         ? {}
                         : {

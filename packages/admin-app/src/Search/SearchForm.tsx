@@ -686,14 +686,6 @@ export const SearchForm = ({
                                         ↓ {translate('desc')}
                                     </ToggleButton>
                                 </ToggleButtonGroup>
-                                <Typography
-                                    variant="caption"
-                                    color="text.secondary"
-                                    gridColumn={2}
-                                    mt={-1}
-                                >
-                                    {translate('resource_sort_hint')}
-                                </Typography>
                             </Box>
                             <Box mt={3}>
                                 <ResultPreview
