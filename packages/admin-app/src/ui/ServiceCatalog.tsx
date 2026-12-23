@@ -207,7 +207,7 @@ export const ServiceCard = ({
                         aria-label={translate('delete')}
                         onClick={() => field.onChange('')}
                     >
-                        <DeleteIcon fontSize="small" color="error" />
+                        <DeleteIcon fontSize="small" />
                     </IconButton>
                 </Tooltip>
                 <Button
