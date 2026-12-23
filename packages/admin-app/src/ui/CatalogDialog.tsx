@@ -35,6 +35,10 @@ export type CatalogItem = {
 
 export type CatalogCategory = { id: string; label: string; icon?: ReactNode };
 
+// room for the links of a service (documentation, ISTEX TDM, swagger): three
+// small icon buttons of 30px and their gaps
+const LINKS_COLUMN_WIDTH = 3 * 30 + 2 * 2;
+
 type CatalogCardProps = {
     item: CatalogItem;
     category?: string;
@@ -183,9 +187,8 @@ const CatalogCard = ({
                         alignSelf: 'stretch',
                         // the whole height, over the padding of the card
                         my: -1.25,
-                        pl: 1,
-                        borderLeft: 1,
-                        borderColor: 'divider',
+                        // as wide on every card, whatever its number of links
+                        width: LINKS_COLUMN_WIDTH,
                     }}
                 >
                     {item.links.map((link) => (
