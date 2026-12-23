@@ -184,6 +184,20 @@ describe('SearchFieldsTable', () => {
         ).toBeTruthy();
     });
 
+    it('offers only the search and facet scope filters', () => {
+        const { screen } = renderTable();
+
+        expect(
+            screen.getByRole('button', { name: 'facet_tooltip' }),
+        ).toBeTruthy();
+        expect(
+            screen.queryByRole('button', { name: 'home_tooltip' }),
+        ).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: 'chart_tooltip' }),
+        ).toBeNull();
+    });
+
     it('shows a message when no field matches the filter', () => {
         const { screen } = renderTable();
 
