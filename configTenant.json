@@ -45,10 +45,10 @@
             },
             {
                 "label": {
-                    "en": "Search",
-                    "fr": "Recherche"
+                    "en": "Resources",
+                    "fr": "Ressources"
                 },
-                "icon": "faSearch",
+                "icon": "faFileAlt",
                 "position": "left",
                 "role": "search"
             },
