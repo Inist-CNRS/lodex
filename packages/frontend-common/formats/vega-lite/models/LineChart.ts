@@ -1,3 +1,5 @@
+import { chartFontConfig } from '../../utils/chartFontSizes';
+
 export const lineDefaults = {
     swap: false,
     order: 'asc',
@@ -9,6 +11,8 @@ export const lineDefaults = {
     width: 2,
     interpolation: 'linear',
     legend: true,
+    axisLabelFontSize: undefined as number | undefined,
+    legendFontSize: undefined as number | undefined,
     tooltip: true,
     colors: '#2563eb #e76f21 #008571 #a347ba #cc3956 #617184',
     x: '',
@@ -221,6 +225,10 @@ export const buildLineChartSpec = (
             },
         ],
         config: {
+            ...chartFontConfig(
+                o.axisLabelFontSize,
+                multiple && o.legend ? o.legendFontSize : undefined,
+            ),
             view: { stroke: null },
             ...(locale === 'fr'
                 ? {

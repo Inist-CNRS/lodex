@@ -156,3 +156,79 @@ it('keeps every grouped APC label even in a short plot', async () => {
         view.finalize();
     }
 });
+
+describe('MultiBarChart font sizes', () => {
+    it('uses the saved common font size when independent settings are missing', () => {
+        const original = buildBarSpec(
+            { fontSize: 19, labels: true, mode: 'stacked' },
+            (k) => k,
+        );
+        expect(original.config.axis.labelFontSize).toBe(19);
+        expect(original.config.legend.labelFontSize).toBe(19);
+        expect(original.layer[1].mark).toMatchObject({ fontSize: 19 });
+        expect(
+            buildBarSpec(
+                {
+                    fontSize: 19,
+                    labels: true,
+                    mode: 'stacked',
+                    axisLabelFontSize: 0,
+                    valueFontSize: 101,
+                },
+                (k) => k,
+            ),
+        ).toEqual(original);
+    });
+    it.each(['grouped', 'stacked', 'normalized'])(
+        'renders independent font sizes in %s bars',
+        async (mode) => {
+            const options = {
+                mode,
+                labels: true,
+                axisLabelFontSize: 16,
+                legendFontSize: 19,
+                valueFontSize: 21,
+            };
+            const values = prepareBars(rows, options);
+            const model = buildBarSpec(options, (k) => k);
+            expect(model.config.axis.labelFontSize).toBe(16);
+            expect(model.config.legend.labelFontSize).toBe(19);
+            const spec = {
+                ...model,
+                data: { values },
+                width: 800,
+                height: 500,
+            };
+            const view = new View(
+                parse(compile(spec as unknown as TopLevelSpec).spec),
+                { renderer: 'none' },
+            );
+            try {
+                const svg = await view.toSVG();
+                expect(svg).toMatch(/font-size="16px"[^>]*>A<\/text>/);
+                expect(svg).toMatch(/font-size="19px"[^>]*>2025<\/text>/);
+                expect(svg).toMatch(
+                    /font-size="21px"[^>]*>(?:5|62\.5%)<\/text>/,
+                );
+            } finally {
+                view.finalize();
+            }
+        },
+    );
+    it('accounts for visible text when calculating automatic height', () => {
+        const values = prepareBars(
+            Array.from({ length: 10 }, (_, i) => ({
+                source: i,
+                target: i % 6,
+                weight: 1,
+            })),
+            {},
+        );
+        expect(
+            barHeight({ labels: true, valueFontSize: 25 }, values),
+        ).toBeGreaterThan(barHeight({}, values) as number);
+        expect(barHeight({ labels: false, valueFontSize: 25 }, values)).toBe(
+            barHeight({}, values),
+        );
+    });
+});

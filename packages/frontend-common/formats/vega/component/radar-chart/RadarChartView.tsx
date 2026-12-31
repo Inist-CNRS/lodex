@@ -30,6 +30,9 @@ interface RadarChartViewProps {
     tooltip: boolean;
     tooltipCategory: string;
     tooltipValue: string;
+    labelFontSize?: number;
+    showValues?: boolean;
+    valueFontSize?: number;
     scale: string;
     advancedMode?: boolean;
     advancedModeSpec?: string;
@@ -52,6 +55,9 @@ const RadarChartView = ({
     tooltipCategory,
 
     tooltipValue,
+    labelFontSize,
+    showValues,
+    valueFontSize,
 
     scale,
 
@@ -98,6 +104,8 @@ const RadarChartView = ({
         specBuilder.setTooltip(tooltip);
         specBuilder.setTooltipCategory(tooltipCategory);
         specBuilder.setTooltipValue(tooltipValue);
+        specBuilder.setLabelFontSize(labelFontSize);
+        specBuilder.setShowValues(showValues, valueFontSize);
         specBuilder.setScale(lodexScaleToIdScale(scale));
 
         // @ts-expect-error TS2554
@@ -111,6 +119,9 @@ const RadarChartView = ({
         tooltip,
         tooltipCategory,
         tooltipValue,
+        labelFontSize,
+        showValues,
+        valueFontSize,
         scale,
     ]);
 

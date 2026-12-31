@@ -8,6 +8,7 @@ import {
     TextField,
 } from '@mui/material';
 import { useTranslate } from '../../../../i18n/I18NContext';
+import ChartFontSizeField from '../../../utils/components/admin/ChartFontSizeField';
 import RoutineParamsAdmin from '../../../utils/components/admin/RoutineParamsAdmin';
 import VegaAdvancedMode from '../../../utils/components/admin/VegaAdvancedMode';
 import FormatFieldSetPreview from '../../../utils/components/field-set/FormatFieldSetPreview';
@@ -234,6 +235,14 @@ const BoxPlotAdmin = ({
                 ) : (
                     <Stack spacing={2} sx={{ width: '100%' }}>
                         {toggle('flipAxis', 'flip_axis')}
+                        <ChartFontSizeField
+                            label={translate('chart_axis_label_font_size')}
+                            value={options.axisLabelFontSize}
+                            defaultSize={12}
+                            onChange={(axisLabelFontSize) =>
+                                update({ axisLabelFontSize })
+                            }
+                        />
                         {toggle('showMean', 'boxplot_show_mean')}
                         {toggle('showOutliers', 'boxplot_show_outliers')}
                         {toggle('tooltip', 'toggle_tooltip')}

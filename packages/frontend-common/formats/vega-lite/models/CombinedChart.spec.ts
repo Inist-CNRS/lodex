@@ -135,3 +135,51 @@ describe('CombinedChart', () => {
         },
     );
 });
+
+describe('CombinedChart font sizes', () => {
+    it('preserves the original defaults and skips hidden legends', () => {
+        const prepared = prepareCombined(stats);
+        const spec = buildCombinedSpec({}, prepared, (key) => key);
+        expect(spec.config).not.toHaveProperty('axis');
+        expect(spec.config).not.toHaveProperty('legend');
+        const hidden = buildCombinedSpec(
+            { legend: false, legendFontSize: 20 },
+            prepared,
+            (key) => key,
+        );
+        expect(hidden.config).not.toHaveProperty('legend');
+    });
+
+    it.each(['shared', 'independent'])(
+        'renders custom sizes with %s axes',
+        async (axes) => {
+            const options = {
+                axes,
+                axisLabelFontSize: 17,
+                legendFontSize: 23,
+                firstTitle: 'Documents',
+                secondTitle: 'APC',
+            };
+            const prepared = prepareCombined(stats, options);
+            const model = buildCombinedSpec(options, prepared, (key) => key);
+            const view = new View(
+                parse(
+                    compile({
+                        ...model,
+                        data: { values: prepared.values },
+                        width: 650,
+                        height: 350,
+                    } as unknown as TopLevelSpec).spec,
+                ),
+                { renderer: 'none' },
+            );
+            try {
+                const svg = await view.toSVG();
+                expect(svg).toMatch(/font-size="17px"[^>]*>2021<\/text>/);
+                expect(svg).toMatch(/font-size="23px"[^>]*>APC<\/text>/);
+            } finally {
+                view.finalize();
+            }
+        },
+    );
+});

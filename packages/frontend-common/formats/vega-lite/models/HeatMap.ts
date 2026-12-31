@@ -1,3 +1,4 @@
+import { isValidChartFontSize } from '../../utils/chartFontSizes';
 import deepClone from 'lodash/cloneDeep';
 import { LABEL_ASC, LABEL_DESC } from '../../utils/chartsUtils';
 import heatmapVL from './json/heatmap.vl.json';
@@ -96,6 +97,8 @@ export const buildHeatMapSpec = ({
     orderBy,
     selectionEnabled = false,
     selectedDatum,
+    axisLabelFontSize,
+    valueFontSize,
 }: {
     colors?: string[];
     tooltip?: {
@@ -108,8 +111,16 @@ export const buildHeatMapSpec = ({
     orderBy?: number;
     selectionEnabled?: boolean;
     selectedDatum?: unknown;
+    axisLabelFontSize?: number;
+    valueFontSize?: number;
 } = {}) => {
     const model: any = deepClone(heatmapVL);
+    if (isValidChartFontSize(axisLabelFontSize)) {
+        model.config.axis.labelFontSize = axisLabelFontSize;
+    }
+    if (isValidChartFontSize(valueFontSize)) {
+        model.config.text.fontSize = valueFontSize;
+    }
 
     model.layer.forEach((layer: any) => {
         if (layer.mark.type !== 'rect') {

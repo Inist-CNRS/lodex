@@ -10,6 +10,7 @@ import {
 import { useTranslate } from '../../../../i18n/I18NContext';
 import { FieldSelector } from '../../../../fields/form/FieldSelector';
 import { ASPECT_RATIO_16_9 } from '../../../utils/aspectRatio';
+import ChartFontSizeField from '../../../utils/components/admin/ChartFontSizeField';
 import AspectRatioSelector from '../../../utils/components/admin/AspectRatioSelector';
 import ColorPickerParamsAdmin from '../../../utils/components/admin/ColorPickerParamsAdmin';
 import RoutineParamsAdmin from '../../../utils/components/admin/RoutineParamsAdmin';
@@ -186,7 +187,23 @@ const LineChartAdmin = ({
                                 'step',
                             ])}
                             {range('width', 1, 10)}
+                            <ChartFontSizeField
+                                label={translate('chart_axis_label_font_size')}
+                                value={options.axisLabelFontSize}
+                                onChange={(axisLabelFontSize) =>
+                                    update({ axisLabelFontSize })
+                                }
+                            />
                             {toggle('legend')}
+                            {options.legend && (
+                                <ChartFontSizeField
+                                    label={translate('chart_legend_font_size')}
+                                    value={options.legendFontSize}
+                                    onChange={(legendFontSize) =>
+                                        update({ legendFontSize })
+                                    }
+                                />
+                            )}
                             {toggle('tooltip')}
                             {(['x', 'y', 'series'] as const).map((key) => (
                                 <TextField

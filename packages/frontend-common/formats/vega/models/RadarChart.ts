@@ -1,3 +1,4 @@
+import { setVegaTextFontSize } from '../../utils/chartFontSizes';
 import { MONOCHROMATIC_DEFAULT_COLORSET } from '../../utils/colorUtils';
 import { SCALE_LINEAR } from '../../utils/chartsUtils';
 import radarChartVG from './json/radar_chart.vg.json';
@@ -26,6 +27,63 @@ class RadarChart extends BasicChartVG {
         };
         // @ts-expect-error TS2339
         this.scales = SCALE_LINEAR;
+    }
+
+    setLabelFontSize(size?: number) {
+        // @ts-expect-error TS2339
+        setVegaTextFontSize(this.model.marks, size, '_id-label');
+    }
+
+    setShowValues(showValues = false, size?: number) {
+        // @ts-expect-error TS2339
+        const categories = this.model.marks.find(
+            (mark: { name: string }) => mark.name === 'categories',
+        );
+        const index = categories.marks.findIndex(
+            (mark: { name: string }) => mark.name === 'value-text',
+        );
+        // Use the facet rows directly for reliable vertex coordinates.
+        // Keep the transparent text marks as tooltip targets when hidden.
+        categories.marks[index] = {
+            type: 'text',
+            name: 'value-text',
+            from: { data: 'facet' },
+            encode: {
+                enter: {
+                    x: {
+                        signal: "scale('radial', datum.value) * cos(scale('angular', datum._id))",
+                    },
+                    y: {
+                        signal: "scale('radial', datum.value) * sin(scale('angular', datum._id))",
+                    },
+                    text: { field: 'value' },
+                    align: [
+                        {
+                            test: "cos(scale('angular', datum._id)) > 0.1",
+                            value: 'right',
+                        },
+                        {
+                            test: "cos(scale('angular', datum._id)) < -0.1",
+                            value: 'left',
+                        },
+                        { value: 'center' },
+                    ],
+                    baseline: [
+                        {
+                            test: "sin(scale('angular', datum._id)) > 0",
+                            value: 'bottom',
+                        },
+                        { value: 'top' },
+                    ],
+                    dx: { signal: "-4 * cos(scale('angular', datum._id))" },
+                    dy: { signal: "-4 * sin(scale('angular', datum._id))" },
+                    fill: { value: 'black' },
+                    fontSize: { value: 11 },
+                    opacity: { value: showValues ? 1 : 0 },
+                },
+            },
+        };
+        setVegaTextFontSize(categories.marks, size, 'value-text', 11);
     }
 
     // @ts-expect-error TS7006
@@ -99,9 +157,13 @@ class RadarChart extends BasicChartVG {
                     // @ts-expect-error TS7006
                     e1.marks.forEach((e2) => {
                         if (e2.type === 'text') {
+                            const row =
+                                e2.from.data === 'facet'
+                                    ? 'datum'
+                                    : 'datum.datum';
                             e2.encode.enter.tooltip = {
                                 // @ts-expect-error TS2339
-                                signal: `{"${this.tooltip.category.title}": datum.datum._id, "${this.tooltip.value.title}": datum.datum.value}`,
+                                signal: `{${JSON.stringify(this.tooltip.category.title)}: ${row}._id, ${JSON.stringify(this.tooltip.value.title)}: ${row}.value}`,
                             };
                         }
                     });

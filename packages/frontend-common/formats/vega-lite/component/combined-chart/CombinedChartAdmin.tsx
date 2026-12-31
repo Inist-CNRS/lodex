@@ -10,6 +10,7 @@ import {
 import { useTranslate } from '../../../../i18n/I18NContext';
 import { FieldSelector } from '../../../../fields/form/FieldSelector';
 import { ASPECT_RATIO_16_9 } from '../../../utils/aspectRatio';
+import ChartFontSizeField from '../../../utils/components/admin/ChartFontSizeField';
 import AspectRatioSelector from '../../../utils/components/admin/AspectRatioSelector';
 import RoutineParamsAdmin from '../../../utils/components/admin/RoutineParamsAdmin';
 import VegaAdvancedMode from '../../../utils/components/admin/VegaAdvancedMode';
@@ -309,7 +310,23 @@ const CombinedChartAdmin = ({
                             {str('secondTitle')}
                             {str('secondUnit')}
                             {o.axes !== 'independent' && str('sharedTitle')}
+                            <ChartFontSizeField
+                                label={translate('chart_axis_label_font_size')}
+                                value={o.axisLabelFontSize}
+                                onChange={(axisLabelFontSize) =>
+                                    update({ axisLabelFontSize })
+                                }
+                            />
                             {toggle('legend')}
+                            {o.legend && (
+                                <ChartFontSizeField
+                                    label={translate('chart_legend_font_size')}
+                                    value={o.legendFontSize}
+                                    onChange={(legendFontSize) =>
+                                        update({ legendFontSize })
+                                    }
+                                />
+                            )}
                             {toggle('tooltip')}
                         </>
                     )}

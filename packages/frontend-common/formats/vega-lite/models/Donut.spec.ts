@@ -110,3 +110,63 @@ describe('Donut', () => {
         }
     });
 });
+
+describe('Donut independent font sizes', () => {
+    it('preserves the original rendering when the new settings are missing or invalid', () => {
+        const options = { fontSize: 18, legend: true, centerText: 'Corpus' };
+        expect(
+            buildDonutSpec(
+                {
+                    ...options,
+                    centerValueFontSize: 0,
+                    centerTextFontSize: 101,
+                    legendFontSize: -1,
+                },
+                (k) => k,
+            ),
+        ).toEqual(buildDonutSpec(options, (k) => k));
+    });
+    it('renders the custom center and legend sizes independently of the slice labels', async () => {
+        const options = {
+            legend: true,
+            centerText: 'Corpus',
+            fontSize: 12,
+            centerValueFontSize: 25,
+            centerTextFontSize: 16,
+            legendFontSize: 20,
+        };
+        const data = prepareDonut(rows, options);
+        const spec = {
+            ...buildDonutSpec(options, (k) => k),
+            width: 800,
+            data: { values: data.values },
+        };
+        const view = new View(
+            parse(compile(spec as unknown as TopLevelSpec).spec),
+            { renderer: 'none' },
+        );
+        try {
+            const svg = await view.toSVG();
+            expect(svg).toMatch(/font-size="25px"[^>]*>100<\/text>/);
+            expect(svg).toMatch(/font-size="16px"[^>]*>Corpus<\/text>/);
+            expect(svg).toMatch(/font-size="20px"[^>]*>A<\/text>/);
+            expect(svg).toMatch(/font-size="12px"/);
+        } finally {
+            view.finalize();
+        }
+    });
+    it('ignores customization of hidden center and legend', () => {
+        const options = { center: false, legend: false };
+        expect(
+            buildDonutSpec(
+                {
+                    ...options,
+                    centerValueFontSize: 20,
+                    centerTextFontSize: 25,
+                    legendFontSize: 20,
+                },
+                (k) => k,
+            ),
+        ).toEqual(buildDonutSpec(options, (k) => k));
+    });
+});

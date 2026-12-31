@@ -10,6 +10,7 @@ import {
 import { useTranslate } from '../../../../i18n/I18NContext';
 import { FieldSelector } from '../../../../fields/form/FieldSelector';
 import { ASPECT_RATIO_16_9 } from '../../../utils/aspectRatio';
+import ChartFontSizeField from '../../../utils/components/admin/ChartFontSizeField';
 import AspectRatioSelector from '../../../utils/components/admin/AspectRatioSelector';
 import ColorPickerParamsAdmin from '../../../utils/components/admin/ColorPickerParamsAdmin';
 import RoutineParamsAdmin from '../../../utils/components/admin/RoutineParamsAdmin';
@@ -121,7 +122,7 @@ const MultiBarChartAdmin = ({
         </TextField>
     );
     const numberField = (
-        key: 'spacing' | 'fontSize' | 'height' | 'labelWidth',
+        key: 'spacing' | 'height' | 'labelWidth',
         min: number,
         max: number,
     ) => (
@@ -216,13 +217,40 @@ const MultiBarChartAdmin = ({
                                 'right',
                                 'none',
                             ])}
+                            {options.legend !== 'none' && (
+                                <ChartFontSizeField
+                                    label={translate('chart_legend_font_size')}
+                                    value={options.legendFontSize}
+                                    defaultSize={options.fontSize}
+                                    onChange={(legendFontSize) =>
+                                        update({ legendFontSize })
+                                    }
+                                />
+                            )}
                             {select('sizing', ['auto', 'fixed', 'ratio'])}
                             {options.sizing === 'fixed' &&
                                 numberField('height', 100, 5000)}
-                            {numberField('fontSize', 8, 32)}
+                            <ChartFontSizeField
+                                label={translate('chart_axis_label_font_size')}
+                                value={options.axisLabelFontSize}
+                                defaultSize={options.fontSize}
+                                onChange={(axisLabelFontSize) =>
+                                    update({ axisLabelFontSize })
+                                }
+                            />
                             {numberField('labelWidth', 40, 800)}
                             {numberField('spacing', 0, 90)}
                             {toggle('labels')}
+                            {options.labels && (
+                                <ChartFontSizeField
+                                    label={translate('chart_value_font_size')}
+                                    value={options.valueFontSize}
+                                    defaultSize={options.fontSize}
+                                    onChange={(valueFontSize) =>
+                                        update({ valueFontSize })
+                                    }
+                                />
+                            )}
                             {toggle('tooltip')}
                             {(
                                 [

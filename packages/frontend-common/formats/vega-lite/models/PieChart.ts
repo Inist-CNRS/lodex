@@ -1,3 +1,4 @@
+import { isValidChartFontSize } from '../../utils/chartFontSizes';
 import { MULTICHROMATIC_DEFAULT_COLORSET } from '../../utils/colorUtils';
 import pieChartVL from './json/pie_chart.vl.json';
 import pieChartLabelsVL from './json/pie_chart_labels.vl.json';
@@ -9,12 +10,16 @@ export const buildPieChartSpec = ({
     tooltipCategory = 'Category',
     tooltipValue = 'Value',
     labels = false,
+    valueFontSize,
+    legendFontSize,
 }: {
     colors?: string[];
     hasTooltip?: boolean;
     tooltipCategory?: string;
     tooltipValue?: string;
     labels?: boolean;
+    valueFontSize?: number;
+    legendFontSize?: number;
     enableSelection?: boolean;
     selectedDatum?: { _id: string };
 }) => {
@@ -36,8 +41,20 @@ export const buildPieChartSpec = ({
     model.encoding.color.scale.range = colors;
     model.background = 'transparent';
 
+    if (isValidChartFontSize(legendFontSize)) {
+        model.encoding.color.legend.labelFontSize = legendFontSize;
+    }
+
     if (labels) {
-        model.layer.push(modelLabels);
+        model.layer.push({
+            ...modelLabels,
+            mark: {
+                ...modelLabels.mark,
+                ...(isValidChartFontSize(valueFontSize)
+                    ? { fontSize: valueFontSize }
+                    : {}),
+            },
+        });
 
         model.encoding.opacity.condition.selection.or.push('hover2');
     }

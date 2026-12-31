@@ -46,6 +46,8 @@ interface BarChartViewProps {
     labels?: string;
     labelOverlap?: string;
     barSize?: number;
+    axisLabelFontSize?: number;
+    valueFontSize?: number;
     advancedMode?: boolean;
     advancedModeSpec?: string;
     aspectRatio?: string;
@@ -66,6 +68,8 @@ const BarChartView = ({
     labels,
     labelOverlap,
     barSize,
+    axisLabelFontSize,
+    valueFontSize,
     diagonalCategoryAxis,
     diagonalValueAxis,
     aspectRatio,
@@ -125,6 +129,8 @@ const BarChartView = ({
         specBuilder.setLabels(labels);
         specBuilder.setLabelOverlap(labelOverlap);
         specBuilder.setSize(barSize);
+        specBuilder.setAxisLabelFontSize(axisLabelFontSize);
+        specBuilder.setValueFontSize(valueFontSize);
 
         if (diagonalCategoryAxis) specBuilder.setLabelAngle(AXIS_X, -45);
         if (diagonalValueAxis) specBuilder.setLabelAngle(AXIS_Y, -45);
@@ -146,6 +152,8 @@ const BarChartView = ({
         labels,
         labelOverlap,
         barSize,
+        axisLabelFontSize,
+        valueFontSize,
         diagonalCategoryAxis,
         diagonalValueAxis,
         advancedModeSpec,

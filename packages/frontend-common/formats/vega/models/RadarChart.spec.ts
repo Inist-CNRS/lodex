@@ -1,3 +1,5 @@
+/** @jest-environment node */
+import { parse, View, type Spec } from 'vega';
 import RadarChart from './RadarChart';
 import { MONOCHROMATIC_DEFAULT_COLORSET } from '../../utils/colorUtils';
 
@@ -310,5 +312,89 @@ describe('RadarChart', () => {
             ],
             width: 376,
         });
+    });
+});
+
+describe('RadarChart font sizes', () => {
+    it('adjusts category labels without altering the existing value marks', () => {
+        const chart = new RadarChart();
+        const original = JSON.parse(JSON.stringify(chart.buildSpec(500)));
+        chart.setLabelFontSize(18);
+        const spec = chart.buildSpec(500);
+        expect(
+            spec.marks.find(
+                (mark: { name: string }) => mark.name === '_id-label',
+            ).encode.enter.fontSize,
+        ).toEqual({ value: 18 });
+        expect(
+            spec.marks
+                .find((mark: { name: string }) => mark.name === 'categories')
+                .marks.find(
+                    (mark: { name: string }) => mark.name === 'value-text',
+                ).encode.enter.fontSize,
+        ).toBeUndefined();
+        chart.setLabelFontSize();
+        expect(chart.buildSpec(500)).toStrictEqual(original);
+    });
+});
+
+describe('RadarChart displayed values', () => {
+    const rows = [
+        { _id: 'A', value: 42, category: 0 },
+        { _id: 'B', value: 100, category: 0 },
+        { _id: 'C', value: 0, category: 0 },
+        { _id: 'D', value: 55, category: 0 },
+        { _id: 'E', value: 13.5, category: 0 },
+    ];
+
+    it.each([undefined, false, true])(
+        'renders the requested visibility (%s) and independent font sizes',
+        async (showValues) => {
+            const chart = new RadarChart();
+            chart.setLabelFontSize(15);
+            chart.setShowValues(showValues, 18);
+            chart.setTooltip(true);
+            const spec = chart.buildSpec(750);
+            const valueMark = spec.marks
+                .find((mark: { name: string }) => mark.name === 'categories')
+                .marks.find(
+                    (mark: { name: string }) => mark.name === 'value-text',
+                );
+            expect(valueMark.encode.enter.tooltip.signal).toContain(
+                'datum.value',
+            );
+            const view = new View(parse(spec as Spec), { renderer: 'none' });
+            try {
+                view.data('table', rows);
+                const svg = await view.toSVG();
+                for (const row of rows) {
+                    const value = String(row.value).replace('.', '\.');
+                    expect(svg).toMatch(
+                        new RegExp(
+                            `<text[^>]*font-size="18px"[^>]*opacity="${showValues ? 1 : 0}"[^>]*>${value}</text>`,
+                        ),
+                    );
+                    expect(svg).toMatch(
+                        new RegExp(
+                            `<text[^>]*font-size="15px"[^>]*>${row._id}</text>`,
+                        ),
+                    );
+                }
+            } finally {
+                view.finalize();
+            }
+        },
+    );
+
+    it('can reset the value font size and hide labels again', () => {
+        const chart = new RadarChart();
+        chart.setShowValues(true, 21);
+        chart.setShowValues(false);
+        const mark = chart
+            .buildSpec(500)
+            .marks.find((mark: { name: string }) => mark.name === 'categories')
+            .marks.find((mark: { name: string }) => mark.name === 'value-text');
+        expect(mark.encode.enter.fontSize).toEqual({ value: 11 });
+        expect(mark.encode.enter.opacity).toEqual({ value: 0 });
     });
 });

@@ -22,6 +22,7 @@ import VegaFieldPreview from '../../../utils/components/field-set/FormatFieldSet
 import { RadarChartAdminView } from './RadarChartView';
 import { StandardIdValue } from '../../../utils/dataSet';
 import { ASPECT_RATIO_8_5, type AspectRatio } from '../../../utils/aspectRatio';
+import ChartFontSizeField from '../../../utils/components/admin/ChartFontSizeField';
 import AspectRatioSelector from '../../../utils/components/admin/AspectRatioSelector';
 import FormatGroupedFieldSet from '../../../utils/components/field-set/FormatGroupedFieldSet';
 import { useTranslate } from '../../../../i18n/I18NContext';
@@ -35,6 +36,7 @@ export const defaultArgs = {
     advancedModeSpec: null,
     colors: MONOCHROMATIC_DEFAULT_COLORSET,
     axisRoundValue: true,
+    showValues: false,
     scale: 'linear' as const,
     tooltip: false,
     tooltipCategory: 'Category',
@@ -57,6 +59,9 @@ type RadarChartArgs = {
     tooltip: boolean;
     tooltipCategory: string;
     tooltipValue: string;
+    labelFontSize?: number;
+    showValues?: boolean;
+    valueFontSize?: number;
     aspectRatio: AspectRatio;
 };
 
@@ -86,6 +91,9 @@ const RadarChartAdmin = ({
         scale,
         tooltip,
         tooltipValue,
+        labelFontSize,
+        showValues,
+        valueFontSize,
         tooltipCategory,
         aspectRatio,
     } = args;
@@ -109,6 +117,8 @@ const RadarChartAdmin = ({
         specBuilder.setTooltip(tooltip);
         specBuilder.setTooltipCategory(tooltipCategory);
         specBuilder.setTooltipValue(tooltipValue);
+        specBuilder.setLabelFontSize(labelFontSize);
+        specBuilder.setShowValues(showValues, valueFontSize);
         specBuilder.setScale(lodexScaleToIdScale(scale));
 
         specBuilder.setEditMode(true);
@@ -122,6 +132,9 @@ const RadarChartAdmin = ({
         tooltip,
         tooltipCategory,
         tooltipValue,
+        labelFontSize,
+        showValues,
+        valueFontSize,
     ]);
 
     const toggleAdvancedMode = useCallback(
@@ -284,6 +297,38 @@ const RadarChartAdmin = ({
                             }
                             label={translate('axis_round_value')}
                         />
+                        <ChartFontSizeField
+                            label={translate('chart_label_font_size')}
+                            value={labelFontSize}
+                            defaultSize={11}
+                            onChange={(labelFontSize) =>
+                                onChange({ ...args, labelFontSize })
+                            }
+                        />
+                        <FormControlLabel
+                            control={
+                                <Checkbox
+                                    checked={showValues ?? false}
+                                    onChange={(event) =>
+                                        onChange({
+                                            ...args,
+                                            showValues: event.target.checked,
+                                        })
+                                    }
+                                />
+                            }
+                            label={translate('toggle_labels')}
+                        />
+                        {showValues && (
+                            <ChartFontSizeField
+                                label={translate('chart_value_font_size')}
+                                value={valueFontSize}
+                                defaultSize={11}
+                                onChange={(valueFontSize) =>
+                                    onChange({ ...args, valueFontSize })
+                                }
+                            />
+                        )}
                         <TextField
                             fullWidth
                             select

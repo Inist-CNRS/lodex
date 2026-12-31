@@ -1,3 +1,5 @@
+import { isValidChartFontSize } from '../../utils/chartFontSizes';
+
 export type BoxPlotOptions = {
     flipAxis?: boolean;
     showMean?: boolean;
@@ -6,6 +8,7 @@ export type BoxPlotOptions = {
     color?: string;
     categoryTitle?: string;
     valueTitle?: string;
+    axisLabelFontSize?: number;
 };
 
 const statistics = [
@@ -29,6 +32,7 @@ export const buildBoxPlotSpec = (
         color = '#93c5fd',
         categoryTitle,
         valueTitle,
+        axisLabelFontSize,
     }: BoxPlotOptions,
     translate: (key: string) => string,
     locale: 'fr' | 'en' = 'en',
@@ -190,7 +194,12 @@ export const buildBoxPlotSpec = (
                   }
                 : {}),
             view: { stroke: null },
-            axis: { labelFontSize: 12, titleFontSize: 13 },
+            axis: {
+                labelFontSize: isValidChartFontSize(axisLabelFontSize)
+                    ? axisLabelFontSize
+                    : 12,
+                titleFontSize: 13,
+            },
         },
     };
 };

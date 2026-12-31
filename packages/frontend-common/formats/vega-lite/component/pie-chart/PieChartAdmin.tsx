@@ -1,6 +1,7 @@
 import { useCallback, useMemo, type ChangeEvent } from 'react';
 import { Checkbox, FormControlLabel, FormGroup, Switch } from '@mui/material';
 
+import ChartFontSizeField from '../../../utils/components/admin/ChartFontSizeField';
 import RoutineParamsAdmin from '../../../utils/components/admin/RoutineParamsAdmin';
 import ColorPickerParamsAdmin from '../../../utils/components/admin/ColorPickerParamsAdmin';
 import { MULTICHROMATIC_DEFAULT_COLORSET } from '../../../utils/colorUtils';
@@ -51,6 +52,8 @@ type PieChartArgs = {
     tooltipCategory: string;
     tooltipValue: string;
     labels?: boolean;
+    valueFontSize?: number;
+    legendFontSize?: number;
     aspectRatio: AspectRatio;
     fieldToFilter?: string | null;
 };
@@ -81,6 +84,8 @@ const PieChartAdmin = ({
         tooltipCategory,
         tooltipValue,
         labels,
+        valueFontSize,
+        legendFontSize,
         aspectRatio,
     } = args;
 
@@ -103,6 +108,8 @@ const PieChartAdmin = ({
             tooltipValue,
             colors: colors.split(' '),
             labels,
+            valueFontSize,
+            legendFontSize,
         });
 
         return JSON.stringify(spec, null, 2);
@@ -111,6 +118,8 @@ const PieChartAdmin = ({
         advancedModeSpec,
         colors,
         labels,
+        valueFontSize,
+        legendFontSize,
         tooltip,
         tooltipCategory,
         tooltipValue,
@@ -268,6 +277,23 @@ const PieChartAdmin = ({
                                 />
                             }
                             label={translate('toggle_labels')}
+                        />
+                        {labels && (
+                            <ChartFontSizeField
+                                label={translate('chart_value_font_size')}
+                                value={valueFontSize}
+                                defaultSize={11}
+                                onChange={(valueFontSize) =>
+                                    onChange({ ...args, valueFontSize })
+                                }
+                            />
+                        )}
+                        <ChartFontSizeField
+                            label={translate('chart_legend_font_size')}
+                            value={legendFontSize}
+                            onChange={(legendFontSize) =>
+                                onChange({ ...args, legendFontSize })
+                            }
                         />
                         <ColorPickerParamsAdmin
                             colors={colors}
