@@ -162,3 +162,29 @@ describe('HeatMap', () => {
         });
     });
 });
+
+describe('HeatMap font sizes', () => {
+    it.each([false, true])('adjusts axes and values with flip = %s', (flip) => {
+        const spec = buildHeatMapSpec({
+            flip,
+            axisLabelFontSize: 18,
+            valueFontSize: 22,
+        });
+        expect(spec).toHaveProperty('config.axis.labelFontSize', 18);
+        expect(spec).toHaveProperty('config.text.fontSize', 22);
+        expect(spec).toHaveProperty('layer.0.encoding.color.legend', null);
+    });
+    it('keeps the existing styles and defaults when only one size is set', () => {
+        expect(buildHeatMapSpec({ valueFontSize: 17 })).toHaveProperty(
+            'config.axis',
+            heatmapVL.config.axis,
+        );
+        expect(buildHeatMapSpec({ axisLabelFontSize: 17 })).toHaveProperty(
+            'config.text',
+            heatmapVL.config.text,
+        );
+        expect(
+            buildHeatMapSpec({ axisLabelFontSize: 0, valueFontSize: 101 }),
+        ).toStrictEqual(buildHeatMapSpec());
+    });
+});

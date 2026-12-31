@@ -195,3 +195,33 @@ describe('PieChart', () => {
         });
     });
 });
+
+describe('PieChart font sizes', () => {
+    it('sets the legend and value sizes independently', () => {
+        const spec = buildPieChartSpec({
+            labels: true,
+            legendFontSize: 17,
+            valueFontSize: 22,
+        });
+        expect(spec.encoding.color.legend.labelFontSize).toBe(17);
+        expect(spec.layer[1].mark.fontSize).toBe(22);
+        expect(
+            buildPieChartSpec({ labels: true, valueFontSize: 22 }).encoding
+                .color.legend,
+        ).not.toHaveProperty('labelFontSize');
+    });
+    it('does not add values when their display is disabled', () => {
+        expect(
+            buildPieChartSpec({ valueFontSize: 22, legendFontSize: 17 }).layer,
+        ).toHaveLength(1);
+    });
+    it('preserves the default spec with invalid or empty sizes', () => {
+        expect(
+            buildPieChartSpec({
+                labels: true,
+                valueFontSize: 0,
+                legendFontSize: 101,
+            }),
+        ).toStrictEqual(buildPieChartSpec({ labels: true }));
+    });
+});

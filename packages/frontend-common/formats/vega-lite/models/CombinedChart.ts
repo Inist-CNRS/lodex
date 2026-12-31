@@ -1,3 +1,5 @@
+import { chartFontConfig } from '../../utils/chartFontSizes';
+
 export const combinedDefaults = {
     structure: 'auto',
     firstSeries: '',
@@ -10,6 +12,8 @@ export const combinedDefaults = {
     axes: 'auto',
     points: true,
     legend: true,
+    axisLabelFontSize: undefined as number | undefined,
+    legendFontSize: undefined as number | undefined,
     tooltip: true,
     firstColor: '#4e79a7',
     secondColor: '#e15759',
@@ -323,6 +327,10 @@ export function buildCombinedSpec(
         layer: layers,
         resolve: { scale: { y: independent ? 'independent' : 'shared' } },
         config: {
+            ...chartFontConfig(
+                o.axisLabelFontSize,
+                o.legend ? o.legendFontSize : undefined,
+            ),
             view: { stroke: null },
             ...(locale === 'fr'
                 ? {

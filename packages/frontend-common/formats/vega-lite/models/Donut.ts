@@ -1,3 +1,8 @@
+import {
+    isValidChartFontSize,
+    ringCenterStyles,
+} from '../../utils/chartFontSizes';
+
 export const donutDefaults = {
     labels: true,
     values: false,
@@ -7,6 +12,9 @@ export const donutDefaults = {
     diameter: 600,
     hole: 50,
     fontSize: 12,
+    centerValueFontSize: undefined as number | undefined,
+    centerTextFontSize: undefined as number | undefined,
+    legendFontSize: undefined as number | undefined,
     minShare: 3,
     position: 'inside',
     order: 'valueDesc',
@@ -184,6 +192,9 @@ export function buildDonutSpec(
                               orient: 'bottom',
                               columns: 3,
                               labelLimit: 180,
+                              ...(isValidChartFontSize(o.legendFontSize)
+                                  ? { labelFontSize: o.legendFontSize }
+                                  : {}),
                           }
                         : null,
                 },
@@ -347,6 +358,14 @@ export function buildDonutSpec(
         });
     }
     if (o.center) {
+        const center = ringCenterStyles({
+            font,
+            hole,
+            formattedTotal: `format(datum.total,'${format}')`,
+            hasCaption: Boolean(o.centerText),
+            centerValueFontSize: o.centerValueFontSize,
+            centerTextFontSize: o.centerTextFontSize,
+        });
         const transform = [
             { aggregate: [{ op: 'sum', field: 'value', as: 'total' }] },
         ];
@@ -368,6 +387,7 @@ export function buildDonutSpec(
                         ')*.55))',
                 },
                 dy: o.centerText ? -font * 0.65 : 0,
+                ...center?.value,
             },
             encoding: {
                 text: { field: 'total', type: 'quantitative', format },
@@ -376,7 +396,12 @@ export function buildDonutSpec(
         if (o.centerText)
             layers.push({
                 transform,
-                mark: { type: 'text', fontSize: font, dy: font },
+                mark: {
+                    type: 'text',
+                    fontSize: font,
+                    dy: font,
+                    ...center?.caption,
+                },
                 encoding: {
                     text: {
                         value: {
@@ -386,7 +411,9 @@ export function buildDonutSpec(
                                 ',max(1,floor((' +
                                 hole +
                                 ')*1.6/(' +
-                                font +
+                                (center
+                                    ? '(' + center.captionSize + ')'
+                                    : font) +
                                 '*.62))))',
                         },
                     },

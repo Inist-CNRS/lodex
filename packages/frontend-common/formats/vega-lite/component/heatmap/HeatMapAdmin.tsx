@@ -7,6 +7,7 @@ import { FieldSelector } from '../../../../fields/form/FieldSelector';
 import { useTranslate } from '../../../../i18n/I18NContext';
 import { ASPECT_RATIO_1_1, type AspectRatio } from '../../../utils/aspectRatio';
 import { lodexOrderToIdOrder } from '../../../utils/chartsUtils';
+import ChartFontSizeField from '../../../utils/components/admin/ChartFontSizeField';
 import AspectRatioSelector from '../../../utils/components/admin/AspectRatioSelector';
 import RoutineParamsAdmin from '../../../utils/components/admin/RoutineParamsAdmin';
 import VegaAdvancedMode from '../../../utils/components/admin/VegaAdvancedMode';
@@ -51,6 +52,8 @@ type HeatMapArgs = {
     advancedModeSpec?: string | null;
     colorScheme: readonly string[];
     flipAxis?: boolean;
+    axisLabelFontSize?: number;
+    valueFontSize?: number;
     tooltip: boolean;
     tooltipSource: string;
     tooltipTarget: string;
@@ -85,6 +88,8 @@ const HeatMapAdmin = ({
         params,
         colorScheme,
         flipAxis,
+        axisLabelFontSize,
+        valueFontSize,
         tooltip,
         tooltipSource,
         tooltipTarget,
@@ -113,6 +118,8 @@ const HeatMapAdmin = ({
                     weightTitle: tooltipWeight,
                 },
                 flip: !!flipAxis,
+                axisLabelFontSize,
+                valueFontSize,
                 orderBy: lodexOrderToIdOrder(params.orderBy || ''),
                 selectionEnabled:
                     !!fieldToFilterSource || !!fieldToFilterTarget,
@@ -127,6 +134,8 @@ const HeatMapAdmin = ({
         fieldToFilterSource,
         fieldToFilterTarget,
         flipAxis,
+        axisLabelFontSize,
+        valueFontSize,
         params.orderBy,
         tooltip,
         tooltipSource,
@@ -317,6 +326,22 @@ const HeatMapAdmin = ({
                                 />
                             }
                             label={translate('flip_axis')}
+                        />
+                        <ChartFontSizeField
+                            label={translate('chart_axis_label_font_size')}
+                            value={axisLabelFontSize}
+                            defaultSize={12}
+                            onChange={(axisLabelFontSize) =>
+                                onChange({ ...args, axisLabelFontSize })
+                            }
+                        />
+                        <ChartFontSizeField
+                            label={translate('chart_value_font_size')}
+                            value={valueFontSize}
+                            defaultSize={9}
+                            onChange={(valueFontSize) =>
+                                onChange({ ...args, valueFontSize })
+                            }
                         />
                     </>
                 )}

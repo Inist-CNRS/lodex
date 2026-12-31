@@ -13,8 +13,12 @@ import barChartVL from './json/bar_chart.vl.json';
 import barChartLabelsVL from './json/bar_chart_labels.vl.json';
 import deepClone from 'lodash/cloneDeep';
 
+import { isValidChartFontSize } from '../../utils/chartFontSizes';
+
 class BarChart extends BasicChart {
     enableSelection: boolean;
+    private axisLabelFontSize?: number;
+    private valueFontSize?: number;
     /**
      * Init all required parameters
      */
@@ -84,6 +88,14 @@ class BarChart extends BasicChart {
     setLabels(labels) {
         // @ts-expect-error TS2339
         this.labels = labels;
+    }
+
+    setAxisLabelFontSize(size?: number) {
+        this.axisLabelFontSize = isValidChartFontSize(size) ? size : undefined;
+    }
+
+    setValueFontSize(size?: number) {
+        this.valueFontSize = isValidChartFontSize(size) ? size : undefined;
     }
 
     /**
@@ -330,11 +342,19 @@ class BarChart extends BasicChart {
             }
         }
 
+        const fontConfig =
+            this.axisLabelFontSize === undefined
+                ? {}
+                : { axis: { labelFontSize: this.axisLabelFontSize } };
+
         // @ts-expect-error TS2339
         if (!this.labels) {
             return {
                 ...(params ? { params } : {}),
                 background: 'transparent',
+                ...(this.axisLabelFontSize === undefined
+                    ? {}
+                    : { config: fontConfig }),
                 mark: {
                     ...model.mark,
                     ...(this.enableSelection
@@ -355,7 +375,12 @@ class BarChart extends BasicChart {
                 },
             };
         } else {
-            const mark = labelsModel.mark;
+            const mark = {
+                ...labelsModel.mark,
+                ...(this.valueFontSize === undefined
+                    ? {}
+                    : { fontSize: this.valueFontSize }),
+            };
             // @ts-expect-error TS2339
             if (this.direction !== AXIS_VERTICAL) {
                 mark.dx = 4;
@@ -392,6 +417,7 @@ class BarChart extends BasicChart {
                 // @ts-expect-error TS2339
                 padding: this.padding,
                 config: {
+                    ...fontConfig,
                     view: { strokeWidth: 0 },
                 },
                 width: 'container',

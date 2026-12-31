@@ -19,6 +19,7 @@ import {
 } from '@mui/material';
 import VegaAdvancedMode from '../../../utils/components/admin/VegaAdvancedMode';
 import ColorPickerParamsAdmin from '../../../utils/components/admin/ColorPickerParamsAdmin';
+import ChartFontSizeField from '../../../utils/components/admin/ChartFontSizeField';
 import AspectRatioSelector from '../../../utils/components/admin/AspectRatioSelector';
 import {
     StandardIdValue,
@@ -67,6 +68,7 @@ type TreeMapArgs = {
     colors?: string;
     layout?: TreeMapLayout;
     ratio?: number;
+    labelFontSize?: number;
     aspectRatio: AspectRatio;
 };
 
@@ -100,6 +102,7 @@ const TreeMapAdmin = ({
         params,
         layout,
         ratio,
+        labelFontSize,
         aspectRatio,
     } = args;
 
@@ -138,6 +141,7 @@ const TreeMapAdmin = ({
         specBuilder.setTooltipTarget(tooltipTarget);
         specBuilder.setTooltipWeight(tooltipWeight);
         specBuilder.setRatio(ratio);
+        specBuilder.setLabelFontSize(labelFontSize);
         specBuilder.setLayout(layout);
 
         specBuilder.setEditMode(true);
@@ -150,6 +154,7 @@ const TreeMapAdmin = ({
         hierarchy,
         layout,
         ratio,
+        labelFontSize,
         tooltip,
         tooltipSource,
         tooltipTarget,
@@ -366,6 +371,14 @@ const TreeMapAdmin = ({
                             colors={colors}
                             onChange={handleColors}
                             monochromatic={false}
+                        />
+                        <ChartFontSizeField
+                            label={translate('chart_label_font_size')}
+                            value={labelFontSize}
+                            defaultSize={14}
+                            onChange={(labelFontSize) =>
+                                onChange({ ...args, labelFontSize })
+                            }
                         />
                         <TextField
                             fullWidth

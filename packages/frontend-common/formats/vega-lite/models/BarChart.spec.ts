@@ -531,3 +531,78 @@ describe('BasicChart', () => {
         expect(barChart.title.y).toBe('1234');
     });
 });
+
+describe('BarChart font sizes', () => {
+    it('sets the axis labels independently of the visible values', () => {
+        const chart = new BarChart({});
+        chart.setAxisLabelFontSize(16);
+        chart.setValueFontSize(22);
+
+        expect(chart.buildSpec()).toMatchObject({
+            config: { axis: { labelFontSize: 16 } },
+            mark: { type: 'bar' },
+        });
+        expect(chart.buildSpec()).not.toHaveProperty('layer');
+    });
+
+    it.each([AXIS_HORIZONTAL, AXIS_VERTICAL])(
+        'sets both font sizes in the layered chart (direction %s)',
+        (direction) => {
+            const chart = new BarChart({});
+            chart.setAxisDirection(direction);
+            chart.setLabels(true);
+            chart.setAxisLabelFontSize(14);
+            chart.setValueFontSize(18);
+
+            expect(chart.buildSpec()).toMatchObject({
+                config: {
+                    axis: { labelFontSize: 14 },
+                    view: { strokeWidth: 0 },
+                },
+                layer: [
+                    { mark: { type: 'bar' } },
+                    { mark: { type: 'text', fontSize: 18 } },
+                ],
+            });
+        },
+    );
+
+    it('preserves the default value font size when only axis size is set', () => {
+        const chart = new BarChart({});
+        chart.setLabels(true);
+        chart.setAxisLabelFontSize(15);
+
+        expect(chart.buildSpec()).toMatchObject({
+            config: { axis: { labelFontSize: 15 } },
+            layer: [{ mark: { type: 'bar' } }, { mark: { fontSize: 10 } }],
+        });
+    });
+
+    it('preserves the default axis size when only value size is set', () => {
+        const chart = new BarChart({});
+        chart.setLabels(true);
+        chart.setValueFontSize(20);
+
+        const spec = chart.buildSpec();
+        expect(spec).not.toHaveProperty('config.axis');
+        expect(spec).toMatchObject({
+            layer: [{ mark: { type: 'bar' } }, { mark: { fontSize: 20 } }],
+        });
+    });
+
+    it.each([undefined, 0, -1, 100.5, 101, NaN, Infinity])(
+        'restores the original sizes for an unset or invalid size (%s)',
+        (size) => {
+            const chart = new BarChart({});
+            chart.setLabels(true);
+            const originalSpec = chart.buildSpec();
+
+            chart.setAxisLabelFontSize(14);
+            chart.setValueFontSize(18);
+            chart.setAxisLabelFontSize(size);
+            chart.setValueFontSize(size);
+
+            expect(chart.buildSpec()).toStrictEqual(originalSpec);
+        },
+    );
+});

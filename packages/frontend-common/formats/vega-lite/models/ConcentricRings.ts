@@ -1,3 +1,8 @@
+import {
+    isValidChartFontSize,
+    ringCenterStyles,
+} from '../../utils/chartFontSizes';
+
 export const ringDefaults = {
     swap: false,
     labels: true,
@@ -9,6 +14,9 @@ export const ringDefaults = {
     hole: 32,
     innerThickness: 45,
     fontSize: 12,
+    centerValueFontSize: undefined as number | undefined,
+    centerTextFontSize: undefined as number | undefined,
+    legendFontSize: undefined as number | undefined,
     minShare: 4,
     tooltip: true,
     legend: false,
@@ -213,6 +221,9 @@ export function buildRingSpec(
                               orient: 'bottom',
                               columns: 3,
                               labelLimit: 180,
+                              ...(isValidChartFontSize(o.legendFontSize)
+                                  ? { labelFontSize: o.legendFontSize }
+                                  : {}),
                           }
                         : null,
                 },
@@ -270,6 +281,14 @@ export function buildRingSpec(
         }
     }
     if (o.center) {
+        const center = ringCenterStyles({
+            font,
+            hole,
+            formattedTotal: `format(datum.weight,'${format}')`,
+            hasCaption: Boolean(o.centerText),
+            centerValueFontSize: o.centerValueFontSize,
+            centerTextFontSize: o.centerTextFontSize,
+        });
         const transform = [{ filter: 'datum.level === 0' }];
         layers.push({
             transform,
@@ -282,6 +301,7 @@ export function buildRingSpec(
                 dy: o.centerText
                     ? { expr: `-min(${font * 0.65},(${hole})*.25)` }
                     : 0,
+                ...center?.value,
             },
             encoding: {
                 text: { field: 'weight', type: 'quantitative', format },
@@ -294,11 +314,12 @@ export function buildRingSpec(
                     type: 'text',
                     fontSize: { expr: `max(1,min(${font},(${hole})*.4))` },
                     dy: { expr: `min(${font},(${hole})*.4)` },
+                    ...center?.caption,
                 },
                 encoding: {
                     text: {
                         value: {
-                            expr: `truncate(${JSON.stringify(o.centerText)}, max(1,floor((${hole})*1.6/(${font}*.62))))`,
+                            expr: `truncate(${JSON.stringify(o.centerText)}, max(1,floor((${hole})*1.6/(${center ? `(${center.captionSize})` : font}*.62))))`,
                         },
                     },
                 },

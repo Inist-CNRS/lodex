@@ -1,3 +1,4 @@
+import { setVegaTextFontSize } from '../../utils/chartFontSizes';
 import BasicChartVG from './BasicChartVG';
 import { MULTICHROMATIC_DEFAULT_COLORSET_STREAMGRAPH } from '../../utils/colorUtils';
 import deepClone from 'lodash/cloneDeep';
@@ -32,6 +33,11 @@ class TreeMap extends BasicChartVG {
             target: 'Target',
             weight: 'Weight',
         };
+    }
+
+    setLabelFontSize(size?: number) {
+        // @ts-expect-error TS2339
+        setVegaTextFontSize(this.model.marks, size, undefined, 14);
     }
 
     // @ts-expect-error TS7006

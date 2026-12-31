@@ -1,3 +1,5 @@
+import { isValidChartFontSize } from '../../utils/chartFontSizes';
+
 export const barDefaults = {
     mode: 'grouped',
     direction: 'horizontal',
@@ -11,6 +13,9 @@ export const barDefaults = {
     sizing: 'auto',
     height: 900,
     fontSize: 13,
+    axisLabelFontSize: undefined as number | undefined,
+    valueFontSize: undefined as number | undefined,
+    legendFontSize: undefined as number | undefined,
     labelWidth: 250,
     categoryTitle: '',
     seriesTitle: '',
@@ -19,6 +24,23 @@ export const barDefaults = {
 };
 
 type Options = Partial<typeof barDefaults>;
+const fontSizes = (o: typeof barDefaults) => {
+    const original = isValidChartFontSize(o.fontSize)
+        ? o.fontSize
+        : barDefaults.fontSize;
+    return {
+        axis: isValidChartFontSize(o.axisLabelFontSize)
+            ? o.axisLabelFontSize
+            : original,
+        value: isValidChartFontSize(o.valueFontSize)
+            ? o.valueFontSize
+            : original,
+        legend: isValidChartFontSize(o.legendFontSize)
+            ? o.legendFontSize
+            : original,
+        original,
+    };
+};
 const label = (v: unknown) =>
     typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
         ? String(v)
@@ -112,7 +134,9 @@ export function barHeight(
     // Each group reserves a slot for every series, including missing pairs.
     const slots =
         o.mode === 'grouped' ? new Set(rows.map((row) => row.series)).size : 1;
-    const step = Math.max(42, slots * (o.fontSize + 6));
+    const font = fontSizes(o);
+    const visibleSize = Math.max(font.axis, o.labels ? font.value : font.axis);
+    const step = Math.max(42, slots * (visibleSize + 6));
     return Math.min(3000, Math.max(360, groups * step));
 }
 
@@ -122,6 +146,7 @@ export function buildBarSpec(
     locale = 'en',
 ) {
     const o = { ...barDefaults, ...options };
+    const font = fontSizes(o);
     const horizontal = o.direction === 'horizontal';
     const cat = horizontal ? 'y' : 'x';
     const val = horizontal ? 'x' : 'y';
@@ -215,10 +240,10 @@ export function buildBarSpec(
     // Use rendered dimensions so labels also adapt to resizing and full screen.
     const span = `abs(scale('${val}',datum.end)-scale('${val}',datum.start))`;
     const thickness = `bandwidth('${cat}${grouped ? 'Offset' : ''}')`;
-    const fits = `${horizontal ? span : thickness} >= ${o.fontSize * 0.6} * length(format(datum.value, '${format}')) + 4 && ${horizontal ? thickness : span} >= ${o.fontSize + 1}`;
+    const fits = `${horizontal ? span : thickness} >= ${font.value * 0.6} * length(format(datum.value, '${format}')) + 4 && ${horizontal ? thickness : span} >= ${font.value + 1}`;
     // Grouped bars have a dedicated row or column. Place the label outside
     // short bars and inside long ones, without changing the domain.
-    const inside = `${span} >= length(format(datum.value, '${format}')) * ${o.fontSize * 0.62} + 10`;
+    const inside = `${span} >= length(format(datum.value, '${format}')) * ${font.value * 0.62} + 10`;
     const left = `(datum.value >= 0) != (${inside})`;
     const label = { field: 'value', type: 'quantitative', format };
     const text = {
@@ -231,10 +256,10 @@ export function buildBarSpec(
                       align: { expr: `${left} ? 'left' : 'right'` },
                       dx: { expr: `${left} ? 4 : -4` },
                       fontSize: {
-                          expr: `max(1, min(${o.fontSize}, floor(${thickness} * 0.9)))`,
+                          expr: `max(1, min(${font.value}, floor(${thickness} * 0.9)))`,
                       },
                   }
-                : { fontSize: o.fontSize }),
+                : { fontSize: font.value }),
         },
         encoding: {
             ...common,
@@ -258,10 +283,13 @@ export function buildBarSpec(
         height: 'container',
         config: {
             view: { stroke: null },
-            axis: { labelFontSize: o.fontSize, titleFontSize: o.fontSize + 1 },
+            axis: {
+                labelFontSize: font.axis,
+                titleFontSize: font.original + 1,
+            },
             legend: {
-                labelFontSize: o.fontSize,
-                titleFontSize: o.fontSize + 1,
+                labelFontSize: font.legend,
+                titleFontSize: font.original + 1,
             },
             ...(locale === 'fr'
                 ? {

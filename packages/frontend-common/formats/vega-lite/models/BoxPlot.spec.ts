@@ -56,3 +56,23 @@ describe('buildBoxPlotSpec', () => {
         });
     });
 });
+
+describe('BoxPlot font sizes', () => {
+    it.each([false, true])(
+        'adjusts both axis labels with flipAxis = %s',
+        (flipAxis) => {
+            expect(
+                buildBoxPlotSpec({ flipAxis, axisLabelFontSize: 18 }, translate)
+                    .config.axis,
+            ).toEqual({ labelFontSize: 18, titleFontSize: 13 });
+        },
+    );
+    it.each([undefined, 0, -5, 101, NaN, 1.5])(
+        'keeps the existing default for an invalid or unset size %s',
+        (axisLabelFontSize) => {
+            expect(
+                buildBoxPlotSpec({ axisLabelFontSize }, translate).config.axis,
+            ).toEqual({ labelFontSize: 12, titleFontSize: 13 });
+        },
+    );
+});

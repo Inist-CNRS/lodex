@@ -100,3 +100,55 @@ describe('LineChart', () => {
         },
     );
 });
+
+describe('LineChart font sizes', () => {
+    it('preserves the original config without custom sizes', () => {
+        const spec = buildLineChartSpec({}, true, (key) => key);
+        expect(spec.config).not.toHaveProperty('axis');
+        expect(spec.config).not.toHaveProperty('legend');
+    });
+
+    it.each([false, true])(
+        'renders custom sizes with area = %s',
+        async (area) => {
+            const { values, multiple } = prepareLineData(rows);
+            const model = buildLineChartSpec(
+                { area, axisLabelFontSize: 17, legendFontSize: 23 },
+                multiple,
+                (key) => key,
+            );
+            const view = new View(
+                parse(
+                    compile({
+                        ...model,
+                        data: { values },
+                        width: 600,
+                        height: 300,
+                    } as TopLevelSpec).spec,
+                ),
+                { renderer: 'none' },
+            );
+            try {
+                const svg = await view.toSVG();
+                expect(svg).toMatch(/font-size="17px"[^>]*>2020<\/text>/);
+                expect(svg).toMatch(/font-size="23px"[^>]*>A<\/text>/);
+            } finally {
+                view.finalize();
+            }
+        },
+    );
+
+    it('ignores a legend size when the legend is disabled or absent', () => {
+        expect(
+            buildLineChartSpec(
+                { legend: false, legendFontSize: 20 },
+                true,
+                (key) => key,
+            ).config,
+        ).not.toHaveProperty('legend');
+        expect(
+            buildLineChartSpec({ legendFontSize: 20 }, false, (key) => key)
+                .config,
+        ).not.toHaveProperty('legend');
+    });
+});

@@ -33,6 +33,8 @@ interface PieChartViewProps {
     tooltipCategory?: string;
     tooltipValue?: string;
     labels?: boolean;
+    valueFontSize?: number;
+    legendFontSize?: number;
     advancedMode?: boolean;
     advancedModeSpec?: string;
     aspectRatio?: string;
@@ -48,6 +50,8 @@ const PieChartView = ({
     tooltipValue,
     colors,
     labels,
+    valueFontSize,
+    legendFontSize,
     aspectRatio,
 }: PieChartViewProps) => {
     const { ref, width } = useSizeObserver();
@@ -91,6 +95,8 @@ const PieChartView = ({
             tooltipCategory,
             tooltipValue,
             labels,
+            valueFontSize,
+            legendFontSize,
             colors: colors ? colors.split(' ') : undefined,
         });
 
@@ -109,6 +115,8 @@ const PieChartView = ({
         tooltipCategory,
         tooltipValue,
         labels,
+        valueFontSize,
+        legendFontSize,
         colors,
         advancedModeSpec,
         width,

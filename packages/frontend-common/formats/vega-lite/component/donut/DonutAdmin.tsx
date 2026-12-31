@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 import { useTranslate } from '../../../../i18n/I18NContext';
 import { FieldSelector } from '../../../../fields/form/FieldSelector';
+import ChartFontSizeField from '../../../utils/components/admin/ChartFontSizeField';
 import ColorPickerParamsAdmin from '../../../utils/components/admin/ColorPickerParamsAdmin';
 import RoutineParamsAdmin from '../../../utils/components/admin/RoutineParamsAdmin';
 import VegaAdvancedMode from '../../../utils/components/admin/VegaAdvancedMode';
@@ -188,7 +189,34 @@ const DonutAdmin = ({
                             )}
                             {numberField('diameter', 200, 1800)}
                             {numberField('hole', 10, 75)}
-                            {numberField('fontSize', 8, 28)}
+                            {(o.labels || o.values || o.percentages) &&
+                                numberField('fontSize', 8, 28)}
+                            {o.center && (
+                                <ChartFontSizeField
+                                    label={translate(
+                                        'chart_center_value_font_size',
+                                    )}
+                                    value={o.centerValueFontSize}
+                                    defaultSize={Number(
+                                        (o.fontSize * 1.6).toFixed(1),
+                                    )}
+                                    onChange={(centerValueFontSize) =>
+                                        update({ centerValueFontSize })
+                                    }
+                                />
+                            )}
+                            {o.center && o.centerText && (
+                                <ChartFontSizeField
+                                    label={translate(
+                                        'chart_center_text_font_size',
+                                    )}
+                                    value={o.centerTextFontSize}
+                                    defaultSize={o.fontSize}
+                                    onChange={(centerTextFontSize) =>
+                                        update({ centerTextFontSize })
+                                    }
+                                />
+                            )}
                             {numberField('minShare', 0, 100)}
                             <TextField
                                 select
@@ -209,6 +237,15 @@ const DonutAdmin = ({
                                 onChange={(colors) => update({ colors })}
                             />
                             {toggle('legend')}
+                            {o.legend && (
+                                <ChartFontSizeField
+                                    label={translate('chart_legend_font_size')}
+                                    value={o.legendFontSize}
+                                    onChange={(legendFontSize) =>
+                                        update({ legendFontSize })
+                                    }
+                                />
+                            )}
                             {toggle('tooltip')}
                         </>
                     )}

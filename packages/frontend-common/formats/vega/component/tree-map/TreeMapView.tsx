@@ -36,6 +36,7 @@ interface TreeMapViewProps {
     colors?: string;
     layout?: TreeMapLayout;
     ratio?: number;
+    labelFontSize?: number;
     aspectRatio?: string;
 }
 
@@ -54,6 +55,7 @@ const TreeMapView = (props: TreeMapViewProps) => {
         colors,
         layout,
         ratio,
+        labelFontSize,
         aspectRatio,
     } = props;
 
@@ -112,6 +114,7 @@ const TreeMapView = (props: TreeMapViewProps) => {
         specBuilder.setTooltipTarget(tooltipTarget);
         specBuilder.setTooltipWeight(tooltipWeight);
         specBuilder.setRatio(ratio);
+        specBuilder.setLabelFontSize(labelFontSize);
         specBuilder.setLayout(layout);
 
         return specBuilder.buildSpec(width);
@@ -128,6 +131,7 @@ const TreeMapView = (props: TreeMapViewProps) => {
         colors,
         layout,
         ratio,
+        labelFontSize,
     ]);
 
     if (spec === null) {

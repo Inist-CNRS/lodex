@@ -32,6 +32,8 @@ interface HeatMapViewProps {
     params?: any;
     colorScheme?: string[];
     flipAxis?: boolean;
+    axisLabelFontSize?: number;
+    valueFontSize?: number;
     tooltip?: boolean;
     tooltipSource?: string;
     tooltipTarget?: string;
@@ -49,6 +51,8 @@ const HeatMapView = ({
     colorScheme,
     params,
     flipAxis,
+    axisLabelFontSize,
+    valueFontSize,
     tooltip,
     tooltipSource,
     tooltipTarget,
@@ -140,6 +144,8 @@ const HeatMapView = ({
                 weightTitle: tooltipWeight,
             },
             flip: flipAxis || false,
+            axisLabelFontSize,
+            valueFontSize,
             orderBy: lodexOrderToIdOrder(params.orderBy),
             selectionEnabled: !!fieldToFilterSource || !!fieldToFilterTarget,
             selectedDatum,
@@ -153,6 +159,8 @@ const HeatMapView = ({
         tooltipTarget,
         tooltipWeight,
         flipAxis,
+        axisLabelFontSize,
+        valueFontSize,
         params.orderBy,
         fieldToFilterSource,
         fieldToFilterTarget,

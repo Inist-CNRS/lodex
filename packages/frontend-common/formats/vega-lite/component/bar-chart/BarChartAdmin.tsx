@@ -14,6 +14,7 @@ import ColorPickerParamsAdmin from '../../../utils/components/admin/ColorPickerP
 import { MULTICHROMATIC_DEFAULT_COLORSET } from '../../../utils/colorUtils';
 import VegaToolTips from '../../../utils/components/admin/VegaToolTips';
 import BarChart from '../../models/BarChart';
+import ChartFontSizeField from '../../../utils/components/admin/ChartFontSizeField';
 import {
     AXIS_X,
     AXIS_Y,
@@ -84,6 +85,8 @@ type BarChartArgs = {
     labels?: boolean;
     labelOverlap?: boolean;
     barSize?: number;
+    axisLabelFontSize?: number;
+    valueFontSize?: number;
     aspectRatio: AspectRatio;
 };
 
@@ -114,6 +117,8 @@ const BarChartAdmin = ({
         tooltipValue,
         labels,
         barSize,
+        axisLabelFontSize,
+        valueFontSize,
         diagonalCategoryAxis,
         diagonalValueAxis,
         scale,
@@ -149,6 +154,8 @@ const BarChartAdmin = ({
         specBuilder.setLabels(labels);
         specBuilder.setLabelOverlap(labelOverlap);
         specBuilder.setSize(barSize);
+        specBuilder.setAxisLabelFontSize(axisLabelFontSize);
+        specBuilder.setValueFontSize(valueFontSize);
         if (diagonalCategoryAxis) {
             specBuilder.setLabelAngle(AXIS_X, -45);
         }
@@ -162,6 +169,8 @@ const BarChartAdmin = ({
         advancedModeSpec,
         axisRoundValue,
         barSize,
+        axisLabelFontSize,
+        valueFontSize,
         colors,
         diagonalCategoryAxis,
         diagonalValueAxis,
@@ -436,6 +445,13 @@ const BarChartAdmin = ({
                             }
                             label={translate('axis_round_value')}
                         />
+                        <ChartFontSizeField
+                            label={translate('chart_axis_label_font_size')}
+                            value={axisLabelFontSize}
+                            onChange={(axisLabelFontSize) =>
+                                onChange({ ...args, axisLabelFontSize })
+                            }
+                        />
                         <FormControlLabel
                             control={
                                 <Checkbox
@@ -445,6 +461,15 @@ const BarChartAdmin = ({
                             }
                             label={translate('toggle_labels')}
                         />
+                        {labels && (
+                            <ChartFontSizeField
+                                label={translate('chart_value_font_size')}
+                                value={valueFontSize}
+                                onChange={(valueFontSize) =>
+                                    onChange({ ...args, valueFontSize })
+                                }
+                            />
+                        )}
                         <FormControlLabel
                             control={
                                 <Checkbox
