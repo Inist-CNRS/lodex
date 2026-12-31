@@ -368,7 +368,7 @@ describe('RadarChart displayed values', () => {
                 view.data('table', rows);
                 const svg = await view.toSVG();
                 for (const row of rows) {
-                    const value = String(row.value).replace('.', '\.');
+                    const value = String(row.value).replace('.', '\\.');
                     expect(svg).toMatch(
                         new RegExp(
                             `<text[^>]*font-size="18px"[^>]*opacity="${showValues ? 1 : 0}"[^>]*>${value}</text>`,

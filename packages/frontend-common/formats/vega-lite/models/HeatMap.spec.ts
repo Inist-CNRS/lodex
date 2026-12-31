@@ -170,17 +170,19 @@ describe('HeatMap font sizes', () => {
             axisLabelFontSize: 18,
             valueFontSize: 22,
         });
-        expect(spec.config.axis.labelFontSize).toBe(18);
-        expect(spec.config.text.fontSize).toBe(22);
-        expect(spec.layer[0].encoding.color.legend).toBeNull();
+        expect(spec).toHaveProperty('config.axis.labelFontSize', 18);
+        expect(spec).toHaveProperty('config.text.fontSize', 22);
+        expect(spec).toHaveProperty('layer.0.encoding.color.legend', null);
     });
     it('keeps the existing styles and defaults when only one size is set', () => {
-        expect(
-            buildHeatMapSpec({ valueFontSize: 17 }).config.axis,
-        ).toStrictEqual(heatmapVL.config.axis);
-        expect(
-            buildHeatMapSpec({ axisLabelFontSize: 17 }).config.text,
-        ).toStrictEqual(heatmapVL.config.text);
+        expect(buildHeatMapSpec({ valueFontSize: 17 })).toHaveProperty(
+            'config.axis',
+            heatmapVL.config.axis,
+        );
+        expect(buildHeatMapSpec({ axisLabelFontSize: 17 })).toHaveProperty(
+            'config.text',
+            heatmapVL.config.text,
+        );
         expect(
             buildHeatMapSpec({ axisLabelFontSize: 0, valueFontSize: 101 }),
         ).toStrictEqual(buildHeatMapSpec());
